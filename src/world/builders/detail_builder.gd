@@ -1,7 +1,8 @@
 class_name DetailBuilder
 extends RefCounted
 ## Monta a camada de detalhe de uma célula (postes, árvores, objetos, carros estacionados,
-## detalhes das casas da comunidade, postes e fios, painéis dos letreiros) e devolve só dados:
+## mobília das lojas com interior, detalhes das casas da comunidade, postes e fios, painéis dos
+## letreiros) e devolve só dados:
 ## arrays de malha por material, descrições de colisão e letreiros. Não cria nós nem recursos,
 ## então roda numa thread do WorkerThreadPool. O CellStreamer transforma o resultado em nós.
 ##
@@ -21,6 +22,8 @@ static func build_cell(layout: CityLayout, items: Dictionary) -> Dictionary:
 			FavelaBuilder.build_pole(b, fav.poles[i])
 		for i: int in items.get("wires", []):
 			FavelaBuilder.build_wire(b, fav.wires[i])
+	for i: int in items.get("shops", []):
+		ShopBuilder.furnish(b, layout.shops[i])
 	for i: int in items.get("signs", []):
 		b.add_sign(layout.signs[i])
 	SignBuilder.panels(b, b.signs)

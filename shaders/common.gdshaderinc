@@ -1,5 +1,11 @@
 // Funções compartilhadas pelos shaders do UCS (hash sem seno: estável em GPUs móveis).
 
+// Interiores (lojas, casas): o céu azul quase não entra (AO reduz só a luz ambiente; lâmpadas
+// OmniLight e o sol pela porta continuam iguais) e uma luz de preenchimento neutra-quente faz o
+// papel das lâmpadas do teto e da luz rebatida. Somada como emissão sobre o albedo.
+const float INDOOR_SHADE = 0.7;
+const vec3 INDOOR_FILL = vec3(0.16, 0.15, 0.135);
+
 float hash12(vec2 p) {
 	vec3 p3 = fract(vec3(p.xyx) * 0.1031);
 	p3 += dot(p3, p3.yzx + 33.33);

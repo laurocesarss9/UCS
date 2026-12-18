@@ -9,7 +9,10 @@ extends RefCounted
 
 const CELL := 128.0
 
-## Alcance de visibilidade (0 = sempre) e sombras por material.
+## Alcance de visibilidade (0 = sempre) e sombras por material. "fixed": alcance que não muda com
+## o perfil de qualidade. Um grupo "nome@id" usa a configuração de "nome" e vira uma malha própria
+## (ex.: "interior@padaria_12": a mobília de cada loja some sozinha a 60 m). "indoor": tetos e
+## mobília de interiores na camada base (material "interior", sem alcance).
 const MATERIAL_CFG := {
 	"facade": {"range": 0.0, "shadow": true},
 	"ground": {"range": 0.0, "shadow": false},
@@ -18,6 +21,8 @@ const MATERIAL_CFG := {
 	"foliage": {"range": 380.0, "shadow": true},
 	"light_pool": {"range": 150.0, "shadow": false},
 	"wires": {"range": 160.0, "shadow": false, "material": "prop"},
+	"interior": {"range": 60.0, "shadow": false, "fixed": true},
+	"indoor": {"range": 0.0, "shadow": false, "material": "interior"},
 }
 
 ## Modo célula única: toda a geometria vai para o mesmo grupo (montagem de uma célula de detalhe).
@@ -107,12 +112,16 @@ static func make_shapes(descs: Array) -> Array:
 	return out
 
 
+static func cfg_for(mat: String) -> Dictionary:
+	return MATERIAL_CFG.get(mat.get_slice("@", 0), {"range": 0.0, "shadow": true})
+
+
 ## Aplica a configuração de um material (sombra e alcance) a uma instância.
 static func configure_instance(mi: MeshInstance3D, mat: String, range_scale: float) -> void:
-	var cfg: Dictionary = MATERIAL_CFG.get(mat, {"range": 0.0, "shadow": true})
+	var cfg := cfg_for(mat)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cfg.get("shadow", true) \
 		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	var r := float(cfg.get("range", 0.0)) * range_scale
+	var r := float(cfg.get("range", 0.0)) * (1.0 if cfg.get("fixed", false) else range_scale)
 	if r > 0.0:
 		mi.visibility_range_end = r
 		mi.visibility_range_end_margin = r * 0.1
@@ -120,8 +129,8 @@ static func configure_instance(mi: MeshInstance3D, mat: String, range_scale: flo
 
 
 static func material_for(mat: String) -> Material:
-	var cfg: Dictionary = MATERIAL_CFG.get(mat, {})
-	return Materials.get_material(cfg.get("material", mat))
+	var base := mat.get_slice("@", 0)
+	return Materials.get_material(cfg_for(mat).get("material", base))
 
 
 ## Extrai tudo como dados puros (pode rodar fora do thread principal): arrays de malha por

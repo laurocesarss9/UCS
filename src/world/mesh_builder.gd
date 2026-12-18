@@ -20,6 +20,8 @@ const STYLE_INSTITUTIONAL := 8
 const STYLE_ROOF_FLAT := 9
 const STYLE_ROOF_TILE := 10
 const STYLE_PLAIN := 11
+## Parede interna (lisa, sem chuva nem sujeira, recebe pouca luz do céu).
+const STYLE_INDOOR := 12
 
 # Tipos de piso (shaders/ground.gdshader)
 const G_ASPHALT := 0
@@ -31,6 +33,9 @@ const G_PAINT := 5
 const G_GRASS := 6
 const G_CURB := 7
 const G_DIRT := 8
+## Piso de interior (sem poças na chuva): lajota cerâmica (cor no vértice) e cimento queimado.
+const G_TILE := 9
+const G_INDOOR := 10
 
 var verts := PackedVector3Array()
 var normals := PackedVector3Array()

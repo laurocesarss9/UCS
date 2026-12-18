@@ -26,6 +26,7 @@ var detail_root: Node3D
 var entities_root: Node3D
 var detail_index: DetailIndex
 var streamer: CellStreamer
+var shops: ShopDirector
 var map_image: Image
 var stats: Dictionary = {}
 var built := false
@@ -102,6 +103,11 @@ func build_async(map_path: String = MAP_PATH) -> bool:
 	street_lights.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(street_lights)
 	street_lights.setup(layout, int(q.get("light_pool", 6)), time_of_day)
+	shops = ShopDirector.new()
+	shops.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(shops)
+	shops.setup(layout, time_of_day, clampi(int(q.get("light_pool", 6)) / 3, 1, 3))
+	stats.lojas = layout.shops.size()
 	_register_pois()
 
 	await _step(0.96, "Desenhando o mapa")

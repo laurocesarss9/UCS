@@ -35,6 +35,7 @@ void fragment() {
 	float rough = 0.85;
 	float spec = 0.3;
 	float puddle_ok = 0.0;
+	float indoor = 0.0;
 
 	if (kind == 0) {
 		// Asfalto com remendos e desgaste
@@ -97,6 +98,25 @@ void fragment() {
 		// Meio-fio de granito
 		col = vec3(0.6, 0.59, 0.56) * (0.9 + 0.12 * vnoise(p * 4.0));
 		rough = 0.78;
+	} else if (kind == 9) {
+		// Lajota cerâmica de interior (COLOR = cor; UV2.x = 1: xadrez miúdo com bege)
+		float checker = step(0.5, UV2.x);
+		float size = mix(0.6, 0.3, checker);
+		vec2 g = p / size;
+		vec2 f = fract(g);
+		vec2 cell = floor(g);
+		float joint = 1.0 - rect_aa(f, vec2(0.025), vec2(0.975), fwidth(g) + 1e-4);
+		float alt = mod(cell.x + cell.y, 2.0) * checker;
+		col = mix(COLOR.rgb, vec3(0.86, 0.83, 0.76), alt) * (0.93 + 0.1 * hash12(cell));
+		col = mix(col, col * 0.62, joint * 0.7);
+		rough = 0.32;
+		spec = 0.55;
+		indoor = 1.0;
+	} else if (kind == 10) {
+		// Cimento queimado de interior (casas)
+		col = COLOR.rgb * (0.84 + 0.22 * fbm3(p * 0.7));
+		rough = 0.55;
+		indoor = 1.0;
 	} else {
 		// Terra batida
 		col = vec3(0.45, 0.36, 0.27) * (0.8 + 0.3 * fbm3(p * 0.3));
@@ -105,7 +125,7 @@ void fragment() {
 
 	// Chuva: escurece, aumenta reflexo e forma poças em superfícies planas
 	float flat_ground = smoothstep(0.85, 0.98, v_up);
-	float wet = wetness;
+	float wet = wetness * (1.0 - indoor);
 	float puddle = smoothstep(0.55, 0.62, fbm3(p * 0.11 + 3.0)) * puddle_ok * flat_ground * smoothstep(0.35, 0.9, wet);
 	col *= 1.0 - wet * 0.35;
 	rough = mix(rough, rough * 0.45, wet);
@@ -114,6 +134,8 @@ void fragment() {
 	spec = mix(spec, 0.6, max(wet * 0.5, puddle));
 
 	ALBEDO = to_linear(col);
+	AO = 1.0 - indoor * INDOOR_SHADE;
+	EMISSION = ALBEDO * INDOOR_FILL * indoor;
 	ROUGHNESS = rough;
 	SPECULAR = spec;
 }

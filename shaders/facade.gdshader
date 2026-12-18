@@ -1,6 +1,9 @@
 // Fachadas procedurais da cidade. Um único material para todas as construções:
 //   COLOR.rgb = cor da parede | UV = metros (x ao longo da parede, y acima do solo)
 //   UV2.x = semente do prédio | UV2.y = estilo (ver STYLE_* em src/world/mesh_builder.gd)
+//   UV2.x < 0 no térreo comercial = horário explícito da loja (ShopBuilder.hours_seed):
+//     −(1 + fria×4096 + abre×2×64 + fecha×2), em meias horas; fecha ≥ 24 = aberta 24 horas;
+//     fria = 1 para luz branca fria na vitrine (farmácia).
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
@@ -8,6 +11,7 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
 global uniform float night_factor;
 global uniform float wetness;
+global uniform float world_hour;
 
 varying vec3 v_wpos;
 
@@ -22,6 +26,72 @@ vec3 window_light(vec2 cell, float seed, float ratio) {
 	vec3 warm = mix(vec3(1.0, 0.66, 0.36), vec3(1.0, 0.86, 0.64), hue);
 	vec3 c = mix(warm, vec3(0.55, 0.72, 1.0), step(0.9, hue));
 	return c * on;
+}
+
+// Horário de um vão de loja (abre, fecha). Semente negativa = horário explícito (loja com
+// interior); senão sorteado por vão: abre 6–9h e fecha 18–22h; 1 em 8 é bar (16h às 2h).
+vec2 shop_hours(vec2 bay, float seed) {
+	if (seed < 0.0) {
+		float s = mod(-seed - 1.0, 4096.0);
+		return vec2(floor(s / 64.0), mod(s, 64.0)) * 0.5;
+	}
+	float h1 = hash12(bay + vec2(seed * 3.7, 5.3));
+	float h2 = hash12(bay + vec2(seed * 1.3, 9.4));
+	if (h1 < 0.125) {
+		return vec2(16.0, 2.0);
+	}
+	return vec2(6.0 + floor(h1 * 4.0), 18.0 + floor(h2 * 5.0));
+}
+
+// Luz da vitrine: 1 = branca fria (farmácia, loja de celular), 0 = quente.
+float shop_cool(vec2 bay, float seed) {
+	if (seed < 0.0) {
+		return step(4095.5, -seed - 1.0);
+	}
+	return step(0.8, hash12(bay + vec2(seed * 2.1, 7.7)));
+}
+
+// Vitrine acesa vista de fora: parede do fundo com prateleiras e produtos, expositor embaixo e
+// luz do teto no alto. p = metros dentro do vão (x ao longo, y acima da calçada); top = topo do
+// vidro. De longe os detalhes viram a cor média (sem cintilar).
+vec3 storefront(vec2 p, vec2 fw, float top, vec2 id, float cool) {
+	vec3 light = mix(vec3(1.0, 0.8, 0.56), vec3(0.86, 0.93, 1.0), cool);
+	vec3 c = light * 0.78;
+	float sy = (p.y - 0.95) / 0.5;
+	float row = floor(sy);
+	float fy = fract(sy);
+	float shelves = step(0.0, sy) * step(row, 2.0);
+	vec2 pc = vec2(floor(p.x / 0.21), row);
+	float h = hash12(pc + id * 7.31);
+	vec3 prod = mix(vec3(0.82, 0.25, 0.2), vec3(0.2, 0.42, 0.78), step(0.45, h));
+	prod = mix(prod, vec3(0.95, 0.78, 0.25), step(0.78, h));
+	prod = mix(prod, vec3(0.3, 0.62, 0.35), step(0.9, h));
+	float tall = 0.55 + 0.3 * hash12(pc * 1.7 + 3.0);
+	float item = step(0.3, h) * step(0.12, fy) * step(fy, tall) * step(0.03, fract(p.x / 0.21)) * shelves;
+	c = mix(c, prod * light * 0.9, item);
+	c = mix(c, light * 0.2, (1.0 - step(0.1, fy)) * shelves);
+	c = mix(c, light * 0.3, step(0.32, p.y) * step(p.y, 0.95));
+	float detail = 1.0 - smoothstep(0.025, 0.07, max(fw.x, fw.y));
+	c = mix(light * 0.62, c, detail);
+	return c * (0.7 + 0.65 * smoothstep(top - 0.5, top - 0.08, p.y));
+}
+
+float shop_open(vec2 hours) {
+	if (hours.y >= 24.0) {
+		return 1.0;
+	}
+	float h = world_hour;
+	return hours.x < hours.y ? step(hours.x, h) * (1.0 - step(hours.y, h))
+		: max(step(hours.x, h), 1.0 - step(hours.y, h));
+}
+
+// Porta de aço de enrolar (fechada): lâminas horizontais e barra inferior.
+vec3 rolling_grate(vec2 f, vec2 fw) {
+	float k = fract(f.y / 0.105);
+	float line = smoothstep(0.0, 0.18, k) * smoothstep(1.0, 0.82, k);
+	line = mix(line, 0.75, smoothstep(0.25, 0.7, fw.y / 0.105));
+	vec3 c = vec3(0.5, 0.51, 0.52) * (0.72 + 0.28 * line);
+	return mix(c, vec3(0.3, 0.31, 0.32), 1.0 - smoothstep(0.12, 0.16, f.y));
 }
 
 vec3 brick_color(vec2 uv, float seed, out float mortar) {
@@ -64,9 +134,9 @@ void fragment() {
 		float tile = smoothstep(0.0, 0.25, rows) * smoothstep(1.0, 0.7, rows);
 		col = mix(vec3(0.48, 0.2, 0.12), vec3(0.72, 0.36, 0.2), tile) * (0.85 + 0.3 * hash12(floor(t)));
 		rough = 0.8;
-	} else if (style == 11 || uv.y < 0.0) {
-		// Muro liso / fundação
-		col = wall * (0.86 + 0.2 * fbm3(uv * 0.8 + seed * 7.0));
+	} else if (style >= 11 || uv.y < 0.0) {
+		// Muro liso / fundação / parede interna (12)
+		col = wall * (0.86 + 0.2 * fbm3(uv * 0.8 + seed * 7.0) * (style == 12 ? 0.35 : 1.0));
 		if (uv.y < 0.0) {
 			col = mix(col, vec3(0.5, 0.49, 0.46), 0.6);
 		}
@@ -76,12 +146,18 @@ void fragment() {
 		if (uv.y < gh) {
 			float sx = fract(uv.x / 4.6) * 4.6;
 			float pane = rect_aa(vec2(sx, uv.y), vec2(0.18, 0.2), vec2(4.42, 3.05), fw);
+			vec2 bay = vec2(floor(uv.x / 4.6), 0.0);
+			vec2 shop = vec2(bay.x, seed * 31.0);
+			float used = seed < 0.0 ? 1.0 : step(hash12(shop), 0.85);
+			float open = shop_open(shop_hours(bay, seed)) * used;
 			col = mix(wall * 0.55, vec3(0.09, 0.1, 0.11), pane);
-			col = mix(col, wall * 0.92, step(3.25, uv.y));
-			glass = pane;
-			vec2 shop = vec2(floor(uv.x / 4.6), seed * 31.0);
 			col = mix(col, vec3(0.27, 0.22, 0.17), pane * 0.4);
-			emit += vec3(1.0, 0.86, 0.66) * pane * (0.15 + night_factor * 1.1) * step(hash12(shop), 0.85);
+			// fechada (ou vazia): porta de aço baixada
+			col = mix(col, rolling_grate(vec2(sx, uv.y), fw), pane * (1.0 - open));
+			col = mix(col, wall * 0.92, step(3.25, uv.y));
+			glass = pane * open;
+			vec3 inside = storefront(vec2(sx, uv.y), fw, 3.05, bay + vec2(seed, 0.0), shop_cool(bay, seed));
+			emit += inside * pane * open * (0.3 + night_factor * 0.45);
 		} else {
 			float fh = 2.95;
 			float bw = 3.1;
@@ -135,12 +211,27 @@ void fragment() {
 		vec3 glass_col = floor_id == 0.0 && style == 3 ? vec3(0.12, 0.12, 0.12) : vec3(0.08, 0.1, 0.12);
 		col = mix(col, mix(glass_col, shutter, shut), win);
 		glass = win * (1.0 - shut);
+		float shop_lit = 0.0;
+		float cool = 0.0;
+		if (floor_id == 0.0 && style == 3) {
+			cool = shop_cool(vec2(cell.x, 0.0), seed);
+			// térreo comercial: abre e fecha no horário da loja
+			float open = shop_open(shop_hours(vec2(cell.x, 0.0), seed));
+			col = mix(col, rolling_grate(f, fw), win * (1.0 - open));
+			glass *= open;
+			shop_lit = open;
+		}
 		float balcony = rect_aa(f, vec2(ww - 0.2, bottom), vec2(bw - ww + 0.2, bottom + 0.62), fw) * step(0.5, floor_id);
 		float bars = step(0.6, fract(f.x / 0.13));
 		col = mix(col, vec3(0.08, 0.08, 0.09), balcony * bars * 0.85);
 		float plinth = 1.0 - smoothstep(0.85, 0.85 + fw.y, uv.y);
 		col = mix(col, vec3(0.56, 0.55, 0.52), plinth);
-		emit += window_light(cell, seed, floor_id == 0.0 ? 0.65 : 0.3) * glass * 1.5;
+		if (floor_id == 0.0 && style == 3) {
+			vec3 inside = storefront(f, fw, top, cell + vec2(seed, 0.0), cool);
+			emit += inside * glass * shop_lit * (0.3 + night_factor * 0.5);
+		} else {
+			emit += window_light(cell, seed, floor_id == 0.0 ? 0.65 : 0.3) * glass * 1.5;
+		}
 	} else if (style == 4) {
 		// Torre comercial envidraçada
 		float fh = 3.6;
@@ -204,15 +295,18 @@ void fragment() {
 		emit += window_light(vec2(floor(cell.x / 4.0), cell.y), seed, 0.55) * win * vec3(0.9, 0.95, 1.0) * 1.2;
 	}
 
+	// Interiores: sem chuva nem escorridos; a luz do céu chega fraca (AO só no ambiente)
+	float indoor = style == 12 ? 1.0 : 0.0;
+
 	// Desgaste: sujeira junto ao chão e escorridos de umidade
-	if (style != 9 && style != 10) {
+	if (style != 9 && style != 10 && style != 12) {
 		float dirt = 1.0 - smoothstep(0.0, 1.5, uv.y);
 		col *= 1.0 - dirt * 0.2;
 		float streak = vnoise(vec2(uv.x * 2.1 + seed * 50.0, uv.y * 0.07));
 		col *= 1.0 - smoothstep(0.62, 0.95, streak) * 0.16 * (1.0 - glass);
 	}
 
-	float wet = wetness * (1.0 - glass * 0.5);
+	float wet = wetness * (1.0 - glass * 0.5) * (1.0 - indoor);
 	col *= 1.0 - wet * 0.22;
 	rough = mix(rough, rough * 0.5, wet);
 	rough = mix(rough, 0.14, glass);
@@ -221,5 +315,6 @@ void fragment() {
 	ALBEDO = to_linear(col);
 	ROUGHNESS = rough;
 	SPECULAR = spec;
-	EMISSION = to_linear(emit);
+	EMISSION = to_linear(emit) + ALBEDO * INDOOR_FILL * indoor;
+	AO = 1.0 - indoor * INDOOR_SHADE;
 }

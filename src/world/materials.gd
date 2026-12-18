@@ -16,6 +16,12 @@ const SHADERS := {
 	"light_pool": "res://shaders/light_pool.gdshader",
 	"sky": "res://shaders/sky.gdshader",
 	"prop": "res://shaders/prop.gdshader",
+	"interior": "res://shaders/prop.gdshader",
+}
+
+## Parâmetros por material quando dois materiais dividem o mesmo shader.
+const PARAMS := {
+	"interior": {"indoor": 1.0},
 }
 
 ## Classes de material codificadas em COLOR.a no shader de props.
@@ -34,6 +40,9 @@ static func get_material(mat_name: String) -> Material:
 	if SHADERS.has(mat_name):
 		var sm := ShaderMaterial.new()
 		sm.shader = load(SHADERS[mat_name])
+		var params: Dictionary = PARAMS.get(mat_name, {})
+		for k: String in params:
+			sm.set_shader_parameter(k, params[k])
 		m = sm
 	else:
 		var std := StandardMaterial3D.new()

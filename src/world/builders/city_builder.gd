@@ -8,7 +8,7 @@ const YELLOW := Color(0.95, 0.75, 0.15)
 
 
 static func build(layout: CityLayout, batcher: CellBatcher) -> Dictionary:
-	var stats := {"roads": 0, "buildings": 0, "interiors": 0}
+	var stats := {"roads": 0, "buildings": 0, "interiors": 0, "shops": 0}
 	for rd in layout.roads:
 		_road(layout, batcher, rd)
 		stats.roads += 1
@@ -26,8 +26,11 @@ static func build(layout: CityLayout, batcher: CellBatcher) -> Dictionary:
 		if lot.get("interior", "") != "":
 			InteriorBuilder.build_lot(layout, batcher, lot)
 			stats.interiors += 1
+		elif int(lot.get("shop_index", -1)) >= 0:
+			ShopBuilder.build_shell(batcher, lot, layout.shops[int(lot.shop_index)])
+			stats.shops += 1
 		else:
-			_building(batcher, lot)
+			building(batcher, lot)
 		stats.buildings += 1
 	for wall in layout.walls:
 		_wall(batcher, wall)
@@ -169,7 +172,9 @@ static func _block(layout: CityLayout, batcher: CellBatcher, blk: Dictionary) ->
 
 # --- Prédios -------------------------------------------------------------------------------------
 
-static func _building(batcher: CellBatcher, lot: Dictionary) -> void:
+## Prédio do lote. skip_faces: máscara de faces omitidas (1 sul, 2 leste, 4 norte, 8 oeste);
+## collide = false deixa a colisão para quem chamou (lojas com interior).
+static func building(batcher: CellBatcher, lot: Dictionary, skip_faces: int = 0, collide: bool = true) -> void:
 	var r: Rect2 = lot.rect
 	var gy := float(lot.ground_y)
 	var top := gy + float(lot.height)
@@ -182,8 +187,9 @@ static func _building(batcher: CellBatcher, lot: Dictionary) -> void:
 	var x1 := r.end.x
 	var z1 := r.end.y
 	var roof_style := MeshBuilder.STYLE_ROOF_FLAT
-	f.add_building(x0, z0, x1, z1, 0.0, top, gy, lot.color, seed, style, roof_style, lot.roof_color)
-	batcher.box_shape(Vector3(c3.x, top * 0.5, c3.z), Vector3(r.size.x, top, r.size.y))
+	f.add_building(x0, z0, x1, z1, 0.0, top, gy, lot.color, seed, style, roof_style, lot.roof_color, skip_faces)
+	if collide:
+		batcher.box_shape(Vector3(c3.x, top * 0.5, c3.z), Vector3(r.size.x, top, r.size.y))
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(seed * 1000.0)
 	if lot.roof == "hip":

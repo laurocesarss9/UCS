@@ -15,7 +15,7 @@ static func build_lot(layout: CityLayout, batcher: CellBatcher, lot: Dictionary)
 	var ceiling_top := gy + 4.2
 	var top := gy + float(lot.height)
 	_shell(layout, batcher, lot.special_id, r, gy, gy + 0.01, room_h, ceiling_top, top, lot.get("door", {}),
-		lot.color, float(lot.seed), int(lot.style), Color(0.93, 0.92, 0.88), MeshBuilder.G_GRANITE, 0.0, 9.6)
+		lot.color, float(lot.seed), int(lot.style), Color(0.93, 0.92, 0.88), MeshBuilder.G_TILE, 0.0, 9.6)
 	if lot.interior == "shop":
 		_furnish_shop(layout, batcher, lot.special_id, r, gy + 0.01, lot.get("door", {}))
 
@@ -29,7 +29,7 @@ static func build_house(layout: CityLayout, batcher: CellBatcher, h: Dictionary)
 	var room_h := 2.5
 	var ceiling_top := gy + FavelaLayout.FLOOR_H
 	_shell(layout, batcher, h.special_id, r, gy, gy + 0.02, room_h, ceiling_top, float(h.top), h.get("door", {}),
-		h.color, float(h.seed), int(h.style), Color(0.82, 0.8, 0.74), MeshBuilder.G_CONCRETE, float(h.y0), 0.0)
+		h.color, float(h.seed), int(h.style), Color(0.82, 0.8, 0.74), MeshBuilder.G_INDOOR, float(h.y0), 0.0)
 	if h.interior == "house":
 		_furnish_house(layout, batcher, h.special_id, r, gy + 0.02)
 
@@ -41,7 +41,7 @@ static func _shell(layout: CityLayout, batcher: CellBatcher, id: String, r: Rect
 	var c3 := Vector3(r.get_center().x, gy, r.get_center().y)
 	var f := batcher.mb("facade", c3)
 	var g := batcher.mb("ground", c3)
-	var p := batcher.mb("prop", c3)
+	var p := batcher.mb("indoor", c3)
 	var side: String = door.get("side", "south")
 	var dp := Util.vec2(door.get("pos", [r.get_center().x, r.end.y]))
 	var dw := float(door.get("width", 1.0))
@@ -84,7 +84,7 @@ static func _shell(layout: CityLayout, batcher: CellBatcher, id: String, r: Rect
 	# Pavimentos superiores sólidos
 	f.add_building(x0, z0, x1, z1, ceiling_top, top, gy, wall_col, seed, style, MeshBuilder.STYLE_ROOF_FLAT, Color(0.6, 0.59, 0.56), 0)
 	# Interior: paredes internas voltadas para dentro, batentes, piso e teto
-	var iuv := Vector2(seed, MeshBuilder.STYLE_PLAIN)
+	var iuv := Vector2(seed, MeshBuilder.STYLE_INDOOR)
 	var rx0 := room.position.x
 	var rz0 := room.position.y
 	var rx1 := room.end.x
@@ -119,9 +119,11 @@ static func _shell(layout: CityLayout, batcher: CellBatcher, id: String, r: Rect
 		Vector3(-along.x, 0, -along.y), jcol, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, iuv)
 	f.add_quad(Vector3(o0.x, dtop, o0.y), Vector3(o1.x, dtop, o1.y), Vector3(i1.x, dtop, i1.y), Vector3(i0.x, dtop, i0.y),
 		Vector3.DOWN, jcol, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, iuv)
-	g.add_floor(rx0, rz0, rx1, rz1, floor_y, Color.WHITE, Vector2(0, floor_kind))
+	# piso de interior (não molha na chuva): lajota clara ou cimento queimado
+	var fcol := Color(0.55, 0.54, 0.5) if floor_kind == MeshBuilder.G_INDOOR else Color(0.9, 0.9, 0.88)
+	g.add_floor(rx0, rz0, rx1, rz1, floor_y, fcol, Vector2(0, floor_kind))
 	g.add_quad(Vector3(o0.x, floor_y, o0.y), Vector3(o1.x, floor_y, o1.y), Vector3(i1.x, floor_y, i1.y), Vector3(i0.x, floor_y, i0.y),
-		Vector3.UP, Color.WHITE, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2(0, floor_kind))
+		Vector3.UP, fcol, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2(0, floor_kind))
 	p.add_quad(Vector3(rx0, cy, rz0), Vector3(rx1, cy, rz0), Vector3(rx1, cy, rz1), Vector3(rx0, cy, rz1), Vector3.DOWN,
 		Color(0.9, 0.9, 0.88, 0.0), Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO)
 	# Colisão: paredes (com vão), piso, bloco sólido atrás da sala e pavimentos superiores
@@ -223,7 +225,7 @@ static func _wall_with_door(f: MeshBuilder, a: Vector2, b: Vector2, y0: float, y
 # --- Mobília -------------------------------------------------------------------------------------
 
 static func _furnish_shop(layout: CityLayout, batcher: CellBatcher, id: String, r: Rect2, fy: float, door: Dictionary) -> void:
-	var p := batcher.mb("prop", Vector3(r.get_center().x, fy, r.get_center().y))
+	var p := batcher.mb("indoor", Vector3(r.get_center().x, fy, r.get_center().y))
 	var room := Rect2(r.position.x + T, r.end.y - T - 9.6, r.size.x - T * 2, 9.6)
 	var bx0 := room.position.x
 	var bx1 := room.end.x
@@ -275,7 +277,7 @@ static func _furnish_shop(layout: CityLayout, batcher: CellBatcher, id: String, 
 
 
 static func _furnish_house(layout: CityLayout, batcher: CellBatcher, id: String, r: Rect2, fy: float) -> void:
-	var p := batcher.mb("prop", Vector3(r.get_center().x, fy, r.get_center().y))
+	var p := batcher.mb("indoor", Vector3(r.get_center().x, fy, r.get_center().y))
 	var room := r.grow(-T)
 	var x0 := room.position.x
 	var x1 := room.end.x

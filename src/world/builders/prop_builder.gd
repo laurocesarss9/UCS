@@ -60,7 +60,21 @@ static func sphere_arrays() -> Array:
 		sm.radial_segments = 8
 		sm.rings = 5
 		_arrays_cache["sphere"] = sm.get_mesh_arrays()
+		# versão leve para objetos pequenos (pães, frutas)
+		var lo := SphereMesh.new()
+		lo.radius = 1.0
+		lo.height = 2.0
+		lo.radial_segments = 6
+		lo.rings = 3
+		_arrays_cache["sphere_lo"] = lo.get_mesh_arrays()
 	return _arrays_cache["sphere"]
+
+
+## Esfera de poucos polígonos (cache aquecido por sphere_arrays()).
+static func small_sphere_arrays() -> Array:
+	if not _arrays_cache.has("sphere_lo"):
+		sphere_arrays()
+	return _arrays_cache["sphere_lo"]
 
 
 ## Monta os itens indicados (índices em layout.lamps/trees/props/cars). Cada item tem o próprio

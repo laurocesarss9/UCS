@@ -47,6 +47,8 @@ var props: Array[Dictionary] = []
 var cars: Array[Dictionary] = []
 var walls: Array[Dictionary] = []
 var signs: Array[Dictionary] = []
+## Comércio com interior (ShopLayout): padarias, botequins e farmácias.
+var shops: Array[Dictionary] = []
 var crossings: Array[Dictionary] = []
 var map_labels: Array[Dictionary] = []
 var walk_loops: Array[Dictionary] = []
@@ -104,11 +106,12 @@ func build(d: Dictionary) -> void:
 	favela = FavelaLayout.new()
 	favela.build(self, d.get("favela", {}))
 	StreetFurniture.populate(self)
+	var doorways := ShopLayout.assign(self)
 	_collect_entities()
 	_build_map_labels()
-	print("[CityLayout] %s: %d ruas, %d quadras, %d lotes, %d casas, %d postes, %d árvores, %d props em %d ms" % [
+	print("[CityLayout] %s: %d ruas, %d quadras, %d lotes, %d casas, %d postes, %d árvores, %d props, %d lojas com interior (entradas: %d itens deslocados, %d removidos) em %d ms" % [
 		map_id, roads.size(), blocks.size(), lots.size(), favela.houses.size(), lamps.size(),
-		trees.size(), props.size(), Time.get_ticks_msec() - t0])
+		trees.size(), props.size(), shops.size(), int(doorways.moved), int(doorways.removed), Time.get_ticks_msec() - t0])
 
 
 # --- Malha viária e quadras ----------------------------------------------------------------
@@ -567,7 +570,9 @@ func is_inside_building(x: float, z: float, margin: float = 0.0) -> bool:
 	if not lot.is_empty():
 		var r: Rect2 = lot.rect
 		if r.grow(-margin).has_point(Vector2(x, z)) and lot.get("interior", "") == "":
-			return true
+			var si := int(lot.get("shop_index", -1))
+			if si < 0 or not (shops[si].room as Rect2).has_point(Vector2(x, z)):
+				return true
 	if favela != null and favela.house_at(x, z, margin) >= 0:
 		return true
 	return false

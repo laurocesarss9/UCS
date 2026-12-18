@@ -5,10 +5,10 @@ extends RefCounted
 ## geometria passe um pouco da borda. A camada base (relevo, ruas, prédios, casas, orla, marcos e
 ## toda a colisão do cenário fixo) fica fora daqui e é montada uma vez, no carregamento.
 ##
-## Em cada célula: índices em layout.lamps, trees, props, cars (sem os veículos de missão) e signs;
-## e em layout.favela.houses, poles e wires.
+## Em cada célula: índices em layout.lamps, trees, props, cars (sem os veículos de missão), signs e
+## shops (mobília das lojas com interior); e em layout.favela.houses, poles e wires.
 
-const KINDS := ["lamps", "trees", "props", "cars", "signs", "houses", "poles", "wires"]
+const KINDS := ["lamps", "trees", "props", "cars", "signs", "shops", "houses", "poles", "wires"]
 
 ## Vector2i → {tipo: Array[int]}
 var cells: Dictionary = {}
@@ -28,6 +28,9 @@ static func build(layout: CityLayout) -> DetailIndex:
 			idx._put("cars", car.pos, i)
 	for i in layout.signs.size():
 		idx._put("signs", layout.signs[i].pos, i)
+	for i in layout.shops.size():
+		var rc: Vector2 = (layout.shops[i].room as Rect2).get_center()
+		idx._put("shops", Vector3(rc.x, 0.0, rc.y), i)
 	var fav := layout.favela
 	if fav != null and fav.hill != null:
 		for i in fav.houses.size():

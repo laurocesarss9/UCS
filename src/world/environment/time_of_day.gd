@@ -78,6 +78,7 @@ func _apply(update_sky: bool) -> void:
 	night_factor = 1.0 - smoothstep(-0.10, 0.08, e)
 	night = night_factor
 	RenderingServer.global_shader_parameter_set("night_factor", night_factor)
+	RenderingServer.global_shader_parameter_set("world_hour", hour)
 
 	var w_dark := 0.0
 	var w_clouds := 0.25

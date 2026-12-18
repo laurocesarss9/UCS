@@ -9,6 +9,8 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
 global uniform float night_factor;
 global uniform float wetness;
+// 1 no material "interior" (mobília e tetos de lojas e casas): não molha e a luz do céu entra fraca.
+uniform float indoor = 0.0;
 
 void fragment() {
 	float k = COLOR.a;
@@ -40,12 +42,13 @@ void fragment() {
 		col *= 0.88;
 		rough = 0.3;
 	}
-	float wet = wetness * step(k, 0.85);
+	float wet = wetness * step(k, 0.85) * (1.0 - indoor);
 	col *= 1.0 - wet * 0.18;
 	rough = mix(rough, rough * 0.45, wet);
 	ALBEDO = to_linear(col);
 	ROUGHNESS = rough;
 	METALLIC = metal;
 	SPECULAR = spec;
-	EMISSION = to_linear(emit);
+	EMISSION = to_linear(emit) + ALBEDO * INDOOR_FILL * indoor;
+	AO = 1.0 - indoor * INDOOR_SHADE;
 }
