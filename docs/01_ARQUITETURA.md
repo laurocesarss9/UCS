@@ -22,7 +22,8 @@ Main (src/main.gd)            estados: CARREGANDO → MENU → JOGANDO ⇄ PAUSA
 │   ├── Estatico               malhas do cenário mescladas por célula de 128 m e por material
 │   ├── Colisao                colisão estática criada direto no PhysicsServer3D
 │   ├── Entidades              jogador, personagens da história, portas, evidências,
-│   │                          viaturas de missão e a multidão de pedestres
+│   │                          viaturas de missão e a multidão de pedestres (NPCs completos
+│   │                          perto; figuração de fundo numa MultiMesh só, longe)
 │   ├── Oceano · IluminacaoPublica · Ambiente (WorldEnvironment) · Sol
 │   └── CicloDiaNoite · Clima
 └── GameSession                câmera (CameraRig), cinemáticas, diretores de missão e de diálogo,
@@ -233,6 +234,58 @@ Crowd (tique de 0,5 s; lotação = perfil de qualidade × hora × clima)
   `alerta`): os moradores do bairro vão para casa e ninguém novo aparece por lá.
 - O painel de desempenho (F3) mostra quantos NPCs estão na tela e quantos deles têm agenda.
 
+### Multidão com nível de detalhe
+
+Perto do jogador, quem passa é NPC completo (esqueleto, física, falas, reação à sirene). Mais longe,
+é figurante da `FarCrowd`. Com isso a rua fica cheia até 110–200 m sem pagar um NPC por pessoa.
+
+```
+distância do jogador   0 ─────── 18 ─────── 30 ──────────── 46 ─────────────── alcance do perfil
+NPC completo           ├─────────────────────────────────────┤ (surge até 44 m)
+figurante                                   ├───────────────────────────────────────┤
+troca                  sempre NPC │ vira NPC se houver vaga  │ NPC andando vira figurante
+```
+
+- `FarCrowd`: todos os figurantes numa `MultiMesh` só, com uma malha genérica de ~470 triângulos
+  (`FarFigure`). É uma chamada de desenho, sem física e sem nó por pessoa. A posição é calculada no
+  script, por rota de calçada; a caminhada (pernas, braços, balanço) é feita no shader
+  `far_figure.gdshader`, com as mesmas fórmulas do `HumanoidRig`. Os dados por instância são linha
+  da paleta, fase do passo, quanto está andando e cor do guarda-chuva.
+- Paleta: uma linha por aparência da multidão (80 aparências, 16 por bairro) e uma coluna por região
+  do corpo (pele, tronco, antebraço, quadril, coxa, canela, sapatos e cabelo). Assim o short mostra a
+  perna, a manga comprida cobre o braço, o boné tem a cor da roupa e o careca não tem cabelo. O
+  guarda-chuva usa as mesmas cores dos NPCs. As malhas dos NPCs dessas aparências (~5 ms cada) são
+  montadas aos poucos, uma por quadro, logo depois do carregamento; no perfil de celular, sob demanda.
+- Troca sem emenda: o figurante que chega a 30 m vira NPC com a mesma aparência, rota, destino,
+  velocidade e fase do passo (`NPC.sync_walk`). Se a multidão estiver cheia, ele dá meia-volta; a
+  menos de 18 m vira NPC de qualquer jeito. O NPC de passagem que se afasta além de 46 m vira
+  figurante do mesmo jeito; sem vaga e fora da vista, só sai.
+- Onde andam: nas mesmas rotas de calçada da multidão. O calçadão e a calçada da avenida pesam mais
+  que as calçadas dos quarteirões, e no calçadão as pessoas se espalham pela largura (`width` da rota).
+- Surgir: depois de um teleporte ou do carregamento, enquanto a imagem troca, a lotação inteira
+  aparece de uma vez, inclusive à vista e perto. Depois, só fora da visão; figurante à vista, só
+  além de 100 m. O sorteio do lugar já descarta as rotas fora do anel permitido, para não perder
+  tentativas.
+- Hora, clima e polícia: a lotação de figurantes segue a hora e o clima como a dos NPCs. Na chuva,
+  70% abrem guarda-chuva e a praia esvazia. Em operação policial, quem está no bairro sai (fora da
+  vista) e ninguém novo surge por lá até a operação acabar.
+- Limites por perfil de qualidade (a lotação de NPCs inclui os moradores com agenda; valores às
+  10h, com tempo bom):
+
+  | Perfil | NPCs completos | Figurantes | Alcance | Sombra dos NPCs | Sombra dos figurantes |
+  |---|---|---|---|---|---|
+  | `baixo` (celular) | 11 | 50 | 110 m | até 18 m | não |
+  | `medio` | 18 | 110 | 140 m | até 32 m | não |
+  | `alto` | 30 | 220 | 170 m | sempre | sim |
+  | `ultra` | 39 | 300 | 200 m | sempre | sim |
+
+  Trocar o perfil no meio do jogo vale na hora; sem figuração (`npc_far` 0), os NPCs completos voltam
+  a ocupar até 85 m, como antes.
+- Custo, medido sem janela (`tools/crowd_bench`): cada figurante custa poucos microssegundos de CPU
+  por quadro, contra dezenas de microssegundos de um NPC completo. Os números desta máquina estão
+  em `docs/PROGRESSO.md`.
+- O painel de desempenho (F3) mostra também quantos figurantes estão na rua.
+
 ## 8. Interação
 
 - `Interactable` (Area3D na camada de interação) descreve o que pode ser feito: "Conversar com Dona
@@ -257,7 +310,8 @@ Crowd (tique de 0,5 s; lotação = perfil de qualidade × hora × clima)
 ## 10. Configurações, qualidade e plataformas
 
 - Perfis `baixo` (celular), `medio`, `alto` e `ultra` em `QualityProfiles`: escala de renderização,
-  sombras, distância de visão, densidade de pedestres, efeitos. Todo sistema caro lê o perfil ativo.
+  sombras, distância de visão, densidade de pedestres, figuração de fundo (quantidade, alcance e
+  sombra), efeitos. Todo sistema caro lê o perfil ativo.
 - Escolha de renderizador gravada em `user://override.cfg` (vale a partir do próximo início).
 - Escala da interface via `content_scale_factor` (só a camada 2D).
 - No celular: orientação paisagem, controles de toque automáticos, salvamento ao ir para segundo plano.
@@ -316,6 +370,7 @@ gravações com o mesmo nome de arquivo.
 
 Ver a seção "Testes" do [`README.md`](../README.md). Resumo: compilação de todos os scripts, validação
 de dados com o mundo montado, testes do streaming (`tests/streaming_test`), do comércio
-(`tests/shops_test`) e da rotina da cidade (`tests/routine_test`), e três partidas completas do Prólogo
-jogadas por um bot, tudo sem janela. Capturas de conferência: `tools/screenshot`, `tools/shop_shots` e
-`tools/routine_shots`.
+(`tests/shops_test`), da rotina da cidade (`tests/routine_test`) e da multidão com nível de detalhe
+(`tests/crowd_test`), e três partidas completas do Prólogo jogadas por um bot, tudo sem janela.
+Capturas de conferência: `tools/screenshot`, `tools/shop_shots`, `tools/routine_shots` e
+`tools/crowd_shots`. Medição de desempenho da multidão: `tools/crowd_bench`.

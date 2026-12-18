@@ -92,6 +92,19 @@ func set_visible_mesh(v: bool) -> void:
 	mesh_instance.visible = v
 
 
+## Fase do ciclo de passo (0..1): o figurante de fundo (FarFigure) usa as mesmas fórmulas.
+func walk_phase() -> float:
+	return _phase
+
+
+## Assenta a pose de caminhada na fase dada, já misturada (troca figurante → NPC sem emenda).
+func snap_walk(phase: float) -> void:
+	var stride := 1.35   # andando: a passada só cresce correndo (ver _base_pose)
+	_phase = fposmod(phase - speed / stride, 1.0)   # _animate(1.0) avança um segundo
+	_animate(1.0)
+	_accum = 0.0
+
+
 func _process(delta: float) -> void:
 	_frame += 1
 	_accum += delta

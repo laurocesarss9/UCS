@@ -24,6 +24,11 @@ var home_pose := "idle"
 var walk_speed := 1.3
 var spot_index := -1            # ponto de ambiente ocupado (Crowd)
 var talk_enabled := true
+var appearance_row := -1        # aparência numerada da multidão (Crowd): vira figurante e volta igual
+var route_loop := -1            # rota de calçada (layout.walk_loops) que está seguindo
+var umbrella_color: Color:      # cor do guarda-chuva (o figurante usa a mesma)
+	get:
+		return _umbrella.color if _umbrella != null else Color(0.1, 0.1, 0.12)
 
 var _path := PackedVector3Array()
 var _path_i := 0
@@ -42,10 +47,11 @@ var _face_yaw := NAN
 var _pending_place: Dictionary = {}
 var _snap_pending := true
 var _marker: ObjectiveMarker
-var _umbrella: Node3D
+var _umbrella: Umbrella
 var _lod_timer := 0.0
 var _speed := 0.0
 var _base_y_offset := 0.0
+var _casting := true
 
 
 # ------------------------------------------------------------------ criação
@@ -165,6 +171,29 @@ func is_walking() -> bool:
 	return _moving
 
 
+## Rota de calçada em andamento: [índice do ponto-alvo, direção, velocidade]; vazio se não estiver
+## numa (parado num banco, indo a um lugar da agenda).
+func route_state() -> Array:
+	if not (_route_mode and _moving) or route_loop < 0 or _path.is_empty():
+		return []
+	return [_path_i, _path_dir, walk_speed]
+
+
+## Já sai andando nessa velocidade (quem vem da figuração de fundo não para para "arrancar").
+func set_current_speed(v: float) -> void:
+	_speed = v
+
+
+## Entra no meio da passada, na fase dada (0..1), sem a transição de "começar a andar".
+func sync_walk(phase: float) -> void:
+	rig.speed = _speed
+	rig.snap_walk(phase)
+
+
+func walk_phase() -> float:
+	return rig.walk_phase()
+
+
 ## Para e olha para um ponto por alguns segundos (sirene, confusão na rua). Sentado, só vira a
 ## cabeça.
 func notice(point: Vector3, seconds: float) -> void:
@@ -195,7 +224,10 @@ func set_mission_marker(on: bool) -> void:
 func set_umbrella(on: bool, col: Color = Color(0.1, 0.1, 0.12)) -> void:
 	if on and _umbrella == null:
 		_umbrella = Umbrella.create(col)
+		_umbrella.set_shadow(_casting)
 		rig.add_child(_umbrella)
+	elif on and not _umbrella.color.is_equal_approx(col):
+		_umbrella.set_color(col)
 	if _umbrella != null:
 		_umbrella.visible = on
 	if on and rig.pose in ["idle", "phone"]:
@@ -389,7 +421,12 @@ func _is_hidden() -> bool:
 	return d > 12.0 and not cam.is_position_in_frustum(global_position + Vector3(0, 1.0, 0))
 
 
-## Nível de detalhe da animação conforme a distância da câmera.
+func has_umbrella() -> bool:
+	return _umbrella != null and _umbrella.visible
+
+
+## Nível de detalhe conforme a distância da câmera: animação mais espaçada e, nos perfis mais
+## leves, sem sombra de longe (npc_shadow_distance; 0 = sempre).
 func _update_lod(delta: float) -> void:
 	_lod_timer -= delta
 	if _lod_timer > 0.0:
@@ -407,6 +444,14 @@ func _update_lod(delta: float) -> void:
 	else:
 		rig.update_interval = maxi(far_rate, 3)
 	rig.visible = d < 140.0
+	var sd := float(Settings.profile.get("npc_shadow_distance", 0.0))
+	var cast := sd <= 0.0 or d < sd
+	if cast != _casting:
+		_casting = cast
+		rig.mesh_instance.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cast \
+			else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		if _umbrella != null:
+			_umbrella.set_shadow(cast)
 
 
 func to_dict() -> Dictionary:

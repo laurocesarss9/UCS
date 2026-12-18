@@ -7,13 +7,24 @@ extends Node3D
 ## em pontos de convivência (bancos, pontos de ônibus, escadarias). Todos saem do mesmo pool.
 ## Sirene ligada por perto: param e olham. Operação policial num bairro (EventBus.district_alert):
 ## os moradores de lá vão para casa e ninguém novo aparece por lá.
+##
+## Nível de detalhe: com a figuração de fundo ligada (FarCrowd, perfil npc_far), os NPCs completos
+## da multidão de passagem ficam a até ~45 m; mais longe, quem passa é figurante (uma MultiMesh
+## com animação no shader). O figurante que chega perto vira NPC com a mesma aparência e rota, e o
+## NPC que se afasta vira figurante.
 
-const BASE_POPULATION := 22
+const BASE_POPULATION := 30
 const SIREN_RANGE := 32.0
 const SPAWN_MIN := 24.0
 const SPAWN_MAX := 85.0
+const NEAR_SPAWN_MAX := 44.0             # com figuração de fundo: completos só aqui dentro
+const DEMOTE := 46.0                     # NPC de passagem andando além disso vira figurante
+const BLOCK_WEIGHT := 0.4                # calçada de quarteirão × calçadão e avenida (mais gente)
+const FAR_BLOCK_WEIGHT := 0.15           # na figuração de fundo: o que se vê de longe é a orla
 const DESPAWN := 105.0
-const APPEARANCES_PER_GROUP := 10
+const WARM_TIME := 1.5                   # após teleporte/recomeço: pode surgir à vista e perto
+const WARM_SPAWN_MIN := 6.0
+const APPEARANCES_PER_GROUP := 16         # por bairro (com menos, a repetição aparece na calçada)
 const SPAWN_CELL := 64.0                 # índice espacial das rotas e dos bancos
 const TICK := 0.5
 const GROUPS: Array[String] = ["praia", "princesa", "centro", "arcos", "sabia"]
@@ -26,6 +37,7 @@ var weather: Weather
 var enabled := true
 var active: Array[NPC] = []             # multidão de passagem (os moradores ficam na rotina)
 var routine: CityRoutine
+var far: FarCrowd                        # figuração de fundo (pedestres distantes)
 var alerts: Dictionary = {}             # bairro → true (operação policial em andamento)
 
 var _pool: Array[NPC] = []
@@ -39,6 +51,10 @@ var _accum := 0.0
 var _noticed: Dictionary = {}           # id da instância do NPC → ms da última reação à sirene
 var _route_grid: Dictionary = {}        # Vector2i → PackedInt32Array (amostras de rota na célula)
 var _spot_grid: Dictionary = {}         # Vector2i → PackedInt32Array (pontos de convivência)
+var _filler := 0                         # lotação da multidão de passagem no último tique
+var _warm := WARM_TIME                   # segundos de recomeço restantes (a imagem está trocando)
+var _warm_now := false                   # este tique é de recomeço
+var _mesh_warm := 0                      # aparências com malha já montada (uma por quadro)
 
 
 func setup(l: CityLayout, tod: TimeOfDay, w: Weather) -> void:
@@ -56,9 +72,11 @@ func setup(l: CityLayout, tod: TimeOfDay, w: Weather) -> void:
 			var j := (i + 1) % pts.size()
 			var seg := pts[j] - pts[i]
 			var n := maxi(1, int(seg.length() / 11.0))
+			var side := Vector3(seg.z, 0.0, -seg.x).normalized()
 			for k in n:
 				_routes.append({"pos": pts[i] + seg * (float(k) / n), "loop": li, "next": j,
-					"prev": i, "district": str(loop.get("district", ""))})
+					"prev": i, "district": str(loop.get("district", "")), "closed": closed,
+					"side": side * float(loop.get("width", 1.0)) * 0.5})
 	_spots = layout.ambient_spots
 	for i in _routes.size():
 		_grid_add(_route_grid, _routes[i].pos, i)
@@ -74,9 +92,14 @@ func setup(l: CityLayout, tod: TimeOfDay, w: Weather) -> void:
 		_appearances[g] = arr
 	EventBus.weather_changed.connect(func(_id: String) -> void: _refresh_umbrellas())
 	EventBus.district_alert.connect(_on_district_alert)
+	EventBus.settings_changed.connect(_on_settings_changed)
+	EventBus.player_teleported.connect(func(_p: Vector3) -> void: _warm = WARM_TIME)
 	if layout.citizens != null:
 		routine = CityRoutine.new()
 		routine.setup(self, layout.citizens)
+	far = FarCrowd.new()
+	add_child(far)
+	far.setup(self)
 
 
 func clear() -> void:
@@ -84,6 +107,34 @@ func clear() -> void:
 		routine.clear()
 	for n in active.duplicate():
 		_recycle(n)
+	if far != null:
+		far.clear()
+	_warm = WARM_TIME
+
+
+func _on_settings_changed() -> void:
+	if far != null:
+		far.apply_profile()
+
+
+## Figuração de fundo ligada no perfil atual?
+func far_enabled() -> bool:
+	return far != null and int(Settings.profile.get("npc_far", 0)) > 0
+
+
+## Até onde vão os NPCs completos (com figuração de fundo, mais perto: a lotação fica à vista).
+func near_radius() -> float:
+	return NEAR_SPAWN_MAX if far_enabled() else SPAWN_MAX
+
+
+## Sorteio de uma amostra de rota: calçadão e avenida pesam mais que a calçada dos quarteirões.
+func route_weight_ok(r: Dictionary, block_weight: float = BLOCK_WEIGHT) -> bool:
+	return not bool(r.get("closed", true)) or _rng.randf() < block_weight
+
+
+## Ponto de partida na rota, espalhado pela largura da calçada (o calçadão é largo).
+func route_spread(r: Dictionary, rng: RandomNumberGenerator) -> Vector3:
+	return (r["pos"] as Vector3) + (r["side"] as Vector3) * rng.randf_range(-1.0, 1.0)
 
 
 ## Moradores com agenda na rua agora.
@@ -99,6 +150,7 @@ func _on_district_alert(district: String, on: bool) -> void:
 
 
 func _process(delta: float) -> void:
+	_warm_meshes()
 	_accum += delta
 	if _accum < TICK:
 		return
@@ -113,13 +165,22 @@ func _process(delta: float) -> void:
 		var h := time_of_day.hour if time_of_day != null else 12.0
 		busy = routine.tick(center, h, weather != null and weather.rain > 0.3, alerts, target)
 	var filler := maxi(0, target - busy)
-	# Reciclagem: longe demais, excesso fora da visão ou bairro em operação policial
+	_filler = filler
+	_warm_now = _warm > 0.0
+	_warm -= TICK
+	var demote := far_enabled()
+	# Reciclagem: longe demais, excesso fora da visão ou bairro em operação policial. Quem anda por
+	# uma rota e se afastou continua como figurante (de longe a troca não aparece).
 	for i in range(active.size() - 1, -1, -1):
 		var n := active[i]
 		if n.is_in_dialogue():
 			continue
 		var d := n.global_position.distance_to(center)
 		var seen := _in_view(n.global_position)
+		if demote and d > DEMOTE and n.spot_index < 0 and not alerts.has(n.district) \
+				and n.route_state().size() > 0 and (far.adopt(n) or not seen):
+			_recycle(n)     # (sem vaga na figuração e fora da vista: só sai)
+			continue
 		if d > DESPAWN or (active.size() > filler + 2 and d > 45.0 and not seen) \
 				or (alerts.has(n.district) and d > 20.0 and not seen):
 			_recycle(n)
@@ -128,18 +189,34 @@ func _process(delta: float) -> void:
 		return
 	var spawned := 0
 	if active.size() < filler:
-		var near_routes := _near(_route_grid, center)
-		var near_spots := _near(_spot_grid, center)
-		while active.size() < filler and spawned < 2:
+		var lo := WARM_SPAWN_MIN if _warm_now else SPAWN_MIN
+		var near_routes := route_samples_near(center, near_radius(), lo)
+		var near_spots := _within(_spots, _near(_spot_grid, center, near_radius()), center, lo, near_radius())
+		# recomeço: a lotação de uma vez (inclusive à vista); depois, dois por tique e fora da visão
+		while active.size() < filler and spawned < (16 if _warm_now else 2):
 			if not _spawn_one(center, near_routes, near_spots):
 				break
 			spawned += 1
+
+
+## Monta aos poucos (uma por quadro, ~5 ms cada) as malhas das aparências da multidão, para o NPC
+## novo na calçada não travar o quadro. No perfil de celular fica sob demanda (menos memória).
+func _warm_meshes() -> void:
+	if _mesh_warm >= appearance_rows() or float(Settings.profile.get("npc_density", 1.0)) < 0.6:
+		return
+	HumanoidMesh.get_mesh(appearance_of_row(_mesh_warm))
+	_mesh_warm += 1
 
 
 func target_population() -> int:
 	if not enabled:
 		return 0
 	var density := float(Settings.profile.get("npc_density", 1.0))
+	return int(round(BASE_POPULATION * density * activity_factor()))
+
+
+## Movimento da rua conforme a hora e o clima (madrugada vazia, chuva espanta), de 0 a 1.
+func activity_factor() -> float:
 	var h := time_of_day.hour if time_of_day != null else 12.0
 	var tf := 1.0
 	if h < 5.0:
@@ -153,7 +230,11 @@ func target_population() -> int:
 	var wf := 1.0
 	if weather != null and weather.rain > 0.3:
 		wf = 0.6
-	return int(round(BASE_POPULATION * density * tf * wf))
+	return tf * wf
+
+
+func is_raining() -> bool:
+	return weather != null and weather.rain > 0.25
 
 
 func _grid_add(grid: Dictionary, p: Vector3, i: int) -> void:
@@ -163,10 +244,10 @@ func _grid_add(grid: Dictionary, p: Vector3, i: int) -> void:
 	grid[k] = arr
 
 
-## Índices do índice espacial a até SPAWN_MAX (aprox.) do centro.
-func _near(grid: Dictionary, center: Vector3) -> PackedInt32Array:
+## Índices do índice espacial a até `radius` (aprox., por células) do centro.
+func _near(grid: Dictionary, center: Vector3, radius: float = SPAWN_MAX) -> PackedInt32Array:
 	var out := PackedInt32Array()
-	var r := ceili(SPAWN_MAX / SPAWN_CELL)
+	var r := ceili(radius / SPAWN_CELL)
 	var k0 := Vector2i(floori(center.x / SPAWN_CELL), floori(center.z / SPAWN_CELL))
 	for dx in range(-r, r + 1):
 		for dz in range(-r, r + 1):
@@ -179,54 +260,64 @@ func _near(grid: Dictionary, center: Vector3) -> PackedInt32Array:
 ## Um pedestre de passagem: num ponto de convivência livre ou andando por uma rota de calçada,
 ## sorteado entre os que ficam ao alcance do jogador.
 func _spawn_one(center: Vector3, near_routes: PackedInt32Array, near_spots: PackedInt32Array) -> bool:
-	var use_spot := _rng.randf() < 0.42 and not near_spots.is_empty()
-	if near_routes.is_empty() and not use_spot:
-		return false
+	# ~40% em pontos de convivência; sem banco livre por perto, anda por uma rota
+	if not near_spots.is_empty() and _rng.randf() < 0.42 and _spawn_at_spot(center, near_spots):
+		return true
+	return not near_routes.is_empty() and _spawn_on_route(center, near_routes)
+
+
+func _spawn_at_spot(center: Vector3, near_spots: PackedInt32Array) -> bool:
+	var h := time_of_day.hour if time_of_day != null else 12.0
+	for attempt in 10:
+		var si := near_spots[_rng.randi() % near_spots.size()]
+		if _spot_taken.has(si):
+			continue
+		# banco reservado por um morador nesta hora (ele está a caminho ou vai chegar)
+		if routine != null and routine.citizens.spot_booked(si, h):
+			continue
+		var s: Dictionary = _spots[si]
+		var p: Vector3 = s["pos"]
+		if not _valid_spawn(p, center, str(s.get("district", ""))):
+			continue
+		var npc := _take(str(s.get("district", "")))
+		npc.place(p, float(s.get("yaw", 0.0)), false)
+		npc.set_pose(str(s.get("pose", "idle")))
+		npc.spot_index = si
+		_spot_taken[si] = npc
+		_update_umbrella(npc, false)
+		return true
+	return false
+
+
+func _spawn_on_route(center: Vector3, near_routes: PackedInt32Array) -> bool:
 	for attempt in 14:
-		if use_spot:
-			var si := near_spots[_rng.randi() % near_spots.size()]
-			if _spot_taken.has(si):
-				continue
-			# banco reservado por um morador nesta hora (ele está a caminho ou vai chegar)
-			if routine != null and routine.citizens.spot_booked(si, time_of_day.hour if time_of_day != null else 12.0):
-				continue
-			var s: Dictionary = _spots[si]
-			var p: Vector3 = s["pos"]
-			if not _valid_spawn(p, center, str(s.get("district", ""))):
-				continue
-			var npc := _take(str(s.get("district", "")))
-			npc.place(p, float(s.get("yaw", 0.0)), false)
-			npc.set_pose(str(s.get("pose", "idle")))
-			npc.spot_index = si
-			_spot_taken[si] = npc
-			_update_umbrella(npc, false)
-			return true
-		else:
-			var r: Dictionary = _routes[near_routes[_rng.randi() % near_routes.size()]]
-			var p: Vector3 = r["pos"]
-			if not _valid_spawn(p, center, str(r.get("district", ""))):
-				continue
-			var loop: Dictionary = layout.walk_loops[int(r["loop"])]
-			var pts: PackedVector3Array = loop["points"]
-			var closed := bool(loop.get("closed", false))
-			var dir := 1
-			var target_i := int(r["next"])
-			if _rng.randf() < 0.5:
-				dir = -1
-				target_i = int(r["prev"])
-			var npc := _take(str(r.get("district", "")))
-			var side := Vector3(_rng.randf_range(-0.5, 0.5), 0.0, _rng.randf_range(-0.5, 0.5))
-			npc.place(p + side, 0.0, false)
-			npc.set_pose("idle")
-			npc.follow_route(pts, closed, target_i, dir, _rng.randf_range(1.05, 1.5))
-			_update_umbrella(npc, true)
-			return true
+		var r: Dictionary = _routes[near_routes[_rng.randi() % near_routes.size()]]
+		if not route_weight_ok(r):
+			continue
+		var p := route_spread(r, _rng)
+		if not _valid_spawn(p, center, str(r.get("district", ""))):
+			continue
+		var loop: Dictionary = layout.walk_loops[int(r["loop"])]
+		var pts: PackedVector3Array = loop["points"]
+		var closed := bool(loop.get("closed", false))
+		var dir := 1
+		var target_i := int(r["next"])
+		if _rng.randf() < 0.5:
+			dir = -1
+			target_i = int(r["prev"])
+		var npc := _take(str(r.get("district", "")))
+		npc.place(p, 0.0, false)
+		npc.set_pose("idle")
+		npc.follow_route(pts, closed, target_i, dir, _rng.randf_range(1.05, 1.5))
+		npc.route_loop = int(r["loop"])
+		_update_umbrella(npc, true)
+		return true
 	return false
 
 
 func _valid_spawn(p: Vector3, center: Vector3, district: String) -> bool:
 	var d := p.distance_to(center)
-	if d < SPAWN_MIN or d > SPAWN_MAX:
+	if d < (WARM_SPAWN_MIN if _warm_now else SPAWN_MIN) or d > near_radius():
 		return false
 	if absf(p.y - center.y) > 30.0:
 		return false
@@ -234,7 +325,7 @@ func _valid_spawn(p: Vector3, center: Vector3, district: String) -> bool:
 		return false
 	if district == "praia" and weather != null and weather.rain > 0.3 and _rng.randf() < 0.7:
 		return false
-	return d > 55.0 or not _in_view(p)
+	return _warm_now or d > 55.0 or not _in_view(p)
 
 
 func _in_view(p: Vector3) -> bool:
@@ -243,11 +334,72 @@ func _in_view(p: Vector3) -> bool:
 
 
 func _take(district: String) -> NPC:
-	var group := district if _appearances.has(district) else "princesa"
-	var list: Array = _appearances[group]
-	var npc := _acquire(list[_rng.randi() % list.size()], district)
+	var row := random_row(district)
+	var npc := _acquire(appearance_of_row(row), district)
+	npc.appearance_row = row
 	active.append(npc)
 	return npc
+
+
+## Aparências da multidão de passagem, numeradas (linhas da paleta da figuração de fundo).
+func appearance_rows() -> int:
+	return GROUPS.size() * APPEARANCES_PER_GROUP
+
+
+func appearance_of_row(row: int) -> Dictionary:
+	return _appearances[GROUPS[row / APPEARANCES_PER_GROUP]][row % APPEARANCES_PER_GROUP]
+
+
+## Aparência sorteada para quem passa no bairro (cada bairro tem o seu jeito de vestir).
+func random_row(district: String) -> int:
+	var gi := GROUPS.find(district)
+	if gi < 0:
+		gi = GROUPS.find("princesa")
+	return gi * APPEARANCES_PER_GROUP + _rng.randi() % APPEARANCES_PER_GROUP
+
+
+## Amostras das rotas de calçada (a cada ~11 m) a até `radius` do centro, aprox.
+## Amostras de rota entre `min_d` e `radius` metros do centro (com folga da largura da calçada),
+## para o sorteio de onde surgir não desperdiçar tentativas.
+func route_samples_near(center: Vector3, radius: float, min_d: float = 0.0) -> PackedInt32Array:
+	return _within(_routes, _near(_route_grid, center, radius), center, min_d, radius)
+
+
+func _within(items: Array[Dictionary], idx: PackedInt32Array, center: Vector3, lo: float, hi: float) -> PackedInt32Array:
+	var out := PackedInt32Array()
+	var lo2 := maxf(0.0, lo - 4.0)
+	lo2 *= lo2
+	var hi2 := (hi + 4.0) * (hi + 4.0)
+	for i in idx:
+		var d2 := (items[i]["pos"] as Vector3).distance_squared_to(center)
+		if d2 >= lo2 and d2 <= hi2:
+			out.append(i)
+	return out
+
+
+## {pos, loop, next, prev, district}
+func route_sample(i: int) -> Dictionary:
+	return _routes[i]
+
+
+## Figurante que chegou perto: vira NPC completo com a mesma aparência, rota e passo. Com a
+## multidão cheia só entra se `force` (perto demais para continuar figurante).
+func adopt_far(row: int, district: String, pos: Vector3, yaw: float, loop: int, target_i: int, dir: int,
+		speed: float, phase: float, umbrella: bool, umbrella_col: Color, force: bool) -> bool:
+	if not enabled or (not force and active.size() >= _filler + 3):
+		return false
+	var l: Dictionary = layout.walk_loops[loop]
+	var npc := _acquire(appearance_of_row(row), district)
+	npc.appearance_row = row
+	active.append(npc)
+	npc.place(pos, yaw, false)
+	npc.set_pose("idle")
+	npc.follow_route(l["points"], bool(l.get("closed", false)), target_i, dir, maxf(speed, 1.0))
+	npc.route_loop = loop
+	npc.set_current_speed(speed)
+	npc.set_umbrella(umbrella, umbrella_col)
+	npc.sync_walk(phase)
+	return true
 
 
 ## NPC do pool (ou novo) com a aparência dada, pronto para ser posicionado.
@@ -264,6 +416,8 @@ func _acquire(a: Dictionary, district: String) -> NPC:
 		npc.process_mode = Node.PROCESS_MODE_INHERIT
 		npc.collision_layer = 4
 	npc.spot_index = -1
+	npc.appearance_row = -1
+	npc.route_loop = -1
 	return npc
 
 
@@ -365,3 +519,5 @@ func _refresh_umbrellas() -> void:
 	if routine != null:
 		for n in routine.npcs():
 			_update_umbrella(n, n.is_walking())
+	if far != null:
+		far.refresh_umbrellas(is_raining())

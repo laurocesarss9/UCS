@@ -41,8 +41,10 @@ func _process(delta: float) -> void:
 		"Draw calls %d · objetos %d" % [draws, objs],
 		"Primitivas %.0fk" % (prims / 1000.0),
 		"VRAM %.0f MB · RAM %.0f MB" % [vram, mem],
-		"NPCs %d (%d com agenda) · física %d Hz" % [(crowd.active.size() + crowd.routine_count()) if crowd != null else 0,
-			crowd.routine_count() if crowd != null else 0, Engine.physics_ticks_per_second],
+		"NPCs %d (%d com agenda) · figurantes %d · física %d Hz" % [
+			(crowd.active.size() + crowd.routine_count()) if crowd != null else 0,
+			crowd.routine_count() if crowd != null else 0,
+			crowd.far.count if crowd != null and crowd.far != null else 0, Engine.physics_ticks_per_second],
 		"Qualidade %s · %s" % [Settings.current_quality_name(), RenderingServer.get_current_rendering_method()],
 	]
 	if streamer != null and is_instance_valid(streamer):

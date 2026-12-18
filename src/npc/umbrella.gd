@@ -12,14 +12,27 @@ const SEGMENTS := 8
 static var _cache: Dictionary = {}
 
 
+var color := Color()
+var _mi: MeshInstance3D
+
+
 static func create(col: Color) -> Umbrella:
 	var u := Umbrella.new()
 	u.name = "GuardaChuva"
-	var mi := MeshInstance3D.new()
-	mi.mesh = _mesh_for(col)
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
-	u.add_child(mi)
+	u._mi = MeshInstance3D.new()
+	u._mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	u.add_child(u._mi)
+	u.set_color(col)
 	return u
+
+
+func set_color(col: Color) -> void:
+	color = col
+	_mi.mesh = _mesh_for(col)
+
+
+func set_shadow(on: bool) -> void:
+	_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
 static func _mesh_for(col: Color) -> ArrayMesh:

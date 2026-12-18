@@ -449,9 +449,9 @@ static func _coast(layout: CityLayout) -> void:
 			"yaw": CityLayout.yaw_from_dir(Vector3(0, 0, 1)), "phase": 0.0})
 	# Caminho de pedestres ao longo do calçadão
 	var line := PackedVector3Array([Vector3(x0 + 20.0, y, 225.0), Vector3(x1 - 10.0, y, 225.0)])
-	layout.walk_loops.append({"points": line, "closed": false, "district": "praia"})
+	layout.walk_loops.append({"points": line, "closed": false, "district": "praia", "width": 8.0})
 	var line2 := PackedVector3Array([Vector3(x0 + 20.0, y, 193.0), Vector3(x1 - 10.0, y, 193.0)])
-	layout.walk_loops.append({"points": line2, "closed": false, "district": "princesa"})
+	layout.walk_loops.append({"points": line2, "closed": false, "district": "princesa", "width": 3.0})
 
 
 static func _fixed_props(layout: CityLayout) -> void:
