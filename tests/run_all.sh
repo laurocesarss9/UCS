@@ -5,6 +5,7 @@
 #   3. valida a integridade dos dados (missões, diálogos, cinemáticas, itens, mapa)
 #   3b. testa o carregamento do mapa por células (streaming)
 #   3c. testa o comércio com interior (salas, portas de enrolar, horários)
+#   3d. testa a rotina da cidade (moradores com agenda, rede de pedestres, chuva, operação policial)
 #   4. joga o Prólogo inteiro com o bot, nos três desfechos e com escolhas diferentes
 #
 # Uso: tests/run_all.sh            (GODOT=/caminho/do/godot para usar outro executável)
@@ -35,6 +36,7 @@ run compilar_scripts     "$GODOT" --headless --path . res://tools/check_scripts.
 run validar_dados        "$GODOT" --headless --path . res://tests/validate_data.tscn
 run streaming            "$GODOT" --headless --path . res://tests/streaming_test.tscn
 run lojas                "$GODOT" --headless --path . res://tests/shops_test.tscn
+run rotina               "$GODOT" --headless --path . res://tests/routine_test.tscn
 run bot_conduzido        "$GODOT" --headless --path . -- --bot --desfecho=conduzido
 run bot_algemado_direta  "$GODOT" --headless --path . -- --bot --desfecho=algemado --carona=nao --conceicao=nao --abordagem=direta
 run bot_liberado         "$GODOT" --headless --path . -- --bot --desfecho=liberado --carona=sim --conceicao=nao

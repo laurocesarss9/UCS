@@ -56,6 +56,11 @@ func set_siren(on: bool) -> void:
 	if on == siren_on:
 		return
 	siren_on = on
+	# a multidão procura viaturas de sirene ligada por este grupo (param e olham)
+	if on:
+		add_to_group("sirene")
+	elif is_in_group("sirene"):
+		remove_from_group("sirene")
 	_rebuild_mesh(on)
 	for l in _lights:
 		l.light_energy = 0.0

@@ -65,6 +65,9 @@ func run_action(a: Dictionary) -> void:
 		"crowd":
 			if crowd != null:
 				crowd.enabled = bool(a.get("enabled", true))
+		"alerta":
+			# operação policial num bairro: moradores para casa, comércio de portas baixadas
+			EventBus.district_alert.emit(str(a.get("district", "")), bool(a.get("active", true)))
 		"radio":
 			# Chamada de rádio: diálogo sem câmera de conversa, o jogador segue no controle.
 			var id := str(a.get("dialogue", ""))

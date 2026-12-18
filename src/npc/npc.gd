@@ -29,6 +29,9 @@ var _path := PackedVector3Array()
 var _path_i := 0
 var _path_closed := false
 var _path_dir := 1
+var _route_mode := false        # rota de ambiente sem fim (follow_route): não "chega"
+var _notice_timer := 0.0
+var _notice_point := Vector3.ZERO
 var _arrive_pose := ""
 var _arrive_yaw := NAN
 var _moving := false
@@ -126,6 +129,7 @@ func walk_path(points: PackedVector3Array, closed: bool = false, speed: float = 
 	_path_closed = closed
 	_path_i = 0
 	_path_dir = 1
+	_route_mode = false
 	walk_speed = speed
 	_arrive_pose = arrive_pose
 	_arrive_yaw = arrive_yaw
@@ -144,6 +148,7 @@ func follow_route(points: PackedVector3Array, closed: bool, start_index: int, di
 	_path_closed = closed
 	_path_i = clampi(start_index, 0, points.size() - 1)
 	_path_dir = 1 if direction >= 0 else -1
+	_route_mode = true
 	walk_speed = speed
 	_arrive_pose = ""
 	_arrive_yaw = NAN
@@ -152,11 +157,27 @@ func follow_route(points: PackedVector3Array, closed: bool, start_index: int, di
 
 func stop_walking() -> void:
 	_moving = false
+	_wait = 0.0
 	_path = PackedVector3Array()
 
 
 func is_walking() -> bool:
 	return _moving
+
+
+## Para e olha para um ponto por alguns segundos (sirene, confusão na rua). Sentado, só vira a
+## cabeça.
+func notice(point: Vector3, seconds: float) -> void:
+	_notice_timer = seconds
+	_notice_point = point
+	if _moving:
+		_wait = maxf(_wait, seconds)
+	if rig.pose in STANDING_POSES or rig.pose == "stand":
+		face_point(point)
+
+
+func is_noticing() -> bool:
+	return _notice_timer > 0.0
 
 
 func face_point(p: Vector3) -> void:
@@ -246,9 +267,10 @@ func _physics_process(delta: float) -> void:
 		_speed = 0.0
 	else:
 		_talk_timer = maxf(0.0, _talk_timer - delta)
+		_notice_timer = maxf(0.0, _notice_timer - delta)
 		rig.talking = _talk_timer > 0.0
 		if _talk_timer <= 0.0:
-			rig.look_target = _ambient_look(player)
+			rig.look_target = _notice_point + Vector3(0, 1.0, 0) if _notice_timer > 0.0 else _ambient_look(player)
 		_wait = maxf(0.0, _wait - delta)
 		if _moving and _wait <= 0.0:
 			_step_path(delta, player)
@@ -310,7 +332,7 @@ func _prev_point() -> Vector3:
 
 func _advance_point() -> void:
 	var n := _path.size()
-	if mode == Mode.AMBIENT:
+	if mode == Mode.AMBIENT and _route_mode:
 		if _path_closed:
 			_path_i = posmod(_path_i + _path_dir, n)
 		else:

@@ -10,8 +10,9 @@ extends RefCounted
 ## Cada registro de layout.shops:
 ##   id, kind, name, lot (índice), side, out (normal externa, Vector2), door_c (centro da porta na
 ##   face externa), door_w, door_h, floor_y, gf_top (topo do térreo), room (Rect2 da sala),
-##   hw (meia largura), depth, room_h, open_h, close_h, always, seed, style, face (a, dir, u0, t),
-##   work ([posição, yaw]) e spots (Array de [posição, yaw, pose]).
+##   hw (meia largura), depth, room_h, open_h, close_h, always, seed, style, district,
+##   face (a, dir, u0, t), work ([posição, yaw, pose, trajeto]) e spots (Array de pontos iguais).
+##   Trajeto: pontos (mundo) da soleira da porta até o ponto, contornando o balcão.
 
 const T := 0.2
 const ROOM_H := 3.4
@@ -209,6 +210,7 @@ static func _make(layout: CityLayout, li: int, lot: Dictionary, kind: String) ->
 		"door_h": 3.0 if colonial else 2.9, "floor_y": gy + 0.01, "gf_top": gy + (4.6 if colonial else 4.2),
 		"room": room, "hw": hw, "depth": depth, "room_h": ROOM_H, "open_h": open_h, "close_h": close_h,
 		"always": always, "seed": float(lot.seed), "style": int(lot.style), "colonial": colonial,
+		"district": String(lot.get("district", "")),
 		"face": {"a": a, "dir": dir, "u0": u0, "t": t, "length": length},
 	}
 	var sp := ShopBuilder.spots(shop)

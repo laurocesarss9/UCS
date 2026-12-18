@@ -3,6 +3,7 @@ extends Node3D
 ## O comércio com interior no dia a dia: abre e fecha as portas de enrolar no horário de cada
 ## loja (sem trancar ninguém lá dentro), acende a luz das lojas abertas mais próximas da câmera
 ## (um pequeno conjunto de luzes reaproveitadas) e avisa quando o jogador entra numa loja.
+## Em operação policial no bairro (EventBus.district_alert), as lojas de lá baixam as portas.
 
 const TICK := 0.25
 const LIGHT_RANGE := 45.0
@@ -14,6 +15,7 @@ var lights: Array[OmniLight3D] = []
 
 var _accum := 0.0
 var _inside := -1
+var _alerts: Dictionary = {}
 var _aabbs: Array[AABB] = []
 
 
@@ -21,6 +23,11 @@ func setup(p_layout: CityLayout, p_time: TimeOfDay, light_count: int) -> void:
 	layout = p_layout
 	time_of_day = p_time
 	name = "Comercio"
+	EventBus.district_alert.connect(func(district: String, on: bool) -> void:
+		if on:
+			_alerts[district] = true
+		else:
+			_alerts.erase(district))
 	var h := time_of_day.hour if time_of_day != null else 12.0
 	for shop: Dictionary in layout.shops:
 		var d := RollupDoor.new()
@@ -51,7 +58,7 @@ func _process(delta: float) -> void:
 	# Portas no horário (a loja só fecha depois que o jogador sai)
 	for i in doors.size():
 		var d := doors[i]
-		var want := ShopLayout.is_open(d.shop, h)
+		var want := ShopLayout.is_open(d.shop, h) and not _alerts.has(String(d.shop.get("district", "")))
 		if want == d.is_open:
 			continue
 		if not want and ppos != Vector3.INF and _aabbs[i].grow(0.8).has_point(ppos):

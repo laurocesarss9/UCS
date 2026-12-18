@@ -131,35 +131,57 @@ static func dims(shop: Dictionary) -> Dictionary:
 			return {"zc": zc, "gx": [-1.6, 1.6] if hw >= 4.0 else [0.0], "g1": zc - 1.0}
 
 
-## Pontos de trabalho e de clientela: {"work": [pos, yaw], "spots": [[pos, yaw, pose], ...]}.
+## Pontos de trabalho e de clientela: {"work": ponto, "spots": [ponto, ...]}, com
+## ponto = [posição, yaw, pose, trajeto]. O trajeto (mundo) sai da soleira da porta e contorna o
+## balcão e as gôndolas até o ponto (o último item é o próprio ponto).
 static func spots(shop: Dictionary) -> Dictionary:
 	var fr := ShopLayout.frame(shop)
 	var hw: float = shop.hw
 	var d: float = shop.depth
 	var dm := dims(shop)
 	var out := {"work": [], "spots": []}
-	var put := func(x: float, z: float, face: Vector3, pose: String) -> Array:
-		return [fr * Vector3(x, 0.0, z), CityLayout.yaw_from_dir(fr.basis * face), pose]
+	# local: x ao longo da fachada, z para dentro (a partir da parede da frente)
+	var put := func(x: float, z: float, face: Vector3, pose: String, via: Array) -> Array:
+		var route := PackedVector3Array([fr * Vector3(0.0, 0.0, 0.0), fr * Vector3(0.0, 0.0, 0.7)])
+		for w: Vector2 in via:
+			route.append(fr * Vector3(w.x, 0.0, w.y))
+		route.append(fr * Vector3(x, 0.0, z))
+		return [fr * Vector3(x, 0.0, z), CityLayout.yaw_from_dir(fr.basis * face), pose, route]
 	match String(shop.kind):
 		"padaria":
+			# atrás do balcão pela passagem da direita (entre o balcão e a geladeira)
 			var zc: float = dm.zc
-			out.work = put.call(-0.4, zc + 1.15, Vector3.FORWARD, "stand")
-			out.spots = [put.call(-1.0, zc - 0.55, Vector3.BACK, "stand"), put.call(0.7, zc - 0.55, Vector3.BACK, "stand"),
-				put.call(-hw + 0.8, 1.3, Vector3.LEFT, "stand")]
+			var gx := hw - 1.15
+			out.work = put.call(-0.4, zc + 1.15, Vector3.FORWARD, "stand", [Vector2(gx, 1.4), Vector2(gx, zc + 1.15)])
+			out.spots = [put.call(-1.0, zc - 0.55, Vector3.BACK, "stand", []), put.call(0.7, zc - 0.55, Vector3.BACK, "stand", []),
+				put.call(-hw + 0.8, 1.3, Vector3.LEFT, "stand", [])]
 		"botequim":
+			# atrás do balcão pela frente (o balcão começa a 1,3 m da parede); clientes no balcão e nas mesas
 			var xb: float = dm.xb
-			out.work = put.call(hw - 0.85, (float(dm.z0) + float(dm.z1)) * 0.5, Vector3.LEFT, "stand")
+			var mid := (float(dm.z0) + float(dm.z1)) * 0.5
+			out.work = put.call(hw - 0.85, mid, Vector3.LEFT, "stand", [Vector2(hw - 0.85, 0.75)])
 			var z := float(dm.z0) + 0.6
 			while z < float(dm.z1) - 0.2:
-				out.spots.append(put.call(xb - 0.75, z, Vector3.RIGHT, "stand"))
+				out.spots.append(put.call(xb - 0.75, z, Vector3.RIGHT, "stand", []))
 				z += 0.85
+			var tx := (-hw + xb - 0.9) * 0.5
+			if xb - 0.9 - (-hw) >= 2.0:
+				var aisle := (tx + 0.82 + xb - 0.62) * 0.5
+				var tz := 1.9
+				while tz < d - 1.3:
+					out.spots.append(put.call(tx + 0.62, tz, Vector3.LEFT, "sit", [Vector2(aisle, tz)]))
+					out.spots.append(put.call(tx, tz - 0.62, Vector3.BACK, "sit", [Vector2(aisle, tz - 0.62)]))
+					tz += 2.0
 		_:
+			# farmácia: atrás do balcão pelo corredor da direita (ao lado da prateleira lateral e depois
+			# rente à parede, onde o balcão termina)
 			var zc: float = dm.zc
-			out.work = put.call(0.0, zc + 1.0, Vector3.FORWARD, "stand")
-			out.spots = [put.call(-0.9, zc - 0.55, Vector3.BACK, "stand"), put.call(0.9, zc - 0.55, Vector3.BACK, "stand")]
+			out.work = put.call(0.0, zc + 1.0, Vector3.FORWARD, "stand", [Vector2(hw - 0.7, 0.8), Vector2(hw - 0.7, zc - 0.35),
+				Vector2(hw - 0.42, zc + 0.3), Vector2(hw - 0.42, zc + 1.0)])
+			out.spots = [put.call(-0.9, zc - 0.55, Vector3.BACK, "stand", []), put.call(0.9, zc - 0.55, Vector3.BACK, "stand", [])]
 			if float(dm.g1) - 1.6 >= 1.2:
 				var gx: Array = dm.gx
-				out.spots.append(put.call(float(gx[0]) + 0.75, (1.6 + float(dm.g1)) * 0.5, Vector3.LEFT, "stand"))
+				out.spots.append(put.call(float(gx[0]) + 0.75, (1.6 + float(dm.g1)) * 0.5, Vector3.LEFT, "stand", []))
 	return out
 
 

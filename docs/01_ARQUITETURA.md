@@ -1,4 +1,4 @@
-# UCS: Rio Underworld — Arquitetura (estado da versão 0.1.0)
+# UCS: Rio Underworld — Arquitetura (versão 0.1.0 + Fase 2 em andamento)
 
 Este documento descreve o que **está implementado** e como as peças conversam. O planejamento original
 está em [`00_ANALISE_TECNICA.md`](00_ANALISE_TECNICA.md).
@@ -74,11 +74,17 @@ MissionManager ──ações de estado──► GameState (flags, reputação, X
        │
        └──ações de mundo──► EventBus.mission_action ──► MissionDirector
                                                           (portas, NPCs, viatura/sirene, clima, hora,
-                                                           música, cinemáticas, diálogos, rádio, fade)
+                                                           alerta no bairro, música, cinemáticas,
+                                                           diálogos, rádio, fade)
 Interactor ─► EventBus.interacted ─┐
 EvidencePickup ─► evidence_collected ─┼─► MissionManager avança o objetivo
 CinematicPlayer ─► cinematic_finished ─┘
 ```
+
+A ação `{"action": "alerta", "district": "princesa", "active": true}` marca uma operação policial no
+bairro (`EventBus.district_alert`): os moradores de lá vão para casa, ninguém novo aparece por lá e as
+lojas baixam as portas, até a mesma ação com `"active": false`. Uma viatura com a sirene ligada faz
+quem está a até 32 m parar e olhar.
 
 Ao concluir a missão, o `MissionManager` monta o resumo (tempo, evidências, XP, variação de reputação e
 as decisões listadas em `summary_flags`) e a UI mostra a tela de missão concluída.
@@ -144,6 +150,30 @@ data/world/rio_fase1.json
 - Números da versão atual: 221 ruas, 80 quadras, 1158 lotes, 1157 prédios, 914 casas na comunidade,
   3042 degraus, 846 postes, 690 árvores, 1006 carros estacionados.
 
+### Streaming por células
+
+O mapa tem duas camadas. A **base** (relevo, ruas, prédios, casas da comunidade, orla, marcos e a casca
+das lojas) é montada uma vez, no carregamento. O **detalhe** (postes, árvores, objetos, carros parados,
+detalhes das casas do morro, postes e fios, letreiros e a mobília das lojas) é repartido pelo
+`DetailIndex` em células de 128 m e carregado pelo `CellStreamer` em volta do jogador e da câmera:
+
+- `DetailBuilder` monta cada célula só com dados, no `WorkerThreadPool`; o thread principal só
+  transforma o resultado em malhas, colisão e letreiros, com orçamento de 3 ms por quadro.
+- Raio de carga: alcance da vegetação (380 m) × escala de detalhe do perfil de qualidade, com piso de
+  170 m; a célula só sai 64 m depois (histerese). Teleporte e corte de câmera para longe montam o
+  entorno imediato na hora; o menu pede antes as células do próximo plano.
+- Sorteios por posição (`Util.pos_rng`): a célula sai igual em qualquer ordem de montagem.
+
+### Comércio com interior
+
+`ShopLayout` escolhe 86 lotes comerciais pelo letreiro (padaria, botequim, farmácia) e define, só com
+dados, a porta de enrolar num vão da fachada, a sala, o horário de funcionamento e os pontos de
+trabalho e de clientela, cada um com o trajeto da porta até ele contornando o balcão. `ShopBuilder`
+monta a casca na camada base e a mobília na de detalhe. `ShopDirector` abre e fecha as portas
+(`RollupDoor`) no horário sem trancar ninguém, acende a luz das lojas abertas mais próximas e avisa
+quando o jogador entra; com alerta de operação no bairro, as lojas de lá baixam as portas. As vitrines
+das fachadas seguem o mesmo horário (parâmetro global `world_hour`).
+
 ### Tempo e clima
 
 `TimeOfDay` move sol e lua, cores do céu, luz ambiente, neblina e exposição; a duração de um dia é
@@ -165,8 +195,43 @@ câmera e chão que molha e seca aos poucos.
   ombro → atrás) e encurta o braço na hora ao encostar em parede, voltando devagar. Se ficar perto
   demais, esconde a malha do jogador. Também executa planos de cinemática e de diálogo.
 - `NPC`: modo história (posição, pose e falas definidas no mapa e nas missões) e modo multidão
-  (`Crowd` cria pedestres e moradores perto do jogador, que andam pelos circuitos do layout e abrem
-  guarda-chuva quando chove).
+  (`Crowd`): segue um circuito de calçada ou um trajeto até um lugar, onde chega e assume a pose dele
+  (sentado, em pé no balcão, braços cruzados), abre guarda-chuva quando chove e para para olhar uma
+  sirene ligada por perto.
+
+### Rotina da cidade
+
+Cada pessoa da cidade tem casa, trabalho e agenda: dado puro, derivado do mapa e da semente (a mesma
+cidade tem sempre as mesmas pessoas). Ninguém é simulado longe do jogador. A situação de cada morador
+numa hora qualquer sai do relógio, e só quem está por perto vira NPC.
+
+```
+CityLayout ─► PedGraph (rede de pedestres) ─► Citizens (lugares e agendas)
+                                                   │ state_at(pessoa, hora, chuva, alertas)
+Crowd (tique de 0,5 s; lotação = perfil de qualidade × hora × clima)
+  ├─► CityRoutine: põe na rua quem a agenda deixa perto do jogador (tem prioridade)
+  └─► multidão de passagem: completa a lotação em rotas e bancos perto do jogador
+```
+
+- `PedGraph`: calçadas em volta das quadras, faixas de pedestre, calçadão e os becos e escadarias da
+  comunidade num `AStar3D` (cerca de 4,9 mil nós, todos ligados). Becos vizinhos do morro sem casa no
+  meio ganham passagens laterais, e cada nó do morro guarda a distância pela rede até o asfalto para
+  estimar viagens sem rodar o A*. Portas, bancos e pontos de ônibus entram como nós de entrada.
+- `Citizens`: cerca de 1.080 pessoas. São 174 funcionários das lojas (em turnos), os donos das
+  biroscas e 900 moradores com perfil: trabalhador, estudante, aposentado, em casa, ambulante e
+  noturno. A agenda cobre 24 h em trechos *parado no lugar* e *a caminho*. As distâncias são medidas
+  a pé pela rede, não em linha reta. A agenda inclui padaria antes do trabalho, almoço no botequim,
+  praça, praia, ônibus para outro bairro e bar à noite.
+  Os lugares têm lotação e reserva, então duas pessoas nunca ocupam a mesma cadeira na mesma hora.
+  Tudo é montado em cerca de 0,3 s, no carregamento.
+- `CityRoutine`: quem está a caminho surge no ponto certo do trajeto (fora da visão, ou longe) e segue
+  andando; quem está num lugar visível (balcão, mesa do bar, banco, ponto de ônibus) fica lá com a pose
+  do lugar. Ao entrar numa porta ou ficar longe, o NPC volta para o pool da `Crowd`. Na tela, as
+  pessoas andam na velocidade real e chegam um pouco depois do relógio (a agenda conta o dobro dos
+  metros por hora de jogo); longe da vista, a posição volta a seguir a agenda.
+- Chuva: quem estaria em lugar aberto vai para casa com passo apressado. Operação policial (ação
+  `alerta`): os moradores do bairro vão para casa e ninguém novo aparece por lá.
+- O painel de desempenho (F3) mostra quantos NPCs estão na tela e quantos deles têm agenda.
 
 ## 8. Interação
 
@@ -250,4 +315,7 @@ gravações com o mesmo nome de arquivo.
 ## 15. Testes e ferramentas
 
 Ver a seção "Testes" do [`README.md`](../README.md). Resumo: compilação de todos os scripts, validação
-de dados com o mundo montado e três partidas completas do Prólogo jogadas por um bot, tudo sem janela.
+de dados com o mundo montado, testes do streaming (`tests/streaming_test`), do comércio
+(`tests/shops_test`) e da rotina da cidade (`tests/routine_test`), e três partidas completas do Prólogo
+jogadas por um bot, tudo sem janela. Capturas de conferência: `tools/screenshot`, `tools/shop_shots` e
+`tools/routine_shots`.

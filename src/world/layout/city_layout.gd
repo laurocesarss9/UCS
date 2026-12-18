@@ -52,6 +52,10 @@ var shops: Array[Dictionary] = []
 var crossings: Array[Dictionary] = []
 var map_labels: Array[Dictionary] = []
 var walk_loops: Array[Dictionary] = []
+## Rede de pedestres (calçadas, faixas, calçadão, caminhos da comunidade e entradas).
+var ped: PedGraph
+## Moradores com casa, trabalho e agenda (rotina da cidade).
+var citizens: Citizens
 var ambient_spots: Array[Dictionary] = []
 var pois: Array[Dictionary] = []
 var npcs: Array[Dictionary] = []
@@ -107,11 +111,16 @@ func build(d: Dictionary) -> void:
 	favela.build(self, d.get("favela", {}))
 	StreetFurniture.populate(self)
 	var doorways := ShopLayout.assign(self)
+	ped = PedGraph.build(self)
 	_collect_entities()
 	_build_map_labels()
+	citizens = Citizens.build(self)
 	print("[CityLayout] %s: %d ruas, %d quadras, %d lotes, %d casas, %d postes, %d árvores, %d props, %d lojas com interior (entradas: %d itens deslocados, %d removidos) em %d ms" % [
 		map_id, roads.size(), blocks.size(), lots.size(), favela.houses.size(), lamps.size(),
 		trees.size(), props.size(), shops.size(), int(doorways.moved), int(doorways.removed), Time.get_ticks_msec() - t0])
+	print("[CityLayout] pedestres: grafo com %d nós em %.1f ms; %d moradores, %d lugares em %.1f ms %s" % [
+		ped.node_count(), float(ped.stats.ms), int(citizens.stats.moradores), int(citizens.stats.lugares),
+		float(citizens.stats.ms), str(citizens.stats.perfis)])
 
 
 # --- Malha viária e quadras ----------------------------------------------------------------

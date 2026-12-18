@@ -114,14 +114,23 @@ uma chave de assinatura configurados no editor; ainda não foi gerado nem testad
 tests/run_all.sh
 ```
 
-A bateria roda sem janela (serve para servidor de integração contínua) e leva uns 3 minutos:
+A bateria roda sem janela (serve para servidor de integração contínua) e leva uns 4 minutos:
 
 1. importa o projeto;
 2. compila todos os scripts (`tools/check_scripts.tscn`);
 3. valida a integridade dos dados (`tests/validate_data.tscn`): cerca de 950 verificações entre
    missões, diálogos, cinemáticas, itens, personagens, capítulos e o mapa, incluindo se todo alvo
    citado existe no mundo montado e se toda fala é alcançável;
-4. joga o Prólogo inteiro três vezes com o bot (`src/debug/playthrough_bot.gd`), um para cada
+4. testa o streaming por células (`tests/streaming_test.tscn`): montagem igual em qualquer ordem e
+   em segundo plano, partição, teleporte, descarga e totais;
+5. testa o comércio com interior (`tests/shops_test.tscn`): salas dentro dos lotes, horários
+   (inclusive virando a meia-noite), passagem livre com a porta aberta e bloqueada com ela fechada,
+   abrir e fechar no horário sem trancar o jogador e mobília vindo com a célula de detalhe;
+6. testa a rotina da cidade (`tests/routine_test.tscn`): rede de pedestres ligada e trajetos sem
+   voltas grandes, agendas contínuas e sem cadeira dupla, balconista no balcão em todo horário
+   aberto, gente na padaria de manhã e no bar à noite, chuva e operação policial esvaziando a rua,
+   e uma rua de verdade com os NPCs da rotina e da multidão;
+7. joga o Prólogo inteiro três vezes com o bot (`src/debug/playthrough_bot.gd`), um para cada
    desfecho e com escolhas diferentes no caminho, testando também movimento, menus, resumo da missão
    e salvar/continuar. Qualquer erro de engine ou de script durante a partida reprova o teste.
 
@@ -141,6 +150,8 @@ xvfb-run -a godot --path . -- --bot --capturas=/caminho/absoluto/da/pasta
 | `tools/check_scripts.tscn` | compila todos os scripts e falha se algum tiver erro |
 | `tools/diag_player.tscn`, `tools/diag_mesh.tscn` | diagnóstico dos personagens procedurais |
 | `tools/inspect_layout.tscn`, `tools/render_layout.gd` | dados e imagem de cima do layout do mapa |
+| `tools/shop_shots.tscn` | capturas das lojas por dentro e por fora, abertas e fechadas |
+| `tools/routine_shots.tscn` | capturas da rotina: padaria de manhã, botequim à noite, calçada no fim da tarde |
 
 ## Estrutura
 
