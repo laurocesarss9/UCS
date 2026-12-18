@@ -110,6 +110,15 @@ func build_async(map_path: String = MAP_PATH) -> bool:
 	stats.lojas = layout.shops.size()
 	_register_pois()
 
+	await _step(0.93, "Vestindo os personagens")
+	# personagens da história (rosto e roupa detalhados): montados aqui para não travar o jogo
+	# na hora em que entram em cena; um por quadro para a tela de carregamento seguir viva
+	var t_chars := Time.get_ticks_msec()
+	for id in Appearance.story_characters():
+		HumanoidMesh.get_mesh(Appearance.for_character(id))
+		await get_tree().process_frame
+	stats.personagens_ms = Time.get_ticks_msec() - t_chars
+
 	await _step(0.96, "Desenhando o mapa")
 	map_image = MapRenderer.render(layout, 1.0, false)
 

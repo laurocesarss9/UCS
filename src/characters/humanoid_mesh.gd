@@ -186,6 +186,101 @@ class W:
 			tri(i0, i1, i2, n)
 			tri(i0, i2, i3, n)
 
+	## Superfície em grade: pts[i] é a linha i (PackedVector3Array, mesmo número de colunas em todas);
+	## cols[i] (PackedColorArray) as cores e wts[i][j] os pesos de cada ponto. Com `ring`, a última
+	## coluna liga na primeira. Normais lisas pela própria grade (du × dv; `flip` inverte), ou dadas
+	## em `nrm` (mesmo formato de pts). `center`: para onde a normal NÃO aponta, se a grade degenerar
+	## (polo). `keep(i, j)` falso pula o quadrado que começa em (i, j) (cascas recortadas).
+	func grid(pts: Array, cols: Array, wts: Array, ring: bool, flip: bool = false, nrm: Array = [],
+			center: Vector3 = Vector3.INF, keep: Callable = Callable()) -> void:
+		var rows := pts.size()
+		var ncol := (pts[0] as PackedVector3Array).size()
+		var start := verts.size()
+		for i in rows:
+			var row: PackedVector3Array = pts[i]
+			var crow: PackedColorArray = cols[i]
+			var wrow: Array = wts[i]
+			for j in ncol:
+				var n: Vector3
+				if not nrm.is_empty():
+					n = (nrm[i] as PackedVector3Array)[j]
+				else:
+					var jp := (j + 1) % ncol if ring else mini(j + 1, ncol - 1)
+					var jm := (j - 1 + ncol) % ncol if ring else maxi(j - 1, 0)
+					var du: Vector3 = row[jp] - row[jm]
+					var dv: Vector3 = (pts[mini(i + 1, rows - 1)] as PackedVector3Array)[j] \
+						- (pts[maxi(i - 1, 0)] as PackedVector3Array)[j]
+					n = du.cross(dv)
+					if flip:
+						n = -n
+					if n.length_squared() < 1e-14:
+						n = (row[j] - center) if center.is_finite() else Vector3.UP
+				push(row[j], n.normalized(), crow[j], wrow[j])
+		for i in rows - 1:
+			for j in (ncol if ring else ncol - 1):
+				if keep.is_valid() and not keep.call(i, j):
+					continue
+				var j1 := (j + 1) % ncol
+				var a := start + i * ncol + j
+				var b := start + i * ncol + j1
+				var c := start + (i + 1) * ncol + j1
+				var d := start + (i + 1) * ncol + j
+				var out: Vector3 = normals[a] + normals[b] + normals[c] + normals[d]
+				tri(a, b, c, out)
+				tri(a, c, d, out)
+
+	## Tubo ao longo de um caminho (anéis perpendiculares, transporte paralelo): dedos, golas,
+	## bainhas, alças e armações. `ring_cols` (opcional) dá uma cor por anel. `closed`: o caminho é
+	## um laço (gola, bainha). Pontas arredondadas com `cap_end`/`cap_start`.
+	func tube(path: PackedVector3Array, radii: PackedFloat32Array, segs: int, col: Color, wt: Dictionary,
+			cap_end: bool = true, cap_start: bool = false, ring_cols: PackedColorArray = PackedColorArray(),
+			closed: bool = false, flat: float = 1.0) -> void:
+		var n := path.size()
+		var start := verts.size()
+		var t0 := ((path[1] - path[n - 1]) if closed else (path[1] - path[0])).normalized()
+		var refv := Vector3.UP if absf(t0.dot(Vector3.UP)) < 0.9 else Vector3.RIGHT
+		var u := t0.cross(refv).normalized()
+		var tangents: Array[Vector3] = []
+		for i in n:
+			var a: Vector3 = path[(i - 1 + n) % n] if (closed or i > 0) else path[0]
+			var b: Vector3 = path[(i + 1) % n] if (closed or i < n - 1) else path[n - 1]
+			var t := (b - a).normalized()
+			tangents.append(t)
+			u = (u - t * u.dot(t)).normalized()
+			var v := t.cross(u)
+			var c: Color = ring_cols[i] if i < ring_cols.size() else col
+			for k in segs:
+				var ang := TAU * k / segs
+				var dir := u * cos(ang) + v * sin(ang)
+				var off := u * cos(ang) * radii[i] + v * sin(ang) * radii[i] * flat
+				push(path[i] + off, dir, c, wt)
+		var last := n if closed else n - 1
+		for i in last:
+			var i1 := (i + 1) % n
+			for k in segs:
+				var k1 := (k + 1) % segs
+				var a := start + i * segs + k
+				var b := start + i * segs + k1
+				var c := start + i1 * segs + k1
+				var d := start + i1 * segs + k
+				var out: Vector3 = normals[a] + normals[c]
+				tri(a, b, c, out)
+				tri(a, c, d, out)
+		if closed:
+			return
+		if cap_end:
+			var te: Vector3 = tangents[n - 1]
+			var ce: Color = ring_cols[n - 1] if ring_cols.size() >= n else col
+			var tip := push(path[n - 1] + te * radii[n - 1] * 0.8, te, ce, wt)
+			for k in segs:
+				tri(start + (n - 1) * segs + k, start + (n - 1) * segs + (k + 1) % segs, tip, te)
+		if cap_start:
+			var ts: Vector3 = -tangents[0]
+			var cs: Color = ring_cols[0] if ring_cols.size() > 0 else col
+			var tip0 := push(path[0] + ts * radii[0] * 0.6, ts, cs, wt)
+			for k in segs:
+				tri(start + k, start + (k + 1) % segs, tip0, ts)
+
 	func commit(material: Material) -> ArrayMesh:
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
@@ -245,6 +340,8 @@ static func _build(a: Dictionary) -> ArrayMesh:
 	var shorts := outfit == "beach"
 	var dress := outfit == "dress"
 	var shirtless := false
+	var hero := bool(a.get("hero", false))
+	var fem := float((a.get("face", {}) as Dictionary).get("fem", 0.0)) if hero else 0.0
 
 	# Tronco (da virilha aos ombros)
 	var waist_top := top if not dress else bottom
@@ -260,15 +357,31 @@ static func _build(a: Dictionary) -> ArrayMesh:
 		[Vector3(0, 1.47, 0), 0.16 * s, 0.1 * s, top, _w(CHEST)],
 		[Vector3(0, 1.52, 0), 0.1 * s, 0.075 * s, top, _w(CHEST, 0.6, NECK, 0.4)],
 	]
+	if fem > 0.5:
+		# cintura mais fina e quadril mais largo
+		rings[1][1] *= 1.06
+		for k in [4, 5]:
+			rings[k][1] *= 0.88
+		if not tactical:
+			# busto: o peito avança na frente (anéis mais fundos, centro um pouco à frente)
+			rings[6][0] = Vector3(0, 1.3, -0.012 * s)
+			rings[6][2] *= 1.12
+			rings[7][0] = Vector3(0, 1.4, -0.006 * s)
+			rings[7][2] *= 1.06
 	w.loft(rings, 14, true, true)
+	HeroBody.shoulders(w, s, top)
 	# Pescoço e cabeça
 	var neck_col := top if outfit == "hoodie" else skin
+	var nr := (1.12 - 0.1 * fem) if hero else 1.0
 	w.loft([
-		[Vector3(0, 1.5, 0.005), 0.056, 0.056, neck_col, _w(NECK, 0.6, CHEST, 0.4)],
-		[Vector3(0, 1.58, 0.005), 0.052, 0.054, skin, _w(NECK)],
-		[Vector3(0, 1.645, 0.0), 0.05, 0.052, skin, _w(NECK, 0.4, HEAD, 0.6)],
+		[Vector3(0, 1.5, 0.005), 0.056 * nr, 0.056 * nr, neck_col, _w(NECK, 0.6, CHEST, 0.4)],
+		[Vector3(0, 1.58, 0.005), 0.052 * nr, 0.054 * nr, skin, _w(NECK)],
+		[Vector3(0, 1.645, 0.0), 0.05 * nr, 0.052 * nr, skin, _w(NECK, 0.4, HEAD, 0.6)],
 	], 10)
-	_head(w, a, skin, hair, extras)
+	if hero:
+		HeroHead.build(w, a, skin, hair, extras)   # personagens principais: rosto esculpido
+	else:
+		_head(w, a, skin, hair, extras)
 	# Braços
 	for side: float in [-1.0, 1.0]:
 		var ua := UARM_L if side < 0.0 else UARM_R
@@ -276,15 +389,22 @@ static func _build(a: Dictionary) -> ArrayMesh:
 		var hd := HAND_L if side < 0.0 else HAND_R
 		var x := 0.2 * side * (0.92 + 0.08 * s)
 		var arm_r := 0.92 + 0.12 * s
-		w.ellipsoid(Vector3(x - 0.005 * side, 1.47, 0), Vector3(0.064, 0.072, 0.068) * arm_r, top, _w(CHEST, 0.45, ua, 0.55))
 		var sleeve_end := 0.97 if long_sleeves else (1.36 if not shirtless else 1.5)
+		# o braço começa numa cúpula (deltoide) na altura do ombro; o trapézio de HeroBody.shoulders
+		# liga essa cúpula ao pescoço
 		var arm_rings := [
-			[Vector3(x, 1.47, 0), 0.056 * arm_r, 0.058 * arm_r, top, _w(ua, 0.8, CHEST, 0.2)],
+			[Vector3(x - 0.014 * side, 1.499, 0), 0.006 * arm_r, 0.006 * arm_r, top, _w(CHEST, 0.5, ua, 0.5)],
+			[Vector3(x - 0.012 * side, 1.494, 0), 0.026 * arm_r, 0.027 * arm_r, top, _w(CHEST, 0.45, ua, 0.55)],
+			[Vector3(x - 0.008 * side, 1.482, 0), 0.043 * arm_r, 0.045 * arm_r, top, _w(CHEST, 0.35, ua, 0.65)],
+			[Vector3(x - 0.004 * side, 1.465, 0), 0.053 * arm_r, 0.055 * arm_r, top, _w(ua, 0.75, CHEST, 0.25)],
+			[Vector3(x, 1.445, 0), 0.056 * arm_r, 0.058 * arm_r, top, _w(ua, 0.8, CHEST, 0.2)],
 			[Vector3(x, 1.36, 0), 0.051 * arm_r, 0.054 * arm_r, top, _w(ua)],
 		]
 		if not long_sleeves:
 			arm_rings.append([Vector3(x, 1.36, 0), 0.049 * arm_r, 0.052 * arm_r, skin, _w(ua)])
 		var lower := skin if not long_sleeves else top
+		var hand_col := _c("#1C1D20", K_LEATHER) if tactical else skin
+		var wrist := hand_col if tactical else skin      # luva tática cobre o pulso
 		arm_rings.append_array([
 			[Vector3(x, 1.23, 0), 0.045 * arm_r, 0.047 * arm_r, lower, _w(ua, 0.55, la, 0.45)],
 			[Vector3(x, 1.13, -0.003), 0.043 * arm_r, 0.045 * arm_r, lower, _w(la, 0.85, ua, 0.15)],
@@ -292,12 +412,14 @@ static func _build(a: Dictionary) -> ArrayMesh:
 		])
 		if long_sleeves:
 			arm_rings.append([Vector3(x, 0.975, -0.005), 0.036 * arm_r, 0.037 * arm_r, lower, _w(la, 0.8, hd, 0.2)])
-			arm_rings.append([Vector3(x, 0.975, -0.005), 0.031 * arm_r, 0.031 * arm_r, skin, _w(la, 0.8, hd, 0.2)])
-		arm_rings.append([Vector3(x, 0.955, -0.005), 0.03 * arm_r, 0.028 * arm_r, skin, _w(la, 0.5, hd, 0.5)])
+			arm_rings.append([Vector3(x, 0.975, -0.005), 0.031 * arm_r, 0.031 * arm_r, wrist, _w(la, 0.8, hd, 0.2)])
+		arm_rings.append([Vector3(x, 0.955, -0.005), 0.03 * arm_r, 0.028 * arm_r, wrist, _w(la, 0.5, hd, 0.5)])
 		w.loft(arm_rings, 10)
-		var hand_col := _c("#1C1D20", K_LEATHER) if tactical else skin
-		w.ellipsoid(Vector3(x, 0.885, -0.006), Vector3(0.03, 0.062, 0.046), hand_col, _w(hd))
-		w.ellipsoid(Vector3(x - 0.004 * side, 0.915, -0.04), Vector3(0.014, 0.032, 0.014), hand_col, _w(hd), Basis(Vector3.RIGHT, -0.35))
+		if hero:
+			HeroBody.hand(w, x, side, hand_col, hd, tactical)
+		else:
+			w.ellipsoid(Vector3(x, 0.885, -0.006), Vector3(0.03, 0.062, 0.046), hand_col, _w(hd))
+			w.ellipsoid(Vector3(x - 0.004 * side, 0.915, -0.04), Vector3(0.014, 0.032, 0.014), hand_col, _w(hd), Basis(Vector3.RIGHT, -0.35))
 	# Pernas
 	for side: float in [-1.0, 1.0]:
 		var ul := ULEG_L if side < 0.0 else ULEG_R
@@ -330,7 +452,8 @@ static func _build(a: Dictionary) -> ArrayMesh:
 			w.box(Vector3(x, 0.008, -0.045), Vector3(0.09, 0.016, 0.26), shoes, _w(ft))
 		else:
 			w.ellipsoid(Vector3(x, 0.05, -0.048), Vector3(0.05, 0.05, 0.135), shoes, _w(ft))
-			w.box(Vector3(x, 0.013, -0.045), Vector3(0.096, 0.026, 0.275), _c("#1A1A1A", K_LEATHER), _w(ft))
+			if not hero:
+				w.box(Vector3(x, 0.013, -0.045), Vector3(0.096, 0.026, 0.275), _c("#1A1A1A", K_LEATHER), _w(ft))
 	# Saia / vestido
 	if dress:
 		w.loft([
@@ -349,7 +472,8 @@ static func _build(a: Dictionary) -> ArrayMesh:
 	# Estampa
 	if "shirt_print" in extras:
 		var pc := Color.from_hsv(fmod(Util.color(a.top).h + 0.45, 1.0), 0.65, 0.85, K_FABRIC)
-		w.box(Vector3(0, 1.33, -0.118 * s), Vector3(0.12, 0.1, 0.006), pc, _w(CHEST))
+		var pz := -0.141 * s if (fem > 0.5 and not tactical) else -0.118 * s
+		w.box(Vector3(0, 1.33, pz), Vector3(0.12, 0.1, 0.006), pc, _w(CHEST))
 	if outfit == "social":
 		w.box(Vector3(0, 1.33, -0.117 * s), Vector3(0.035, 0.26, 0.008), _c(a.bottom, K_FABRIC, 0.8), _w(CHEST))
 	# Equipamento tático
@@ -357,6 +481,8 @@ static func _build(a: Dictionary) -> ArrayMesh:
 		_tactical(w, a, s, extras)
 	if "bag" in extras:
 		w.box(Vector3(0.19 * s, 0.98, 0.02), Vector3(0.06, 0.2, 0.24), _c("#5A4636", K_LEATHER), _w(HIPS))
+	if hero:
+		HeroBody.details(w, a, s, top, bottom, shoes, skin)
 	return w.commit(Materials.get_material("character"))
 
 

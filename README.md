@@ -42,8 +42,11 @@ Capturas feitas com renderização por software (sem placa de vídeo), no perfil
 - Perfis de qualidade (Baixo/celular, Médio, Alto, Ultra) com escala de renderização e limite de quadros.
 - Fase 2 (em andamento): detalhe do mapa carregado por células em segundo plano; 86 lojas com
   interior (padaria, botequim, farmácia) que abrem e fecham no horário; cerca de 1.080 moradores com
-  casa, trabalho e agenda diária; e multidão com nível de detalhe: NPCs completos perto e figurantes
-  de fundo longe (até 220 no perfil Alto e 50 no Baixo) trocando de um para o outro sem emenda.
+  casa, trabalho e agenda diária; multidão com nível de detalhe: NPCs completos perto e figurantes
+  de fundo longe (até 220 no perfil Alto e 50 no Baixo) trocando de um para o outro sem emenda; e
+  arte nova dos sete personagens principais: rosto esculpido com olhos, pálpebras, nariz, lábios e
+  orelhas, traços próprios de cada um, mãos com dedos, cabelo com linha de cabelo, boné, boina,
+  capuz e turbante, e roupa com gola, cinto, bolsos, solado e emblema.
 
 ## Como executar
 
@@ -138,7 +141,11 @@ A bateria roda sem janela (serve para servidor de integração contínua) e leva
    orla cheia no perfil Alto com todos na calçada, troca figurante → NPC e NPC → figurante com a
    mesma aparência, rota e passo, operação policial, madrugada, chuva com guarda-chuvas e troca de
    perfil (Baixo e sem figuração);
-8. joga o Prólogo inteiro três vezes com o bot (`src/debug/playthrough_bot.gd`), um para cada
+8. testa o gerador de personagens (`tests/characters_test.tscn`): os sete personagens principais e 30
+   pedestres aleatórios com malha válida (sem NaN, pesos somando 1 em ossos que existem), orçamento
+   de vértices, olhos na órbita, nariz e boca no lugar, cabelo cobrindo a cabeça, montagem
+   determinística e cache por aparência;
+9. joga o Prólogo inteiro três vezes com o bot (`src/debug/playthrough_bot.gd`), um para cada
    desfecho e com escolhas diferentes no caminho, testando também movimento, menus, resumo da missão
    e salvar/continuar. Qualquer erro de engine ou de script durante a partida reprova o teste.
 
@@ -162,6 +169,7 @@ xvfb-run -a godot --path . -- --bot --capturas=/caminho/absoluto/da/pasta
 | `tools/routine_shots.tscn` | capturas da rotina: padaria de manhã, botequim à noite, calçada no fim da tarde |
 | `tools/crowd_shots.tscn` | capturas da multidão (orla e avenida de dia, no fim da tarde, à noite e na chuva); com `comparar`, NPC completo e figurante lado a lado a 9, 25 e 50 m |
 | `tools/crowd_bench.tscn` | mede sem janela o custo por quadro da multidão (NPCs completos × figurantes) |
+| `tools/character_shots.tscn` | estúdio dos personagens principais: pranchas com corpo inteiro e rosto de frente e de três-quartos; com `mundo [hora] [clima]`, a fila dos sete no ponto de partida do jogo |
 
 ## Estrutura
 

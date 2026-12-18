@@ -1,5 +1,5 @@
 {
-  "_doc": "Elenco do jogo. 'name' aparece nas legendas; 'appearance' alimenta o gerador de personagens (src/characters/appearance.gd).",
+  "_doc": "Elenco do jogo. 'name' aparece nas legendas; 'appearance' alimenta o gerador de personagens (src/characters/appearance.gd); 'appearance.face' ajusta o rosto detalhado (src/characters/hero_head.gd: width, jaw, chin, nose_w, nose_len, lips, cheek, brow, eyes, age, fem).",
   "characters": {
     "ventura": {
       "name": "Ventura",
@@ -8,7 +8,8 @@
       "color": "#7FD1FF",
       "appearance": {"skin": "#8D5A3B", "hair": "short", "hair_color": "#17110C", "outfit": "tactical",
         "top": "#4B525B", "bottom": "#454B53", "shoes": "#141414", "height": 1.0, "build": 1.0,
-        "extras": ["vest", "backpack", "cap", "belt", "radio"]}
+        "extras": ["vest", "backpack", "cap", "belt", "radio"],
+        "face": {"jaw": 1.06, "chin": 1.1, "nose_w": 1.08, "lips": 1.05, "brow": 1.05, "eyes": "#2E1D12", "age": 0.1}}
     },
     "pacheco": {
       "name": "Sgt. Pacheco",
@@ -17,7 +18,9 @@
       "color": "#F5B70A",
       "appearance": {"skin": "#B07850", "hair": "short", "hair_color": "#9C978F", "outfit": "tactical",
         "top": "#4B525B", "bottom": "#454B53", "shoes": "#141414", "height": 0.98, "build": 1.18,
-        "facial_hair": "mustache", "extras": ["vest", "belt", "radio"]}
+        "facial_hair": "mustache", "extras": ["vest", "belt", "radio"],
+        "face": {"width": 1.06, "jaw": 1.1, "nose_w": 1.12, "nose_len": 1.12, "lips": 0.9, "cheek": 0.9,
+          "brow": 1.15, "eyes": "#4A3524", "age": 0.75}}
     },
     "duarte": {
       "name": "Major Duarte",
@@ -26,7 +29,9 @@
       "color": "#E5484D",
       "appearance": {"skin": "#6B4229", "hair": "bun", "hair_color": "#120D0A", "outfit": "tactical",
         "top": "#3C424A", "bottom": "#3C424A", "shoes": "#111111", "height": 0.97, "build": 0.92,
-        "extras": ["vest", "belt"]}
+        "extras": ["vest", "belt"],
+        "face": {"fem": 1.0, "width": 0.97, "jaw": 1.02, "nose_w": 1.05, "nose_len": 0.95, "lips": 1.08, "cheek": 1.12,
+          "eyes": "#24160D", "age": 0.35}}
     },
     "rosa": {
       "name": "Dona Rosa",
@@ -35,7 +40,9 @@
       "color": "#F2A7C3",
       "appearance": {"skin": "#E8BE98", "hair": "bun", "hair_color": "#BEB8B0", "outfit": "casual",
         "top": "#C2577A", "bottom": "#2E3A55", "shoes": "#5A4636", "height": 0.93, "build": 1.05,
-        "extras": ["glasses"]}
+        "extras": ["glasses", "earrings"],
+        "face": {"fem": 1.0, "width": 1.02, "jaw": 0.95, "chin": 0.9, "nose_w": 0.95, "lips": 0.85, "cheek": 1.05,
+          "brow": 0.8, "eyes": "#5B4A2E", "age": 0.8}}
     },
     "nonato": {
       "name": "Seu Nonato",
@@ -44,7 +51,9 @@
       "color": "#9EE07A",
       "appearance": {"skin": "#4E2E1C", "hair": "short", "hair_color": "#E6E2DC", "outfit": "casual",
         "top": "#E9E3D2", "bottom": "#5C5446", "shoes": "#3A2A1E", "height": 0.95, "build": 0.95,
-        "extras": ["cap_flat"]}
+        "extras": ["cap_flat"],
+        "face": {"width": 0.98, "jaw": 0.98, "chin": 0.95, "nose_w": 1.18, "nose_len": 1.05, "lips": 1.1, "cheek": 0.95,
+          "brow": 1.1, "eyes": "#2A1A10", "age": 1.0}}
     },
     "conceicao": {
       "name": "Dona Conceição",
@@ -53,7 +62,9 @@
       "color": "#5FD3C6",
       "appearance": {"skin": "#3A2216", "hair": "wrap", "hair_color": "#E0A21B", "outfit": "casual",
         "top": "#F2F0EA", "bottom": "#2F4F8A", "shoes": "#6E4B2E", "height": 0.94, "build": 1.08,
-        "extras": ["shirt_print"]}
+        "extras": ["shirt_print", "earrings"],
+        "face": {"fem": 1.0, "width": 1.04, "nose_w": 1.15, "nose_len": 0.95, "lips": 1.15, "cheek": 1.15, "brow": 0.9,
+          "eyes": "#22140B", "age": 0.7}}
     },
     "diego": {
       "name": "Diego",
@@ -62,7 +73,9 @@
       "color": "#FFB36B",
       "appearance": {"skin": "#7A4B2E", "hair": "curly", "hair_color": "#120C08", "outfit": "hoodie",
         "top": "#2B2F36", "bottom": "#3B5D8C", "shoes": "#D9D9D9", "height": 1.0, "build": 0.9,
-        "extras": ["hood"]}
+        "extras": ["hood"],
+        "face": {"width": 0.96, "jaw": 0.98, "nose_w": 1.1, "nose_len": 0.95, "lips": 1.1, "cheek": 0.95,
+          "eyes": "#22140B", "age": 0.0}}
     },
     "central": {
       "name": "Central (rádio)",

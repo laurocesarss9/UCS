@@ -30,13 +30,30 @@ static func from_dict(d: Dictionary) -> Dictionary:
 	return a
 
 
-static func for_character(id: String) -> Dictionary:
+static func _load_characters() -> void:
 	if _characters.is_empty():
 		var data: Variant = Util.load_json("res://data/narrative/characters.json")
 		if data is Dictionary:
 			_characters = data.get("characters", {})
+
+
+## Personagens da história com aparência própria (os que ganham rosto e roupa detalhados).
+static func story_characters() -> Array[String]:
+	_load_characters()
+	var out: Array[String] = []
+	for id: String in _characters:
+		if (_characters[id] as Dictionary).has("appearance"):
+			out.append(id)
+	return out
+
+
+static func for_character(id: String) -> Dictionary:
+	_load_characters()
 	var c: Dictionary = _characters.get(id, {})
-	return from_dict(c.get("appearance", {}))
+	var a := from_dict(c.get("appearance", {}))
+	if c.has("appearance"):
+		a["hero"] = true      # personagem da história: cabeça, mãos e roupa detalhadas
+	return a
 
 
 ## Pedestre aleatório coerente com o bairro (praia → roupa de praia; centro → roupa social).
@@ -81,5 +98,8 @@ static func random(rng: RandomNumberGenerator, district: String = "") -> Diction
 
 ## Chave estável para cache de malhas (personagens iguais compartilham a malha).
 static func key(a: Dictionary) -> String:
-	return "%s|%s|%s|%s|%s|%s|%s|%.2f|%s|%s" % [a.skin, a.hair, a.hair_color, a.outfit, a.top, a.bottom, a.shoes,
+	var k := "%s|%s|%s|%s|%s|%s|%s|%.2f|%s|%s" % [a.skin, a.hair, a.hair_color, a.outfit, a.top, a.bottom, a.shoes,
 		float(a.build), a.get("facial_hair", ""), ",".join(PackedStringArray(a.get("extras", [])))]
+	if a.get("hero", false):
+		k += "|hero|" + JSON.stringify(a.get("face", {}), "", true)
+	return k

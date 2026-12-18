@@ -7,6 +7,7 @@
 #   3c. testa o comércio com interior (salas, portas de enrolar, horários)
 #   3d. testa a rotina da cidade (moradores com agenda, rede de pedestres, chuva, operação policial)
 #   3e. testa a multidão com nível de detalhe (figurantes de fundo, troca com NPCs, perfis)
+#   3f. testa o gerador de personagens (malhas válidas, rosto no lugar, orçamento, cache)
 #   4. joga o Prólogo inteiro com o bot, nos três desfechos e com escolhas diferentes
 #
 # Uso: tests/run_all.sh            (GODOT=/caminho/do/godot para usar outro executável)
@@ -39,6 +40,7 @@ run streaming            "$GODOT" --headless --path . res://tests/streaming_test
 run lojas                "$GODOT" --headless --path . res://tests/shops_test.tscn
 run rotina               "$GODOT" --headless --path . res://tests/routine_test.tscn
 run multidao             "$GODOT" --headless --path . res://tests/crowd_test.tscn
+run personagens          "$GODOT" --headless --path . res://tests/characters_test.tscn
 run bot_conduzido        "$GODOT" --headless --path . -- --bot --desfecho=conduzido
 run bot_algemado_direta  "$GODOT" --headless --path . -- --bot --desfecho=algemado --carona=nao --conceicao=nao --abordagem=direta
 run bot_liberado         "$GODOT" --headless --path . -- --bot --desfecho=liberado --carona=sim --conceicao=nao

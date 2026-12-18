@@ -187,6 +187,27 @@ câmera e chão que molha e seca aos poucos.
 - `HumanoidMesh` gera a malha com esqueleto de 17 ossos e *skinning*; `Appearance` traduz
   `data/narrative/characters.json` (tom de pele, cabelo, roupa, altura, porte, barba e acessórios como
   colete, boné, rádio e mochila) em parâmetros e sorteia variações diversas para a multidão.
+- **Personagens principais** (todo personagem de `characters.json` com `appearance`) ganham arte
+  detalhada, gerada pelo mesmo código e com os mesmos 17 ossos:
+  - `HeroHead`: a pele da cabeça é uma grade de fatias horizontais (64 colunas, mais juntas no rosto e
+    na boca). Um perfil por altura dá a forma (testa, mandíbula, queixo) e os relevos entram na frente:
+    sobrancelhas, órbitas, maçãs, nariz com ponte, ponta e asas, filtro, lábios em elipses (com o
+    arco do cupido), sulco nariz-boca e queixo. Olhos são globos com íris, pupila e esclera, com
+    pálpebras e cílios; há orelhas com hélice e lóbulo, sobrancelhas e brincos.
+  - Cabelo, boné, boina, capuz, turbante, bigode e barba são cascas sobre a pele, recortadas pela
+    linha do cabelo (em volta da orelha, com costeleta). A espessura negativa perto da borda faz o
+    recorte cruzar a pele no lugar certo, sem degraus. Boné e boina têm aba e acabamento na borda;
+    o capuz tem bainha em volta do rosto e cai até a gola.
+  - Traços por personagem em `appearance.face`: `width`, `jaw`, `chin`, `nose_w`, `nose_len`,
+    `lips`, `cheek`, `brow`, `eyes` (cor), `age` (olheiras e sulcos) e `fem` (mandíbula, lábios,
+    busto, cintura e quadril).
+  - `HeroBody`: mãos com quatro dedos dobrados, polegar e unhas (luva tática sem unhas), gola, bainha
+    das mangas, cós com cinto e fivela, braguilha e bolsos, solado e cadarço, bolso e cordões do
+    moletom, joelheiras, bolsos de carga, emblema no braço e tarja de nome no colete.
+  - Custo: cerca de 10 a 13 mil vértices por personagem principal, contra no máximo 2,8 mil de um
+    pedestre. As malhas são montadas na tela de carregamento (etapa "Vestindo os personagens", meio
+    segundo para os sete) e ficam no cache, para não travar o jogo quando eles entram em cena.
+  - Ombros novos para todos: o braço começa numa cúpula (deltoide) ligada ao pescoço pelo trapézio.
 - `HumanoidRig` anima por código: parado, andar, correr, agachar, sentar (cadeira e chão), poses
   (rádio, braços cruzados, guarda-chuva), cabeça que acompanha um alvo e gesto de fala.
   Usa a mesma API de ossos de um modelo importado, então trocar por arte final não muda o controle.
@@ -370,7 +391,9 @@ gravações com o mesmo nome de arquivo.
 
 Ver a seção "Testes" do [`README.md`](../README.md). Resumo: compilação de todos os scripts, validação
 de dados com o mundo montado, testes do streaming (`tests/streaming_test`), do comércio
-(`tests/shops_test`), da rotina da cidade (`tests/routine_test`) e da multidão com nível de detalhe
-(`tests/crowd_test`), e três partidas completas do Prólogo jogadas por um bot, tudo sem janela.
-Capturas de conferência: `tools/screenshot`, `tools/shop_shots`, `tools/routine_shots` e
-`tools/crowd_shots`. Medição de desempenho da multidão: `tools/crowd_bench`.
+(`tests/shops_test`), da rotina da cidade (`tests/routine_test`), da multidão com nível de detalhe
+(`tests/crowd_test`) e do gerador de personagens (`tests/characters_test`), e três partidas completas
+do Prólogo jogadas por um bot, tudo sem janela. Capturas de conferência: `tools/screenshot`,
+`tools/shop_shots`, `tools/routine_shots`, `tools/crowd_shots` e `tools/character_shots` (estúdio
+com corpo inteiro e rosto de frente e de três-quartos, ou a fila dos personagens no mundo).
+Medição de desempenho da multidão: `tools/crowd_bench`.

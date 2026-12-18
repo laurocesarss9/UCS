@@ -11,7 +11,7 @@ Meta da fase: *carregamento do mapa por células (streaming), interiores extras,
 | Interiores extras | pronto: 86 lojas com interior (padaria, botequim, farmácia), com porta de enrolar, horário e luz; fecham em operação policial |
 | Rotinas de NPC | pronto: cerca de 1.080 moradores com casa, trabalho e agenda de 24 h, funcionários das lojas em turnos, chuva e operação policial mudando a rua |
 | Trânsito de pedestres mais denso | pronto: multidão com nível de detalhe. No perfil Alto, até 30 NPCs completos perto e 220 figurantes até 170 m; no Baixo, 11 e 50 até 110 m. Os dois tipos se trocam sem emenda |
-| Arte final dos personagens principais | a fazer |
+| Arte final dos personagens principais | pronto: os sete personagens da história têm rosto esculpido (olhos com íris e pálpebras, nariz, lábios, orelhas, sobrancelhas), traços próprios de cada um em `characters.json`, mãos com dedos, cabelo com linha de cabelo, boné, boina, capuz e turbante, e roupa com gola, cinto, bolsos, solado e emblema. Cerca de 10 a 13 mil vértices cada, montados na tela de carregamento |
 
 ### Desempenho da multidão
 
@@ -108,7 +108,7 @@ Tudo roda com `tests/run_all.sh` (cerca de 3 minutos, sem janela).
 | Fase | Conteúdo | Situação |
 |---|---|---|
 | F1 Fundação | personagem, câmera, mapa inicial, interação, missão demonstrativa, UI base | **concluída** |
-| F2 Primeiro bairro | carregamento do mapa por células (streaming), interiores extras, rotinas de NPC (trabalho, casa, comércio), trânsito de pedestres mais denso, arte final dos personagens principais | **em andamento**: streaming, interiores, rotinas e pedestres prontos; falta a arte dos personagens principais |
+| F2 Primeiro bairro | carregamento do mapa por células (streaming), interiores extras, rotinas de NPC (trabalho, casa, comércio), trânsito de pedestres mais denso, arte final dos personagens principais | **em andamento**: os cinco itens prontos; falta fechar a versão |
 | F3 Gameplay policial | abordagem e rendição, algemas e condução, rádio e chamados aleatórios, perseguição a pé, combate cinematográfico não operacional, ferimentos e socorro, evidências com análise | não iniciada (só o necessário para o Prólogo) |
 | F4 Mundo aberto | veículos dirigíveis, viatura, trânsito com IA, túneis e avenidas, Porto Novo, Zona Oeste, mata, hospitais e bases | não iniciada |
 | F5 Modo história | Capítulos 1 a 4, cinemáticas, escolhas com efeito entre capítulos, imprensa, dublagem | Prólogo pronto; capítulos escritos só como sinopse |
