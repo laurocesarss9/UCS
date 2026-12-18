@@ -11,6 +11,17 @@ resolvidos com abordagem, rendição e prisão, sem conteúdo operacional real.
 > **Estado atual: versão 0.1.0, fim da Fase 1 (Fundação).** Já dá para jogar o Prólogo,
 > *Primeiro Plantão*, do começo ao fim, com três desfechos. Detalhes em [`docs/PROGRESSO.md`](docs/PROGRESSO.md).
 
+## Capturas
+
+| | |
+|---|---|
+| ![Menu principal sobre a cidade](docs/capturas/01_menu_principal.jpg) | ![Início do Prólogo na base do Carcará](docs/capturas/02_jogo_base.jpg) |
+| ![Conversa com Dona Rosa](docs/capturas/03_dialogo_rosa.jpg) | ![Escolha decisiva com Diego](docs/capturas/04_dialogo_diego.jpg) |
+| ![Orla à noite](docs/capturas/05_orla_noite.jpg) | ![Tempestade no Morro do Sabiá](docs/capturas/06_morro_tempestade.jpg) |
+| ![Mapa da cidade](docs/capturas/07_mapa.jpg) | ![Resumo da missão](docs/capturas/08_resumo_missao.jpg) |
+
+Capturas feitas com renderização por software (sem placa de vídeo), no perfil de qualidade padrão.
+
 ## O que já funciona
 
 - Personagem em terceira pessoa (andar, correr, andar devagar, agachar, pular, fôlego e vida) com câmera

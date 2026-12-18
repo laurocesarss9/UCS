@@ -55,7 +55,8 @@ Tudo roda com `tests/run_all.sh` (cerca de 3 minutos, sem janela).
   ângulos e escolhem o primeiro com visão livre.
 - Condição de flag comparando texto com verdadeiro/falso fazia a cinemática da carona ser pulada.
 - A sirene da viatura gerava um erro por quadro (quase 2 mil por partida) ao ler um parâmetro global do shader.
-- O cartão de "nova pista" aparecia por cima das cenas; agora espera a cena acabar.
+- O cartão de "nova pista" aparecia por cima das cenas; agora espera a cena acabar e é descartado
+  quando a missão termina (não aparece mais atrás do resumo).
 - Avisos de progresso duplicados empilhavam na tela; agora são no máximo três, sem repetir o objetivo.
 - A configuração "Escala da interface" existia no arquivo mas não fazia nada: agora funciona.
 - No celular, o toque não funcionaria nos menus (faltava a emulação de mouse por toque); ligado, com

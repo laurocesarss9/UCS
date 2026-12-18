@@ -65,6 +65,10 @@ func _ready() -> void:
 	EventBus.subtitle_bark.connect(show_subtitle)
 	EventBus.district_entered.connect(_on_district)
 	EventBus.evidence_card_requested.connect(_on_evidence)
+	# missão concluída: o resumo assume a tela, então um cartão de pista ainda pendente é descartado
+	MissionManager.mission_completed.connect(func(_id: String, _summary: Dictionary) -> void:
+		_evidence_timer = 0.0
+		_evidence_card.visible = false)
 	EventBus.letterbox_requested.connect(_on_letterbox)
 	MissionManager.objective_started.connect(func(_o: Dictionary) -> void: _refresh_objective())
 	MissionManager.objective_updated.connect(func(_o: Dictionary) -> void: _refresh_objective())
