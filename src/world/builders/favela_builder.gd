@@ -7,6 +7,9 @@ extends RefCounted
 const TANK_COLORS := [Color(0.18, 0.42, 0.72), Color(0.2, 0.47, 0.78), Color(0.55, 0.57, 0.6), Color(0.16, 0.38, 0.66)]
 
 
+## Camada base (sempre carregada): paredes, lajes e colisão das casas, interiores especiais e
+## escadarias. O detalhe de cada casa, os postes e os fios saem por célula (build_house_detail,
+## build_pole, build_wire), montados pelo streaming.
 static func build(layout: CityLayout, batcher: CellBatcher) -> Dictionary:
 	var fav := layout.favela
 	var stats := {"houses": 0, "steps": 0, "wires": fav.wires.size() if fav else 0}
@@ -17,24 +20,38 @@ static func build(layout: CityLayout, batcher: CellBatcher) -> Dictionary:
 	for h in fav.houses:
 		if h.interior != "":
 			InteriorBuilder.build_house(layout, batcher, h)
-			_house_roof_extras(batcher, h, rng)
+			_house_slab(batcher, h)
 		else:
-			_house(layout, batcher, h, rng)
-		if h.get("sign", "") != "":
-			_special_sign(layout, h)
+			_house(layout, batcher, h)
 		stats.houses += 1
 	for p in fav.paths:
 		stats.steps += _path(layout, batcher, p, rng)
-	for base in fav.poles:
-		_pole(batcher, base, rng)
-	for w in fav.wires:
-		_wire(batcher, w)
 	return stats
+
+
+## Detalhe de uma casa (camada de detalhe): caixa d'água, ferragens, antena, varal, guarda-corpo
+## da varanda, fachada de comércio e placa.
+static func build_house_detail(layout: CityLayout, batcher: CellBatcher, h: Dictionary) -> void:
+	var c: Vector2 = h.center
+	var rng := Util.pos_rng(Vector3(c.x, 0.0, c.y), 303)
+	_roof_props(batcher, h, rng)
+	if h.interior == "" and (h.extras as Dictionary).get("balcony", false):
+		var s: Vector2 = h.size
+		var ang: float = h.angle
+		var by := float(h.ground_y) + FavelaLayout.FLOOR_H
+		var rail_c := c + _rot(Vector2(0, s.y * 0.5 + 0.88), ang)
+		batcher.mb("prop", Vector3(c.x, float(h.ground_y), c.y)).add_box_xf(
+			Transform3D(Basis(Vector3.UP, ang), Vector3(rail_c.x, by + 0.45, rail_c.y)),
+			Vector3(s.x * 0.7, 0.9, 0.04), Color(0.18, 0.2, 0.22, Materials.K_METAL))
+	if h.interior == "" and h.shop != "":
+		_shop_front(layout, batcher, h)
+	if h.get("sign", "") != "":
+		_special_sign(batcher, h)
 
 
 # --- Casas ---------------------------------------------------------------------------------------
 
-static func _house(layout: CityLayout, batcher: CellBatcher, h: Dictionary, rng: RandomNumberGenerator) -> void:
+static func _house(layout: CityLayout, batcher: CellBatcher, h: Dictionary) -> void:
 	var c: Vector2 = h.center
 	var s: Vector2 = h.size
 	var ang: float = h.angle
@@ -46,7 +63,7 @@ static func _house(layout: CityLayout, batcher: CellBatcher, h: Dictionary, rng:
 	var uv := Vector2(float(h.seed), int(h.style))
 	_rot_walls(f, c, s, ang, y0, top, gy, h.color, uv, true)
 	batcher.box_shape(Vector3(c.x, (y0 + top) * 0.5, c.y), Vector3(s.x, top - y0, s.y), Basis(Vector3.UP, ang))
-	_house_roof_extras(batcher, h, rng)
+	_house_slab(batcher, h)
 	var ex: Dictionary = h.extras
 	var basis := Basis(Vector3.UP, ang)
 	if ex.get("puxadinho", false):
@@ -60,26 +77,29 @@ static func _house(layout: CityLayout, batcher: CellBatcher, h: Dictionary, rng:
 		var bc := c + _rot(Vector2(0, s.y * 0.5 + 0.45), ang)
 		f.add_box_xf(Transform3D(basis, Vector3(bc.x, by - 0.07, bc.y)), Vector3(s.x * 0.7, 0.14, 0.9),
 			Color(0.6, 0.59, 0.56), Vector2(float(h.seed), MeshBuilder.STYLE_ROOF_FLAT))
-		var p := batcher.mb("prop", c3)
-		var rail_c := c + _rot(Vector2(0, s.y * 0.5 + 0.88), ang)
-		p.add_box_xf(Transform3D(basis, Vector3(rail_c.x, by + 0.45, rail_c.y)), Vector3(s.x * 0.7, 0.9, 0.04),
-			Color(0.18, 0.2, 0.22, Materials.K_METAL))
-	if h.shop != "":
-		_shop_front(layout, batcher, h)
 
 
-static func _house_roof_extras(batcher: CellBatcher, h: Dictionary, rng: RandomNumberGenerator) -> void:
+## Laje com beiral (camada base: faz parte da silhueta do morro vista de longe).
+static func _house_slab(batcher: CellBatcher, h: Dictionary) -> void:
+	var ex: Dictionary = h.extras
+	if not ex.get("slab", false):
+		return
+	var c: Vector2 = h.center
+	var s: Vector2 = h.size
+	var top: float = h.top
+	batcher.mb("facade", Vector3(c.x, top, c.y)).add_box_xf(
+		Transform3D(Basis(Vector3.UP, float(h.angle)), Vector3(c.x, top - 0.09, c.y)),
+		Vector3(s.x + 0.45, 0.18, s.y + 0.45), Color(0.62, 0.61, 0.58), Vector2(float(h.seed), MeshBuilder.STYLE_ROOF_FLAT))
+
+
+## Objetos da laje (camada de detalhe).
+static func _roof_props(batcher: CellBatcher, h: Dictionary, rng: RandomNumberGenerator) -> void:
 	var c: Vector2 = h.center
 	var s: Vector2 = h.size
 	var ang: float = h.angle
 	var top: float = h.top
 	var ex: Dictionary = h.extras
-	var basis := Basis(Vector3.UP, ang)
-	var f := batcher.mb("facade", Vector3(c.x, top, c.y))
 	var p := batcher.mb("prop", Vector3(c.x, top, c.y))
-	if ex.get("slab", false):
-		f.add_box_xf(Transform3D(basis, Vector3(c.x, top - 0.09, c.y)), Vector3(s.x + 0.45, 0.18, s.y + 0.45),
-			Color(0.62, 0.61, 0.58), Vector2(float(h.seed), MeshBuilder.STYLE_ROOF_FLAT))
 	if ex.get("tank", false):
 		var corner := int(ex.get("tank_corner", 0))
 		var lx := (s.x * 0.5 - 0.9) * (1.0 if corner % 2 == 0 else -1.0)
@@ -149,18 +169,18 @@ static func _shop_front(layout: CityLayout, batcher: CellBatcher, h: Dictionary)
 	var aw := edge + n * 0.55
 	p.add_box_xf(Transform3D(basis * Basis(Vector3.RIGHT, -0.35), Vector3(aw.x, floor_y + 2.55, aw.y)), Vector3(minf(width, 3.4), 0.03, 1.1),
 		Color.from_hsv(fmod(float(h.seed) * 0.13, 1.0), 0.65, 0.75, Materials.K_PLASTIC))
-	layout.signs.append({"text": h.shop, "pos": Vector3(edge.x + n.x * 0.08, floor_y + 2.95, edge.y + n.y * 0.08), "yaw": yaw,
+	batcher.add_sign({"text": h.shop, "pos": Vector3(edge.x + n.x * 0.08, floor_y + 2.95, edge.y + n.y * 0.08), "yaw": yaw,
 		"width": minf(width * 0.9, 4.0), "height": 0.5, "color": Color(1, 1, 1), "bg": Color.from_hsv(fmod(float(h.seed) * 0.29, 1.0), 0.7, 0.55),
 		"kind": "shop"})
 
 
-static func _special_sign(layout: CityLayout, h: Dictionary) -> void:
+static func _special_sign(batcher: CellBatcher, h: Dictionary) -> void:
 	var c: Vector2 = h.center
 	var s: Vector2 = h.size
 	var gy: float = h.ground_y
 	# placa na face oeste (frente voltada para a escadaria)
 	var edge := Vector2(c.x - s.x * 0.5 - 0.1, c.y)
-	layout.signs.append({"text": h.sign, "pos": Vector3(edge.x, gy + 3.1, edge.y), "yaw": PI * 0.5,
+	batcher.add_sign({"text": h.sign, "pos": Vector3(edge.x, gy + 3.1, edge.y), "yaw": PI * 0.5,
 		"width": s.y * 0.92, "height": 0.7, "color": Color(1, 1, 1), "bg": Util.color("#1F6E5A"), "kind": "special"})
 
 
@@ -287,7 +307,8 @@ static func _riser(f: MeshBuilder, a: Vector2, b: Vector2, y0: float, y1: float,
 
 # --- Postes e fios -------------------------------------------------------------------------------
 
-static func _pole(batcher: CellBatcher, base: Vector3, rng: RandomNumberGenerator) -> void:
+static func build_pole(batcher: CellBatcher, base: Vector3) -> void:
+	var rng := Util.pos_rng(base, 307)
 	var p := batcher.mb("prop", base)
 	var col := Color(0.62, 0.61, 0.58, Materials.K_MATTE)
 	p.add_cylinder(base + Vector3(0, -0.3, 0), 0.17, 0.1, 7.7, 6, col)
@@ -297,7 +318,7 @@ static func _pole(batcher: CellBatcher, base: Vector3, rng: RandomNumberGenerato
 	batcher.cylinder_shape(base, 0.17, 7.4)
 
 
-static func _wire(batcher: CellBatcher, w: Dictionary) -> void:
+static func build_wire(batcher: CellBatcher, w: Dictionary) -> void:
 	var a: Vector3 = w.a
 	var b: Vector3 = w.b
 	var sag := float(w.sag)

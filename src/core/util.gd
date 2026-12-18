@@ -112,3 +112,11 @@ static func truthy(v: Variant) -> bool:
 		TYPE_ARRAY, TYPE_DICTIONARY:
 			return not v.is_empty()
 	return true
+
+
+## Gerador aleatório determinístico pela posição: o resultado não depende da ordem em que os
+## objetos são construídos (necessário para montar células do mapa em qualquer ordem).
+static func pos_rng(p: Vector3, salt: int = 0) -> RandomNumberGenerator:
+	var r := RandomNumberGenerator.new()
+	r.seed = hash(Vector3i(roundi(p.x * 8.0), roundi(p.y * 4.0), roundi(p.z * 8.0))) * 31 + salt
+	return r

@@ -18,6 +18,8 @@ signal mission_summary_requested(summary: Dictionary)
 signal player_spawned(player: Node3D)
 signal player_damaged(amount: float, health: float)
 signal player_died()
+## O jogador foi movido de uma vez (início, renascimento, missão): o mundo carrega o entorno na hora.
+signal player_teleported(position: Vector3)
 
 # --- Mundo / jogabilidade ---
 signal interacted(target_id: String)

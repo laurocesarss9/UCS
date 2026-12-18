@@ -63,20 +63,23 @@ static func sphere_arrays() -> Array:
 	return _arrays_cache["sphere"]
 
 
-static func build(layout: CityLayout, batcher: CellBatcher) -> Dictionary:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = layout.seed_value + 404
+## Monta os itens indicados (índices em layout.lamps/trees/props/cars). Cada item tem o próprio
+## gerador aleatório, derivado da posição: a célula sai igual em qualquer ordem de montagem.
+static func build_items(layout: CityLayout, batcher: CellBatcher, idx: Dictionary) -> Dictionary:
 	var stats := {"lamps": 0, "trees": 0, "props": 0, "cars": 0}
-	for lamp in layout.lamps:
-		_lamp(layout, batcher, lamp)
+	for i: int in idx.get("lamps", []):
+		_lamp(layout, batcher, layout.lamps[i])
 		stats.lamps += 1
-	for tr in layout.trees:
-		_tree(batcher, tr, rng)
+	for i: int in idx.get("trees", []):
+		var tr: Dictionary = layout.trees[i]
+		_tree(batcher, tr, Util.pos_rng(tr.pos, 404))
 		stats.trees += 1
-	for pr in layout.props:
-		_prop(layout, batcher, pr, rng)
+	for i: int in idx.get("props", []):
+		var pr: Dictionary = layout.props[i]
+		_prop(layout, batcher, pr, Util.pos_rng(pr.pos, 405))
 		stats.props += 1
-	for car in layout.cars:
+	for i: int in idx.get("cars", []):
+		var car: Dictionary = layout.cars[i]
 		if car.get("id", "") != "":
 			continue  # veículos de missão viram nós próprios (World)
 		var xf := Transform3D(Basis(Vector3.UP, float(car.yaw)), car.pos)
@@ -270,12 +273,12 @@ static func _prop(layout: CityLayout, batcher: CellBatcher, pr: Dictionary, rng:
 			if pr.get("name_x", "") != "":
 				p.box(Vector3(0, 2.72, 0), Vector3(1.05, 0.26, 0.03), blue)
 				for s: float in [-1.0, 1.0]:
-					layout.signs.append({"text": pr.name_x, "pos": xf * Vector3(0, 2.72, 0.025 * s), "yaw": yaw + (0.0 if s < 0.0 else PI),
+					batcher.add_sign({"text": pr.name_x, "pos": xf * Vector3(0, 2.72, 0.025 * s), "yaw": yaw + (0.0 if s < 0.0 else PI),
 						"width": 1.0, "height": 0.24, "color": Color(1, 1, 1), "bg": Color(0, 0, 0, 0), "kind": "street"})
 			if pr.get("name_z", "") != "":
 				p.box(Vector3(0, 2.42, 0), Vector3(0.03, 0.26, 1.05), blue)
 				for s: float in [-1.0, 1.0]:
-					layout.signs.append({"text": pr.name_z, "pos": xf * Vector3(0.025 * s, 2.42, 0), "yaw": yaw - PI * 0.5 * s,
+					batcher.add_sign({"text": pr.name_z, "pos": xf * Vector3(0.025 * s, 2.42, 0), "yaw": yaw - PI * 0.5 * s,
 						"width": 1.0, "height": 0.24, "color": Color(1, 1, 1), "bg": Color(0, 0, 0, 0), "kind": "street"})
 		"banca":
 			var green := Color(0.12, 0.38, 0.24, 0.6)
@@ -292,7 +295,7 @@ static func _prop(layout: CityLayout, batcher: CellBatcher, pr: Dictionary, rng:
 			p.box(Vector3(0, 1.05, -2.25), Vector3(5.4, 0.08, 0.6), Color(0.85, 0.85, 0.82, 0.2))
 			batcher.box_shape(xf * Vector3(0, 1.5, 0), Vector3(6.0, 3.0, 3.8), xf.basis)
 			if pr.get("name", "") != "":
-				layout.signs.append({"text": pr.name, "pos": xf * Vector3(0, 3.0, -2.52), "yaw": yaw, "width": 5.0, "height": 0.28,
+				batcher.add_sign({"text": pr.name, "pos": xf * Vector3(0, 3.0, -2.52), "yaw": yaw, "width": 5.0, "height": 0.28,
 					"color": Color(1, 1, 1), "bg": Color(0, 0, 0, 0), "kind": "shop"})
 		"lifeguard":
 			for k in 4:
@@ -306,7 +309,7 @@ static func _prop(layout: CityLayout, batcher: CellBatcher, pr: Dictionary, rng:
 			p.box_r(Vector3(1.9, 1.5, 0.2), Vector3(0.8, 0.06, 3.4), Basis(Vector3.RIGHT, 0.95), Color(0.75, 0.75, 0.72, 0.6))
 			batcher.box_shape(xf * Vector3(0, 2.5, 0), Vector3(2.6, 5.0, 2.2), xf.basis)
 			for s: float in [-1.0, 1.0]:
-				layout.signs.append({"text": pr.get("label", "POSTO"), "pos": xf * Vector3(0, 3.15, 1.37 * s), "yaw": yaw + (PI if s > 0.0 else 0.0),
+				batcher.add_sign({"text": pr.get("label", "POSTO"), "pos": xf * Vector3(0, 3.15, 1.37 * s), "yaw": yaw + (PI if s > 0.0 else 0.0),
 					"width": 2.6, "height": 0.28, "color": Color(1, 1, 1), "bg": Color(0, 0, 0, 0), "kind": "shop"})
 		"umbrella":
 			var col: Color = pr.get("color", Color(0.9, 0.3, 0.2))

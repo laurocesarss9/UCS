@@ -31,6 +31,7 @@ var _district := ""
 var _district_accum := 0.0
 var _menu_shot := -1
 var _menu_t := 0.0
+var _menu_prefetched := false
 var _respawning := false
 
 
@@ -77,6 +78,7 @@ func setup(w: World, u: UIRoot) -> void:
 	ui.hud.setup(world, player)
 	ui.map_screen.setup(world)
 	ui.perf.crowd = crowd
+	ui.perf.streamer = world.streamer
 	ui.touch.camera_rig = camera_rig
 	ui.touch.interactor = player.interactor
 
@@ -172,6 +174,9 @@ func end_session() -> void:
 func start_menu_camera() -> void:
 	_menu_shot = 0
 	_menu_t = 0.0
+	_menu_prefetched = false
+	# a tela ainda está preta: monta já o detalhe em volta do primeiro plano
+	world.streamer.ensure_loaded(MENU_SHOTS[0][2])
 	_apply_menu_shot(true)
 
 
@@ -188,9 +193,16 @@ func _process(delta: float) -> void:
 	if _menu_shot >= 0:
 		_menu_t += delta
 		var dur: float = MENU_SHOTS[_menu_shot][4]
+		if not _menu_prefetched and _menu_t >= dur - 5.0:
+			# carrega em segundo plano o entorno do próximo plano antes do corte
+			var nxt: Array = MENU_SHOTS[(_menu_shot + 1) % MENU_SHOTS.size()]
+			world.streamer.prefetch(nxt[0], 8.0)
+			world.streamer.prefetch(nxt[2], 8.0)
+			_menu_prefetched = true
 		if _menu_t >= dur:
 			_menu_shot = (_menu_shot + 1) % MENU_SHOTS.size()
 			_menu_t = 0.0
+			_menu_prefetched = false
 			ui.overlay.set_black(true)
 			ui.overlay.fade(false, 1.2)
 			_apply_menu_shot(true)

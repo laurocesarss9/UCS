@@ -1,8 +1,11 @@
 class_name World
 extends Node3D
 ## Mundo jogável. Monta o mapa a partir do JSON em etapas (emitindo progresso para a tela de
-## carregamento): relevo, cidade, comunidade, orla, marcos, props e letreiros; depois o céu, o sol,
-## o mar, o ciclo dia/noite, o clima e a iluminação pública. Registra POIs no WorldRegistry.
+## carregamento). A camada base (relevo, cidade, comunidade, orla, marcos e toda a colisão fixa)
+## é montada uma vez; a camada de detalhe (postes, árvores, objetos, carros parados, detalhes das
+## casas, fios e letreiros) é dividida por célula (DetailIndex) e carregada em volta do jogador e
+## da câmera pelo CellStreamer. Depois vêm o céu, o sol, o mar, o ciclo dia/noite, o clima e a
+## iluminação pública. Registra POIs no WorldRegistry.
 
 signal progress(fraction: float, label: String)
 signal world_ready()
@@ -19,7 +22,10 @@ var environment: Environment
 var world_env: WorldEnvironment
 var sun: DirectionalLight3D
 var static_root: Node3D
+var detail_root: Node3D
 var entities_root: Node3D
+var detail_index: DetailIndex
+var streamer: CellStreamer
 var map_image: Image
 var stats: Dictionary = {}
 var built := false
@@ -33,6 +39,10 @@ func build_async(map_path: String = MAP_PATH) -> bool:
 	static_root.name = "Estatico"
 	static_root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(static_root)
+	detail_root = Node3D.new()
+	detail_root.name = "Detalhe"
+	detail_root.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	add_child(detail_root)
 	colliders = StaticColliders.new()
 	colliders.name = "Colisao"
 	add_child(colliders)
@@ -61,15 +71,24 @@ func build_async(map_path: String = MAP_PATH) -> bool:
 	CoastBuilder.build(layout, batcher)
 	stats.marcos = LandmarkBuilder.build(layout, batcher, static_root)
 
-	await _step(0.72, "Postes, árvores e quiosques")
-	stats.props = PropBuilder.build(layout, batcher)
-	stats.letreiros = SignBuilder.build(layout, batcher, static_root)
-
-	await _step(0.82, "Otimizando a geometria")
+	await _step(0.72, "Otimizando a geometria")
 	var range_scale := clampf(float(q.get("detail_distance", 200.0)) / 200.0, 0.3, 1.5)
+	layout.signs.append_array(batcher.signs)
+	batcher.signs.clear()
 	stats.malhas = batcher.commit(static_root, colliders, range_scale)
 	stats.corpos = colliders.body_count()
 	stats.formas = colliders.shape_count()
+
+	await _step(0.8, "Postes, árvores e quiosques")
+	var t_detail := Time.get_ticks_msec()
+	detail_index = DetailIndex.build(layout)
+	streamer = CellStreamer.new()
+	streamer.name = "Streaming"
+	add_child(streamer)
+	streamer.setup(layout, detail_index, detail_root, colliders, range_scale)
+	stats.celulas = detail_index.cell_count()
+	stats.celulas_iniciais = streamer.ensure_loaded(layout.player_spawn, streamer.radius)
+	stats.detalhe_ms = Time.get_ticks_msec() - t_detail
 
 	await _step(0.9, "Céu, mar e clima")
 	_setup_environment(q)

@@ -293,7 +293,7 @@ static func _mirante(layout: CityLayout, batcher: CellBatcher, cfg: Dictionary) 
 	# bancos voltados para o mar e placa
 	for k in 2:
 		layout.props.append({"type": "bench", "pos": Vector3(center.x - 2.0 + k * 4.0, top, center.z + 1.0), "yaw": PI})
-	layout.signs.append({"text": String(cfg.get("name", "Mirante")).to_upper(), "pos": Vector3(center.x - hw + 0.6, top + 2.1, center.z - hd + 0.3),
+	batcher.add_sign({"text": String(cfg.get("name", "Mirante")).to_upper(), "pos": Vector3(center.x - hw + 0.6, top + 2.1, center.z - hd + 0.3),
 		"yaw": PI, "width": 2.4, "height": 0.42, "color": Color(1, 1, 1), "bg": Color(0.1, 0.35, 0.3), "kind": "special"})
 	m.add_cylinder(Vector3(center.x - hw + 0.6, top, center.z - hd + 0.24), 0.04, 0.04, 1.9, 6, rail)
 	layout.ambient_spots.append({"pos": Vector3(center.x + 2.6, top, center.z + 2.2), "yaw": PI, "pose": "phone", "district": "sabia"})

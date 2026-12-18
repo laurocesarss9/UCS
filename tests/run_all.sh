@@ -3,6 +3,7 @@
 #   1. importa o projeto (gera o cache de classes e recursos)
 #   2. compila todos os scripts GDScript
 #   3. valida a integridade dos dados (missões, diálogos, cinemáticas, itens, mapa)
+#   3b. testa o carregamento do mapa por células (streaming)
 #   4. joga o Prólogo inteiro com o bot, nos três desfechos e com escolhas diferentes
 #
 # Uso: tests/run_all.sh            (GODOT=/caminho/do/godot para usar outro executável)
@@ -31,6 +32,7 @@ echo "UCS: Rio Underworld — testes automáticos (logs em $LOG_DIR)"
 run importar             "$GODOT" --headless --path . --import
 run compilar_scripts     "$GODOT" --headless --path . res://tools/check_scripts.tscn
 run validar_dados        "$GODOT" --headless --path . res://tests/validate_data.tscn
+run streaming            "$GODOT" --headless --path . res://tests/streaming_test.tscn
 run bot_conduzido        "$GODOT" --headless --path . -- --bot --desfecho=conduzido
 run bot_algemado_direta  "$GODOT" --headless --path . -- --bot --desfecho=algemado --carona=nao --conceicao=nao --abordagem=direta
 run bot_liberado         "$GODOT" --headless --path . -- --bot --desfecho=liberado --carona=sim --conceicao=nao

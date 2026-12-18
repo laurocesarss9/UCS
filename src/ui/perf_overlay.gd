@@ -1,9 +1,10 @@
 class_name PerfOverlay
 extends PanelContainer
 ## Painel de desempenho (F3): FPS, tempo de quadro, chamadas de desenho, primitivas,
-## memória de vídeo, NPCs ativos, perfil de qualidade e renderizador.
+## memória de vídeo, NPCs ativos, perfil de qualidade, renderizador e células do mapa carregadas.
 
 var crowd: Crowd
+var streamer: CellStreamer
 var _label: Label
 var _accum := 0.0
 
@@ -43,4 +44,6 @@ func _process(delta: float) -> void:
 		"NPCs %d · física %d Hz" % [crowd.active.size() if crowd != null else 0, Engine.physics_ticks_per_second],
 		"Qualidade %s · %s" % [Settings.current_quality_name(), RenderingServer.get_current_rendering_method()],
 	]
+	if streamer != null and is_instance_valid(streamer):
+		lines.append(streamer.summary())
 	_label.text = "\n".join(lines)

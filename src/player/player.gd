@@ -76,6 +76,7 @@ func set_camera_rig(cr: CameraRig) -> void:
 
 
 func teleport(pos: Vector3, yaw: float) -> void:
+	EventBus.player_teleported.emit(pos)
 	global_position = pos + Vector3(0, 0.05, 0)
 	rotation = Vector3(0, yaw, 0)
 	velocity = Vector3.ZERO
