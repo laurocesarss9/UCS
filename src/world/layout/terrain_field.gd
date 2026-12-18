@@ -1,0 +1,313 @@
+class_name TerrainField
+extends RefCounted
+## Campo de altura determinístico do mapa. Fonte única para a malha do terreno,
+## a colisão, o posicionamento de objetos e o minimapa.
+##
+## altura = base (praia/mar) + morros × (1 − aplainamento urbano)
+##          → platôs (lotes especiais) → cortes de caminhos (becos/escadarias)
+
+const BUCKET := 32.0
+## Nível do terreno sob a cidade aplainada (abaixo do asfalto, evita z-fighting).
+const FLAT_LEVEL := -0.15
+
+
+class Hill:
+	var id := ""
+	var name := ""
+	var cx := 0.0
+	var cz := 0.0
+	var radius := 100.0
+	var height := 50.0
+	var power := 1.6
+	var noise := 0.05
+	var cliff_x := 0.0
+	var cliff_z := 0.0
+	var cliff_strength := 0.0
+	var rock_from := 2.0  ## fração da altura a partir da qual a rocha aparece (>1 = nunca)
+	var detail := 1.0
+
+
+## Retângulo com transição suave (aplainamento urbano ou platô de um lote).
+class Zone:
+	var x0 := 0.0
+	var z0 := 0.0
+	var x1 := 0.0
+	var z1 := 0.0
+	var blend := 3.0
+	var level := 0.0
+
+	func weight(x: float, z: float) -> float:
+		var dx := maxf(maxf(x0 - x, x - x1), 0.0)
+		var dz := maxf(maxf(z0 - z, z - z1), 0.0)
+		var d := sqrt(dx * dx + dz * dz)
+		if d >= blend:
+			return 0.0
+		var t := d / blend
+		return 1.0 - t * t * (3.0 - 2.0 * t)
+
+
+## Trecho de caminho escavado/aterrado no morro.
+class Carve:
+	var ax := 0.0
+	var az := 0.0
+	var bx := 0.0
+	var bz := 0.0
+	var ha := 0.0
+	var hb := 0.0
+	var half := 1.5
+	var blend := 2.0
+
+
+var water_level := -1.0
+var hills: Array[Hill] = []
+var sand_z := 230.0
+var beach_top := -0.3
+var shore_base := 290.0
+var shore_curve := 18.0
+var shore_half := 600.0
+var seabed_slope := 0.07
+var seabed_min := -9.0
+
+var _noise := FastNoiseLite.new()
+var _detail := FastNoiseLite.new()
+var _flats: Array[Zone] = []
+var _pads: Array[Zone] = []
+var _carves: Array[Carve] = []
+var _flat_buckets: Dictionary = {}
+var _pad_buckets: Dictionary = {}
+var _carve_buckets: Dictionary = {}
+
+
+func setup(seed_value: int, data: Dictionary) -> void:
+	_noise.seed = seed_value
+	_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	_noise.frequency = 1.0 / 95.0
+	_noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+	_noise.fractal_octaves = 3
+	_detail.seed = seed_value + 7
+	_detail.noise_type = FastNoiseLite.TYPE_SIMPLEX
+	_detail.frequency = 1.0 / 23.0
+	water_level = float(data.get("water_level", -1.0))
+	var coast: Dictionary = data.get("coast", {})
+	sand_z = float(coast.get("calcadao_z", [220, 230])[1])
+	beach_top = float(coast.get("beach_top", -0.3))
+	shore_base = float(coast.get("shore_base", 290.0))
+	shore_curve = float(coast.get("shore_curve", 18.0))
+	shore_half = float(coast.get("shore_half", 600.0))
+	for hd: Dictionary in data.get("hills", []):
+		var h := Hill.new()
+		h.id = hd.get("id", "")
+		h.name = hd.get("name", "")
+		var c: Array = hd.get("center", [0, 0])
+		h.cx = float(c[0])
+		h.cz = float(c[1])
+		h.radius = float(hd.get("radius", 100))
+		h.height = float(hd.get("height", 50))
+		h.power = float(hd.get("power", 1.6))
+		h.noise = float(hd.get("noise", 0.05))
+		h.detail = float(hd.get("detail", 1.0))
+		h.rock_from = float(hd.get("rock_from", 2.0))
+		var cd: Array = hd.get("cliff_dir", [0, 0])
+		var cv := Vector2(float(cd[0]), float(cd[1]))
+		if cv.length() > 0.001:
+			cv = cv.normalized()
+		h.cliff_x = cv.x
+		h.cliff_z = cv.y
+		h.cliff_strength = float(hd.get("cliff_strength", 0.0))
+		hills.append(h)
+
+
+# --- Componentes -------------------------------------------------------------------------
+
+func shore_z(x: float) -> float:
+	var u := x / shore_half
+	return shore_base + shore_curve * u * u
+
+
+func base_height(x: float, z: float) -> float:
+	if z <= sand_z:
+		return 0.0
+	var sz := shore_z(x)
+	if z <= sz:
+		var t := (z - sand_z) / maxf(sz - sand_z, 1.0)
+		return lerpf(beach_top, water_level - 0.05, pow(t, 1.15))
+	return maxf(water_level - 0.05 - (z - sz) * seabed_slope, seabed_min)
+
+
+## Altura dos morros (sem aplainamento). Retorna também, via out_hill, o índice do morro dominante.
+func hill_height(x: float, z: float) -> float:
+	var best := 0.0
+	for h in hills:
+		var v := single_hill(h, x, z)
+		if v > best:
+			best = v
+	return best
+
+
+func dominant_hill(x: float, z: float) -> Hill:
+	var best := 0.0
+	var found: Hill = null
+	for h in hills:
+		var v := single_hill(h, x, z)
+		if v > best:
+			best = v
+			found = h
+	return found
+
+
+func single_hill(h: Hill, x: float, z: float) -> float:
+	var dx := x - h.cx
+	var dz := z - h.cz
+	var d2 := dx * dx + dz * dz
+	var reach := h.radius * (1.0 + h.noise * 1.2)
+	if d2 > reach * reach:
+		return 0.0
+	var d := sqrt(d2)
+	var k := 1.0
+	if h.cliff_strength > 0.0 and d > 0.001:
+		var c := (dx * h.cliff_x + dz * h.cliff_z) / d
+		if c > 0.0:
+			k += h.cliff_strength * c * c
+	var t := d * k / h.radius + h.noise * _noise.get_noise_2d(x, z)
+	if t >= 1.0:
+		return 0.0
+	t = maxf(t, 0.0)
+	var s := t * t * (3.0 - 2.0 * t)
+	var v := h.height * pow(1.0 - s, h.power)
+	# micro-relevo só onde o morro já tem altura (a cidade continua plana)
+	v += _detail.get_noise_2d(x, z) * 1.3 * h.detail * clampf(v / 6.0, 0.0, 1.0)
+	return maxf(v, 0.0)
+
+
+func flat_factor(x: float, z: float) -> float:
+	var list: Variant = _flat_buckets.get(_bucket_key(x, z))
+	if list == null:
+		return 0.0
+	var f := 0.0
+	for i: int in list:
+		f = maxf(f, _flats[i].weight(x, z))
+		if f >= 1.0:
+			return 1.0
+	return f
+
+
+## Altura sem os cortes de caminhos (usada para traçar o perfil dos próprios caminhos).
+func height_no_carve(x: float, z: float) -> float:
+	var h := base_height(x, z)
+	var f := flat_factor(x, z)
+	h += hill_height(x, z) * (1.0 - f) + FLAT_LEVEL * f
+	var plist: Variant = _pad_buckets.get(_bucket_key(x, z))
+	if plist != null:
+		for i: int in plist:
+			var w := _pads[i].weight(x, z)
+			if w > 0.0:
+				h = lerpf(h, _pads[i].level, w)
+	return h
+
+
+func height(x: float, z: float) -> float:
+	var h := height_no_carve(x, z)
+	var clist: Variant = _carve_buckets.get(_bucket_key(x, z))
+	if clist != null:
+		for i: int in clist:
+			var c := _carves[i]
+			var abx := c.bx - c.ax
+			var abz := c.bz - c.az
+			var len2 := abx * abx + abz * abz
+			var t := 0.0
+			if len2 > 0.0001:
+				t = clampf(((x - c.ax) * abx + (z - c.az) * abz) / len2, 0.0, 1.0)
+			var px := c.ax + abx * t - x
+			var pz := c.az + abz * t - z
+			var d := sqrt(px * px + pz * pz)
+			if d >= c.half + c.blend:
+				continue
+			var w := 1.0
+			if d > c.half:
+				var u := (d - c.half) / c.blend
+				w = 1.0 - u * u * (3.0 - 2.0 * u)
+			h = lerpf(h, lerpf(c.ha, c.hb, t) - 0.08, w)
+	return h
+
+
+func normal(x: float, z: float, e: float = 1.0) -> Vector3:
+	var hx := height(x - e, z) - height(x + e, z)
+	var hz := height(x, z - e) - height(x, z + e)
+	return Vector3(hx, 2.0 * e, hz).normalized()
+
+
+func is_water(x: float, z: float) -> bool:
+	return height(x, z) < water_level - 0.02
+
+
+## Quantidade de rocha forçada (cume de granito) — usada na cor do terreno.
+func rock_amount(x: float, z: float) -> float:
+	var r := 0.0
+	for h in hills:
+		if h.rock_from > 1.0:
+			continue
+		var v := single_hill(h, x, z)
+		if v <= 0.0:
+			continue
+		var frac := v / h.height
+		r = maxf(r, smoothstep(h.rock_from, h.rock_from + 0.12, frac))
+	return r
+
+
+# --- Registro de zonas -------------------------------------------------------------------
+
+func add_flat(rect: Rect2, blend: float) -> void:
+	var z := Zone.new()
+	z.x0 = rect.position.x
+	z.z0 = rect.position.y
+	z.x1 = rect.end.x
+	z.z1 = rect.end.y
+	z.blend = blend
+	_flats.append(z)
+	_register(_flat_buckets, rect.grow(blend), _flats.size() - 1)
+
+
+## Platô no nível `level` (lotes especiais com interior). Retorna o nível usado.
+func add_pad(rect: Rect2, level: float, blend: float) -> float:
+	var z := Zone.new()
+	z.x0 = rect.position.x
+	z.z0 = rect.position.y
+	z.x1 = rect.end.x
+	z.z1 = rect.end.y
+	z.blend = blend
+	z.level = level
+	_pads.append(z)
+	_register(_pad_buckets, rect.grow(blend), _pads.size() - 1)
+	return level
+
+
+func add_carve(a: Vector3, b: Vector3, half: float, blend: float) -> void:
+	var c := Carve.new()
+	c.ax = a.x
+	c.az = a.z
+	c.bx = b.x
+	c.bz = b.z
+	c.ha = a.y
+	c.hb = b.y
+	c.half = half
+	c.blend = blend
+	_carves.append(c)
+	var r := Rect2(Vector2(minf(a.x, b.x), minf(a.z, b.z)), Vector2(absf(b.x - a.x), absf(b.z - a.z)))
+	_register(_carve_buckets, r.grow(half + blend), _carves.size() - 1)
+
+
+func _bucket_key(x: float, z: float) -> Vector2i:
+	return Vector2i(floori(x / BUCKET), floori(z / BUCKET))
+
+
+func _register(store: Dictionary, r: Rect2, idx: int) -> void:
+	var a := _bucket_key(r.position.x, r.position.y)
+	var b := _bucket_key(r.end.x, r.end.y)
+	for bx in range(a.x, b.x + 1):
+		for bz in range(a.y, b.y + 1):
+			var k := Vector2i(bx, bz)
+			if not store.has(k):
+				store[k] = PackedInt32Array()
+			var arr: PackedInt32Array = store[k]
+			arr.append(idx)
+			store[k] = arr

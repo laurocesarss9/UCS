@@ -1,0 +1,156 @@
+class_name MissionDirector
+extends Node
+## Executa as ações de mundo pedidas pelas missões e cinemáticas (EventBus.mission_action):
+## cinemáticas, clima, hora, teletransporte, fade, portas, NPCs, viaturas, música e rádio.
+## O MissionManager resolve as ações de estado (flags, reputação, XP, itens).
+
+var world: World
+var player: Player
+var camera_rig: CameraRig
+var entities: WorldEntities
+var crowd: Crowd
+var cinematics: CinematicPlayer
+
+
+func setup(w: World, p: Player, cam: CameraRig, ents: WorldEntities, c: Crowd, cin: CinematicPlayer) -> void:
+	name = "DiretorDeMissao"
+	world = w
+	player = p
+	camera_rig = cam
+	entities = ents
+	crowd = c
+	cinematics = cin
+	cinematics.action_runner = run_action
+	EventBus.mission_action.connect(run_action)
+
+
+func run_action(a: Dictionary) -> void:
+	if a.has("if") and not Util.check_condition(a["if"], GameState.flags):
+		return
+	var kind := str(a.get("action", ""))
+	match kind:
+		"play_cinematic":
+			cinematics.play(str(a.get("id", "")))
+		"set_weather":
+			if world.weather != null:
+				world.weather.set_weather(str(a.get("id", "limpo")), float(a.get("transition", 20.0)))
+		"set_time":
+			if world.time_of_day != null:
+				world.time_of_day.set_hour(float(a.get("hour", world.time_of_day.hour)))
+				if a.has("paused"):
+					world.time_of_day.paused = bool(a["paused"])
+		"teleport_player":
+			_teleport(a)
+		"fade":
+			EventBus.fade_requested.emit(bool(a.get("to_black", true)), float(a.get("duration", 0.6)))
+		"door":
+			var d := entities.door(str(a.get("id", "")))
+			if d != null:
+				if a.has("locked"):
+					d.set_locked(bool(a["locked"]))
+				if a.has("open"):
+					d.set_open(bool(a["open"]), bool(a.get("instant", false)))
+		"npc":
+			_npc(a)
+		"siren":
+			var v := entities.vehicle(str(a.get("id", "")))
+			if v != null:
+				v.set_siren(bool(a.get("on", true)))
+		"music":
+			AudioManager.play_music(str(a.get("name", "")), float(a.get("fade", 2.0)))
+		"stop_music":
+			AudioManager.stop_music(float(a.get("fade", 2.0)))
+		"sfx":
+			AudioManager.play_sfx(str(a.get("name", "")), float(a.get("volume", 0.0)))
+		"crowd":
+			if crowd != null:
+				crowd.enabled = bool(a.get("enabled", true))
+		"radio":
+			# Chamada de rádio: diálogo sem câmera de conversa, o jogador segue no controle.
+			var id := str(a.get("dialogue", ""))
+			if DialogueManager.has_dialogue(id) and not DialogueManager.is_active():
+				DialogueManager.start(id, {"ventura": player})
+		"dialogue":
+			var did := str(a.get("dialogue", ""))
+			var parts := {"ventura": player}
+			for key: String in (a.get("participants", {}) as Dictionary).keys():
+				var e := WorldRegistry.get_entity(str(a["participants"][key]))
+				if e != null:
+					parts[key] = e
+			if DialogueManager.has_dialogue(did):
+				DialogueManager.start(did, parts)
+		"title_card":
+			EventBus.title_card_requested.emit(str(a.get("title", "")), str(a.get("subtitle", "")), float(a.get("duration", 4.0)))
+		"player_pose":
+			player.rig.pose = str(a.get("pose", "idle"))
+		"player_control":
+			player.set_control(bool(a.get("enabled", true)))
+		"save":
+			SaveSystem.save_game.call_deferred()
+		"":
+			pass
+		_:
+			push_warning("[MissionDirector] Ação desconhecida: %s" % kind)
+
+
+func _teleport(a: Dictionary) -> void:
+	var pos: Variant = null
+	if a.has("target"):
+		pos = WorldRegistry.get_target_position(str(a["target"]))
+	elif a.has("pos"):
+		var v := Util.vec2(a["pos"])
+		pos = Vector3(v.x, world.layout.surface_height(v.x, v.y), v.y)
+	if pos == null:
+		push_warning("[MissionDirector] Destino de teletransporte inválido: %s" % str(a))
+		return
+	var p: Vector3 = pos
+	if a.has("offset"):
+		p += Util.vec3(a["offset"])
+	var yaw := player.rotation.y
+	if a.has("face"):
+		var f := Util.vec2(a["face"])
+		yaw = CityLayout.yaw_from_dir(Vector3(f.x - p.x, 0, f.y - p.z))
+	elif a.has("yaw"):
+		yaw = deg_to_rad(float(a["yaw"]))
+	player.teleport(p, yaw)
+
+
+## {"action":"npc","id":..., "pose", "place":[x,z] | "place_at": alvo, "yaw"/"face", "when_hidden",
+##  "visible", "talk", "walk": [[x,z], ...], "speed", "arrive_pose"}
+func _npc(a: Dictionary) -> void:
+	var n := entities.npc(str(a.get("id", "")))
+	if n == null:
+		push_warning("[MissionDirector] NPC inexistente: %s" % str(a.get("id", "")))
+		return
+	if a.has("visible"):
+		n.visible = bool(a["visible"])
+		n.collision_layer = 4 if n.visible else 0
+	if a.has("talk"):
+		n.talk_enabled = bool(a["talk"])
+	var target: Variant = null
+	if a.has("place"):
+		var v := Util.vec2(a["place"])
+		target = Vector3(v.x, world.layout.surface_height(v.x, v.y), v.y)
+	elif a.has("place_at"):
+		target = WorldRegistry.get_target_position(str(a["place_at"]))
+	if target != null:
+		var p: Vector3 = target
+		var yaw := n.rotation.y
+		if a.has("face"):
+			var f := Util.vec2(a["face"])
+			yaw = CityLayout.yaw_from_dir(Vector3(f.x - p.x, 0, f.y - p.z))
+		elif a.has("yaw"):
+			yaw = deg_to_rad(float(a["yaw"]))
+		if bool(a.get("when_hidden", false)):
+			n.place_when_hidden(p, yaw, str(a.get("pose", "")))
+		else:
+			n.stop_walking()
+			n.place(p, yaw)
+	if a.has("walk"):
+		var pts := PackedVector3Array()
+		for q: Variant in a["walk"]:
+			var v := Util.vec2(q)
+			pts.append(Vector3(v.x, world.layout.surface_height(v.x, v.y), v.y))
+		n.walk_path(pts, false, float(a.get("speed", 1.4)), str(a.get("arrive_pose", "")))
+	elif a.has("pose") and not bool(a.get("when_hidden", false)):
+		n.set_pose(str(a["pose"]))

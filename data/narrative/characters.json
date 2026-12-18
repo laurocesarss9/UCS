@@ -1,0 +1,82 @@
+{
+  "_doc": "Elenco do jogo. 'name' aparece nas legendas; 'appearance' alimenta o gerador de personagens (src/characters/appearance.gd).",
+  "characters": {
+    "ventura": {
+      "name": "Ventura",
+      "full_name": "Soldado Davi Ventura",
+      "role": "Protagonista — recém-chegado ao Grupamento Tático Carcará",
+      "color": "#7FD1FF",
+      "appearance": {"skin": "#8D5A3B", "hair": "short", "hair_color": "#17110C", "outfit": "tactical",
+        "top": "#4B525B", "bottom": "#454B53", "shoes": "#141414", "height": 1.0, "build": 1.0,
+        "extras": ["vest", "backpack", "cap", "belt", "radio"]}
+    },
+    "pacheco": {
+      "name": "Sgt. Pacheco",
+      "full_name": "Sargento Edson Pacheco",
+      "role": "Veterano, parceiro e mentor informal",
+      "color": "#F5B70A",
+      "appearance": {"skin": "#B07850", "hair": "short", "hair_color": "#9C978F", "outfit": "tactical",
+        "top": "#4B525B", "bottom": "#454B53", "shoes": "#141414", "height": 0.98, "build": 1.18,
+        "facial_hair": "mustache", "extras": ["vest", "belt", "radio"]}
+    },
+    "duarte": {
+      "name": "Major Duarte",
+      "full_name": "Major Helena Duarte",
+      "role": "Comandante do Grupamento Carcará",
+      "color": "#E5484D",
+      "appearance": {"skin": "#6B4229", "hair": "bun", "hair_color": "#120D0A", "outfit": "tactical",
+        "top": "#3C424A", "bottom": "#3C424A", "shoes": "#111111", "height": 0.97, "build": 0.92,
+        "extras": ["vest", "belt"]}
+    },
+    "rosa": {
+      "name": "Dona Rosa",
+      "full_name": "Rosa Albuquerque",
+      "role": "Dona da loja Conecta Cell",
+      "color": "#F2A7C3",
+      "appearance": {"skin": "#E8BE98", "hair": "bun", "hair_color": "#BEB8B0", "outfit": "casual",
+        "top": "#C2577A", "bottom": "#2E3A55", "shoes": "#5A4636", "height": 0.93, "build": 1.05,
+        "extras": ["glasses"]}
+    },
+    "nonato": {
+      "name": "Seu Nonato",
+      "full_name": "Raimundo Nonato da Silva",
+      "role": "Jornaleiro da Rua das Amendoeiras há 38 anos",
+      "color": "#9EE07A",
+      "appearance": {"skin": "#4E2E1C", "hair": "short", "hair_color": "#E6E2DC", "outfit": "casual",
+        "top": "#E9E3D2", "bottom": "#5C5446", "shoes": "#3A2A1E", "height": 0.95, "build": 0.95,
+        "extras": ["cap_flat"]}
+    },
+    "conceicao": {
+      "name": "Dona Conceição",
+      "full_name": "Maria da Conceição Rocha",
+      "role": "Presidente da Associação de Moradores do Morro do Sabiá, professora aposentada",
+      "color": "#5FD3C6",
+      "appearance": {"skin": "#3A2216", "hair": "wrap", "hair_color": "#E0A21B", "outfit": "casual",
+        "top": "#F2F0EA", "bottom": "#2F4F8A", "shoes": "#6E4B2E", "height": 0.94, "build": 1.08,
+        "extras": ["shirt_print"]}
+    },
+    "diego": {
+      "name": "Diego",
+      "full_name": "Diego Santos",
+      "role": "19 anos, ex-aluno do Projeto Sabiá Social",
+      "color": "#FFB36B",
+      "appearance": {"skin": "#7A4B2E", "hair": "curly", "hair_color": "#120C08", "outfit": "hoodie",
+        "top": "#2B2F36", "bottom": "#3B5D8C", "shoes": "#D9D9D9", "height": 1.0, "build": 0.9,
+        "extras": ["hood"]}
+    },
+    "central": {
+      "name": "Central (rádio)",
+      "full_name": "Central de Operações",
+      "role": "Despacho de ocorrências pelo rádio",
+      "color": "#9AA4AF"
+    },
+    "morador": {
+      "name": "Morador",
+      "color": "#C9CED6"
+    },
+    "pedestre": {
+      "name": "Pedestre",
+      "color": "#C9CED6"
+    }
+  }
+}

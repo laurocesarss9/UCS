@@ -1,0 +1,248 @@
+class_name CameraRig
+extends Node3D
+## Câmera em terceira pessoa sobre o ombro. O "braço" é calculado a cada quadro com varreduras
+## de esfera: primeiro da cabeça até o ombro, depois do ombro para trás — assim a câmera nunca
+## atravessa paredes nem começa dentro delas (becos estreitos, escadarias). Encurta na hora ao
+## encostar em algo e volta suavemente. Também tem FOV dinâmico na corrida, recentralização
+## automática e o modo "shot" (enquadramento fixo) usado por diálogos e cinemáticas.
+
+const PITCH_MIN := -1.15
+const PITCH_MAX := 0.55
+const FOLLOW_HEIGHT := 1.52
+const SHOULDER := 0.45
+const PROBE_RADIUS := 0.2
+const MIN_ARM := 0.35
+const HIDE_TARGET_BELOW := 0.6   # braço curto demais: esconde o personagem para não "entrar" nele
+
+var target: Node3D
+var yaw := 0.0
+var pitch := -0.2
+var distance := 3.2
+var mode := "follow"        # follow | shot
+var camera: Camera3D
+var _exclude: Array[RID] = []
+var _probe := SphereShape3D.new()
+var _follow_pos := Vector3.ZERO
+var _arm_cur := 3.2
+var _arm_want := 3.2
+var _shoulder_cur := SHOULDER
+var _idle_look := 0.0
+var _shake := 0.0
+var _shot_from := Vector3.ZERO
+var _shot_look := Vector3.ZERO
+var _shot_cur_pos := Vector3.ZERO
+var _shot_cur_look := Vector3.ZERO
+var _shot_rate := 3.0
+var _shot_fov := 0.0
+var _base_fov := 72.0
+var _touch_look := Vector2.ZERO
+var _target_hidden := false
+
+
+func _ready() -> void:
+	top_level = true
+	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_probe.radius = PROBE_RADIUS
+	camera = Camera3D.new()
+	camera.name = "Camera"
+	camera.far = 9000.0
+	camera.near = 0.08
+	add_child(camera)
+	_base_fov = float(Settings.get_value("video/fov"))
+	camera.fov = _base_fov
+	EventBus.settings_changed.connect(func() -> void: _base_fov = float(Settings.get_value("video/fov")))
+
+
+func attach(t: Node3D) -> void:
+	target = t
+	_exclude.clear()
+	if t is CollisionObject3D:
+		_exclude.append((t as CollisionObject3D).get_rid())
+	snap_behind(t.rotation.y)
+
+
+## Comprimento atual do braço (diagnóstico/testes).
+func arm_length() -> float:
+	return _arm_cur
+
+
+func snap_behind(target_yaw: float) -> void:
+	yaw = target_yaw
+	pitch = -0.2
+	if target != null:
+		_follow_pos = target.global_position + Vector3(0, FOLLOW_HEIGHT, 0)
+	_arm_cur = distance
+	_update_follow_camera(0.0, true)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if mode != "follow" or not _input_allowed():
+		return
+	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		var sens := 0.0024 * float(Settings.get_value("controls/mouse_sensitivity"))
+		var inv := -1.0 if Settings.get_value("controls/invert_y") else 1.0
+		yaw -= event.relative.x * sens
+		pitch = clampf(pitch - event.relative.y * sens * inv, PITCH_MIN, PITCH_MAX)
+		_idle_look = 0.0
+	elif event.is_action_pressed("zoom_in"):
+		distance = clampf(distance - 0.35, 1.6, 5.5)
+	elif event.is_action_pressed("zoom_out"):
+		distance = clampf(distance + 0.35, 1.6, 5.5)
+
+
+## Toque: arrastar no lado direito da tela gira a câmera.
+func add_look_delta(d: Vector2) -> void:
+	_touch_look += d
+
+
+func _input_allowed() -> bool:
+	return target != null and (not (target is Player) or (target as Player).control_enabled)
+
+
+func _process(delta: float) -> void:
+	if mode == "shot":
+		_process_shot(delta)
+		return
+	if target == null:
+		return
+	# Controle (analógico direito / toque)
+	if _input_allowed():
+		var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down")
+		if stick.length() > 0.05:
+			var ss := 2.6 * float(Settings.get_value("controls/stick_sensitivity"))
+			var inv := -1.0 if Settings.get_value("controls/invert_y") else 1.0
+			yaw -= stick.x * ss * delta
+			pitch = clampf(pitch - stick.y * ss * 0.65 * delta * inv, PITCH_MIN, PITCH_MAX)
+			_idle_look = 0.0
+		if _touch_look.length() > 0.0:
+			yaw -= _touch_look.x * 0.006
+			pitch = clampf(pitch - _touch_look.y * 0.006, PITCH_MIN, PITCH_MAX)
+			_touch_look = Vector2.ZERO
+			_idle_look = 0.0
+	# Recentralização suave atrás do personagem quando ele anda e o jogador não mexe na câmera
+	_idle_look += delta
+	var tv := Vector3.ZERO
+	if target is CharacterBody3D:
+		tv = (target as CharacterBody3D).velocity
+	var moving := Vector2(tv.x, tv.z).length() > 1.0
+	if moving and _idle_look > 1.6:
+		var behind := atan2(-tv.x, -tv.z)
+		yaw = Util.damp_angle(yaw, behind, 0.9, delta)
+		pitch = lerpf(pitch, -0.2, 1.0 - exp(-0.8 * delta))
+	# Posição interpolada (suave entre ticks de física); num teletransporte usa a posição nova.
+	var tpos := target.global_position
+	if target.is_inside_tree():
+		var ip := target.get_global_transform_interpolated().origin
+		if ip.distance_squared_to(tpos) < 4.0:
+			tpos = ip
+	var crouch := 0.0
+	var sprint := 0.0
+	if target is Player:
+		crouch = 1.0 if (target as Player).crouching else 0.0
+		sprint = 1.0 if (target as Player).sprinting and moving else 0.0
+	var want := tpos + Vector3(0, FOLLOW_HEIGHT - crouch * 0.45, 0)
+	if _follow_pos.distance_squared_to(want) > 36.0:
+		_follow_pos = want
+	else:
+		_follow_pos = Util.damp_v3(_follow_pos, want, 14.0, delta)
+	_arm_want = distance - crouch * 0.5 + sprint * 0.5
+	_update_follow_camera(delta, false)
+	camera.fov = lerpf(camera.fov, _base_fov + sprint * 7.0, 1.0 - exp(-4.0 * delta))
+	if _shake > 0.0:
+		_shake = maxf(0.0, _shake - delta * 2.0)
+		camera.h_offset = randf_range(-1.0, 1.0) * _shake * 0.05
+		camera.v_offset = randf_range(-1.0, 1.0) * _shake * 0.05
+	else:
+		camera.h_offset = 0.0
+		camera.v_offset = 0.0
+
+
+## Posiciona a câmera atrás do ombro com as varreduras de colisão.
+func _update_follow_camera(delta: float, instant: bool) -> void:
+	global_position = _follow_pos
+	var basis := Basis.from_euler(Vector3(pitch, yaw, 0.0))
+	var pivot := _follow_pos
+	var space := get_world_3d().direct_space_state if is_inside_tree() else null
+	# 1) cabeça → ombro
+	var shoulder_frac := 1.0
+	if space != null:
+		shoulder_frac = _sweep(space, pivot, basis.x * SHOULDER)
+	var want_shoulder := SHOULDER * shoulder_frac
+	_shoulder_cur = want_shoulder if instant or want_shoulder < _shoulder_cur else \
+		Util.damp(_shoulder_cur, want_shoulder, 6.0, delta)
+	var shoulder := pivot + basis.x * _shoulder_cur
+	# 2) ombro → para trás
+	var arm := _arm_want
+	if space != null:
+		arm = maxf(MIN_ARM, _arm_want * _sweep(space, shoulder, basis.z * _arm_want) - 0.05)
+	_arm_cur = arm if instant or arm < _arm_cur else Util.damp(_arm_cur, arm, 5.0, delta)
+	camera.global_transform = Transform3D(basis, shoulder + basis.z * _arm_cur)
+	_set_target_hidden(_arm_cur < HIDE_TARGET_BELOW)
+
+
+## Fração livre (0..1) de uma varredura de esfera ao longo de motion.
+func _sweep(space: PhysicsDirectSpaceState3D, from: Vector3, motion: Vector3) -> float:
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = _probe
+	q.transform = Transform3D(Basis.IDENTITY, from)
+	q.motion = motion
+	q.collision_mask = 1
+	q.exclude = _exclude
+	var r := space.cast_motion(q)
+	return r[0] if r.size() > 0 else 1.0
+
+
+func _set_target_hidden(hidden: bool) -> void:
+	if hidden == _target_hidden or not (target is Player):
+		return
+	_target_hidden = hidden
+	(target as Player).rig.set_visible_mesh(not hidden)
+
+
+func _process_shot(delta: float) -> void:
+	if _shot_rate <= 0.0:
+		_shot_cur_pos = _shot_from
+		_shot_cur_look = _shot_look
+	else:
+		_shot_cur_pos = Util.damp_v3(_shot_cur_pos, _shot_from, _shot_rate, delta)
+		_shot_cur_look = Util.damp_v3(_shot_cur_look, _shot_look, _shot_rate, delta)
+	global_position = _shot_cur_pos
+	camera.global_position = _shot_cur_pos
+	if _shot_cur_pos.distance_to(_shot_cur_look) > 0.01:
+		camera.look_at(_shot_cur_look, Vector3.UP)
+	var want_fov := _shot_fov if _shot_fov > 0.0 else _base_fov - 8.0
+	camera.fov = want_fov if _shot_rate <= 0.0 else lerpf(camera.fov, want_fov, 1.0 - exp(-3.0 * delta))
+	camera.h_offset = 0.0
+	camera.v_offset = 0.0
+
+
+func shake(amount: float) -> void:
+	_shake = maxf(_shake, amount)
+
+
+## Enquadramento fixo (diálogos, cinemáticas). rate = velocidade da transição
+## (0 = posição exata, usado pelas cinemáticas que animam o plano quadro a quadro).
+func set_shot(from: Vector3, look: Vector3, rate: float = 3.0, cut: bool = false, fov: float = 0.0) -> void:
+	_shot_fov = fov
+	if mode != "shot" or cut:
+		_shot_cur_pos = camera.global_position if not cut else from
+		_shot_cur_look = camera.global_position - camera.global_transform.basis.z * 5.0 if not cut else look
+	mode = "shot"
+	_shot_from = from
+	_shot_look = look
+	_shot_rate = rate
+	_set_target_hidden(false)
+
+
+## Volta ao modo de seguir o personagem, mantendo a direção atual da câmera.
+func release_shot() -> void:
+	if mode != "shot":
+		return
+	mode = "follow"
+	var fwd := -camera.global_transform.basis.z
+	yaw = atan2(-fwd.x, -fwd.z)
+	pitch = clampf(asin(clampf(fwd.y, -1.0, 1.0)), PITCH_MIN, PITCH_MAX)
+	if target != null:
+		_follow_pos = target.global_position + Vector3(0, FOLLOW_HEIGHT, 0)
+	_arm_cur = distance
+	_update_follow_camera(0.0, true)

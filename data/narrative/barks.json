@@ -1,0 +1,70 @@
+{
+  "_doc": "Falas curtas de moradores e pedestres ao serem cumprimentados. Cotidiano, sem estereótipos. Chaves: geral, por bairro, chuva, noite, manha.",
+  "geral": [
+    "Bom dia, policial.",
+    "Opa, tudo certo?",
+    "Tô atrasado pro trabalho, com licença.",
+    "Esse calor não dá trégua, hein.",
+    "O ônibus hoje demorou quarenta minutos.",
+    "Fica com Deus, moço.",
+    "Precisa de alguma informação?",
+    "Tudo tranquilo por aqui.",
+    "Meu filho quer ser policial. Eu digo pra ele estudar primeiro.",
+    "Vai ter jogo do Mengão à noite, a rua vai lotar."
+  ],
+  "praia": [
+    "A água tá gelada hoje, mas tá uma delícia.",
+    "Mate e biscoito, a combinação perfeita.",
+    "Cuidado com a bandeira vermelha ali no Posto 5.",
+    "Domingo isso aqui fica impossível de andar.",
+    "O pôr do sol daqui é o melhor da cidade."
+  ],
+  "princesa": [
+    "A padaria da esquina tem o melhor pão na chapa do bairro.",
+    "O trânsito da avenida já começou a parar.",
+    "Tô levando o cachorro pra passear, ele não aguenta ficar em casa.",
+    "Esse prédio aí tem setenta anos, sabia?"
+  ],
+  "centro": [
+    "O Centro de manhã é outra cidade.",
+    "Cuidado com a calçada, tá cheia de buraco.",
+    "Já viu a igreja do Rosário por dentro? Vale a pena.",
+    "Meu escritório fica aqui do lado, nos Arcos."
+  ],
+  "arcos": [
+    "À noite isso aqui vira festa, samba até de manhã.",
+    "Os Arcos iluminados são lindos, não são?",
+    "Trabalho num bar aqui perto. Aparece depois do plantão."
+  ],
+  "sabia": [
+    "Cuidado na escadaria, os degraus são altos.",
+    "A creche da Associação abre às sete.",
+    "Daqui de cima dá pra ver a cidade inteira.",
+    "Meu avô construiu essa casa tijolo por tijolo.",
+    "Se procura alguém, pergunta na Associação. Todo mundo se conhece.",
+    "O campinho lá em cima é onde a molecada joga bola o dia todo.",
+    "Bom dia. Vai subir? Os degraus perto do mirante estão quebrados."
+  ],
+  "chuva": [
+    "Que chuva, hein. Lá vem alagamento na avenida.",
+    "Esqueci o guarda-chuva de novo.",
+    "Com essa chuva a escadaria vira cachoeira.",
+    "Chuva no Rio é assim: vem de repente e vai de repente."
+  ],
+  "noite": [
+    "Boa noite, policial.",
+    "Tô voltando do trabalho agora, tá puxado.",
+    "A rua fica bonita com essas luzes, né?",
+    "Já é tarde, vou correndo pra casa."
+  ],
+  "manha": [
+    "Bom dia! Café já tomou?",
+    "Indo pro trabalho, a semana tá corrida.",
+    "Levando as crianças pra escola."
+  ],
+  "licenca": [
+    "Com licença.",
+    "Opa, desculpa.",
+    "Licença, policial."
+  ]
+}

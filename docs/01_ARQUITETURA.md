@@ -1,0 +1,253 @@
+# UCS: Rio Underworld — Arquitetura (estado da versão 0.1.0)
+
+Este documento descreve o que **está implementado** e como as peças conversam. O planejamento original
+está em [`00_ANALISE_TECNICA.md`](00_ANALISE_TECNICA.md).
+
+- Engine: Godot 4.8 (Forward+ no PC, Mobile no celular, Compatibilidade como alternativa), física Jolt.
+- Linguagem: GDScript com tipagem estática. Identificadores em inglês, comentários e textos em português.
+- Cerca de 83 scripts e 14,6 mil linhas de código. Nenhum asset externo além da fonte Barlow:
+  geometria, personagens, materiais e áudio são gerados por código.
+- **Conteúdo fora do código**: mapa, missões, diálogos, cinemáticas, personagens, itens e capítulos
+  ficam em `data/*.json`. Criar uma missão nova não exige programar.
+
+---
+
+## 1. Árvore da cena em execução
+
+```
+Main (src/main.gd)            estados: CARREGANDO → MENU → JOGANDO ⇄ PAUSADO
+├── UI (UIRoot, CanvasLayer)   HUD · controles de toque · diálogo · menus · mapa · resumo ·
+│                              painel de desempenho · cinema/fade · tela de carregamento
+├── Mundo (World)
+│   ├── Estatico               malhas do cenário mescladas por célula de 128 m e por material
+│   ├── Colisao                colisão estática criada direto no PhysicsServer3D
+│   ├── Entidades              jogador, personagens da história, portas, evidências,
+│   │                          viaturas de missão e a multidão de pedestres
+│   ├── Oceano · IluminacaoPublica · Ambiente (WorldEnvironment) · Sol
+│   └── CicloDiaNoite · Clima
+└── GameSession                câmera (CameraRig), cinemáticas, diretores de missão e de diálogo,
+                               ambiente sonoro e o ciclo de vida da partida
+```
+
+`Main` monta a UI, depois o mundo (com barra de progresso na tela de carregamento, cerca de 3,5 s) e
+então a `GameSession`. O mesmo mundo serve ao menu principal (a câmera passeia pela cidade ao fundo) e
+à partida.
+
+## 2. Núcleo (autoloads)
+
+| Autoload | Responsabilidade |
+|---|---|
+| `EventBus` | sinais globais: notificações, legendas, letterbox, fade, interação, evidência, ações de missão, cinemáticas, reputação |
+| `Settings` | configurações do jogador (`user://settings.cfg`), perfil de qualidade, janela, áudio, escala da interface |
+| `InputConfig` | cria as ações de entrada (teclado, mouse, controle) e detecta o dispositivo em uso para os ícones |
+| `GameState` | flags narrativas, reputação (comunidade, corporação, imprensa), inventário, evidências, XP, patente, tempo de jogo |
+| `WorldRegistry` | pontos de interesse e entidades nomeadas: é por aqui que missões e cinemáticas encontram "npc_rosa" ou "loja_conecta" |
+| `AudioManager` | interface, efeitos (2D e posicionais), música com transição, vozes |
+| `DialogueManager` | executa os grafos de diálogo e aplica efeitos das escolhas |
+| `MissionManager` | máquina de objetivos das missões e ações de estado |
+| `SaveSystem` | salvamento em JSON com "provedores" registrados pelos sistemas |
+
+Os módulos se comunicam por sinais do `EventBus` e por estes autoloads. A UI nunca chama o mundo
+diretamente e o mundo não conhece a UI.
+
+## 3. Missões
+
+Arquivo: `data/missions/<id>.json`. Uma missão é uma lista de objetivos executados em ordem.
+
+| Tipo | Conclui quando |
+|---|---|
+| `goto` | o jogador chega a `radius` metros do alvo |
+| `talk` | o diálogo indicado termina (iniciado ao interagir com o personagem-alvo) |
+| `interact` | o jogador interage com o alvo (porta, objeto) |
+| `collect` | todas as evidências de `targets` foram coletadas (com área de investigação opcional) |
+| `cinematic` | a cinemática termina ou é pulada |
+| `wait` | passam `seconds` segundos |
+
+Cada objetivo pode ter `requires` (condição sobre flags; se falsa, o objetivo é pulado), `on_start` e
+`on_complete` (listas de ações), `npc_dialogues` (falas extras liberadas durante o objetivo) e
+`checkpoint` (salvamento automático ao concluir, ligado por padrão).
+
+Fluxo:
+
+```
+MissionManager ──ações de estado──► GameState (flags, reputação, XP, itens, evidências)
+       │
+       └──ações de mundo──► EventBus.mission_action ──► MissionDirector
+                                                          (portas, NPCs, viatura/sirene, clima, hora,
+                                                           música, cinemáticas, diálogos, rádio, fade)
+Interactor ─► EventBus.interacted ─┐
+EvidencePickup ─► evidence_collected ─┼─► MissionManager avança o objetivo
+CinematicPlayer ─► cinematic_finished ─┘
+```
+
+Ao concluir a missão, o `MissionManager` monta o resumo (tempo, evidências, XP, variação de reputação e
+as decisões listadas em `summary_flags`) e a UI mostra a tela de missão concluída.
+
+Condições (usadas em `requires`, desvios de diálogo e ações com `if`):
+`{"flag": "desfecho", "equals": "conduzido"}`, `{"flag": "carona"}` (verdadeira se ligada),
+`{"not_flag": "x"}` ou uma lista delas (todas precisam valer).
+
+## 4. Diálogos
+
+Arquivo: `data/dialogues/<arquivo>.json`, chave `dialogues` → `{id: {"start", "lines"}}`.
+
+```json
+"p1": {
+  "speaker": "pacheco", "vo": "m00_pac_001",
+  "text": "Então você é o Ventura. A Major disse que você foi o primeiro da turma no curso.",
+  "choices": [
+    {"text": "Fui. Mas curso é curso, sargento.", "set": {"postura": "humilde"}, "next": "p2a"},
+    {"text": "Primeiro da turma e pronto pra rua.", "set": {"postura": "confiante"}, "next": "p2b"}
+  ]
+}
+```
+
+- `next` aponta para outra fala ou `end`; `branch` escolhe a próxima fala por condição.
+- Escolhas aceitam `set` (flags), `rep` (reputação), `xp`, `item` e `evidence`; falas aceitam `effects`.
+- **Dublagem**: cada fala tem uma chave `vo`. Se existir `assets/audio/vo/pt_BR/<vo>.ogg`, a voz toca
+  sozinha e a duração da fala acompanha o áudio. Hoje não há arquivos de voz: as falas aparecem como texto.
+- Três peças cuidam de uma conversa: `DialogueManager` (estado e efeitos), `DialogueDirector` (trava o
+  controle, vira os personagens, liga o letterbox e escolhe os planos de câmera) e `DialogueBox` (texto
+  com efeito de digitação e escolhas por teclado, controle, clique ou toque).
+- O `DialogueDirector` testa vários ângulos candidatos (plano lateral, diagonais, contraplano sobre um
+  ou outro ombro) com varreduras de colisão e fica com o primeiro que enxerga o rosto de quem fala sem
+  parede ou corpo no caminho. Isso mantém os enquadramentos bons em cômodos apertados.
+
+## 5. Cinemáticas
+
+Arquivo: `data/cinematics/<arquivo>.json`. Uma cinemática é uma lista de planos:
+
+- `from`/`to` (posição da câmera, com interpolação), `look`/`look_to` (para onde olha), `fov`, `duration`;
+- posições em coordenadas do mundo `[x, y, z]` ou relativas a uma entidade
+  `{"entity": "npc_pacheco", "offset": [x, y, z], "head": true}`;
+- `fade_in`/`fade_out`, `subtitle` (legenda com personagem), `title` (cartela de título) e `actions`
+  (as mesmas ações das missões);
+- `on_start`/`on_end` para preparar e desmontar a cena; `skippable` permite pular segurando a tecla.
+
+## 6. Mundo
+
+```
+data/world/rio_fase1.json
+   └─► CityLayout (determinístico pela semente): ruas, quadras, lotes, comunidade (FavelaLayout),
+       orla, marcos, mobiliário urbano (StreetFurniture), âncoras, NPCs, evidências, POIs, bairros
+         └─► construtores: TerrainBuilder · CityBuilder · CoastBuilder · FavelaBuilder ·
+             InteriorBuilder · LandmarkBuilder · PropBuilder · SignBuilder
+               └─► MeshBuilder → CellBatcher (uma malha por célula de 128 m e por material,
+                   com distância de visibilidade) + StaticColliders (colisão sem milhares de nós)
+```
+
+- `TerrainField` é a fonte única de altura: terreno, casas do morro, escadarias, NPCs e câmera usam a mesma função.
+- Materiais compartilhados (`Materials`) e shaders próprios (`shaders/`): fachada com janelas acesas à
+  noite, chão molhado, vegetação ao vento, água, céu, terreno e personagens. Três parâmetros globais
+  ligam tudo ao tempo e ao clima: `night_factor`, `wetness` e `wind_strength`.
+- `MapRenderer` desenha o minimapa e o mapa da cidade a partir do mesmo layout.
+- Números da versão atual: 221 ruas, 80 quadras, 1158 lotes, 1157 prédios, 914 casas na comunidade,
+  3042 degraus, 846 postes, 690 árvores, 1006 carros estacionados.
+
+### Tempo e clima
+
+`TimeOfDay` move sol e lua, cores do céu, luz ambiente, neblina e exposição; a duração de um dia é
+configurável (12 a 96 minutos). `Weather` tem os presets `limpo`, `nublado`, `chuva_leve`, `chuva`,
+`tempestade` (com raios e trovões) e `neblina`, com transição suave, partículas de chuva que seguem a
+câmera e chão que molha e seca aos poucos.
+
+## 7. Personagens, jogador e câmera
+
+- `HumanoidMesh` gera a malha com esqueleto de 17 ossos e *skinning*; `Appearance` traduz
+  `data/narrative/characters.json` (tom de pele, cabelo, roupa, altura, porte, barba e acessórios como
+  colete, boné, rádio e mochila) em parâmetros e sorteia variações diversas para a multidão.
+- `HumanoidRig` anima por código: parado, andar, correr, agachar, sentar (cadeira e chão), poses
+  (rádio, braços cruzados, guarda-chuva), cabeça que acompanha um alvo e gesto de fala.
+  Usa a mesma API de ossos de um modelo importado, então trocar por arte final não muda o controle.
+- `Player`: movimento relativo à câmera, com aceleração, degraus de até 0,42 m, pulo, agachar, fôlego,
+  vida e queda. Ao "morrer", a tela escurece e Ventura acorda na UPA.
+- `CameraRig`: câmera sobre o ombro sem SpringArm; a cada quadro faz duas varreduras de esfera (pivô →
+  ombro → atrás) e encurta o braço na hora ao encostar em parede, voltando devagar. Se ficar perto
+  demais, esconde a malha do jogador. Também executa planos de cinemática e de diálogo.
+- `NPC`: modo história (posição, pose e falas definidas no mapa e nas missões) e modo multidão
+  (`Crowd` cria pedestres e moradores perto do jogador, que andam pelos circuitos do layout e abrem
+  guarda-chuva quando chove).
+
+## 8. Interação
+
+- `Interactable` (Area3D na camada de interação) descreve o que pode ser feito: "Conversar com Dona
+  Rosa", "Examinar o DVR", "Bater na porta".
+- `Interactor` (raio de 2,4 m) escolhe o melhor alvo por prioridade, ângulo e distância e mostra o aviso
+  na tela com o botão do dispositivo em uso.
+- `Door` (porta articulada), `EvidencePickup` (evidência com cartão de "nova pista"), `ObjectiveMarker`
+  (losango âmbar sobre o alvo atual).
+
+## 9. Interface
+
+- `UIRoot` mantém uma pilha de menus e decide quando o HUD e os controles de toque aparecem.
+- `UITheme` centraliza paleta, fontes e o `anchor()`, que prende cada painel a um canto ou borda: a
+  interface se adapta a qualquer proporção de tela.
+- Durante cinemáticas e conversas (letterbox), o HUD some e ficam só legendas; o cartão de evidência
+  espera a cena acabar.
+- Telas: menu principal, capítulos, configurações (vídeo, áudio, controles, jogo), pausa, mapa,
+  caderno de ocorrências, resumo da missão, créditos, confirmação, carregamento e painel de desempenho (F3).
+- Controles de toque: joystick virtual à esquerda, arrastar à direita para a câmera, botões AGIR,
+  PULAR, AGACHAR, CORRER, MAPA e pausa. O toque também funciona como clique nos menus e nas falas.
+
+## 10. Configurações, qualidade e plataformas
+
+- Perfis `baixo` (celular), `medio`, `alto` e `ultra` em `QualityProfiles`: escala de renderização,
+  sombras, distância de visão, densidade de pedestres, efeitos. Todo sistema caro lê o perfil ativo.
+- Escolha de renderizador gravada em `user://override.cfg` (vale a partir do próximo início).
+- Escala da interface via `content_scale_factor` (só a camada 2D).
+- No celular: orientação paisagem, controles de toque automáticos, salvamento ao ir para segundo plano.
+
+## 11. Salvamento
+
+`user://saves/slot_0.json`:
+
+```
+version · saved_at · game_state (flags, reputação, inventário, evidências, XP, tempo)
+mission (missão ativa, objetivo, coletas, missões concluídas)
+player (posição, direção, vida) · world (hora, clima, chão molhado) · entities (NPCs, portas, viaturas)
+```
+
+Os sistemas registram provedores (`SaveSystem.register_provider(chave, ler, aplicar)`), então um sistema
+novo entra no salvamento sem mexer no `SaveSystem`. Há salvamento automático ao concluir objetivos com
+`checkpoint`, salvamento manual na pausa e salvamento quando o app vai para segundo plano no celular.
+
+## 12. Áudio
+
+Barramentos `Music`, `SFX`, `Ambience`, `Voice` e `UI`, cada um com volume próprio nas configurações.
+`Ambience` mistura cinco camadas em loop (cidade, praia, morro, noite e chuva) conforme o lugar, a hora e
+o clima. Todos os sons foram sintetizados por `tools/audio/gen_audio.py` e podem ser trocados por
+gravações com o mesmo nome de arquivo.
+
+## 13. Convenções
+
+- Unidade: metro. Eixos: **x para leste, z para o sul** (o mar fica ao sul), y para cima.
+- Frente de qualquer objeto é o **−Z local**; `yaw = atan2(−dir.x, −dir.z)`.
+- Camadas de física:
+
+| Camada | Valor | Uso |
+|---|---|---|
+| 1 | 1 | mundo (chão, prédios, terreno) |
+| 2 | 2 | jogador |
+| 3 | 4 | NPCs |
+| 4 | 8 | veículos |
+| 5 | 16 | áreas de interação |
+| 6 | 32 | objetos de cenário |
+
+- Interpolação de física ligada para corpos que se movem e desligada para o cenário estático.
+
+## 14. Como criar conteúdo
+
+1. **Personagem**: acrescente em `data/narrative/characters.json` (nome, cor, aparência).
+2. **NPC no mapa**: em `data/world/rio_fase1.json` → `npcs` (`id`, `character`, `pos`, `face`, `pose`, `barks`).
+3. **Evidência ou item**: descreva em `data/items.json` e posicione em `evidence` no mapa (por
+   coordenada ou âncora) ou entregue por um diálogo (`effects.evidence`).
+4. **Diálogo**: um novo arquivo em `data/dialogues/`, com uma chave `vo` única por fala.
+5. **Missão**: um arquivo em `data/missions/` e, se for abrir um capítulo, a referência em
+   `data/narrative/chapters.json`.
+6. Rode `tests/run_all.sh`: o validador acusa alvo inexistente, fala inalcançável, chave de dublagem
+   repetida, flag nunca definida, cinemática citando entidade que não existe e outros erros.
+
+## 15. Testes e ferramentas
+
+Ver a seção "Testes" do [`README.md`](../README.md). Resumo: compilação de todos os scripts, validação
+de dados com o mundo montado e três partidas completas do Prólogo jogadas por um bot, tudo sem janela.

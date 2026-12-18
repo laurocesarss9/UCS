@@ -1,0 +1,252 @@
+class_name GameSession
+extends Node
+## Uma partida no mundo carregado: cria o jogador, a câmera, as entidades da história, a
+## multidão e os diretores (missão, cinemática, diálogo); liga HUD, salvamento, morte/renascimento
+## e o rastreio de bairros. O Main controla os estados (menu, jogo, pausa) por cima disto.
+
+const MAIN_MISSION := "m00_primeiro_plantao"
+## Planos do fundo do menu principal: [de, até, olhar, olhar_até, duração].
+const MENU_SHOTS := [
+	[Vector3(-140, 72, 480), Vector3(-90, 60, 430), Vector3(-70, 8, 150), Vector3(-40, 6, 110), 26.0],
+	[Vector3(28, 30, 34), Vector3(58, 40, 8), Vector3(148, 30, -150), Vector3(160, 34, -162), 24.0],
+	[Vector3(-215, 22, -335), Vector3(-160, 20, -345), Vector3(-160, 11, -400), Vector3(-100, 11, -400), 24.0],
+	[Vector3(-20, 9, 262), Vector3(60, 11, 250), Vector3(40, 3, 215), Vector3(120, 4, 210), 24.0],
+]
+
+signal mission_summary(summary: Dictionary)
+
+var world: World
+var ui: UIRoot
+var player: Player
+var camera_rig: CameraRig
+var entities: WorldEntities
+var crowd: Crowd
+var cinematics: CinematicPlayer
+var mission_director: MissionDirector
+var dialogue_director: DialogueDirector
+var ambience: Ambience
+var playing := false
+
+var _district := ""
+var _district_accum := 0.0
+var _menu_shot := -1
+var _menu_t := 0.0
+var _respawning := false
+
+
+func setup(w: World, u: UIRoot) -> void:
+	name = "Sessao"
+	world = w
+	ui = u
+	player = Player.new()
+	player.name = "Ventura"
+	world.entities_root.add_child(player)
+	camera_rig = CameraRig.new()
+	camera_rig.name = "Camera"
+	world.add_child(camera_rig)
+	player.set_camera_rig(camera_rig)
+	camera_rig.attach(player)
+	camera_rig.camera.make_current()
+	WorldRegistry.player = player
+	WorldRegistry.camera = camera_rig.camera
+
+	entities = WorldEntities.new()
+	entities.name = "Historia"
+	world.entities_root.add_child(entities)
+	entities.spawn(world.layout)
+
+	crowd = Crowd.new()
+	crowd.name = "Multidao"
+	world.entities_root.add_child(crowd)
+	crowd.setup(world.layout, world.time_of_day, world.weather)
+
+	cinematics = CinematicPlayer.new()
+	cinematics.name = "Cinematicas"
+	cinematics.camera_rig = camera_rig
+	add_child(cinematics)
+	mission_director = MissionDirector.new()
+	add_child(mission_director)
+	mission_director.setup(world, player, camera_rig, entities, crowd, cinematics)
+	dialogue_director = DialogueDirector.new()
+	add_child(dialogue_director)
+	dialogue_director.setup(player, camera_rig, cinematics)
+	ambience = Ambience.new()
+	add_child(ambience)
+	ambience.setup(world)
+
+	ui.hud.setup(world, player)
+	ui.map_screen.setup(world)
+	ui.perf.crowd = crowd
+	ui.touch.camera_rig = camera_rig
+	ui.touch.interactor = player.interactor
+
+	SaveSystem.register_provider("player", player.to_dict, player.from_dict)
+	SaveSystem.register_provider("world", world.to_dict, world.from_dict)
+	SaveSystem.register_provider("entities", entities.to_dict, _load_entities)
+
+	EventBus.cinematic_started.connect(_on_cinematic_started)
+	EventBus.cinematic_finished.connect(_on_cinematic_finished)
+	player.died.connect(_on_player_died)
+	MissionManager.mission_completed.connect(_on_mission_completed)
+	_teleport_to_spawn()
+	player.set_control(false)
+
+
+# ------------------------------------------------------------------ início de partida
+func new_game(mission_id: String = MAIN_MISSION) -> void:
+	_prepare()
+	GameState.reset()
+	MissionManager.reset()
+	entities.reset_to_layout(world.layout)
+	world.time_of_day.set_hour(7.0)
+	world.time_of_day.paused = false
+	world.weather.set_weather("limpo", 0.0)
+	_teleport_to_spawn()
+	_begin()
+	MissionManager.start_mission(mission_id)
+	EventBus.player_spawned.emit()
+
+
+func continue_game() -> bool:
+	var data := SaveSystem.read_save()
+	if data.is_empty():
+		return false
+	_prepare()
+	MissionManager.reset()
+	entities.reset_to_layout(world.layout)
+	SaveSystem.apply_loaded(data)
+	entities.sync_collected()
+	_begin()
+	EventBus.player_spawned.emit()
+	EventBus.notify("Jogo carregado.", "info")
+	return true
+
+
+func _prepare() -> void:
+	DialogueManager.stop()
+	if cinematics.is_playing():
+		cinematics.skip()
+	_menu_shot = -1
+	camera_rig.release_shot()
+	EventBus.letterbox_requested.emit(false)
+	crowd.clear()
+	crowd.enabled = true
+
+
+func _begin() -> void:
+	playing = true
+	_district = ""
+	_respawning = false
+	player.revive()
+	player.set_control(true)
+	camera_rig.snap_behind(player.rotation.y)
+	GameState.counting_time = true
+	ambience.listener = player
+	ui.show_hud(true)
+
+
+func _teleport_to_spawn() -> void:
+	player.teleport(world.layout.player_spawn, world.layout.player_spawn_yaw)
+
+
+func _load_entities(d: Variant) -> void:
+	if d is Dictionary:
+		entities.from_dict(d)
+
+
+## Volta ao estado de "menu": para a missão em andamento e a contagem de tempo.
+func end_session() -> void:
+	playing = false
+	ambience.listener = null
+	GameState.counting_time = false
+	DialogueManager.stop()
+	if cinematics.is_playing():
+		cinematics.skip()
+	MissionManager.reset()
+	player.set_control(false)
+	ui.show_hud(false)
+	EventBus.letterbox_requested.emit(false)
+
+
+# ------------------------------------------------------------------ fundo do menu principal
+func start_menu_camera() -> void:
+	_menu_shot = 0
+	_menu_t = 0.0
+	_apply_menu_shot(true)
+
+
+func _apply_menu_shot(cut: bool) -> void:
+	var s: Array = MENU_SHOTS[_menu_shot]
+	var k := clampf(_menu_t / float(s[4]), 0.0, 1.0)
+	k = k * k * (3.0 - 2.0 * k)
+	var from: Vector3 = (s[0] as Vector3).lerp(s[1], k)
+	var look: Vector3 = (s[2] as Vector3).lerp(s[3], k)
+	camera_rig.set_shot(from, look, 0.0, cut, 62.0)
+
+
+func _process(delta: float) -> void:
+	if _menu_shot >= 0:
+		_menu_t += delta
+		var dur: float = MENU_SHOTS[_menu_shot][4]
+		if _menu_t >= dur:
+			_menu_shot = (_menu_shot + 1) % MENU_SHOTS.size()
+			_menu_t = 0.0
+			ui.overlay.set_black(true)
+			ui.overlay.fade(false, 1.2)
+			_apply_menu_shot(true)
+		else:
+			_apply_menu_shot(false)
+		return
+	if not playing:
+		return
+	_district_accum += delta
+	if _district_accum >= 0.5:
+		_district_accum = 0.0
+		_update_district()
+
+
+func _update_district() -> void:
+	var id := world.district_at(player.global_position)
+	if id == _district or id == "":
+		return
+	_district = id
+	player.district_id = id
+	var info := world.district_info(id)
+	EventBus.district_entered.emit(id, str(info.get("name", id)), str(info.get("subtitle", "")))
+
+
+# ------------------------------------------------------------------ cinemáticas
+func _on_cinematic_started(_id: String) -> void:
+	player.set_control(false)
+
+
+func _on_cinematic_finished(_id: String) -> void:
+	if not playing:
+		return
+	await get_tree().process_frame
+	if cinematics.is_playing():
+		return
+	if not DialogueManager.is_active():
+		player.set_control(true)
+
+
+# ------------------------------------------------------------------ morte e renascimento
+func _on_player_died() -> void:
+	if _respawning:
+		return
+	_respawning = true
+	EventBus.notify("Ventura foi socorrido e levado à UPA.", "negative")
+	EventBus.fade_requested.emit(true, 1.2)
+	await get_tree().create_timer(1.6).timeout
+	var target: Variant = WorldRegistry.get_target_position(str(world.layout.data.get("respawn", "upa")))
+	var pos: Vector3 = target if target is Vector3 else world.layout.player_spawn
+	player.teleport(pos + Vector3(0, 0.1, 2.0), PI)
+	player.revive()
+	EventBus.fade_requested.emit(false, 1.2)
+	_respawning = false
+
+
+# ------------------------------------------------------------------ fim de missão
+func _on_mission_completed(_id: String, summary: Dictionary) -> void:
+	await get_tree().create_timer(1.2).timeout
+	mission_summary.emit(summary)

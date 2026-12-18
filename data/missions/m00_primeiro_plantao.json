@@ -1,0 +1,103 @@
+{
+  "_doc": "Missão demonstrativa (Prólogo). Objetivos em ordem; 'requires' pula ramos que não se aplicam. Ações de mundo são executadas pelo MissionDirector.",
+  "id": "m00_primeiro_plantao",
+  "title": "Prólogo — Primeiro Plantão",
+  "chapter": 0,
+  "description": "Primeiro dia de Davi Ventura no Grupamento Carcará. Um furto numa loja da Princesa leva o novato de volta ao morro onde cresceu.",
+  "start": {"hour": 6.55, "weather": "limpo"},
+  "objectives": [
+    {"id": "intro", "type": "cinematic", "cinematic": "cin_prologo_intro", "checkpoint": false},
+
+    {"id": "briefing", "type": "talk", "target": "npc_pacheco", "dialogue": "dlg_pacheco_briefing", "radius": 2.5,
+      "text": "Fale com o Sgt. Pacheco no pátio da base",
+      "on_complete": [
+        {"action": "npc", "id": "npc_pacheco", "walk": [[-238, -196], [-222, -180]], "speed": 1.5},
+        {"action": "npc", "id": "npc_pacheco", "place": [-183.4, 23.4], "face": [-176.0, 19.8], "when_hidden": true, "pose": "idle"}
+      ]},
+
+    {"id": "ir_loja", "type": "goto", "target": "loja_conecta", "radius": 7.0,
+      "text": "Vá até a Conecta Cell, na Rua das Amendoeiras (Princesa)"},
+
+    {"id": "rosa", "type": "talk", "target": "npc_rosa", "dialogue": "dlg_rosa",
+      "text": "Converse com Dona Rosa, a dona da loja",
+      "on_start": [
+        {"action": "npc", "id": "npc_pacheco", "place": [-183.4, 23.4], "face": [-176.0, 19.8], "when_hidden": true, "pose": "idle"}
+      ]},
+
+    {"id": "pistas", "type": "collect", "targets": ["ev_gravacao", "ev_mochila", "ev_depoimento"],
+      "area": "area_investigacao", "area_radius": 40.0,
+      "text": "Investigue: gravação da câmera, rota de fuga e testemunhas ({count}/{total})",
+      "npc_dialogues": {"npc_nonato": {"dialogue": "dlg_nonato", "evidence": "ev_depoimento"}}},
+
+    {"id": "pacheco_pistas", "type": "talk", "target": "npc_pacheco", "dialogue": "dlg_pacheco_pistas",
+      "text": "Conte ao Sgt. Pacheco o que você descobriu",
+      "on_complete": [
+        {"action": "npc", "id": "npc_pacheco", "place": [97.6, -48.6], "face": [99.5, -55.0], "when_hidden": true, "pose": "radio"},
+        {"action": "siren", "id": "viatura_sabia", "on": true}
+      ]},
+
+    {"id": "carona", "type": "cinematic", "cinematic": "cin_carona", "requires": {"flag": "carona"}, "checkpoint": false},
+
+    {"id": "entrada", "type": "goto", "target": "entrada_sabia", "radius": 16.0,
+      "text": "Vá até a entrada do Morro do Sabiá",
+      "on_complete": [
+        {"action": "set_weather", "id": "chuva_leve", "transition": 35.0},
+        {"action": "notify", "text": "Começou a chuviscar no Sabiá.", "kind": "info"}
+      ]},
+
+    {"id": "conceicao", "type": "talk", "target": "npc_conceicao", "dialogue": "dlg_conceicao",
+      "text": "Converse com Dona Conceição na Associação de Moradores",
+      "on_complete": [
+        {"action": "npc", "id": "npc_conceicao", "if": {"flag": "conceicao_acompanha"},
+          "place": [134.3, -151.4], "face": [136.2, -153.5], "when_hidden": true, "pose": "arms_crossed"}
+      ]},
+
+    {"id": "subir", "type": "goto", "target": "casa_diego_porta", "radius": 2.8,
+      "text": "Suba a Escadaria do Sabiá até a casa de porta azul"},
+
+    {"id": "bater", "type": "interact", "target": "door_diego",
+      "text": "Bata na porta azul"},
+
+    {"id": "porta", "type": "talk", "target": "npc_diego", "dialogue": "dlg_diego_porta", "announce": false, "hide_waypoint": true,
+      "text": "Converse com Diego através da porta",
+      "on_start": [{"action": "radio", "dialogue": "dlg_diego_porta"}],
+      "on_complete": [{"action": "door", "id": "door_diego", "locked": false, "open": true}]},
+
+    {"id": "celulares", "type": "interact", "target": "celulares",
+      "text": "Recupere os celulares roubados",
+      "on_start": [{"action": "door", "id": "door_diego", "locked": false, "open": true}]},
+
+    {"id": "diego", "type": "talk", "target": "npc_diego", "dialogue": "dlg_diego",
+      "text": "Converse com Diego"},
+
+    {"id": "fim_algemado", "type": "cinematic", "cinematic": "cin_desfecho_algemado", "checkpoint": false,
+      "requires": {"flag": "desfecho", "equals": "algemado"}},
+    {"id": "fim_conduzido", "type": "cinematic", "cinematic": "cin_desfecho_conduzido", "checkpoint": false,
+      "requires": {"flag": "desfecho", "equals": "conduzido"}},
+    {"id": "fim_liberado", "type": "cinematic", "cinematic": "cin_desfecho_liberado", "checkpoint": false,
+      "requires": {"flag": "desfecho", "equals": "liberado"}},
+
+    {"id": "epilogo", "type": "talk", "target": "npc_pacheco", "dialogue": "dlg_pacheco_epilogo",
+      "text": "Fale com o Sgt. Pacheco na viatura", "announce": false,
+      "on_start": [
+        {"action": "npc", "id": "npc_pacheco", "place": [97.6, -49.0], "face": [96.2, -46.2], "when_hidden": true}
+      ],
+      "on_complete": [
+        {"action": "siren", "id": "viatura_sabia", "on": false},
+        {"action": "set_weather", "id": "nublado", "transition": 60.0},
+        {"action": "set_flag", "flag": "prologo_concluido", "value": true},
+        {"action": "music", "name": "tema_prologo", "fade": 3.0}
+      ]}
+  ],
+  "summary_flags": [
+    {"flag": "abordagem", "labels": {
+      "associacao": "Você procurou a Associação de Moradores antes de agir.",
+      "direta": "Você subiu o morro sem consultar a comunidade."}},
+    {"flag": "conceicao_acompanha", "labels": {"true": "Dona Conceição subiu com você até a casa de Diego."}},
+    {"flag": "desfecho", "labels": {
+      "algemado": "Diego foi algemado e levado à delegacia.",
+      "conduzido": "Diego desceu sem algemas, acompanhado, e foi ouvido na delegacia.",
+      "liberado": "Diego foi liberado em troca de um nome: Galego."}}
+  ],
+  "next_text": "Capítulo 1 — Ferro-Velho está em desenvolvimento. Continue explorando a cidade livremente."
+}

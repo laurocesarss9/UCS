@@ -1,0 +1,51 @@
+// Material único dos objetos do cenário (mobiliário urbano, carros, interiores).
+//   COLOR.rgb = cor | COLOR.a = classe do material:
+//     0.0 fosco · 0.2 plástico · 0.4 pintura automotiva · 0.6 metal · 0.8 vidro · 1.0 emissivo
+//   UV2 (só emissivos) = energia à noite (x) e de dia (y)
+shader_type spatial;
+render_mode cull_back, diffuse_burley, specular_schlick_ggx;
+
+#include "res://shaders/common.gdshaderinc"
+
+global uniform float night_factor;
+global uniform float wetness;
+
+void fragment() {
+	float k = COLOR.a;
+	vec3 col = COLOR.rgb;
+	float rough = 0.85;
+	float metal = 0.0;
+	float spec = 0.4;
+	vec3 emit = vec3(0.0);
+	if (k < 0.1) {
+		rough = 0.85;
+	} else if (k < 0.3) {
+		rough = 0.45;
+		spec = 0.5;
+	} else if (k < 0.5) {
+		rough = 0.22;
+		metal = 0.15;
+		spec = 0.65;
+	} else if (k < 0.7) {
+		rough = 0.35;
+		metal = 0.75;
+	} else if (k < 0.9) {
+		col *= 0.35;
+		rough = 0.04;
+		spec = 0.95;
+		metal = 0.1;
+	} else {
+		float e = mix(UV2.y, UV2.x, night_factor);
+		emit = COLOR.rgb * e;
+		col *= 0.88;
+		rough = 0.3;
+	}
+	float wet = wetness * step(k, 0.85);
+	col *= 1.0 - wet * 0.18;
+	rough = mix(rough, rough * 0.45, wet);
+	ALBEDO = to_linear(col);
+	ROUGHNESS = rough;
+	METALLIC = metal;
+	SPECULAR = spec;
+	EMISSION = to_linear(emit);
+}

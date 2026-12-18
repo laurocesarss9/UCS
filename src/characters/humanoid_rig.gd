@@ -1,0 +1,303 @@
+class_name HumanoidRig
+extends Node3D
+## Personagem visual: esqueleto + malha compartilhada + animação procedural.
+## Locomoção (andar, correr, disparar, agachar, pular) é calculada a partir da velocidade;
+## poses (parado, braços cruzados, sentado, ao celular, mãos para cima, algemado, conversando)
+## são misturadas por cima. A cabeça pode olhar para um alvo.
+
+signal footstep(left: bool)
+
+const BLEND_RATE := 9.0
+const UPPER_POSES := ["arms_crossed", "phone", "hands_up", "cuffed", "talk", "point", "radio", "umbrella"]
+const FULL_POSES := ["sit", "sit_floor", "kneel"]
+
+var skeleton: Skeleton3D
+var mesh_instance: MeshInstance3D
+var appearance: Dictionary = {}
+
+## Entradas da animação (definidas pelo controlador do personagem)
+var speed := 0.0
+var crouch := 0.0
+var airborne := false
+var pose := "idle"
+var look_target: Variant = null   # Vector3 global ou null
+var talking := false
+var update_interval := 1          # 1 = todo quadro; N = a cada N quadros (NPCs distantes)
+
+var _phase := 0.0
+var _time := 0.0
+var _crouch_blend := 0.0
+var _air_blend := 0.0
+var _pose_blend: Dictionary = {}
+var _current: Array[Quaternion] = []
+var _hips_pos := Vector3(0, 0.98, 0)
+var _look_yaw := 0.0
+var _look_pitch := 0.0
+var _frame := 0
+var _accum := 0.0
+var _gesture := Vector3.ZERO
+var _gesture_timer := 0.0
+
+
+func setup(a: Dictionary) -> void:
+	appearance = a
+	skeleton = HumanoidMesh.create_skeleton()
+	skeleton.name = "Esqueleto"
+	add_child(skeleton)
+	mesh_instance = MeshInstance3D.new()
+	mesh_instance.name = "Corpo"
+	mesh_instance.mesh = HumanoidMesh.get_mesh(a)
+	skeleton.add_child(mesh_instance)
+	mesh_instance.skeleton = NodePath("..")
+	scale = Vector3.ONE * float(a.get("height", 1.0))
+	_current.resize(HumanoidMesh.BONES.size())
+	for i in _current.size():
+		_current[i] = Quaternion.IDENTITY
+	_time = randf() * 10.0
+	if a.get("outfit", "") == "tactical" and "vest" in a.get("extras", []):
+		_add_back_text("POLÍCIA")
+
+
+## Troca a aparência mantendo o esqueleto (reuso de pedestres no pool da multidão).
+func set_appearance(a: Dictionary) -> void:
+	appearance = a
+	mesh_instance.mesh = HumanoidMesh.get_mesh(a)
+	scale = Vector3.ONE * float(a.get("height", 1.0))
+	pose = "idle"
+	look_target = null
+	talking = false
+
+
+func _add_back_text(text: String) -> void:
+	var att := BoneAttachment3D.new()
+	att.bone_name = "Chest"
+	skeleton.add_child(att)
+	var l := Label3D.new()
+	l.text = text
+	var f := SignBuilder.font()
+	if f != null:
+		l.font = f
+	l.font_size = 48
+	l.pixel_size = 0.0016
+	l.modulate = Color(0.92, 0.92, 0.88)
+	l.outline_size = 0
+	l.alpha_cut = Label3D.ALPHA_CUT_DISCARD
+	l.position = Vector3(0, 0.1, 0.14 * float(appearance.get("build", 1.0)))
+	l.visibility_range_end = 30.0
+	l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	att.add_child(l)
+
+
+func set_visible_mesh(v: bool) -> void:
+	mesh_instance.visible = v
+
+
+func _process(delta: float) -> void:
+	_frame += 1
+	_accum += delta
+	if update_interval > 1 and (_frame % update_interval) != 0:
+		return
+	var dt := _accum
+	_accum = 0.0
+	_animate(dt)
+
+
+func _animate(dt: float) -> void:
+	_time += dt
+	var target := _base_pose(dt)
+	_apply_pose_layers(target, dt)
+	_apply_look(target, dt)
+	var k := 1.0 - exp(-BLEND_RATE * dt)
+	for i in target.size():
+		_current[i] = _current[i].slerp(target[i], k)
+		skeleton.set_bone_pose_rotation(i, _current[i])
+	skeleton.set_bone_pose_position(HumanoidMesh.HIPS, _hips_pos)
+
+
+func _q(x: float, y: float = 0.0, z: float = 0.0) -> Quaternion:
+	return Quaternion.from_euler(Vector3(x, y, z))
+
+
+## Locomoção (pernas, quadril, braços balançando, tronco inclinado).
+func _base_pose(dt: float) -> Array[Quaternion]:
+	var t: Array[Quaternion] = []
+	t.resize(HumanoidMesh.BONES.size())
+	for i in t.size():
+		t[i] = Quaternion.IDENTITY
+	_crouch_blend = move_toward(_crouch_blend, crouch, dt * 4.0)
+	_air_blend = move_toward(_air_blend, 1.0 if airborne else 0.0, dt * 6.0)
+	var g := clampf(speed / 1.2, 0.0, 1.0)
+	var r := clampf((speed - 2.4) / 2.6, 0.0, 1.0)
+	var sp := clampf((speed - 5.2) / 1.7, 0.0, 1.0)
+	var stride := lerpf(1.35, 2.5, r) + sp * 0.7
+	var prev := _phase
+	if speed > 0.05:
+		_phase = fposmod(_phase + dt * speed / stride, 1.0)
+	else:
+		_phase = move_toward(_phase, roundf(_phase * 2.0) * 0.5, dt * 0.8)
+	if speed > 0.4 and not airborne:
+		if prev < 0.5 and _phase >= 0.5:
+			footstep.emit(false)
+		elif _phase < prev:
+			footstep.emit(true)
+	var ph := _phase * TAU
+	var c := _crouch_blend
+	var amp_hip := lerpf(0.42, 0.72, r) * g * (1.0 - c * 0.45)
+	var knee_amp := lerpf(0.75, 1.45, r) * g
+	var arm_amp := lerpf(0.32, 0.85, r) * g * (1.0 - c * 0.5)
+	var breathe := sin(_time * 1.7) * 0.02 * (1.0 - g)
+	for side in 2:
+		var off := 0.0 if side == 0 else PI
+		var s := sin(ph + off)
+		var swing := maxf(0.0, cos(ph + off + 0.35))
+		var hip := amp_hip * s + c * 1.15
+		var knee := -(0.08 * g + knee_amp * pow(swing, 1.4) + c * 2.0)
+		var foot := -(hip + knee) * 0.55 + 0.15 * g * maxf(0.0, -s) + c * 0.55
+		var ul := HumanoidMesh.ULEG_L if side == 0 else HumanoidMesh.ULEG_R
+		var ll := HumanoidMesh.LLEG_L if side == 0 else HumanoidMesh.LLEG_R
+		var ft := HumanoidMesh.FOOT_L if side == 0 else HumanoidMesh.FOOT_R
+		var splay := 0.04 if side == 0 else -0.04
+		t[ul] = _q(hip, 0.0, -splay * (1.0 + c * 2.0))
+		t[ll] = _q(knee)
+		t[ft] = _q(foot)
+		var ua := HumanoidMesh.UARM_L if side == 0 else HumanoidMesh.UARM_R
+		var la := HumanoidMesh.LARM_L if side == 0 else HumanoidMesh.LARM_R
+		var out := -0.09 if side == 0 else 0.09
+		var arm := -arm_amp * s + c * 0.35
+		t[ua] = _q(arm, 0.0, out - out * 0.6 * r)
+		t[la] = _q(0.12 + 0.95 * r + g * 0.15 + c * 0.5 + maxf(0.0, -arm) * 0.25)
+	var bob := -0.028 * g * (1.0 + r) * (0.5 - 0.5 * cos(ph * 2.0))
+	_hips_pos = Vector3(0, 0.98 + bob - c * 0.36, 0.04 * c)
+	t[HumanoidMesh.HIPS] = _q(-0.04 * r, 0.09 * sin(ph) * g, 0.025 * sin(ph) * g)
+	t[HumanoidMesh.SPINE] = _q(-0.04 - 0.18 * r - 0.1 * sp - c * 0.3 + breathe, -0.07 * sin(ph) * g)
+	t[HumanoidMesh.CHEST] = _q(-0.02 - 0.05 * r + breathe * 0.6, -0.08 * sin(ph) * g)
+	t[HumanoidMesh.NECK] = _q(0.05 * r + c * 0.15)
+	t[HumanoidMesh.HEAD] = _q(0.06 * r + c * 0.12)
+	if _air_blend > 0.01:
+		var ab := _air_blend
+		t[HumanoidMesh.ULEG_L] = t[HumanoidMesh.ULEG_L].slerp(_q(0.55, 0, 0.05), ab)
+		t[HumanoidMesh.LLEG_L] = t[HumanoidMesh.LLEG_L].slerp(_q(-0.9), ab)
+		t[HumanoidMesh.ULEG_R] = t[HumanoidMesh.ULEG_R].slerp(_q(0.15, 0, -0.05), ab)
+		t[HumanoidMesh.LLEG_R] = t[HumanoidMesh.LLEG_R].slerp(_q(-0.5), ab)
+		t[HumanoidMesh.UARM_L] = t[HumanoidMesh.UARM_L].slerp(_q(0.4, 0, -0.5), ab)
+		t[HumanoidMesh.UARM_R] = t[HumanoidMesh.UARM_R].slerp(_q(0.3, 0, 0.5), ab)
+	return t
+
+
+## Poses de corpo inteiro e de tronco/braços misturadas sobre a locomoção.
+func _apply_pose_layers(t: Array[Quaternion], dt: float) -> void:
+	for p: String in UPPER_POSES + FULL_POSES:
+		var want := 1.0 if pose == p else 0.0
+		_pose_blend[p] = move_toward(float(_pose_blend.get(p, 0.0)), want, dt * 3.5)
+	if talking and pose in ["idle", "talk"]:
+		_gesture_timer -= dt
+		if _gesture_timer <= 0.0:
+			_gesture_timer = randf_range(0.6, 1.6)
+			_gesture = Vector3(randf_range(0.1, 0.55), randf_range(0.3, 1.2), randf_range(-0.2, 0.2))
+	else:
+		_gesture = _gesture.move_toward(Vector3.ZERO, dt)
+	if _gesture.length() > 0.01 and speed < 0.3:
+		t[HumanoidMesh.UARM_R] = _q(_gesture.x, 0, 0.12)
+		t[HumanoidMesh.LARM_R] = _q(_gesture.y, _gesture.z, 0)
+	var breathe := sin(_time * 1.7) * 0.02
+	for p: String in _pose_blend:
+		var wgt := float(_pose_blend[p])
+		if wgt <= 0.001:
+			continue
+		var target := _pose_target(p, breathe)
+		for bone: int in target:
+			if bone == -1:
+				continue
+			t[bone] = t[bone].slerp(target[bone], wgt)
+		if target.has(-1):
+			_hips_pos = _hips_pos.lerp(target[-1], wgt)
+
+
+func _pose_target(p: String, breathe: float) -> Dictionary:
+	match p:
+		"arms_crossed":
+			return {
+				HumanoidMesh.UARM_L: _q(0.42, 0.25, 0.28), HumanoidMesh.LARM_L: _q(1.55, 0.0, 0.95),
+				HumanoidMesh.UARM_R: _q(0.38, -0.25, -0.28), HumanoidMesh.LARM_R: _q(1.5, 0.0, -0.95),
+				HumanoidMesh.CHEST: _q(0.02 + breathe),
+			}
+		"phone":
+			return {
+				HumanoidMesh.UARM_R: _q(0.25, -0.25, 0.55), HumanoidMesh.LARM_R: _q(2.35, 0.0, 0.25),
+				HumanoidMesh.HEAD: _q(0.08, 0.0, 0.12),
+			}
+		"radio":
+			return {
+				HumanoidMesh.UARM_L: _q(0.5, 0.3, -0.25), HumanoidMesh.LARM_L: _q(1.9, 0.0, -0.6),
+				HumanoidMesh.HEAD: _q(0.12, 0.25, 0.0),
+			}
+		"hands_up":
+			return {
+				HumanoidMesh.UARM_L: _q(0.15, 0.0, -2.45), HumanoidMesh.LARM_L: _q(0.0, 0.0, -0.75),
+				HumanoidMesh.UARM_R: _q(0.15, 0.0, 2.45), HumanoidMesh.LARM_R: _q(0.0, 0.0, 0.75),
+				HumanoidMesh.SPINE: _q(0.04),
+			}
+		"cuffed":
+			return {
+				HumanoidMesh.UARM_L: _q(-0.42, 0.0, -0.12), HumanoidMesh.LARM_L: _q(0.55, 0.0, 1.05),
+				HumanoidMesh.UARM_R: _q(-0.42, 0.0, 0.12), HumanoidMesh.LARM_R: _q(0.55, 0.0, -1.05),
+				HumanoidMesh.SPINE: _q(-0.1), HumanoidMesh.HEAD: _q(0.22),
+			}
+		"point":
+			return {HumanoidMesh.UARM_R: _q(1.45, 0.0, 0.1), HumanoidMesh.LARM_R: _q(0.1)}
+		"umbrella":
+			return {HumanoidMesh.UARM_R: _q(0.55, 0.0, 0.12), HumanoidMesh.LARM_R: _q(1.45)}
+		"talk":
+			return {HumanoidMesh.CHEST: _q(breathe)}
+		"sit":
+			return {
+				-1: Vector3(0, 0.58, 0.1),
+				HumanoidMesh.ULEG_L: _q(1.52, 0, 0.06), HumanoidMesh.LLEG_L: _q(-1.5), HumanoidMesh.FOOT_L: _q(0.0),
+				HumanoidMesh.ULEG_R: _q(1.52, 0, -0.06), HumanoidMesh.LLEG_R: _q(-1.5), HumanoidMesh.FOOT_R: _q(0.0),
+				HumanoidMesh.UARM_L: _q(0.35, 0.0, -0.12), HumanoidMesh.LARM_L: _q(0.75),
+				HumanoidMesh.UARM_R: _q(0.35, 0.0, 0.12), HumanoidMesh.LARM_R: _q(0.75),
+				HumanoidMesh.SPINE: _q(-0.05 + breathe), HumanoidMesh.HIPS: _q(0.0),
+			}
+		"sit_floor":
+			return {
+				-1: Vector3(0, 0.16, 0.05),
+				HumanoidMesh.ULEG_L: _q(1.25, 0, 0.2), HumanoidMesh.LLEG_L: _q(-2.05), HumanoidMesh.FOOT_L: _q(0.65),
+				HumanoidMesh.ULEG_R: _q(1.25, 0, -0.2), HumanoidMesh.LLEG_R: _q(-2.05), HumanoidMesh.FOOT_R: _q(0.65),
+				HumanoidMesh.UARM_L: _q(0.7, 0.0, -0.1), HumanoidMesh.LARM_L: _q(0.5),
+				HumanoidMesh.UARM_R: _q(0.7, 0.0, 0.1), HumanoidMesh.LARM_R: _q(0.5),
+				HumanoidMesh.SPINE: _q(-0.22 + breathe), HumanoidMesh.CHEST: _q(-0.05), HumanoidMesh.HEAD: _q(-0.05),
+			}
+		"kneel":
+			return {
+				-1: Vector3(0, 0.55, 0.15),
+				HumanoidMesh.ULEG_L: _q(0.05, 0, 0.06), HumanoidMesh.LLEG_L: _q(-1.55), HumanoidMesh.FOOT_L: _q(0.3),
+				HumanoidMesh.ULEG_R: _q(0.05, 0, -0.06), HumanoidMesh.LLEG_R: _q(-1.55), HumanoidMesh.FOOT_R: _q(0.3),
+				HumanoidMesh.UARM_L: _q(0.15, 0.0, -2.45), HumanoidMesh.LARM_L: _q(0.0, 0.0, -0.75),
+				HumanoidMesh.UARM_R: _q(0.15, 0.0, 2.45), HumanoidMesh.LARM_R: _q(0.0, 0.0, 0.75),
+			}
+	return {}
+
+
+func _apply_look(t: Array[Quaternion], dt: float) -> void:
+	var want_yaw := 0.0
+	var want_pitch := 0.0
+	if look_target != null and is_inside_tree():
+		var head_pos := global_position + Vector3(0, 1.65 * scale.y, 0)
+		var to: Vector3 = (look_target as Vector3) - head_pos
+		var local := global_transform.basis.inverse() * to
+		if local.length() > 0.2:
+			want_yaw = clampf(atan2(-local.x, -local.z), -1.15, 1.15)
+			want_pitch = clampf(atan2(local.y, Vector2(local.x, local.z).length()), -0.5, 0.45)
+			if absf(atan2(-local.x, -local.z)) > 1.9:
+				want_yaw = 0.0
+	var k := 1.0 - exp(-5.0 * dt)
+	_look_yaw = lerpf(_look_yaw, want_yaw, k)
+	_look_pitch = lerpf(_look_pitch, want_pitch, k)
+	if absf(_look_yaw) > 0.001 or absf(_look_pitch) > 0.001:
+		t[HumanoidMesh.NECK] = t[HumanoidMesh.NECK] * _q(_look_pitch * 0.4, _look_yaw * 0.4)
+		t[HumanoidMesh.HEAD] = t[HumanoidMesh.HEAD] * _q(_look_pitch * 0.6, _look_yaw * 0.6)
+
+
+## Posição global aproximada da cabeça (câmeras de diálogo, balões de fala).
+func head_position() -> Vector3:
+	return skeleton.global_transform * skeleton.get_bone_global_pose(HumanoidMesh.HEAD).origin + Vector3(0, 0.1 * scale.y, 0)

@@ -1,0 +1,177 @@
+{
+  "_doc": "Fatia 1 do Rio fictício. Eixos: x = leste, z = sul (o mar fica ao sul). Medidas em metros. Ver docs/02_MAPA_RIO.md.",
+  "id": "rio_fase1",
+  "name": "Rio de Janeiro — Princesa, Centro Velho, Arcos e Morro do Sabiá",
+  "seed": 20261217,
+  "bounds": [-600, -560, 620, 470],
+  "water_level": -1.0,
+  "sidewalk_height": 0.16,
+  "city_hill_limit": 3.0,
+
+  "coast": {
+    "avenue_name": "Avenida Oceânica",
+    "x_range": [-640, 532],
+    "avenue_z": [196, 220],
+    "median_z": [205, 211],
+    "calcadao_z": [220, 230],
+    "beach_top": -0.3,
+    "shore_base": 290,
+    "shore_curve": 18,
+    "shore_half": 600,
+    "beach_name": "Praia da Princesa",
+    "postos": [{"label": "POSTO 4", "x": -330}, {"label": "POSTO 5", "x": -40}, {"label": "POSTO 6", "x": 260}],
+    "kiosks": [{"name": "QUIOSQUE DO MAR", "x": -470}, {"name": "COCO GELADO", "x": -250}, {"name": "QUIOSQUE PRINCESA", "x": -20}, {"name": "BAR DA ORLA", "x": 200}, {"name": "SUCOS DO LEME", "x": 400}]
+  },
+
+  "hills": [
+    {"id": "sabia", "name": "Morro do Sabiá", "center": [180, -250], "radius": 230, "height": 85,
+      "power": 1.6, "noise": 0.06, "rock_from": 0.88},
+    {"id": "pedra", "name": "Pedra do Sabiá", "center": [365, -305], "radius": 175, "height": 165,
+      "power": 0.55, "noise": 0.035, "detail": 0.5, "rock_from": 0.06},
+    {"id": "leme", "name": "Pedra do Leme Velho", "center": [690, 150], "radius": 170, "height": 110,
+      "power": 0.8, "noise": 0.05, "cliff_dir": [0.0, 1.0], "cliff_strength": 1.6, "rock_from": 0.3}
+  ],
+
+  "districts": [
+    {"id": "praia", "name": "Praia da Princesa", "subtitle": "Orla · Zona Sul", "rect": [-640, 196, 640, 480], "map_color": "#E9D7A8"},
+    {"id": "sabia", "name": "Morro do Sabiá", "subtitle": "Comunidade", "favela": true, "map_color": "#C9A27E"},
+    {"id": "princesa", "name": "Princesa", "subtitle": "Zona Sul", "rect": [-640, -150, 640, 196], "map_color": "#D9D3C6"},
+    {"id": "arcos", "name": "Arcos", "subtitle": "Lapa Velha", "rect": [-110, -600, 640, -150], "map_color": "#E0CBA8"},
+    {"id": "centro", "name": "Centro Velho", "subtitle": "Centro Histórico", "rect": [-640, -600, -110, -150], "map_color": "#E2C99A"}
+  ],
+
+  "grids": [
+    {"id": "princesa", "district": "princesa", "style": "zona_sul",
+      "xs": [-560, -450, -340, -230, -120, -10, 100, 210, 320, 430, 540],
+      "zs": [-150, -62, 26, 112],
+      "south_edge": 196, "south_sidewalk": 6.0,
+      "road_width": 9.0, "sidewalk": 3.6,
+      "wide": {"z:-150": 16},
+      "x_names": ["Rua Ipaúna", "Rua do Ipê", "Rua Jequitibá", "Rua Djanira", "Rua das Bromélias", "Rua Guanabara",
+        "Rua do Sabiá", "Rua Tupinambás", "Rua Prudente Leal", "Rua Anita Prado", "Rua do Leme Velho"],
+      "z_names": ["Avenida Central", "Rua Barata Mendes", "Rua das Amendoeiras", "Rua Nossa Senhora do Mar"]},
+    {"id": "centro", "district": "centro", "style": "colonial",
+      "xs": [-560, -470, -380, -290, -200, -110],
+      "zs": [-540, -480, -400, -320, -240, -150],
+      "road_width": 8.0, "sidewalk": 3.0,
+      "wide": {"z:-150": 16, "z:-400": 26},
+      "skip_z_lines": [-150],
+      "x_names": ["Rua da Quitanda Velha", "Rua do Rosário", "Rua dos Ourives", "Rua do Teatro", "Rua da Carioca Velha", "Rua do Aqueduto"],
+      "z_names": ["Rua da Alfândega Nova", "Rua do Senado Velho", "Rua dos Arcos", "Rua Visconde do Rio", "Rua do Comércio", "Avenida Central"]},
+    {"id": "lapa", "district": "arcos", "style": "colonial",
+      "xs": [-110, -10, 90, 190],
+      "zs": [-540, -480, -400, -320, -240, -150],
+      "road_width": 8.0, "sidewalk": 3.0,
+      "wide": {"z:-150": 16, "z:-400": 26},
+      "skip_x_lines": [-110],
+      "skip_z_lines": [-150],
+      "x_names": ["Rua do Aqueduto", "Rua Joaquim Nova", "Ladeira do Sabiá", "Rua do Mirante"],
+      "z_names": ["Rua da Alfândega Nova", "Rua do Senado Velho", "Rua dos Arcos", "Rua Visconde do Rio", "Rua do Comércio", "Avenida Central"]}
+  ],
+
+  "special_blocks": [
+    {"id": "base_carcara", "at": [-245, -195], "type": "base", "name": "Base do Grupamento Carcará"},
+    {"id": "praca_rosario", "at": [-335, -280], "type": "praca", "name": "Largo do Rosário", "church": "Igreja do Rosário"},
+    {"id": "largo_arcos", "at": [-60, -440], "type": "praca_small", "name": "Largo dos Arcos"}
+  ],
+
+  "special_lots": [
+    {"id": "loja_conecta", "rect": [-186, -2.1, -170, 17.9], "kind": "zona_sul", "floors": 9, "style": 1,
+      "color": "#E9DCC9", "front": 1, "shop": "CONECTA CELL", "shop_color": "#1FB5A8",
+      "interior": "shop", "door": {"pos": [-178, 17.9], "side": "south", "width": 2.0, "height": 2.6}},
+    {"id": "upa_princesa", "rect": [-424, 83.9, -386, 103.9], "kind": "zona_sul", "floors": 3, "style": 8,
+      "color": "#F1F2F0", "front": 1, "shop": "UPA 24H PRINCESA", "shop_color": "#D93A3A"},
+    {"id": "delegacia", "rect": [-463, -181, -431, -161], "kind": "colonial", "floors": 3, "style": 8,
+      "color": "#D9D2C3", "front": 1, "shop": "DELEGACIA DISTRITAL", "shop_color": "#1E3A6E"},
+    {"id": "casa_diego", "rect": [136.2, -157, 143.2, -150], "kind": "favela", "floors": 2, "style": 6,
+      "color": "#4F7FB8", "pad": {"level_at": [134.6, -153.5], "offset": 0.12}, "interior": "house",
+      "door": {"pos": [136.2, -153.5], "side": "west", "width": 1.0, "height": 2.1,
+        "id": "door_diego", "locked": true, "color": "#2F64B5", "label": "porta azul"}},
+    {"id": "associacao", "rect": [105.5, -88, 119.5, -75], "kind": "favela", "floors": 2, "style": 6,
+      "color": "#3FA7A0", "pad": {"level_at": [104.0, -81.5], "offset": 0.12}, "front": 8,
+      "sign": "ASSOCIAÇÃO DE MORADORES DO MORRO DO SABIÁ"}
+  ],
+
+  "favela": {
+    "id": "sabia", "name": "Morro do Sabiá", "hill": "sabia",
+    "cell": 6.4, "min_h": 0.35, "max_h": 64, "max_h_noise": 8,
+    "sector_dir": [-0.55, 0.83], "sector_min_dot": -0.25,
+    "bbox": [-40, -470, 330, -15],
+    "paths": [
+      {"name": "Escadaria do Sabiá", "width": 3.2, "stairs": true, "main": true,
+        "points": [[100.5, -67], [102, -90], [110, -112], [122, -132], [132, -150], [134, -162], [146, -176], [162, -190], [180, -206], [196, -222], [208, -240]]},
+      {"name": "Beco da Pipa", "width": 2.4, "stairs": true,
+        "points": [[28, -148], [52, -160], [74, -168], [96, -176], [118, -186], [140, -196], [163, -192]]},
+      {"name": "Escadaria do Valão", "width": 3.0, "stairs": true,
+        "points": [[-5.5, -205], [10, -215], [35, -232], [60, -250], [85, -262], [110, -270]]},
+      {"name": "Escadaria da Laje", "width": 2.6, "stairs": true,
+        "points": [[210, -67], [204, -92], [196, -118], [188, -146], [180, -170], [174, -199]]},
+      {"name": "Beco do Varal", "width": 2.2, "stairs": true,
+        "points": [[300, -67], [286, -96], [270, -126], [252, -150], [232, -170]]}
+    ],
+    "branches": {"count": 26, "min_steps": 3, "max_steps": 8, "step": 6.0, "width": 2.0},
+    "shops": ["BAR DO TIÃO", "MERCADINHO SABIÁ", "SALÃO DA KEL", "LAN HOUSE", "AÇOUGUE DO NENÊ", "DEPÓSITO", "BORRACHARIA", "LANCHE DA TIA"]
+  },
+
+  "landmarks": {
+    "arcos": {"a": [-300, -400], "b": [-12, -400], "height": 17.5, "thickness": 4.0, "span": 6.4},
+    "mirante": {"pos": [208, -240], "name": "Mirante do Sabiá"}
+  },
+
+  "backdrop": [
+    {"id": "pao_de_acucar", "type": "dome", "center": [1520, -80], "radius": 230, "height": 395, "stretch": [1.0, 0.72], "rot": 25},
+    {"id": "urca", "type": "dome", "center": [1250, -20], "radius": 210, "height": 215, "stretch": [1.0, 0.8], "rot": 10},
+    {"id": "dois_irmaos_a", "type": "peak", "center": [-1780, 140], "radius": 340, "height": 530},
+    {"id": "dois_irmaos_b", "type": "peak", "center": [-1540, 40], "radius": 300, "height": 470},
+    {"id": "gavea", "type": "mesa", "center": [-2700, 220], "radius": 560, "height": 840},
+    {"id": "serra", "type": "ridge", "a": [-3200, -2300], "b": [1900, -2000], "width": 2200, "height": 640},
+    {"id": "corcovado", "type": "peak", "center": [-420, -2100], "radius": 520, "height": 705},
+    {"id": "niteroi", "type": "ridge", "a": [2600, -2000], "b": [3300, 700], "width": 900, "height": 290},
+    {"id": "ilha_1", "type": "dome", "center": [-620, 1950], "radius": 170, "height": 88, "stretch": [1.0, 0.6], "rot": -15},
+    {"id": "ilha_2", "type": "dome", "center": [160, 2350], "radius": 120, "height": 62}
+  ],
+
+  "pois": [
+    {"id": "base_patio", "name": "Base do Grupamento Carcará", "pos": [-245, -200], "icon": "police"},
+    {"id": "loja_conecta", "name": "Conecta Cell", "pos": [-178, 20.2], "icon": "shop"},
+    {"id": "area_investigacao", "name": "Área da ocorrência", "pos": [-150, 22], "icon": "", "map": false},
+    {"id": "entrada_sabia", "name": "Entrada do Morro do Sabiá", "pos": [100.5, -64], "icon": ""},
+    {"id": "associacao", "name": "Associação de Moradores", "pos": [104.0, -81.5], "icon": "community"},
+    {"id": "casa_diego_porta", "name": "Casa de porta azul", "pos": [134.9, -153.5], "icon": "", "map": false},
+    {"id": "viatura_sabia", "name": "Viatura do Sgt. Pacheco", "pos": [93.2, -44], "icon": "", "map": false},
+    {"id": "mirante_sabia", "name": "Mirante do Sabiá", "pos": [208, -240], "icon": "view"},
+    {"id": "upa", "name": "UPA 24h Princesa", "pos": [-405, 106], "icon": "hospital"},
+    {"id": "delegacia", "name": "Delegacia Distrital", "pos": [-447, -159.5], "icon": "police"},
+    {"id": "praca_rosario", "name": "Largo do Rosário", "pos": [-335, -270], "icon": "plaza"},
+    {"id": "posto5", "name": "Posto 5", "pos": [-40, 252], "icon": "beach"},
+    {"id": "arcos", "name": "Arcos", "pos": [-150, -400], "icon": "landmark"}
+  ],
+
+  "player_spawn": {"pos": [-252, -205], "face": [-246, -213]},
+  "respawn": "upa",
+
+  "npcs": [
+    {"id": "npc_pacheco", "character": "pacheco", "pos": [-246, -213], "face": [-252, -205], "pose": "idle",
+      "barks": ["Pega leve, novato. Rua ensina mais que academia.", "Café da base? Nem pensar. Vamos no Seu Nonato."]},
+    {"id": "npc_rosa", "character": "rosa", "pos": [-176.0, 19.8], "yaw": 180, "pose": "arms_crossed",
+      "barks": ["Seis aparelhos, policial. Seis!", "Minha loja tem vinte e dois anos nessa rua."]},
+    {"id": "npc_nonato", "character": "nonato", "pos": [-128.7, 20.3], "yaw": 200, "pose": "sit", "seat": "stool",
+      "barks": ["Jornal de hoje, chefia? O Fluminense ganhou.", "Trinta e oito anos nessa esquina. Já vi de tudo."]},
+    {"id": "npc_conceicao", "character": "conceicao", "pos": [103.8, -81.5], "yaw": 135, "pose": "idle",
+      "barks": ["Aqui todo mundo se conhece, meu filho.", "A creche abre às sete. As crianças não podem esperar."]},
+    {"id": "npc_diego", "character": "diego", "pos": [141.6, -155.2], "yaw": 90, "pose": "sit_floor",
+      "barks": ["Eu sei o que eu fiz."]}
+  ],
+
+  "evidence": [
+    {"id": "ev_gravacao", "label": "Examinar o DVR da câmera", "model": "dvr", "anchor": "loja_conecta:dvr"},
+    {"id": "ev_mochila", "label": "Examinar a mochila", "model": "backpack", "pos": [-112.3, 20.4], "yaw": 30},
+    {"id": "celulares", "label": "Pegar os celulares roubados", "model": "phone_box", "anchor": "casa_diego:box", "kind": "item"}
+  ],
+
+  "props_fixed": [
+    {"type": "banca", "pos": [-126.3, 19.7], "yaw": 0, "name": "BANCA DO NONATO"},
+    {"type": "bin", "pos": [-113.1, 20.9], "yaw": 0},
+    {"type": "viatura", "pos": [97.4, -44], "yaw": 0, "id": "viatura_sabia"}
+  ]
+}

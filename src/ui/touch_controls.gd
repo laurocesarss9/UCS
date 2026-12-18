@@ -1,0 +1,208 @@
+class_name TouchControls
+extends Control
+## Controles de toque (Android/iOS e telas sensíveis ao toque): joystick virtual à esquerda,
+## área de câmera à direita e botões de ação. Injeta as mesmas ações do InputMap usadas por
+## teclado e controle, então o resto do jogo não distingue a origem do comando.
+
+const STICK_RADIUS := 110.0
+
+var camera_rig: CameraRig
+var interactor: Interactor
+var dialogue_box: DialogueBox
+
+var _stick_center := Vector2.ZERO
+var _stick_vec := Vector2.ZERO
+var _stick_index := -1
+var _look_index := -1
+var _look_last := Vector2.ZERO
+var _stick_base: Control
+var _buttons: Dictionary = {}
+var _sprint_on := false
+var _cinematic := false
+var active := false
+
+
+func _ready() -> void:
+	UITheme.fill(self)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_stick_base = Control.new()
+	_stick_base.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	UITheme.fill(_stick_base)
+	_stick_base.draw.connect(_draw_stick)
+	add_child(_stick_base)
+	_add_button("interact", "AGIR", Vector2(-170, -250), 62.0, UITheme.ACCENT)
+	_add_button("jump", "PULAR", Vector2(-300, -150), 52.0, UITheme.TEXT)
+	_add_button("crouch", "AGACHAR", Vector2(-150, -110), 52.0, UITheme.TEXT)
+	_add_button("sprint", "CORRER", Vector2(-310, -300), 52.0, UITheme.TEAL)
+	_add_button("pause", "II", Vector2(-90, 70), 40.0, UITheme.TEXT, true)
+	_add_button("map", "MAPA", Vector2(-200, 70), 40.0, UITheme.TEXT, true)
+	EventBus.settings_changed.connect(_update_visibility)
+	EventBus.letterbox_requested.connect(_on_letterbox)
+	_update_visibility()
+
+
+## Em cinemáticas/conversas os botões somem; tocar avança a fala e segurar pula a cinemática.
+func _on_letterbox(on: bool) -> void:
+	_cinematic = on
+	modulate.a = 0.0 if on else 1.0
+	if on:
+		_release_all()
+	else:
+		Input.action_release("skip")
+
+
+## Liga/desliga os controles conforme o estado do jogo (só aparecem durante a partida).
+func set_active(on: bool) -> void:
+	active = on
+	if not on:
+		_release_all()
+	_update_visibility()
+
+
+func _update_visibility() -> void:
+	visible = active and Settings.touch_controls_enabled()
+
+
+func _release_all() -> void:
+	_stick_index = -1
+	_look_index = -1
+	_stick_vec = Vector2.ZERO
+	_apply_stick()
+	for action: String in _buttons:
+		var b: Dictionary = _buttons[action]
+		b["down"] = false
+		b["index"] = -1
+		if action != "interact":
+			Input.action_release(action)
+	_sprint_on = false
+
+
+func _add_button(action: String, text: String, offset: Vector2, radius: float, col: Color, top: bool = false) -> void:
+	var b := Control.new()
+	b.custom_minimum_size = Vector2(radius * 2.0, radius * 2.0)
+	b.size = b.custom_minimum_size
+	UITheme.anchor(b, Control.PRESET_TOP_RIGHT if top else Control.PRESET_BOTTOM_RIGHT,
+		Vector2(offset.x + radius, offset.y - radius if top else offset.y + radius))
+	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var f := UITheme.font(UITheme.FONT_TITLE)
+	b.draw.connect(func() -> void:
+		var pressed: bool = _buttons[action].get("down", false) or (action == "sprint" and _sprint_on)
+		b.draw_circle(Vector2(radius, radius), radius, Color(0, 0, 0, 0.42 if not pressed else 0.65))
+		b.draw_arc(Vector2(radius, radius), radius - 2.0, 0, TAU, 40, Color(col, 0.85), 3.0, true)
+		var fs := int(radius * 0.42)
+		var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		b.draw_string(f, Vector2(radius - w * 0.5, radius + fs * 0.35), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col))
+	add_child(b)
+	_buttons[action] = {"node": b, "radius": radius, "down": false, "index": -1}
+
+
+func _input(event: InputEvent) -> void:
+	if not visible or get_tree().paused:
+		return
+	if event is InputEventScreenTouch:
+		var t := event as InputEventScreenTouch
+		if _cinematic and not DialogueManager.is_active():
+			if t.pressed:
+				Input.action_press("skip")
+			else:
+				Input.action_release("skip")
+			return
+		if t.pressed:
+			if not _cinematic and _press_button(t.position, t.index):
+				get_viewport().set_input_as_handled()
+				return
+			if DialogueManager.is_active():
+				return   # o toque vira clique (emulação de mouse) e avança a fala pela DialogueBox
+			if t.position.x < get_viewport_rect().size.x * 0.4 and _stick_index == -1:
+				_stick_index = t.index
+				_stick_center = t.position
+				_stick_vec = Vector2.ZERO
+			elif _look_index == -1:
+				_look_index = t.index
+				_look_last = t.position
+		else:
+			_release_button(t.index)
+			if t.index == _stick_index:
+				_stick_index = -1
+				_stick_vec = Vector2.ZERO
+				_apply_stick()
+			elif t.index == _look_index:
+				_look_index = -1
+		_stick_base.queue_redraw()
+	elif event is InputEventScreenDrag:
+		var d := event as InputEventScreenDrag
+		if d.index == _stick_index:
+			_stick_vec = ((d.position - _stick_center) / STICK_RADIUS).limit_length(1.0)
+			_apply_stick()
+			_stick_base.queue_redraw()
+		elif d.index == _look_index and camera_rig != null:
+			camera_rig.add_look_delta(d.position - _look_last)
+			_look_last = d.position
+
+
+func _press_button(pos: Vector2, index: int) -> bool:
+	for action: String in _buttons:
+		var b: Dictionary = _buttons[action]
+		var n: Control = b["node"]
+		var r := float(b["radius"])
+		if pos.distance_to(n.global_position + Vector2(r, r)) <= r * 1.15:
+			b["down"] = true
+			b["index"] = index
+			match action:
+				"interact":
+					if interactor != null:
+						interactor.try_interact()
+				"sprint":
+					_sprint_on = not _sprint_on
+					if _sprint_on:
+						Input.action_press("sprint")
+					else:
+						Input.action_release("sprint")
+				_:
+					Input.action_press(action)
+					var ev := InputEventAction.new()
+					ev.action = action
+					ev.pressed = true
+					Input.parse_input_event(ev)
+			n.queue_redraw()
+			return true
+	return false
+
+
+func _release_button(index: int) -> void:
+	for action: String in _buttons:
+		var b: Dictionary = _buttons[action]
+		if int(b["index"]) == index:
+			b["down"] = false
+			b["index"] = -1
+			if action not in ["interact", "sprint"]:
+				Input.action_release(action)
+			(b["node"] as Control).queue_redraw()
+
+
+func _apply_stick() -> void:
+	var v := _stick_vec
+	_set_axis("move_left", maxf(0.0, -v.x))
+	_set_axis("move_right", maxf(0.0, v.x))
+	_set_axis("move_forward", maxf(0.0, -v.y))
+	_set_axis("move_back", maxf(0.0, v.y))
+
+
+func _set_axis(action: String, strength: float) -> void:
+	if strength > 0.05:
+		Input.action_press(action, strength)
+	else:
+		Input.action_release(action)
+
+
+func _draw_stick() -> void:
+	if _stick_index == -1:
+		var idle := Vector2(200, get_viewport_rect().size.y - 220)
+		idle = get_global_transform_with_canvas().affine_inverse() * idle
+		_stick_base.draw_circle(idle, STICK_RADIUS, Color(0, 0, 0, 0.25))
+		_stick_base.draw_arc(idle, STICK_RADIUS, 0, TAU, 48, Color(1, 1, 1, 0.25), 2.0, true)
+		return
+	var c := get_global_transform_with_canvas().affine_inverse() * _stick_center
+	_stick_base.draw_circle(c, STICK_RADIUS, Color(0, 0, 0, 0.35))
+	_stick_base.draw_arc(c, STICK_RADIUS, 0, TAU, 48, Color(1, 1, 1, 0.4), 2.0, true)
+	_stick_base.draw_circle(c + _stick_vec * STICK_RADIUS, 44.0, Color(UITheme.ACCENT, 0.85))

@@ -1,0 +1,43 @@
+#!/usr/bin/env bash
+# Bateria de testes automáticos do UCS: Rio Underworld (sem janela, roda em servidor/CI).
+#   1. importa o projeto (gera o cache de classes e recursos)
+#   2. compila todos os scripts GDScript
+#   3. valida a integridade dos dados (missões, diálogos, cinemáticas, itens, mapa)
+#   4. joga o Prólogo inteiro com o bot, nos três desfechos e com escolhas diferentes
+#
+# Uso: tests/run_all.sh            (GODOT=/caminho/do/godot para usar outro executável)
+# Sai com código 1 se qualquer etapa falhar.
+set -u
+cd "$(dirname "$0")/.."
+GODOT="${GODOT:-godot}"
+LOG_DIR="${LOG_DIR:-$(mktemp -d)}"
+mkdir -p "$LOG_DIR"
+failed=0
+
+run() {
+	local name="$1"; shift
+	local log="$LOG_DIR/$name.log"
+	local t0=$SECONDS
+	if "$@" >"$log" 2>&1; then
+		printf '  [ok]    %-34s %4ds\n' "$name" $((SECONDS - t0))
+	else
+		printf '  [FALHA] %-34s %4ds  (log: %s)\n' "$name" $((SECONDS - t0)) "$log"
+		grep -E "FALHA|ERRO|SCRIPT ERROR|Parse Error" "$log" | head -8 | sed 's/^/          /'
+		failed=1
+	fi
+}
+
+echo "UCS: Rio Underworld — testes automáticos (logs em $LOG_DIR)"
+run importar             "$GODOT" --headless --path . --import
+run compilar_scripts     "$GODOT" --headless --path . res://tools/check_scripts.tscn
+run validar_dados        "$GODOT" --headless --path . res://tests/validate_data.tscn
+run bot_conduzido        "$GODOT" --headless --path . -- --bot --desfecho=conduzido
+run bot_algemado_direta  "$GODOT" --headless --path . -- --bot --desfecho=algemado --carona=nao --conceicao=nao --abordagem=direta
+run bot_liberado         "$GODOT" --headless --path . -- --bot --desfecho=liberado --carona=sim --conceicao=nao
+
+if [ "$failed" -eq 0 ]; then
+	echo "RESULTADO: todos os testes passaram."
+else
+	echo "RESULTADO: há falhas (veja os logs acima)."
+fi
+exit "$failed"

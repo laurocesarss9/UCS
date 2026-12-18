@@ -1,0 +1,531 @@
+#!/usr/bin/env python3
+"""Gerador procedural dos sons provisórios de UCS: Rio Underworld.
+
+Sintetiza (só com numpy) passos, porta, trovão, sons de interface, ambientes em loop
+(cidade, praia, morro, noite, chuva) e dois temas musicais originais. Grava WAV temporários
+e converte para OGG Vorbis com o ffmpeg em assets/audio/.
+
+Uso:  python3 tools/audio/gen_audio.py            (gera tudo)
+      python3 tools/audio/gen_audio.py ui_hover   (gera só os nomes indicados)
+
+Os sons são placeholders de produção: a pasta pode receber gravações reais com os mesmos
+nomes, sem mudar código.
+"""
+import os
+import subprocess
+import sys
+import tempfile
+import wave
+
+import numpy as np
+
+SR = 44100
+OUT = os.path.join(os.path.dirname(__file__), "..", "..", "assets", "audio")
+RNG = np.random.default_rng(1977)
+
+
+# ---------------------------------------------------------------- utilidades
+def t_axis(seconds):
+    return np.arange(int(seconds * SR)) / SR
+
+
+def noise(n):
+    return RNG.standard_normal(n)
+
+
+def spectral(x, fn):
+    """Filtra x no domínio da frequência (circular: ideal para loops)."""
+    X = np.fft.rfft(x)
+    f = np.fft.rfftfreq(len(x), 1.0 / SR)
+    return np.fft.irfft(X * fn(np.maximum(f, 1e-3)), len(x))
+
+
+def lowpass(x, fc, order=2):
+    return spectral(x, lambda f: 1.0 / np.sqrt(1.0 + (f / fc) ** (2 * order)))
+
+
+def highpass(x, fc, order=2):
+    return spectral(x, lambda f: 1.0 / np.sqrt(1.0 + (fc / f) ** (2 * order)))
+
+
+def bandpass(x, lo, hi, order=2):
+    return highpass(lowpass(x, hi, order), lo, order)
+
+
+def pink(n):
+    return spectral(noise(n), lambda f: 1.0 / np.sqrt(np.maximum(f, 20.0) / 20.0))
+
+
+def brown(n):
+    return spectral(noise(n), lambda f: 1.0 / (np.maximum(f, 15.0) / 15.0))
+
+
+def env_exp(n, decay_s, attack_s=0.002):
+    t = np.arange(n) / SR
+    a = np.clip(t / max(attack_s, 1e-4), 0.0, 1.0)
+    return a * np.exp(-t / decay_s)
+
+
+def normalize(x, peak_db=-1.0):
+    p = np.max(np.abs(x)) + 1e-9
+    return x / p * (10 ** (peak_db / 20.0))
+
+
+def rms_normalize(x, rms_db):
+    r = np.sqrt(np.mean(x ** 2)) + 1e-9
+    y = x / r * (10 ** (rms_db / 20.0))
+    p = np.max(np.abs(y))
+    return y / p * 0.97 if p > 0.97 else y
+
+
+def fade(x, fin=0.002, fout=0.01):
+    n = len(x)
+    a = min(int(fin * SR), n // 2)
+    b = min(int(fout * SR), n // 2)
+    y = x.copy()
+    if a > 0:
+        y[:a] *= np.linspace(0, 1, a)
+    if b > 0:
+        y[-b:] *= np.linspace(1, 0, b)
+    return y
+
+
+def add_at(buf, sig, start, wrap=False):
+    """Soma sig em buf a partir de start (com volta ao início para loops)."""
+    n = len(buf)
+    idx = (np.arange(len(sig)) + start)
+    if wrap:
+        idx %= n
+        np.add.at(buf, idx, sig)
+    else:
+        m = idx < n
+        buf[idx[m]] += sig[m]
+
+
+def tone(freq, seconds, harmonics=((1, 1.0),), decay=None, phase_jitter=True):
+    t = t_axis(seconds)
+    out = np.zeros_like(t)
+    for h, amp in harmonics:
+        ph = RNG.uniform(0, 2 * np.pi) if phase_jitter else 0.0
+        out += amp * np.sin(2 * np.pi * freq * h * t + ph)
+    if decay is not None:
+        out *= env_exp(len(t), decay)
+    return out
+
+
+def write(name, x, stereo=False, quality=4):
+    os.makedirs(OUT, exist_ok=True)
+    data = np.clip(x, -1.0, 1.0)
+    if stereo and data.ndim == 1:
+        data = np.stack([data, data], axis=1)
+    pcm = (data * 32767).astype(np.int16)
+    with tempfile.TemporaryDirectory() as td:
+        wav_path = os.path.join(td, name + ".wav")
+        with wave.open(wav_path, "wb") as w:
+            w.setnchannels(2 if pcm.ndim == 2 else 1)
+            w.setsampwidth(2)
+            w.setframerate(SR)
+            w.writeframes(pcm.tobytes())
+        ogg = os.path.join(OUT, name + ".ogg")
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", wav_path,
+                        "-c:a", "libvorbis", "-q:a", str(quality), ogg], check=True)
+    secs = len(pcm) / SR
+    print(f"  {name}.ogg  {secs:5.2f}s  {os.path.getsize(os.path.join(OUT, name + '.ogg')) / 1024:6.1f} KB")
+
+
+# ---------------------------------------------------------------- passos
+def footstep(kind):
+    n = int(0.22 * SR)
+    x = np.zeros(n)
+    if kind == "asfalto":
+        click = bandpass(noise(n), 250, 3200) * env_exp(n, 0.018)
+        thump = tone(85, 0.22, ((1, 1.0), (2, 0.3)), decay=0.03)
+        grit = highpass(noise(n), 2500) * env_exp(n, 0.05, 0.01) * 0.25
+        x = click + thump * 0.8 + grit
+    elif kind == "concreto":
+        click = bandpass(noise(n), 500, 5000) * env_exp(n, 0.012)
+        thump = tone(110, 0.22, ((1, 1.0), (2.7, 0.25)), decay=0.025)
+        tail = bandpass(noise(n), 1200, 4000) * env_exp(n, 0.035, 0.004) * 0.3
+        x = click * 1.2 + thump * 0.6 + tail
+    else:  # areia: grãos curtos e abafados
+        for _ in range(70):
+            s = int(RNG.uniform(0.0, 0.13) * SR)
+            g = noise(int(0.006 * SR)) * np.hanning(int(0.006 * SR)) * RNG.uniform(0.2, 1.0)
+            add_at(x, g, s)
+        x = lowpass(x, 2400) * env_exp(n, 0.07, 0.015) + tone(70, 0.22, decay=0.04) * 0.25
+    return fade(normalize(x, -3.0), 0.0005, 0.03)
+
+
+# ---------------------------------------------------------------- porta (chapa pintada)
+def knock_once():
+    n = int(0.45 * SR)
+    modes = ((175, 1.0, 0.16), (410, 0.55, 0.12), (760, 0.35, 0.09), (1240, 0.22, 0.06), (2150, 0.1, 0.04))
+    x = np.zeros(n)
+    t = np.arange(n) / SR
+    for f, a, d in modes:
+        x += a * np.sin(2 * np.pi * f * t + RNG.uniform(0, 6.28)) * np.exp(-t / d)
+    x += lowpass(noise(n), 1800) * env_exp(n, 0.008) * 1.2
+    return x
+
+
+def door_knock():
+    x = np.zeros(int(1.0 * SR))
+    for i, (st, g) in enumerate(((0.0, 1.0), (0.21, 0.85), (0.43, 0.95))):
+        add_at(x, knock_once() * g * RNG.uniform(0.9, 1.05), int(st * SR))
+    return fade(normalize(x, -2.0), 0.0005, 0.08)
+
+
+def door_open():
+    dur = 1.1
+    t = t_axis(dur)
+    n = len(t)
+    latch = bandpass(noise(int(0.03 * SR)), 2000, 7000) * env_exp(int(0.03 * SR), 0.006)
+    x = np.zeros(n)
+    add_at(x, latch, 0)
+    add_at(x, latch * 0.6, int(0.05 * SR))
+    # rangido: pulso com frequência oscilante passando por ressonâncias
+    f0 = 260 + 180 * np.sin(2 * np.pi * 0.9 * t) + 40 * lowpass(noise(n), 6.0) * 6
+    ph = np.cumsum(f0) / SR
+    pulse = (np.mod(ph, 1.0) < 0.12).astype(float) - 0.12
+    creak = bandpass(pulse, 600, 3500) * (np.clip((t - 0.12) / 0.1, 0, 1) * np.exp(-(t - 0.12).clip(0) / 0.55))
+    x += creak * 0.6
+    return fade(normalize(x, -3.0), 0.0005, 0.1)
+
+
+def door_close():
+    n = int(0.7 * SR)
+    t = np.arange(n) / SR
+    thud = np.sin(2 * np.pi * (70 + 40 * np.exp(-t / 0.03)) * t) * np.exp(-t / 0.09)
+    body = lowpass(noise(n), 900) * env_exp(n, 0.05) * 0.8
+    ring = sum(a * np.sin(2 * np.pi * f * t) * np.exp(-t / d)
+               for f, a, d in ((180, 0.4, 0.18), (420, 0.25, 0.12), (900, 0.12, 0.07)))
+    latch = np.zeros(n)
+    add_at(latch, bandpass(noise(int(0.02 * SR)), 2500, 8000) * env_exp(int(0.02 * SR), 0.004), int(0.035 * SR))
+    return fade(normalize(thud + body + ring + latch * 0.7, -2.0), 0.0005, 0.08)
+
+
+# ---------------------------------------------------------------- trovão
+def thunder():
+    dur = 5.5
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    rumble = brown(n)
+    swell = np.zeros(n)
+    for _ in range(9):
+        c = RNG.uniform(0.15, 3.8)
+        w = RNG.uniform(0.25, 0.9)
+        swell += RNG.uniform(0.4, 1.0) * np.exp(-((t - c) / w) ** 2)
+    rumble = lowpass(rumble, 220) * (swell + 0.15) * np.exp(-t / 2.4)
+    crack = highpass(noise(n), 600) * env_exp(n, 0.12, 0.005) * 0.35
+    return fade(normalize(rumble + crack, -1.5), 0.002, 0.6)
+
+
+# ---------------------------------------------------------------- interface
+def ui_hover():
+    t = t_axis(0.05)
+    x = np.sin(2 * np.pi * 2100 * t) * env_exp(len(t), 0.008) * 0.6
+    x += np.sin(2 * np.pi * 3150 * t) * env_exp(len(t), 0.004) * 0.2
+    return fade(normalize(x, -10.0), 0.0005, 0.01)
+
+
+def mallet(freq, dur, decay):
+    return tone(freq, dur, ((1, 1.0), (2.0, 0.18), (3.98, 0.08)), decay=decay)
+
+
+def ui_confirm():
+    x = np.zeros(int(0.45 * SR))
+    add_at(x, mallet(659.3, 0.4, 0.09), 0)
+    add_at(x, mallet(987.8, 0.38, 0.12), int(0.065 * SR))
+    return fade(normalize(x, -6.0), 0.0005, 0.05)
+
+
+def ui_evidencia():
+    x = np.zeros(int(1.3 * SR))
+    for i, f in enumerate((880.0, 1108.7, 1318.5, 1760.0)):
+        s = mallet(f, 1.0, 0.35) + mallet(f * 1.004, 1.0, 0.35) * 0.5
+        add_at(x, s * (0.9 - i * 0.1), int(i * 0.075 * SR))
+    return fade(normalize(x, -5.0), 0.0005, 0.2)
+
+
+def ui_objetivo():
+    x = np.zeros(int(1.1 * SR))
+    add_at(x, mallet(587.3, 1.0, 0.3), 0)
+    add_at(x, mallet(880.0, 0.9, 0.38), int(0.12 * SR))
+    add_at(x, mallet(1174.7, 0.7, 0.25) * 0.4, int(0.12 * SR))
+    return fade(normalize(x, -6.0), 0.0005, 0.25)
+
+
+# ---------------------------------------------------------------- ambientes (loops)
+def periodic_env(n, cycles, depth, phase=0.0):
+    t = np.arange(n) / n
+    return 1.0 - depth * 0.5 * (1 - np.cos(2 * np.pi * cycles * t + phase))
+
+
+def amb_cidade():
+    dur = 24.0
+    n = int(dur * SR)
+    hum = lowpass(pink(n), 520, 2) * periodic_env(n, 3, 0.35)
+    hiss = bandpass(pink(n), 900, 5000) * 0.08 * periodic_env(n, 5, 0.5, 1.0)
+    x = hum + hiss
+    # carros passando (varredura de ruído) e uma buzina distante
+    for _ in range(7):
+        st = int(RNG.uniform(0, dur) * SR)
+        ln = int(RNG.uniform(2.5, 4.5) * SR)
+        tt = np.linspace(-1, 1, ln)
+        e = np.exp(-(tt * 2.2) ** 2)
+        car = bandpass(noise(ln), 150, 1400) * e * RNG.uniform(0.25, 0.5)
+        add_at(x, car, st, wrap=True)
+    for st in (6.3, 17.8):
+        ln = int(0.35 * SR)
+        tb = np.arange(ln) / SR
+        horn = (np.sign(np.sin(2 * np.pi * 415 * tb)) + np.sign(np.sin(2 * np.pi * 523 * tb))) * 0.5
+        horn = lowpass(horn, 1500) * np.clip(tb / 0.02, 0, 1) * np.clip((0.35 - tb) / 0.05, 0, 1) * 0.06
+        add_at(x, horn, int(st * SR), wrap=True)
+    return rms_normalize(x, -21.0)
+
+
+def amb_praia():
+    dur = 24.0
+    n = int(dur * SR)
+    t = np.arange(n) / n
+    swell = np.zeros(n)
+    for k, ph in ((4, 0.0), (3, 2.1)):   # ondas com períodos de 6 e 8 s
+        swell += np.clip(np.sin(2 * np.pi * k * t + ph), 0, None) ** 3
+    surf = lowpass(pink(n), 900) * (0.35 + swell)
+    wash = bandpass(pink(n), 1500, 9000) * (0.05 + 0.35 * np.roll(swell, int(0.6 * SR)) ** 2)
+    wind = lowpass(pink(n), 300) * 0.25 * periodic_env(n, 2, 0.6)
+    return rms_normalize(surf + wash + wind, -19.0)
+
+
+def bird_chirp(f0, f1, dur, vib=0.0):
+    t = t_axis(dur)
+    f = np.linspace(f0, f1, len(t)) + vib * np.sin(2 * np.pi * 35 * t) * f0 * 0.03
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    return np.sin(ph) * np.sin(np.pi * np.arange(len(t)) / len(t)) ** 2
+
+
+def amb_morro():
+    dur = 24.0
+    n = int(dur * SR)
+    x = lowpass(pink(n), 380) * 0.55 * periodic_env(n, 2, 0.3)       # cidade lá embaixo
+    x += lowpass(pink(n), 180) * 0.3 * periodic_env(n, 3, 0.7, 0.5)    # vento no morro
+    # pássaros: trinados curtos e uma frase melódica que se repete (assobio)
+    for _ in range(26):
+        st = int(RNG.uniform(0, dur) * SR)
+        f0 = RNG.uniform(2600, 4200)
+        c = bird_chirp(f0, f0 * RNG.uniform(1.1, 1.5), RNG.uniform(0.05, 0.12)) * RNG.uniform(0.02, 0.06)
+        add_at(x, c, st, wrap=True)
+    phrase = ((1568, 0.22), (1760, 0.18), (1568, 0.16), (1318, 0.34))
+    for base in (2.0, 13.5):
+        p = int(base * SR)
+        for f, d in phrase:
+            add_at(x, bird_chirp(f, f * 1.02, d, vib=1.0) * 0.045, p, wrap=True)
+            p += int((d + 0.06) * SR)
+    return rms_normalize(x, -22.0)
+
+
+def amb_noite():
+    dur = 20.0
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    x = lowpass(pink(n), 300) * 0.3
+    for f, rate, amp, ph in ((4300, 3.0, 0.05, 0.0), (4750, 2.25, 0.035, 1.3), (3900, 3.75, 0.025, 2.2)):
+        gate = (np.sin(2 * np.pi * rate * t + ph) > 0.55).astype(float)
+        gate = lowpass(gate, 60)
+        trill = np.sin(2 * np.pi * f * t) * (0.5 + 0.5 * np.sin(2 * np.pi * 45 * t))
+        x += trill * gate * amp
+    return rms_normalize(x, -24.0)
+
+
+def amb_chuva():
+    dur = 14.0
+    n = int(dur * SR)
+    x = highpass(pink(n), 700) * 0.6 + lowpass(pink(n), 400) * 0.35
+    drops = np.zeros(n)
+    for _ in range(900):
+        st = int(RNG.uniform(0, dur) * SR)
+        ln = int(0.004 * SR)
+        add_at(drops, noise(ln) * np.hanning(ln) * RNG.uniform(0.1, 0.6), st, wrap=True)
+    x += bandpass(drops, 1500, 8000) * 0.8
+    return rms_normalize(x, -18.0)
+
+
+# ---------------------------------------------------------------- música (original)
+NOTE = {"C": 0, "C#": 1, "D": 2, "D#": 3, "E": 4, "F": 5, "F#": 6, "G": 7, "G#": 8, "A": 9, "A#": 10, "B": 11}
+
+
+def midi(name, octave):
+    return 12 * (octave + 1) + NOTE[name]
+
+
+def hz(m):
+    return 440.0 * 2 ** ((m - 69) / 12.0)
+
+
+def saw_band(freq, seconds, nh=14, detune=0.0):
+    t = t_axis(seconds)
+    out = np.zeros_like(t)
+    for h in range(1, nh + 1):
+        if freq * h > 9000:
+            break
+        out += np.sin(2 * np.pi * freq * (1 + detune) * h * t + RNG.uniform(0, 6.28)) / h
+    return out
+
+
+def pad_chord(notes, seconds, stereo_detune=0.004):
+    L = np.zeros(int(seconds * SR))
+    R = np.zeros_like(L)
+    for m in notes:
+        f = hz(m)
+        L += saw_band(f, seconds, 10, -stereo_detune) + saw_band(f, seconds, 10, stereo_detune * 0.4)
+        R += saw_band(f, seconds, 10, stereo_detune) + saw_band(f, seconds, 10, -stereo_detune * 0.4)
+    n = len(L)
+    a = np.clip(np.arange(n) / (0.6 * SR), 0, 1)
+    r = np.clip((n - np.arange(n)) / (0.5 * SR), 0, 1)
+    e = a * r
+    return np.stack([lowpass(L, 1400) * e, lowpass(R, 1400) * e], axis=1)
+
+
+def vib_note(m, seconds):
+    f = hz(m)
+    t = t_axis(seconds)
+    x = (np.sin(2 * np.pi * f * t) + 0.25 * np.sin(2 * np.pi * f * 4.0 * t) * np.exp(-t / 0.15))
+    x *= np.exp(-t / 0.9) * (1 + 0.12 * np.sin(2 * np.pi * 5.5 * t))
+    return x
+
+
+def bass_note(m, seconds):
+    f = hz(m)
+    t = t_axis(seconds)
+    x = np.sin(2 * np.pi * f * t) + 0.3 * np.sin(2 * np.pi * 2 * f * t)
+    x = np.tanh(1.6 * x) * np.exp(-t / 0.6)
+    return fade(x, 0.004, 0.03)
+
+
+def surdo(seconds=0.6):
+    t = t_axis(seconds)
+    f = 52 + 30 * np.exp(-t / 0.05)
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.28) + lowpass(noise(len(t)), 400) * env_exp(len(t), 0.02) * 0.3
+
+
+def shaker(seconds=0.08):
+    n = int(seconds * SR)
+    return highpass(noise(n), 4500) * env_exp(n, 0.025, 0.004)
+
+
+def block(seconds=0.12, f=1250.0):
+    t = t_axis(seconds)
+    return np.sin(2 * np.pi * f * t) * np.exp(-t / 0.025) + highpass(noise(len(t)), 2000) * env_exp(len(t), 0.004) * 0.4
+
+
+def song(bpm, bars, chords, drums=True, melody=None, swing=0.08):
+    beat = 60.0 / bpm
+    dur = bars * 4 * beat
+    n = int(dur * SR)
+    mix = np.zeros((n, 2))
+
+    def put(sig, t0, gain=1.0, pan=0.0):
+        st = int(t0 * SR)
+        if sig.ndim == 1:
+            l, r = sig * gain * (1 - max(pan, 0)), sig * gain * (1 + min(pan, 0))
+            sig2 = np.stack([l, r], axis=1)
+        else:
+            sig2 = sig * gain
+        idx = (np.arange(len(sig2)) + st) % n
+        np.add.at(mix, idx, sig2)
+
+    bars_per_chord = bars // len(chords)
+    for ci, (root, notes) in enumerate(chords):
+        t0 = ci * bars_per_chord * 4 * beat
+        put(pad_chord(notes, bars_per_chord * 4 * beat + 0.4), t0, 0.08)
+        for b in range(bars_per_chord):
+            bt = t0 + b * 4 * beat
+            # baixo: tônica no 1, antecipação no "e" do 2 e quinta no 4
+            put(bass_note(root, beat * 1.4), bt, 0.32)
+            put(bass_note(root, beat * 0.8), bt + 1.5 * beat, 0.24)
+            put(bass_note(root + 7, beat * 0.9), bt + 3.0 * beat, 0.22)
+            if drums:
+                put(surdo(), bt + 1.0 * beat, 0.42)
+                put(surdo(), bt + 3.0 * beat, 0.55)
+                for s in range(16):
+                    sw = swing * beat * 0.25 if s % 2 == 1 else 0.0
+                    acc = 1.0 if s % 4 == 0 else (0.7 if s % 2 == 0 else 0.45)
+                    put(shaker(), bt + s * beat * 0.25 + sw, 0.09 * acc, pan=0.35)
+                # síncope de bloco (padrão próprio, inspirado no partido-alto)
+                for s in (0, 3, 6, 10, 12, 14):
+                    put(block(), bt + s * beat * 0.25, 0.08, pan=-0.3)
+    if melody:
+        for (m, start_beats, length_beats) in melody:
+            put(vib_note(m, length_beats * beat + 0.8), start_beats * beat, 0.16, pan=0.15)
+    # "sala": eco curto em estéreo
+    out = mix.copy()
+    for delay, g in ((0.11, 0.22), (0.23, 0.12), (0.37, 0.07)):
+        d = int(delay * SR)
+        out[:, 0] += np.roll(mix[:, 1], d) * g
+        out[:, 1] += np.roll(mix[:, 0], d) * g
+    peak = np.max(np.abs(out)) + 1e-9
+    return out / peak * 0.85
+
+
+def tema_prologo():
+    A2, F2, D2, E2 = midi("A", 2), midi("F", 2), midi("D", 2), midi("E", 2)
+    chords = [
+        (A2, [midi("A", 3), midi("C", 4), midi("E", 4), midi("G", 4), midi("B", 4)]),
+        (F2, [midi("F", 3), midi("A", 3), midi("C", 4), midi("E", 4)]),
+        (D2, [midi("D", 3), midi("F", 3), midi("A", 3), midi("C", 4), midi("E", 4)]),
+        (E2, [midi("E", 3), midi("G#", 3), midi("B", 3), midi("D", 4)]),
+    ]
+    # motivo melancólico em lá menor (compassos 3–8)
+    mel = [(midi("E", 5), 8, 1.5), (midi("D", 5), 9.5, 0.5), (midi("C", 5), 10, 2), (midi("A", 4), 12, 3),
+           (midi("C", 5), 16, 1), (midi("D", 5), 17, 1), (midi("E", 5), 18, 1.5), (midi("G", 5), 19.5, 2.5),
+           (midi("E", 5), 24, 1.5), (midi("D", 5), 25.5, 0.5), (midi("C", 5), 26, 1), (midi("B", 4), 27, 1),
+           (midi("G#", 4), 28, 2), (midi("B", 4), 30, 2)]
+    return song(92, 8, chords, True, mel)
+
+
+def tema_menu():
+    chords = [
+        (midi("D", 2), [midi("D", 3), midi("F", 3), midi("A", 3), midi("C", 4), midi("E", 4)]),
+        (midi("A#", 1), [midi("A#", 2), midi("D", 3), midi("F", 3), midi("A", 3)]),
+        (midi("G", 2), [midi("G", 3), midi("A#", 3), midi("D", 4), midi("F", 4)]),
+        (midi("A", 2), [midi("A", 3), midi("C#", 4), midi("E", 4), midi("G", 4)]),
+    ]
+    mel = [(midi("A", 4), 2, 2), (midi("F", 5), 4, 2), (midi("E", 5), 6, 2), (midi("D", 5), 10, 4),
+           (midi("D", 5), 18, 2), (midi("F", 5), 20, 1), (midi("G", 5), 21, 1), (midi("A", 5), 22, 4),
+           (midi("G", 5), 26, 2), (midi("E", 5), 28, 4)]
+    return song(78, 8, chords, False, mel)
+
+
+# ---------------------------------------------------------------- catálogo
+CATALOG = {
+    "passo_asfalto": (lambda: footstep("asfalto"), False),
+    "passo_concreto": (lambda: footstep("concreto"), False),
+    "passo_areia": (lambda: footstep("areia"), False),
+    "porta_batida": (door_knock, False),
+    "porta_abrir": (door_open, False),
+    "porta_fechar": (door_close, False),
+    "trovao": (thunder, False),
+    "ui_hover": (ui_hover, False),
+    "ui_confirm": (ui_confirm, False),
+    "ui_evidencia": (ui_evidencia, False),
+    "ui_objetivo": (ui_objetivo, False),
+    "amb_cidade": (amb_cidade, False),
+    "amb_praia": (amb_praia, False),
+    "amb_morro": (amb_morro, False),
+    "amb_noite": (amb_noite, False),
+    "amb_chuva": (amb_chuva, False),
+    "music_tema_prologo": (tema_prologo, True),
+    "music_tema_menu": (tema_menu, True),
+}
+
+
+def main(names):
+    todo = names or list(CATALOG.keys())
+    print(f"Gerando {len(todo)} sons em {os.path.normpath(OUT)}")
+    for name in todo:
+        fn, stereo = CATALOG[name]
+        write(name, fn(), stereo=stereo, quality=5 if name.startswith("music_") else 4)
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

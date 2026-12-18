@@ -1,0 +1,287 @@
+class_name Player
+extends CharacterBody3D
+## Soldado Ventura: controle em terceira pessoa relativo à câmera. Andar, correr, disparar
+## (com fôlego), agachar, pular, subir meios-fios e degraus, dano por queda e interação.
+
+signal health_changed(health: float, max_health: float)
+signal stamina_changed(stamina: float)
+signal died()
+
+const WALK := 1.9
+const RUN := 4.3
+const SPRINT := 6.9
+const CROUCH := 1.7
+const JUMP_VELOCITY := 4.6
+const GRAVITY := 15.0
+const ACCEL := 13.0
+const DECEL := 16.0
+const AIR_ACCEL := 2.5
+const TURN_RATE := 11.0
+const STEP_HEIGHT := 0.42
+const MAX_HEALTH := 100.0
+const MAX_STAMINA := 100.0
+const FALL_DAMAGE_SPEED := 11.0
+
+var rig: HumanoidRig
+var interactor: Interactor
+var camera_rig: CameraRig
+var health := MAX_HEALTH
+var stamina := MAX_STAMINA
+var crouching := false
+var sprinting := false
+var walking := false
+var control_enabled := true
+var input_override := Vector2.ZERO   # usado por cinemáticas/bot de testes
+var use_input_override := false
+var district_id := ""
+var _stamina_delay := 0.0
+var _was_on_floor := true
+var _max_fall_speed := 0.0
+var _visual_offset := 0.0
+var _shape: CollisionShape3D
+var _capsule: CapsuleShape3D
+var _regen_delay := 0.0
+var _face_yaw := NAN
+
+
+func _ready() -> void:
+	collision_layer = 2
+	collision_mask = 1 | 4 | 8 | 32
+	floor_max_angle = deg_to_rad(50.0)
+	floor_snap_length = 0.45
+	floor_constant_speed = true
+	floor_block_on_wall = true
+	safe_margin = 0.02
+	_capsule = CapsuleShape3D.new()
+	_capsule.radius = 0.3
+	_capsule.height = 1.76
+	_shape = CollisionShape3D.new()
+	_shape.shape = _capsule
+	_shape.position = Vector3(0, 0.88, 0)
+	add_child(_shape)
+	rig = HumanoidRig.new()
+	rig.name = "Visual"
+	add_child(rig)
+	rig.setup(Appearance.for_character("ventura"))
+	rig.footstep.connect(_on_footstep)
+	interactor = Interactor.new()
+	interactor.name = "Interator"
+	add_child(interactor)
+	interactor.player = self
+	add_to_group("player")
+
+
+func set_camera_rig(cr: CameraRig) -> void:
+	camera_rig = cr
+
+
+func teleport(pos: Vector3, yaw: float) -> void:
+	global_position = pos + Vector3(0, 0.05, 0)
+	rotation = Vector3(0, yaw, 0)
+	velocity = Vector3.ZERO
+	reset_physics_interpolation()
+	if camera_rig != null:
+		camera_rig.snap_behind(yaw)
+
+
+func set_control(enabled: bool) -> void:
+	control_enabled = enabled
+	if not enabled:
+		sprinting = false
+
+
+func get_interaction_point() -> Vector3:
+	return global_position + Vector3(0, 1.0, 0)
+
+
+## Vira o corpo suavemente para um ponto (diálogos, cinemáticas). NAN cancela.
+func face_towards(p: Vector3) -> void:
+	var d := p - global_position
+	d.y = 0.0
+	if d.length() > 0.05:
+		_face_yaw = CityLayout.yaw_from_dir(d)
+
+
+func head_position() -> Vector3:
+	return rig.head_position() if rig != null else global_position + Vector3(0, 1.62, 0)
+
+
+func _physics_process(delta: float) -> void:
+	var input := Vector2.ZERO
+	if use_input_override:
+		input = input_override
+	elif control_enabled:
+		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+		if Input.is_action_just_pressed("crouch"):
+			crouching = not crouching
+			if not crouching and not _can_stand():
+				crouching = true
+		if Input.is_action_just_pressed("walk"):
+			walking = not walking
+	var cam_yaw := camera_rig.yaw if camera_rig != null else rotation.y
+	var wish := Basis(Vector3.UP, cam_yaw) * Vector3(input.x, 0.0, input.y)
+	var amount := clampf(wish.length(), 0.0, 1.0)
+	if amount > 0.001:
+		wish = wish / maxf(wish.length(), 1.0)
+	var want_sprint := control_enabled and Input.is_action_pressed("sprint") and amount > 0.5 and not crouching
+	if want_sprint and stamina > 1.0:
+		sprinting = true
+	elif not want_sprint or stamina <= 0.0:
+		sprinting = false
+	var top_speed := RUN
+	if crouching:
+		top_speed = CROUCH
+	elif sprinting:
+		top_speed = SPRINT
+	elif walking:
+		top_speed = WALK
+	var target := wish.normalized() * top_speed * amount if amount > 0.001 else Vector3.ZERO
+	var on_floor := is_on_floor()
+	var hv := Vector3(velocity.x, 0.0, velocity.z)
+	var rate := (ACCEL if target.length() > hv.length() else DECEL) if on_floor else AIR_ACCEL
+	hv = hv.move_toward(target, rate * delta * maxf(top_speed, 1.0) * 0.6)
+	velocity.x = hv.x
+	velocity.z = hv.z
+	# Gravidade e pulo
+	if not on_floor:
+		velocity.y -= GRAVITY * delta
+		_max_fall_speed = maxf(_max_fall_speed, -velocity.y)
+	elif control_enabled and not use_input_override and Input.is_action_just_pressed("jump") and not crouching:
+		velocity.y = JUMP_VELOCITY
+		on_floor = false
+	# Subir meios-fios/degraus antes de deslizar
+	if on_floor and hv.length() > 0.2:
+		_try_step_up(hv * delta)
+	move_and_slide()
+	_land_check()
+	# Orientação do corpo segue o movimento (ou um alvo pedido por diálogo/cinemática)
+	if hv.length() > 0.25:
+		var want_yaw := atan2(-hv.x, -hv.z)
+		rotation.y = Util.damp_angle(rotation.y, want_yaw, TURN_RATE, delta)
+		_face_yaw = NAN
+	elif not is_nan(_face_yaw):
+		rotation.y = Util.damp_angle(rotation.y, _face_yaw, TURN_RATE * 0.6, delta)
+		if absf(angle_difference(rotation.y, _face_yaw)) < 0.01:
+			_face_yaw = NAN
+	_update_stamina(delta)
+	_update_capsule(delta)
+	# Animação
+	rig.speed = Vector3(velocity.x, 0.0, velocity.z).length()
+	rig.crouch = 1.0 if crouching else 0.0
+	rig.airborne = not is_on_floor() and _max_fall_speed > 1.5
+	_visual_offset = move_toward(_visual_offset, 0.0, delta * 2.2)
+	rig.position.y = -_visual_offset
+
+
+func _try_step_up(motion: Vector3) -> void:
+	var xf := global_transform
+	var probe := motion.normalized() * maxf(motion.length(), 0.12)
+	if not test_move(xf, probe):
+		return
+	var up := Vector3(0, STEP_HEIGHT, 0)
+	if test_move(xf, up):
+		return
+	var raised := xf.translated(up)
+	if test_move(raised, probe):
+		return
+	var col := KinematicCollision3D.new()
+	if test_move(raised.translated(probe), Vector3(0, -STEP_HEIGHT - 0.05, 0), col):
+		if col.get_normal().y > 0.75:
+			var new_pos := raised.origin + probe + col.get_travel()
+			var dy := new_pos.y - global_position.y
+			if dy > 0.03 and dy <= STEP_HEIGHT:
+				global_position = new_pos
+				_visual_offset = minf(_visual_offset + dy, 0.4)
+
+
+func _land_check() -> void:
+	var on_floor := is_on_floor()
+	if on_floor and not _was_on_floor:
+		if _max_fall_speed > FALL_DAMAGE_SPEED:
+			damage((_max_fall_speed - FALL_DAMAGE_SPEED) * 9.0, "queda")
+		if _max_fall_speed > 3.0:
+			AudioManager.play_sfx_3d("passo_concreto", global_position, -2.0, 0.8)
+		_max_fall_speed = 0.0
+	elif on_floor:
+		_max_fall_speed = 0.0
+	_was_on_floor = on_floor
+
+
+func _update_stamina(delta: float) -> void:
+	var before := stamina
+	if sprinting and Vector3(velocity.x, 0, velocity.z).length() > 4.0:
+		stamina = maxf(0.0, stamina - 17.0 * delta)
+		_stamina_delay = 1.1
+	else:
+		_stamina_delay -= delta
+		if _stamina_delay <= 0.0:
+			stamina = minf(MAX_STAMINA, stamina + 14.0 * delta)
+	if absf(stamina - before) > 0.001:
+		stamina_changed.emit(stamina)
+	# Regeneração lenta de vida fora de perigo
+	_regen_delay -= delta
+	if _regen_delay <= 0.0 and health < MAX_HEALTH and health > 0.0:
+		health = minf(MAX_HEALTH, health + 2.0 * delta)
+		health_changed.emit(health, MAX_HEALTH)
+
+
+func _update_capsule(delta: float) -> void:
+	var want := 1.15 if crouching else 1.76
+	_capsule.height = move_toward(_capsule.height, want, delta * 3.0)
+	_shape.position.y = _capsule.height * 0.5
+
+
+func _can_stand() -> bool:
+	var params := PhysicsShapeQueryParameters3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.28
+	cap.height = 1.7
+	params.shape = cap
+	params.transform = Transform3D(Basis.IDENTITY, global_position + Vector3(0, 0.9, 0))
+	params.collision_mask = 1
+	params.exclude = [get_rid()]
+	return get_world_3d().direct_space_state.intersect_shape(params, 1).is_empty()
+
+
+func damage(amount: float, _source: String = "") -> void:
+	if health <= 0.0:
+		return
+	health = maxf(0.0, health - amount)
+	_regen_delay = 6.0
+	health_changed.emit(health, MAX_HEALTH)
+	EventBus.player_damaged.emit(amount, health)
+	if health <= 0.0:
+		set_control(false)
+		died.emit()
+		EventBus.player_died.emit()
+
+
+func revive() -> void:
+	health = MAX_HEALTH
+	stamina = MAX_STAMINA
+	health_changed.emit(health, MAX_HEALTH)
+	set_control(true)
+
+
+func _on_footstep(_left: bool) -> void:
+	var surface := "concreto"
+	var layout: CityLayout = WorldRegistry.layout
+	if layout != null:
+		var p := global_position
+		if not layout.road_at(p.x, p.z).is_empty():
+			surface = "asfalto"
+		elif p.z > float(layout.coast.get("calcadao_z", [220, 230])[1]) + 0.5 and p.y < 0.5:
+			surface = "areia"
+	var vol := -10.0 if crouching else (-4.0 if sprinting else -7.0)
+	AudioManager.play_sfx_3d("passo_" + surface, global_position, vol, randf_range(0.9, 1.1))
+
+
+func to_dict() -> Dictionary:
+	return {"pos": [global_position.x, global_position.y, global_position.z], "yaw": rotation.y, "health": health}
+
+
+func from_dict(d: Dictionary) -> void:
+	var p: Array = d.get("pos", [])
+	if p.size() == 3:
+		teleport(Vector3(p[0], p[1], p[2]), float(d.get("yaw", 0.0)))
+	health = float(d.get("health", MAX_HEALTH))

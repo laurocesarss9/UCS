@@ -1,0 +1,85 @@
+class_name Appearance
+extends RefCounted
+## Aparência de personagens: normaliza os dados de data/narrative/characters.json e gera
+## variações aleatórias (mas respeitosas e diversas) para pedestres e moradores.
+##
+## Campos: skin, hair (short|buzz|curly|bun|long|wrap|bald), hair_color, outfit (tactical|casual|
+## hoodie|beach|social|dress), top, bottom, shoes, height, build, facial_hair (|mustache|beard),
+## extras (vest, backpack, cap, cap_flat, belt, radio, glasses, hood, shirt_print, bag).
+
+const SKIN_TONES := ["#F1C9A5", "#E8BE98", "#D9A77E", "#C48A62", "#B07850", "#8D5A3B", "#7A4B2E", "#6B4229", "#4E2E1C", "#3A2216"]
+const HAIR_COLORS := ["#120C08", "#17110C", "#2A1B12", "#4A3020", "#6E4A2A", "#9C978F", "#D8C08A", "#B5462E"]
+const TOPS := ["#E9E3D2", "#2B2F36", "#C2577A", "#2E6FB5", "#3FA7A0", "#E0A21B", "#B3261E", "#F2F0EA", "#5B7F3A", "#7A4EA3", "#F07A1A", "#1F6E43", "#D9D4C5", "#8BB8D9"]
+const BOTTOMS := ["#2E3A55", "#3B5D8C", "#454B53", "#5C5446", "#1E1F22", "#8A7A62", "#2F4F8A", "#6B6F75"]
+const SHOES := ["#D9D9D9", "#1E1F22", "#3A2A1E", "#5A4636", "#B3261E", "#2E6FB5"]
+const DEFAULT := {
+	"skin": "#B07850", "hair": "short", "hair_color": "#17110C", "outfit": "casual",
+	"top": "#E9E3D2", "bottom": "#2E3A55", "shoes": "#1E1F22", "height": 1.0, "build": 1.0,
+	"facial_hair": "", "extras": [],
+}
+
+static var _characters: Dictionary = {}
+
+
+static func from_dict(d: Dictionary) -> Dictionary:
+	var a := DEFAULT.duplicate(true)
+	for k in d:
+		a[k] = d[k]
+	a.height = clampf(float(a.height), 0.82, 1.12)
+	a.build = clampf(float(a.build), 0.8, 1.3)
+	return a
+
+
+static func for_character(id: String) -> Dictionary:
+	if _characters.is_empty():
+		var data: Variant = Util.load_json("res://data/narrative/characters.json")
+		if data is Dictionary:
+			_characters = data.get("characters", {})
+	var c: Dictionary = _characters.get(id, {})
+	return from_dict(c.get("appearance", {}))
+
+
+## Pedestre aleatório coerente com o bairro (praia → roupa de praia; centro → roupa social).
+static func random(rng: RandomNumberGenerator, district: String = "") -> Dictionary:
+	var a := DEFAULT.duplicate(true)
+	a.skin = SKIN_TONES[rng.randi() % SKIN_TONES.size()]
+	var hair_roll := rng.randf()
+	a.hair = "short" if hair_roll < 0.3 else ("buzz" if hair_roll < 0.45 else ("curly" if hair_roll < 0.62 else
+		("long" if hair_roll < 0.78 else ("bun" if hair_roll < 0.88 else ("wrap" if hair_roll < 0.92 else "bald")))))
+	a.hair_color = HAIR_COLORS[rng.randi() % HAIR_COLORS.size()]
+	if rng.randf() < 0.12:
+		a.hair_color = "#BEB8B0"
+	a.top = TOPS[rng.randi() % TOPS.size()]
+	a.bottom = BOTTOMS[rng.randi() % BOTTOMS.size()]
+	a.shoes = SHOES[rng.randi() % SHOES.size()]
+	a.height = rng.randf_range(0.9, 1.06)
+	a.build = rng.randf_range(0.86, 1.22)
+	var extras: Array = []
+	match district:
+		"praia":
+			a.outfit = "beach" if rng.randf() < 0.65 else "casual"
+		"centro", "arcos":
+			a.outfit = "social" if rng.randf() < 0.45 else ("dress" if rng.randf() < 0.2 else "casual")
+		_:
+			var r := rng.randf()
+			a.outfit = "casual" if r < 0.62 else ("hoodie" if r < 0.74 else ("dress" if r < 0.88 else "beach"))
+	if a.outfit == "hoodie" and rng.randf() < 0.3:
+		extras.append("hood")
+	if rng.randf() < 0.14:
+		extras.append("cap")
+	if rng.randf() < 0.12:
+		extras.append("glasses")
+	if rng.randf() < 0.22:
+		extras.append("bag")
+	if rng.randf() < 0.25:
+		extras.append("shirt_print")
+	if rng.randf() < 0.14:
+		a.facial_hair = "beard" if rng.randf() < 0.5 else "mustache"
+	a.extras = extras
+	return a
+
+
+## Chave estável para cache de malhas (personagens iguais compartilham a malha).
+static func key(a: Dictionary) -> String:
+	return "%s|%s|%s|%s|%s|%s|%s|%.2f|%s|%s" % [a.skin, a.hair, a.hair_color, a.outfit, a.top, a.bottom, a.shoes,
+		float(a.build), a.get("facial_hair", ""), ",".join(PackedStringArray(a.get("extras", [])))]

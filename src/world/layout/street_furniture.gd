@@ -1,0 +1,473 @@
+class_name StreetFurniture
+extends RefCounted
+## Popula o layout com mobiliário urbano e conteúdo das quadras especiais:
+## postes, árvores, lixeiras, carros estacionados, pontos de ônibus, semáforos, placas de rua,
+## faixas de pedestre, muros, orla (quiosques, postos, barracas) e caminhos de pedestres.
+
+const CAR_COLORS := ["#F2F2F0", "#C9CCCF", "#8E9399", "#1E2226", "#7A1E22", "#24415F", "#5E6B5C", "#B9B1A3"]
+const TAXI_YELLOW := "#F2C230"
+
+static var _rng := RandomNumberGenerator.new()
+
+
+static func populate(layout: CityLayout) -> void:
+	_rng.seed = layout.seed_value + 202
+	for bi in layout.blocks.size():
+		var blk := layout.blocks[bi]
+		if not blk.city:
+			continue
+		blk.index = bi
+		match blk.special:
+			"base":
+				_base_block(layout, blk)
+			"praca":
+				_praca_block(layout, blk)
+			"praca_small":
+				_largo_block(layout, blk)
+		_block_edges(layout, blk)
+		_walk_loop(layout, blk)
+	_intersections(layout)
+	_coast(layout)
+	_fixed_props(layout)
+
+
+# --- Lados das quadras -------------------------------------------------------------------------
+
+## Dados de um lado da quadra: 0 = norte, 1 = leste, 2 = sul, 3 = oeste.
+static func _side(blk: Dictionary, s: int) -> Dictionary:
+	var r: Rect2 = blk.rect
+	var a: Vector2
+	var b: Vector2
+	var out: Vector2
+	match s:
+		0:
+			a = Vector2(r.position.x, r.position.y)
+			b = Vector2(r.end.x, r.position.y)
+			out = Vector2(0, -1)
+		1:
+			a = Vector2(r.end.x, r.position.y)
+			b = Vector2(r.end.x, r.end.y)
+			out = Vector2(1, 0)
+		2:
+			a = Vector2(r.end.x, r.end.y)
+			b = Vector2(r.position.x, r.end.y)
+			out = Vector2(0, 1)
+		_:
+			a = Vector2(r.position.x, r.end.y)
+			b = Vector2(r.position.x, r.position.y)
+			out = Vector2(-1, 0)
+	return {"a": a, "b": b, "out": out, "len": a.distance_to(b), "dir": (b - a).normalized(),
+		"sw": float(blk.sw[s])}
+
+
+static func _faces_road(layout: CityLayout, blk: Dictionary, sd: Dictionary) -> Dictionary:
+	if blk.beachfront and (sd.out as Vector2).y > 0.5:
+		return {"kind": "avenue", "width": 9.0, "name": layout.coast.get("avenue_name", "")}
+	for f: float in [0.25, 0.5, 0.75]:
+		var p: Vector2 = (sd.a as Vector2).lerp(sd.b, f) + (sd.out as Vector2) * 2.0
+		var rd := layout.road_at(p.x, p.y)
+		if not rd.is_empty():
+			return rd
+	return {}
+
+
+static func _block_edges(layout: CityLayout, blk: Dictionary) -> void:
+	var colonial: bool = blk.style == "colonial"
+	var y := layout.sidewalk_h
+	for s in 4:
+		var sd := _side(blk, s)
+		var rd := _faces_road(layout, blk, sd)
+		var a: Vector2 = sd.a
+		var dir: Vector2 = sd.dir
+		var out: Vector2 = sd.out
+		var length: float = sd.len
+		if rd.is_empty():
+			layout.walls.append({"a": a, "b": sd.b, "y0": y - 0.3, "y1": y + 2.2, "kind": "muro",
+				"normal": out})
+			continue
+		var special: String = blk.special
+		var yaw_out := CityLayout.yaw_from_dir(Vector3(out.x, 0, out.y))
+		# Postes
+		var spacing := 24.0 if colonial or special != "" else 30.0
+		var lamp_type := "colonial" if colonial or special == "praca" else "street"
+		var lamp_ts: Array[float] = []
+		var t := 6.0 + (spacing * 0.5 if s % 2 == 1 else 0.0)
+		while t < length - 5.0:
+			lamp_ts.append(t)
+			var p := a + dir * t - out * 0.55
+			var head := p + out * (1.7 if lamp_type == "street" else 0.0)
+			layout.lamps.append({"pos": Vector3(p.x, y, p.y), "yaw": yaw_out, "type": lamp_type,
+				"head": Vector3(head.x, y + (7.4 if lamp_type == "street" else 4.1), head.y)})
+			t += spacing
+		# Árvores (amendoeiras na Zona Sul, oitis no Centro)
+		var tree_type := "oiti" if colonial else "amendoeira"
+		var tree_chance := 0.35 if colonial else 0.92
+		if special == "" and _rng.randf() < tree_chance and sd.sw >= 2.9:
+			var ts := 9.0
+			while ts < length - 8.0:
+				var near_lamp := false
+				for lt in lamp_ts:
+					if absf(lt - ts) < 3.5:
+						near_lamp = true
+				if not near_lamp:
+					var p := a + dir * ts - out * 1.1
+					layout.trees.append({"pos": Vector3(p.x, y, p.y), "type": tree_type,
+						"scale": _rng.randf_range(0.8, 1.2), "yaw": _rng.randf() * TAU})
+				ts += _rng.randf_range(13.0, 18.0)
+		# Lixeira laranja e orelhão
+		if length > 30.0:
+			var p := a + dir * _rng.randf_range(10.0, length - 10.0) - out * 0.45
+			layout.props.append({"type": "bin", "pos": Vector3(p.x, y, p.y), "yaw": yaw_out})
+		if length > 40.0 and _rng.randf() < 0.18:
+			var p := a + dir * _rng.randf_range(12.0, length - 12.0) - out * 0.6
+			layout.props.append({"type": "orelhao", "pos": Vector3(p.x, y, p.y), "yaw": yaw_out})
+		# Ponto de ônibus nas vias largas
+		var rw := float(rd.get("width", 9.0))
+		if rw >= 16.0 and length > 60.0 and _rng.randf() < 0.6:
+			var p: Vector2 = a + dir * length * 0.5 - out * (float(sd.sw) * 0.55)
+			layout.props.append({"type": "bus_stop", "pos": Vector3(p.x, y, p.y), "yaw": yaw_out})
+			layout.ambient_spots.append({"pos": Vector3(p.x, y, p.y) - Vector3(out.x, 0, out.y) * 0.2 + Vector3(dir.x, 0, dir.y) * 1.2,
+				"yaw": yaw_out, "pose": "phone", "district": blk.district})
+		# Carros estacionados junto ao meio-fio
+		if rd.get("kind", "") == "segment" and special != "base" and _rng.randf() < 0.62:
+			var face_dir := dir if _rng.randf() < 0.5 else -dir
+			var yaw_car := CityLayout.yaw_from_dir(Vector3(face_dir.x, 0, face_dir.y))
+			var tc := 9.0
+			while tc < length - 9.0:
+				if _rng.randf() < 0.55:
+					var p := a + dir * tc + out * 1.15
+					layout.cars.append(_make_car(Vector3(p.x, 0.0, p.y), yaw_car))
+				tc += 5.8
+		# Letreiros das lojas voltadas para este lado
+		_shop_signs(layout, blk, s, sd)
+
+
+static func _make_car(pos: Vector3, yaw: float) -> Dictionary:
+	var roll := _rng.randf()
+	var kind := "sedan"
+	var color: String = CAR_COLORS[_rng.randi() % CAR_COLORS.size()]
+	if roll < 0.18:
+		kind = "taxi"
+		color = TAXI_YELLOW
+	elif roll < 0.26:
+		kind = "van"
+	elif roll < 0.58:
+		kind = "hatch"
+	return {"pos": pos, "yaw": yaw, "kind": kind, "color": Util.color(color), "seed": _rng.randf()}
+
+
+static func _shop_signs(layout: CityLayout, blk: Dictionary, s: int, sd: Dictionary) -> void:
+	var bit: int = [4, 2, 1, 8][s]
+	var out: Vector2 = sd.out
+	var yaw_out := CityLayout.yaw_from_dir(Vector3(out.x, 0, out.y))
+	for li: int in layout.block_lots.get(int(blk.index), []):
+		var lot := layout.lots[li]
+		if not (int(lot.front) & bit) or lot.shop == "":
+			continue
+		var r: Rect2 = lot.rect
+		var c := r.get_center()
+		var edge := c
+		match s:
+			0:
+				edge = Vector2(c.x, r.position.y)
+			1:
+				edge = Vector2(r.end.x, c.y)
+			2:
+				edge = Vector2(c.x, r.end.y)
+			3:
+				edge = Vector2(r.position.x, c.y)
+		var width := r.size.x if s % 2 == 0 else r.size.y
+		var colonial: bool = lot.style == MeshBuilder.STYLE_COLONIAL_COMMERCIAL or lot.style == MeshBuilder.STYLE_COLONIAL
+		var h := (4.0 if colonial else 3.72) + float(lot.ground_y)
+		var p := edge + out * 0.12
+		layout.signs.append({"text": lot.shop, "pos": Vector3(p.x, h, p.y), "yaw": yaw_out,
+			"width": minf(width * 0.8, 9.0), "height": 0.75, "color": Color(1, 1, 1),
+			"bg": lot.shop_color, "kind": "shop"})
+		if not colonial and _rng.randf() < 0.45:
+			var ap := edge + out * 0.9
+			layout.props.append({"type": "awning", "pos": Vector3(ap.x, float(lot.ground_y) + 3.0, ap.y),
+				"yaw": yaw_out, "width": minf(width * 0.85, 10.0), "color": lot.shop_color})
+
+
+static func _walk_loop(layout: CityLayout, blk: Dictionary) -> void:
+	var r: Rect2 = (blk.rect as Rect2).grow(-1.5)
+	var y := layout.sidewalk_h
+	var pts := PackedVector3Array([
+		Vector3(r.position.x, y, r.position.y), Vector3(r.end.x, y, r.position.y),
+		Vector3(r.end.x, y, r.end.y), Vector3(r.position.x, y, r.end.y)])
+	layout.walk_loops.append({"points": pts, "closed": true, "district": blk.district})
+
+
+# --- Cruzamentos: faixas, semáforos, placas -----------------------------------------------------
+
+static func _intersections(layout: CityLayout) -> void:
+	for rd in layout.roads:
+		if rd.kind != "intersection":
+			continue
+		var r: Rect2 = rd.rect
+		var c := r.get_center()
+		var names := {"x": "", "z": ""}
+		var wide := false
+		for d: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
+			var half := r.size * 0.5
+			var probe := c + d * (Vector2(half.x, half.y) * d.abs()).length() + d * 2.0
+			var seg := layout.road_at(probe.x, probe.y)
+			if seg.is_empty() or seg.kind != "segment":
+				continue
+			if seg.name != "":
+				names[seg.axis] = seg.name
+			if float(seg.width) >= 16.0:
+				wide = true
+			# faixa de pedestre no início do segmento
+			var band: Rect2
+			if d.x != 0.0:
+				var x0 := r.end.x + 0.8 if d.x > 0 else r.position.x - 3.8
+				band = Rect2(x0, r.position.y + 0.4, 3.0, r.size.y - 0.8)
+			else:
+				var z0 := r.end.y + 0.8 if d.y > 0 else r.position.y - 3.8
+				band = Rect2(r.position.x + 0.4, z0, r.size.x - 0.8, 3.0)
+			layout.crossings.append({"rect": band, "stripes_along": "z" if d.x != 0.0 else "x"})
+		# Placa azul de rua no canto nordeste
+		var corner := Vector2(r.end.x + 0.6, r.position.y - 0.6)
+		var blk := layout.block_at(corner.x, corner.y)
+		if not blk.is_empty() and blk.city and (names.x != "" or names.z != ""):
+			layout.props.append({"type": "street_sign", "pos": Vector3(corner.x, layout.sidewalk_h, corner.y),
+				"yaw": 0.0, "name_x": names.x, "name_z": names.z})
+		# Semáforos nos cruzamentos de vias largas
+		if wide:
+			for k in 2:
+				var cp := Vector2(r.position.x - 0.7, r.end.y + 0.7) if k == 0 else Vector2(r.end.x + 0.7, r.position.y - 0.7)
+				var b2 := layout.block_at(cp.x, cp.y)
+				if b2.is_empty() or not b2.city:
+					continue
+				var toward := (c - cp).normalized()
+				layout.props.append({"type": "traffic_light", "pos": Vector3(cp.x, layout.sidewalk_h, cp.y),
+					"yaw": CityLayout.yaw_from_dir(Vector3(toward.x, 0, toward.y)), "phase": float(k) * 0.5})
+
+
+# --- Quadras especiais ----------------------------------------------------------------------------
+
+static func _base_block(layout: CityLayout, blk: Dictionary) -> void:
+	var inner: Rect2 = blk.inner
+	var y := layout.sidewalk_h
+	var bld := Rect2(inner.position.x + 3.0, inner.position.y + 1.0, inner.size.x - 6.0, 18.0)
+	layout.add_lot({
+		"rect": bld, "front": 1, "district": blk.district, "block": int(blk.index), "ground_y": y,
+		"seed": 42.0, "roof": "flat", "roof_color": Color(0.58, 0.57, 0.55), "special_id": "base_predio",
+		"interior": "", "shop": "", "shop_color": Color.WHITE, "floors": 3,
+		"style": MeshBuilder.STYLE_INSTITUTIONAL, "height": 3 * 3.5 + 0.8, "color": Util.color("#D9D4C5"),
+	})
+	# Muro com portão ao sul
+	var gate_c := -245.0 if inner.has_point(Vector2(-245.0, inner.get_center().y)) else inner.get_center().x
+	var gate_w := 9.0
+	var x0 := inner.position.x
+	var x1 := inner.end.x
+	var z0 := inner.position.y
+	var z1 := inner.end.y
+	var wh := 2.8
+	var segs := [
+		[Vector2(x0, z0), Vector2(x1, z0), Vector2(0, -1)],
+		[Vector2(x1, z0), Vector2(x1, z1), Vector2(1, 0)],
+		[Vector2(x0, z1), Vector2(x0, z0), Vector2(-1, 0)],
+		[Vector2(x1, z1), Vector2(gate_c + gate_w * 0.5, z1), Vector2(0, 1)],
+		[Vector2(gate_c - gate_w * 0.5, z1), Vector2(x0, z1), Vector2(0, 1)],
+	]
+	for sg: Array in segs:
+		layout.walls.append({"a": sg[0], "b": sg[1], "y0": y - 0.2, "y1": y + wh, "kind": "muro_base", "normal": sg[2]})
+	layout.props.append({"type": "gate", "pos": Vector3(gate_c, y, z1), "yaw": 0.0, "width": gate_w})
+	layout.props.append({"type": "guard_booth", "pos": Vector3(gate_c + gate_w * 0.5 + 2.2, y, z1 - 2.2), "yaw": 0.0})
+	layout.signs.append({"text": "GRUPAMENTO CARCARÁ", "pos": Vector3(gate_c, y + 4.3, z1 + 0.2), "yaw": PI,
+		"width": 8.5, "height": 1.0, "color": Color(1, 0.86, 0.2), "bg": Color(0.08, 0.1, 0.14), "kind": "special"})
+	layout.signs.append({"text": "GRUPAMENTO DE OPERAÇÕES URBANAS CARCARÁ", "pos": Vector3(bld.get_center().x, y + 8.6, bld.end.y + 0.15),
+		"yaw": PI, "width": 22.0, "height": 1.1, "color": Color(0.1, 0.12, 0.16), "bg": Color(0.95, 0.93, 0.86), "kind": "special"})
+	# Viaturas no pátio
+	for k in 4:
+		var p := Vector3(x0 + 7.0 + k * 4.2, 0.0, z0 + 24.5)
+		layout.cars.append({"pos": p + Vector3(0, y, 0), "yaw": PI, "kind": "viatura", "color": Color(0.95, 0.95, 0.95), "seed": float(k)})
+	layout.cars.append({"pos": Vector3(x1 - 9.0, y, z1 - 14.0), "yaw": deg_to_rad(-100.0), "kind": "viatura",
+		"color": Color(0.95, 0.95, 0.95), "seed": 7.0})
+	for k in 2:
+		layout.props.append({"type": "flagpole", "pos": Vector3(bld.get_center().x - 16.0 + k * 32.0, y, bld.end.y + 4.0),
+			"yaw": 0.0, "color": [Color(0.13, 0.45, 0.25), Color(0.96, 0.72, 0.04)][k]})
+	layout.props.append({"type": "bench", "pos": Vector3(x1 - 4.0, y, z0 + 22.0), "yaw": -PI * 0.5})
+
+
+static func _praca_block(layout: CityLayout, blk: Dictionary) -> void:
+	var inner: Rect2 = blk.inner
+	var y := layout.sidewalk_h
+	var c := inner.get_center()
+	# Igreja ao norte
+	var church_name: String = blk.get("church", "")
+	if church_name != "":
+		var cr := Rect2(c.x - 11.0, inner.position.y + 2.0, 22.0, 30.0)
+		layout.props.append({"type": "church", "pos": Vector3(cr.get_center().x, y, cr.get_center().y), "yaw": 0.0,
+			"rect": cr, "name": church_name})
+		layout.add_lot({
+			"rect": cr, "front": 1, "district": blk.district, "block": int(blk.index), "ground_y": y,
+			"seed": 7.0, "roof": "none", "roof_color": Color.WHITE, "special_id": "igreja", "interior": "",
+			"shop": "", "shop_color": Color.WHITE, "floors": 0, "style": -1, "height": 18.0, "color": Color.WHITE,
+			"collision_only": true,
+		})
+	# Chafariz central e palmeiras imperiais em alamedas
+	var fc := Vector2(c.x, inner.position.y + inner.size.y * 0.68)
+	layout.props.append({"type": "fountain", "pos": Vector3(fc.x, y, fc.y), "yaw": 0.0})
+	for row in 2:
+		var px := inner.position.x + 6.0 if row == 0 else inner.end.x - 6.0
+		var pz := inner.position.y + 38.0
+		while pz < inner.end.y - 3.0:
+			layout.trees.append({"pos": Vector3(px, y, pz), "type": "palmeira_imperial", "scale": _rng.randf_range(0.92, 1.08), "yaw": _rng.randf() * TAU})
+			pz += 9.0
+	# Bancos ao redor do chafariz, com frequentadores
+	for k in 8:
+		var a := TAU * float(k) / 8.0 + 0.2
+		var p := fc + Vector2(cos(a), sin(a)) * 9.5
+		var to_c := (fc - p).normalized()
+		var yaw := CityLayout.yaw_from_dir(Vector3(to_c.x, 0, to_c.y))
+		layout.props.append({"type": "bench", "pos": Vector3(p.x, y, p.y), "yaw": yaw})
+		if k % 3 == 0:
+			layout.ambient_spots.append({"pos": Vector3(p.x, y, p.y), "yaw": yaw, "pose": "sit", "district": blk.district})
+	for k in 6:
+		var a := TAU * float(k) / 6.0
+		var p := fc + Vector2(cos(a), sin(a)) * 14.0
+		layout.lamps.append({"pos": Vector3(p.x, y, p.y), "yaw": 0.0, "type": "colonial",
+			"head": Vector3(p.x, y + 4.1, p.y)})
+	layout.props.append({"type": "banca", "pos": Vector3(inner.end.x - 4.0, y, inner.end.y - 3.0), "yaw": 0.0})
+
+
+static func _largo_block(layout: CityLayout, blk: Dictionary) -> void:
+	var inner: Rect2 = blk.inner
+	var y := layout.sidewalk_h
+	var c := inner.get_center()
+	# Bar com mesas de plástico (boemia) e árvores
+	var bar := Rect2(inner.position.x + 2.0, inner.position.y + 2.0, 16.0, 12.0)
+	layout.add_lot({
+		"rect": bar, "front": 1 | 2, "district": blk.district, "block": int(blk.index), "ground_y": y,
+		"seed": 13.0, "roof": "hip", "roof_color": Color(0.62, 0.3, 0.18), "special_id": "bar_arcos", "interior": "",
+		"shop": "BAR DOS ARCOS", "shop_color": Util.color("#B3261E"), "floors": 2,
+		"style": MeshBuilder.STYLE_COLONIAL_COMMERCIAL, "height": 4.6 + 4.0 + 1.0, "color": Util.color("#E8C872"),
+	})
+	layout.signs.append({"text": "BAR DOS ARCOS", "pos": Vector3(bar.get_center().x, y + 4.0, bar.end.y + 0.12), "yaw": PI,
+		"width": 7.0, "height": 0.8, "color": Color(1, 0.95, 0.85), "bg": Util.color("#B3261E"), "kind": "shop"})
+	for k in 6:
+		var p := Vector2(bar.position.x + 2.0 + (k % 3) * 4.5, bar.end.y + 3.0 + floorf(k / 3.0) * 3.6)
+		layout.props.append({"type": "bar_table", "pos": Vector3(p.x, y, p.y), "yaw": _rng.randf() * TAU})
+		if k % 2 == 0:
+			layout.ambient_spots.append({"pos": Vector3(p.x + 0.75, y, p.y), "yaw": PI * 0.5, "pose": "sit", "district": blk.district})
+	for k in 7:
+		var p := Vector2(inner.position.x + 26.0 + k * 9.0, inner.end.y - 6.0)
+		if p.x > inner.end.x - 3.0:
+			break
+		layout.trees.append({"pos": Vector3(p.x, y, p.y), "type": "oiti", "scale": _rng.randf_range(0.9, 1.15), "yaw": _rng.randf() * TAU})
+		layout.props.append({"type": "bench", "pos": Vector3(p.x + 3.5, y, p.y - 2.0), "yaw": 0.0})
+	for k in 4:
+		var p := c + Vector2(-18.0 + k * 12.0, 6.0)
+		layout.lamps.append({"pos": Vector3(p.x, y, p.y), "yaw": 0.0, "type": "colonial", "head": Vector3(p.x, y + 4.1, p.y)})
+
+
+# --- Orla ---------------------------------------------------------------------------------------------
+
+static func _coast(layout: CityLayout) -> void:
+	var co := layout.coast
+	if co.is_empty():
+		return
+	var xr: Array = co.get("x_range", [-600, 600])
+	var x0 := float(xr[0])
+	var x1 := float(xr[1])
+	var mz: Array = co.get("median_z", [205, 211])
+	var cz: Array = co.get("calcadao_z", [220, 230])
+	var y := layout.sidewalk_h
+	var med_c := (float(mz[0]) + float(mz[1])) * 0.5
+	var cal_edge := float(cz[1])
+	var postos: Array = co.get("postos", [])
+	var kiosks: Array = co.get("kiosks", [])
+	# Postes duplos no canteiro central
+	var x := x0 + 18.0
+	while x < x1 - 6.0:
+		layout.lamps.append({"pos": Vector3(x, y, med_c), "yaw": 0.0, "type": "avenue",
+			"head": Vector3(x, y + 9.5, med_c - 2.4), "head2": Vector3(x, y + 9.5, med_c + 2.4)})
+		x += 38.0
+	# Postes da orla e coqueiros na borda do calçadão
+	x = x0 + 10.0
+	while x < x1:
+		layout.lamps.append({"pos": Vector3(x, y, float(cz[0]) + 0.8), "yaw": PI, "type": "beach",
+			"head": Vector3(x, y + 8.0, float(cz[0]) + 2.4)})
+		x += 42.0
+	x = x0 + 4.0
+	while x < x1 + 30.0:
+		var near_kiosk := false
+		for k: Dictionary in kiosks:
+			if absf(float(k.x) - x) < 9.0:
+				near_kiosk = true
+		if not near_kiosk:
+			layout.trees.append({"pos": Vector3(x + _rng.randf_range(-1.5, 1.5), y, cal_edge - 1.2), "type": "coqueiro",
+				"scale": _rng.randf_range(0.85, 1.15), "yaw": _rng.randf() * TAU})
+		x += _rng.randf_range(15.0, 21.0)
+	# Bancos voltados para o mar
+	x = x0 + 25.0
+	while x < x1:
+		layout.props.append({"type": "bench", "pos": Vector3(x, y, cal_edge - 2.6), "yaw": PI})
+		if _rng.randf() < 0.3:
+			layout.ambient_spots.append({"pos": Vector3(x, y, cal_edge - 2.6), "yaw": PI, "pose": "sit", "district": "praia"})
+		x += 44.0
+	# Quiosques sobre a areia
+	for k: Dictionary in kiosks:
+		var kx := float(k.x)
+		var kz := cal_edge + 3.8
+		layout.props.append({"type": "kiosk", "pos": Vector3(kx, layout.terrain.height(kx, kz), kz), "yaw": 0.0, "name": k.get("name", "")})
+		for t in 4:
+			var tp := Vector2(kx - 6.0 + t * 4.0, kz + 5.5)
+			layout.props.append({"type": "bar_table", "pos": Vector3(tp.x, layout.terrain.height(tp.x, tp.y), tp.y), "yaw": _rng.randf() * TAU})
+	# Postos de salva-vidas, barracas e redes de vôlei
+	for pd: Dictionary in postos:
+		var px := float(pd.x)
+		var pz := cal_edge + 15.0
+		layout.props.append({"type": "lifeguard", "pos": Vector3(px, layout.terrain.height(px, pz), pz), "yaw": PI, "label": pd.get("label", "")})
+		for i in 26:
+			var bx := px + _rng.randf_range(-48.0, 48.0)
+			var bz := cal_edge + _rng.randf_range(24.0, 46.0)
+			if bz > layout.terrain.shore_z(bx) - 8.0:
+				continue
+			var col := Color.from_hsv(_rng.randf(), _rng.randf_range(0.55, 0.9), _rng.randf_range(0.75, 0.95))
+			layout.props.append({"type": "umbrella", "pos": Vector3(bx, layout.terrain.height(bx, bz), bz), "yaw": _rng.randf() * TAU, "color": col})
+			if _rng.randf() < 0.35:
+				var sp := Vector3(bx + 1.2, layout.terrain.height(bx + 1.2, bz + 0.6), bz + 0.6)
+				layout.ambient_spots.append({"pos": sp, "yaw": PI + _rng.randf_range(-0.6, 0.6), "pose": "sit_floor", "district": "praia"})
+		var nx := px + 70.0
+		var nz := cal_edge + 32.0
+		layout.props.append({"type": "volley_net", "pos": Vector3(nx, layout.terrain.height(nx, nz), nz), "yaw": PI * 0.5})
+	# Faixas e semáforos na avenida, nas esquinas das ruas transversais
+	var az: Array = co.get("avenue_z", [196, 220])
+	for rd in layout.roads:
+		if rd.kind != "segment" or rd.axis != "z":
+			continue
+		var r: Rect2 = rd.rect
+		if absf(r.end.y - float(az[0])) > 0.5:
+			continue
+		layout.crossings.append({"rect": Rect2(r.position.x + 0.4, float(az[0]) + 0.6, r.size.x - 0.8, float(mz[0]) - float(az[0]) - 1.2), "stripes_along": "x"})
+		layout.crossings.append({"rect": Rect2(r.position.x + 0.4, float(mz[1]) + 0.6, r.size.x - 0.8, float(az[1]) - float(mz[1]) - 1.2), "stripes_along": "x"})
+		layout.props.append({"type": "traffic_light", "pos": Vector3(r.end.x + 0.7, y, float(az[0]) - 0.7),
+			"yaw": CityLayout.yaw_from_dir(Vector3(0, 0, 1)), "phase": 0.0})
+	# Caminho de pedestres ao longo do calçadão
+	var line := PackedVector3Array([Vector3(x0 + 20.0, y, 225.0), Vector3(x1 - 10.0, y, 225.0)])
+	layout.walk_loops.append({"points": line, "closed": false, "district": "praia"})
+	var line2 := PackedVector3Array([Vector3(x0 + 20.0, y, 193.0), Vector3(x1 - 10.0, y, 193.0)])
+	layout.walk_loops.append({"points": line2, "closed": false, "district": "princesa"})
+
+
+static func _fixed_props(layout: CityLayout) -> void:
+	for pd: Dictionary in layout.data.get("props_fixed", []):
+		var v := Util.vec2(pd.get("pos", [0, 0]))
+		var p := pd.duplicate()
+		var h := layout.surface_height(v.x, v.y)
+		if pd.get("type", "") == "viatura":
+			var road := layout.road_at(v.x, v.y)
+			h = 0.0 if not road.is_empty() else h
+			layout.cars.append({"pos": Vector3(v.x, h, v.y), "yaw": deg_to_rad(float(pd.get("yaw", 0.0))),
+				"kind": "viatura", "color": Color(0.95, 0.95, 0.95), "seed": 3.0, "id": pd.get("id", "")})
+			continue
+		p.pos = Vector3(v.x, h, v.y)
+		p.yaw = deg_to_rad(float(pd.get("yaw", 0.0)))
+		layout.props.append(p)
+		if pd.has("name") and pd.type == "banca":
+			layout.signs.append({"text": pd.name, "pos": Vector3(v.x, h + 2.55, v.y + 0.86), "yaw": PI,
+				"width": 2.4, "height": 0.4, "color": Color(1, 1, 1), "bg": Util.color("#1F6E43"), "kind": "shop"})
