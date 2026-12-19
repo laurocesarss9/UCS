@@ -93,10 +93,12 @@ mapa, a população e a história:
 | 4 | Zona Oeste (vias expressas, conjuntos, comércio de bairro) | Capítulo 2 — A Firma |
 | 4 | segunda comunidade na beira da baía, hospital, mais bases | Capítulos 3 e 4 |
 
-A expansão vai seguir o mesmo formato (um arquivo JSON por região). A geometria já é agrupada em
-células de 128 m; falta o carregamento e descarregamento dessas células conforme o jogador anda
-(streaming), que ainda não existe na Fase 1 e é pré-requisito para o mapa crescer sem estourar a
-memória do celular.
+A expansão vai seguir o mesmo formato (um arquivo JSON por região). Desde a Fase 2, a camada de
+detalhe do mapa (postes, árvores, objetos, fios, letreiros, mobília das lojas) é carregada e
+descarregada em células de 128 m conforme o jogador anda (streaming, ver
+[`01_ARQUITETURA.md`](01_ARQUITETURA.md)). A camada base (relevo, ruas e prédios) ainda é montada
+inteira no carregamento: para o mapa crescer sem estourar a memória do celular, ela também vai
+precisar entrar no streaming (Fase 4).
 
 ## 7. Ferramentas
 

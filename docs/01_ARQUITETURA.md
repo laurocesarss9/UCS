@@ -1,4 +1,4 @@
-# UCS: Rio Underworld — Arquitetura (versão 0.1.0 + Fase 2 em andamento)
+# UCS: Rio Underworld — Arquitetura (versão 0.2.0)
 
 Este documento descreve o que **está implementado** e como as peças conversam. O planejamento original
 está em [`00_ANALISE_TECNICA.md`](00_ANALISE_TECNICA.md).

@@ -8,8 +8,10 @@ O jogador é **Davi Ventura**, soldado recém-chegado ao Grupamento Tático Carc
 Morro do Sabiá. A história é original, com tom dramático, decisões que mudam o desfecho e confrontos
 resolvidos com abordagem, rendição e prisão, sem conteúdo operacional real.
 
-> **Estado atual: versão 0.1.0, fim da Fase 1 (Fundação).** Já dá para jogar o Prólogo,
-> *Primeiro Plantão*, do começo ao fim, com três desfechos. Detalhes em [`docs/PROGRESSO.md`](docs/PROGRESSO.md).
+> **Estado atual: versão 0.2.0, fim da Fase 2 (Primeiro bairro).** Dá para jogar o Prólogo,
+> *Primeiro Plantão*, do começo ao fim, com três desfechos, numa cidade que agora tem lojas com
+> interior, moradores com rotina, calçadas cheias e personagens principais detalhados.
+> Detalhes em [`docs/PROGRESSO.md`](docs/PROGRESSO.md).
 
 ## Capturas
 
@@ -19,6 +21,10 @@ resolvidos com abordagem, rendição e prisão, sem conteúdo operacional real.
 | ![Conversa com Dona Rosa](docs/capturas/03_dialogo_rosa.jpg) | ![Escolha decisiva com Diego](docs/capturas/04_dialogo_diego.jpg) |
 | ![Orla à noite](docs/capturas/05_orla_noite.jpg) | ![Tempestade no Morro do Sabiá](docs/capturas/06_morro_tempestade.jpg) |
 | ![Mapa da cidade](docs/capturas/07_mapa.jpg) | ![Resumo da missão](docs/capturas/08_resumo_missao.jpg) |
+| ![Padaria de manhã, com funcionário e cliente da rotina](docs/capturas/09_padaria_manha.jpg) | ![Botequim à noite](docs/capturas/10_botequim_noite.jpg) |
+| ![Calçadão com NPCs perto e figurantes ao fundo](docs/capturas/11_orla_multidao.jpg) | ![Os sete personagens principais no ponto de partida](docs/capturas/12_personagens_mundo.jpg) |
+
+![Rostos dos personagens principais: Ventura, Pacheco, Duarte, Rosa, Nonato, Conceição e Diego](docs/capturas/13_rostos.jpg)
 
 Capturas feitas com renderização por software (sem placa de vídeo), no perfil de qualidade padrão.
 
@@ -40,7 +46,7 @@ Capturas feitas com renderização por software (sem placa de vídeo), no perfil
   de vídeo/áudio/controles/jogo e controles de toque.
 - Salvamento automático por objetivo e salvamento manual na pausa.
 - Perfis de qualidade (Baixo/celular, Médio, Alto, Ultra) com escala de renderização e limite de quadros.
-- Fase 2 (em andamento): detalhe do mapa carregado por células em segundo plano; 86 lojas com
+- Fase 2 (concluída na versão 0.2.0): detalhe do mapa carregado por células em segundo plano; 86 lojas com
   interior (padaria, botequim, farmácia) que abrem e fecham no horário; cerca de 1.080 moradores com
   casa, trabalho e agenda diária; multidão com nível de detalhe: NPCs completos perto e figurantes
   de fundo longe (até 220 no perfil Alto e 50 no Baixo) trocando de um para o outro sem emenda; e
