@@ -99,7 +99,7 @@ Detalhes, opções de linha de comando, controles e builds: [`README.md`](../REA
 | Build Linux exportado: Prólogo, Capítulo 1 e partida da 0.1.0, jogados pelo bot | sucesso nos três |
 | Build Windows exportado: Prólogo e Capítulo 1 jogados pelo bot no Wine 9.0, sem janela | sucesso nos dois; a cópia de teste recebeu o mesmo ajuste da 0.1.0 que contorna uma falha do Wine, o arquivo publicado é o original |
 
-Tudo roda com `tests/run_all.sh` (38 etapas em cerca de 6 minutos, sem janela). A bateria e a repetição dos
+Tudo roda com `tests/run_all.sh` (34 etapas em cerca de 6 minutos, sem janela). A bateria e a repetição dos
 testes com sorteio (de 3 a 9 vezes seguidas) acusaram três falhas raras, já corrigidas e listadas abaixo. As
 telas e cenas foram conferidas em capturas feitas com as ferramentas `*_shots`.
 
