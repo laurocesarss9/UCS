@@ -7,7 +7,7 @@ extends "res://tests/game_test.gd"
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/chapter_test.tscn [-- _talked _silent ... vezes=N]
 
 const MISSION := "m01_boa_mare"
-const CASES := ["_doors", "_story", "_talked", "_silent", "_rushed", "_falls", "_walks_away", "_saved", "_replayed", "_offered"]
+const CASES := ["_doors", "_story", "_talked", "_silent", "_rushed", "_falls", "_walks_away", "_saved", "_replayed", "_offered", "_stage"]
 
 var summaries: Array[Dictionary] = []
 
@@ -237,6 +237,32 @@ func _story() -> void:
 	var f := await _operation_ready()
 	_check(f.allies.size() == 1, "no plano de se anunciar, Pacheco vai junto")
 	_check(f.extra_ways.has("filha"), "o que Dona Cida contou vira um jeito de falar com Bira")
+
+
+## Numa conversa, quem só está de passagem não para na frente da câmera, e o rosto de quem fala recebe luz.
+func _stage() -> void:
+	await _at_the_corner("cerco")
+	var pacheco := _npc("npc_pacheco")
+	var light := player.camera_rig.face_light
+	var walking := func() -> Array[NPC]: return session.crowd.active.filter(func(n: NPC) -> bool: return not n._path.is_empty() and n.scene == null)
+	await _until(func() -> bool: return walking.call().size() >= 2, 10.0)
+	_check(walking.call().size() >= 2, "tem gente passando na rua")
+	_near(pacheco)
+	await _seconds(0.3)
+	var between := (player.global_position + pacheco.global_position) * 0.5
+	for n: NPC in walking.call().slice(0, 2):
+		n.global_position = between
+	_check(not light.visible, "sem conversa, a luz de rosto fica apagada")
+	pacheco._on_interacted(player)
+	await get_tree().process_frame
+	_check(DialogueManager.active_id == "dlg_m01_esquina", "a conversa começa")
+	var close := session.crowd.people_near(between, DialogueDirector.STAGE)
+	_check(close.is_empty(), "ninguém da multidão fica no quadro (%d por perto)" % close.size())
+	_check(light.visible and light.global_position.distance_to(pacheco.head_position()) < 2.2, "o rosto de quem fala é iluminado")
+	_check(light.light_energy >= FaceLight.SUNLIT and light.light_energy <= FaceLight.SHADE, "sem exagero (%.2f)" % light.light_energy)
+	await _converse("dlg_m01_esquina", {"ec": 0})
+	await _seconds(0.5)
+	_check(not light.visible, "e a luz se apaga com o fim da conversa")
 
 
 ## Pelo portão, conversando: Bira cede, dá a entrevista, e o capítulo vai até o fim.

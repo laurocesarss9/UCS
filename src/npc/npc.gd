@@ -185,6 +185,41 @@ func follow_route(points: PackedVector3Array, closed: bool, start_index: int, di
 	_moving = points.size() > 1
 
 
+## Pula para o primeiro ponto do próprio caminho longe de todos os `points` (num corte de câmera).
+func walk_past(points: Array[Vector3], radius: float) -> bool:
+	if _path.is_empty():
+		return false
+	var i := _path_i
+	var dir := _path_dir
+	var from := global_position
+	for k in 60:
+		var to := _path[i]
+		var steps := maxi(1, int(from.distance_to(to) / 0.6))
+		for s in range(1, steps + 1):
+			var p := from.lerp(to, float(s) / steps)
+			if points.all(func(c: Vector3) -> bool: return Vector2(p.x - c.x, p.z - c.z).length() > radius):
+				global_position = p
+				_path_i = i
+				_path_dir = dir
+				_blocked = 0.0
+				_around = 0.0
+				rotation.y = CityLayout.yaw_from_dir(to - from) if to.distance_to(from) > 0.1 else rotation.y
+				_face_yaw = NAN
+				reset_physics_interpolation()
+				return true
+		from = to
+		var next := i + dir
+		if _path_closed:
+			next = posmod(next, _path.size())
+		elif next < 0 or next >= _path.size():
+			if not _route_mode:
+				return false              # chega antes de sair de perto: o lugar dela é ali
+			dir = -dir
+			next = i + dir
+		i = clampi(next, 0, _path.size() - 1)
+	return false
+
+
 func stop_walking() -> void:
 	_moving = false
 	_wait = 0.0

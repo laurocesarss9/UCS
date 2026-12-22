@@ -454,6 +454,15 @@ func people_near(center: Vector3, radius: float) -> Array[NPC]:
 	return out
 
 
+## Deixa livre o lugar de uma conversa (chamar num corte de câmera): quem está só de passagem em volta
+## dos `points` reaparece adiante, no próprio caminho.
+func clear_stage(points: Array[Vector3], radius: float) -> void:
+	for p in points:
+		for n in people_near(p, radius):
+			if n.busy_by == null and n.scene == null and not n.is_seated() and not n.is_in_dialogue():
+				n.walk_past(points, radius + 1.5)
+
+
 ## Tira a pessoa da multidão (foi conduzida, está numa cena): quem chamou cuida dela até devolver
 ## com reattach() ou dispensar com dismiss(). O morador da agenda não reaparece enquanto isso.
 func detach(npc: NPC) -> void:

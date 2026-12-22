@@ -72,8 +72,8 @@
             {"action": "siren", "id": "viatura_major", "on": true},
             {"action": "npc", "id": "npc_wesley", "visible": false},
             {"action": "npc", "id": "npc_jo", "visible": false},
-            {"action": "teleport_player", "pos": [-516.9, -502.9], "face": [-519.6, -501.4]},
-            {"action": "npc", "id": "npc_duarte", "visible": true, "place": [-519.6, -501.4], "face": [-516.9, -502.9], "pose": "idle"},
+            {"action": "teleport_player", "pos": [-516.9, -502.9], "face": [-518.7, -501.9]},
+            {"action": "npc", "id": "npc_duarte", "visible": true, "place": [-518.7, -501.9], "face": [-516.9, -502.9], "pose": "idle"},
             {"action": "npc", "id": "npc_pacheco", "place": [-516.6, -500.9], "face": [-519.0, -502.0], "pose": "idle"}
           ]},
         {"duration": 6.0, "fade_in": 1.2,

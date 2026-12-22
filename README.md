@@ -75,8 +75,11 @@ Opções de linha de comando (depois de `--`):
 |---|---|
 | `--novo-jogo` | começa o Prólogo direto, sem passar pelo menu |
 | `--continuar` | carrega o último salvamento |
+| `--missao=m01_boa_mare` | começa direto num capítulo |
+| `--plantao` | começa um plantão livre (patrulha, sem missão) |
 | `--pular-intro` | pula a cinemática de abertura |
-| `--bot` | joga o Prólogo sozinho e confere tudo (teste automatizado, ver abaixo) |
+| `--qualidade=baixo` | usa este perfil só desta vez (`baixo`, `medio`, `alto` ou `ultra`) |
+| `--bot` | joga um capítulo sozinho e confere tudo (teste automatizado, ver abaixo) |
 
 Exemplo:
 

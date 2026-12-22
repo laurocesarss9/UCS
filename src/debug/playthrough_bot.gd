@@ -12,7 +12,7 @@ extends Node
 ##   Capítulo 1: --missao=m01_boa_mare [--plano=cerco|silencio|frente] [--carimbo=relatorio|major|guardado]
 ##               [--cida=sim|nao]
 ## Capturas só com renderização real, ex.: xvfb-run; com --planos=sim, uma de cada plano das cinemáticas
-## e de cada fala, para conferir enquadramentos.
+## e de cada fala, para conferir enquadramentos. --ate=<objetivo> para ao chegar nele (só para fotos).
 
 const PROLOGUE := "m00_primeiro_plantao"
 const DESFECHOS := {"algemado": 0, "conduzido": 1, "liberado": 2}
@@ -48,7 +48,7 @@ var notes: Array[String] = []
 var shots_dir := ""
 var plan: Dictionary = {}
 var opts := {"desfecho": "conduzido", "carona": "sim", "conceicao": "sim", "abordagem": "associacao",
-	"missao": PROLOGUE, "plano": "cerco", "carimbo": "relatorio", "cida": "sim", "planos": "nao"}
+	"missao": PROLOGUE, "plano": "cerco", "carimbo": "relatorio", "cida": "sim", "planos": "nao", "ate": ""}
 var _logger := ErrorCounter.new()
 var _t0 := 0
 var _shots_taken: Dictionary = {}
@@ -116,6 +116,8 @@ func _play() -> void:
 		_fail("o jogo não entrou no estado JOGANDO")
 	await _movement_test()
 	await _mission_loop()
+	if opts.ate != "":
+		return                       # parou no meio, para fotos: _finish já foi chamado
 	await _summary_test()
 	await _menus_test()
 	await _save_load_test()
@@ -127,9 +129,12 @@ func _movement_test() -> void:
 	if not session.cinematics.is_playing():
 		_fail("cinemática de abertura não começou")
 		return
-	await _wait(2.5)
-	await _shot("02_cinematica_abertura")
-	session.cinematics.skip()
+	if opts.planos == "sim" and shots_dir != "":
+		await _every_shot(session.cinematics.playing_id)
+	else:
+		await _wait(2.5)
+		await _shot("02_cinematica_abertura")
+		session.cinematics.skip()
 	await _wait(0.6)
 	if not player.control_enabled:
 		_fail("controle não voltou após pular a cinemática")
@@ -158,6 +163,9 @@ func _mission_loop() -> void:
 		var oid := str(obj.get("id", ""))
 		var kind := str(obj.get("type", ""))
 		_log("objetivo %d '%s' (%s): %s" % [idx, oid, kind, MissionManager.objective_text()])
+		if oid == opts.ate:
+			_finish()
+			return
 		match kind:
 			"cinematic":
 				await _do_cinematic(obj)

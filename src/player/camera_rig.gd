@@ -30,6 +30,7 @@ var aim_fov := LOOK_FOV
 var shoulder_side := 1.0    # ombro por onde a câmera olha (−1 = esquerdo, para espiar por uma quina)
 var chase := false          # perseguição: campo mais aberto, câmera na mão
 var camera: Camera3D
+var face_light := FaceLight.new()     # rosto de quem fala, nos planos de conversa
 var _exclude: Array[RID] = []
 var _probe := SphereShape3D.new()
 var _follow_pos := Vector3.ZERO
@@ -56,6 +57,8 @@ var _recoil := Vector2.ZERO        # coice do disparo: x inclinação, y giro (s
 
 func _ready() -> void:
 	top_level = true
+	face_light.top_level = true
+	add_child(face_light)
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_probe.radius = PROBE_RADIUS
 	camera = Camera3D.new()
@@ -266,6 +269,8 @@ func shake(amount: float) -> void:
 ## (0 = posição exata, usado pelas cinemáticas que animam o plano quadro a quadro).
 func set_shot(from: Vector3, look: Vector3, rate: float = 3.0, cut: bool = false, fov: float = 0.0) -> void:
 	_shot_fov = fov
+	if cut:
+		camera.fov = fov if fov > 0.0 else _base_fov - 8.0
 	if mode != "shot" or cut:
 		_shot_cur_pos = camera.global_position if not cut else from
 		_shot_cur_look = camera.global_position - camera.global_transform.basis.z * 5.0 if not cut else look
@@ -276,8 +281,17 @@ func set_shot(from: Vector3, look: Vector3, rate: float = 3.0, cut: bool = false
 	_set_target_hidden(false)
 
 
+## Luz de rosto do plano atual: `head` é o rosto de quem fala (null apaga).
+func light_face(head: Variant) -> void:
+	if head is Vector3:
+		face_light.on_face(head, _shot_from)
+	else:
+		face_light.visible = false
+
+
 ## Volta ao modo de seguir o personagem, mantendo a direção atual da câmera.
 func release_shot() -> void:
+	light_face(null)
 	if mode != "shot":
 		return
 	mode = "follow"

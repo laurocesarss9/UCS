@@ -9,6 +9,7 @@ extends Node
 ##   --plantao        começa um plantão livre (patrulha a pé, sem missão)
 ##   --continuar      carrega o salvamento automático
 ##   --pular-intro    pula a cinemática de abertura
+##   --qualidade=Q    baixo | medio | alto | ultra, só desta vez (não muda as configurações salvas)
 ##   --bot            roda o teste de jogabilidade automatizado (ver src/debug/playthrough_bot.gd)
 
 enum State { LOADING, MENU, PLAYING, PAUSED }
@@ -27,6 +28,9 @@ var _transition := false
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	_args = OS.get_cmdline_user_args()
+	if QualityProfiles.PROFILES.has(_arg("qualidade")):
+		Settings.values["video/quality"] = _arg("qualidade")
+		Settings.apply()
 	ui = UIRoot.new()
 	ui.name = "UI"
 	add_child(ui)

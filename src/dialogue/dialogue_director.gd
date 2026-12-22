@@ -7,20 +7,23 @@ extends Node
 ## lente longa, e depois um de cada vez, de perto.
 
 const FAR := 4.2                     # além disso, os dois não cabem juntos num plano de conversa
+const STAGE := 2.3                   # em volta de quem conversa, ninguém da multidão para no quadro
 
 var player: Player
 var camera_rig: CameraRig
 var cinematics: CinematicPlayer
+var crowd: Crowd
 var _conversation := false
 var _partner: Node3D
 var _shot_count := 0
 
 
-func setup(p: Player, cam: CameraRig, cin: CinematicPlayer) -> void:
+func setup(p: Player, cam: CameraRig, cin: CinematicPlayer, people: Crowd = null) -> void:
 	name = "DiretorDeDialogo"
 	player = p
 	camera_rig = cam
 	cinematics = cin
+	crowd = people
 	DialogueManager.started.connect(_on_started)
 	DialogueManager.line_started.connect(_on_line)
 	DialogueManager.finished.connect(_on_finished)
@@ -58,6 +61,8 @@ func _on_line(line: Dictionary) -> void:
 		player.face_towards(_partner.global_position)
 	if _partner == null or not is_instance_valid(_partner):
 		return
+	if crowd != null:
+		crowd.clear_stage([player.global_position, _partner.global_position], STAGE)
 	var p_head := player.head_position()
 	var n_head := _head(_partner)
 	var dir := n_head - p_head
@@ -91,7 +96,7 @@ func _on_line(line: Dictionary) -> void:
 			var subject := p_head if ventura else n_head
 			var fwd := -dir if ventura else dir
 			var r := fwd.cross(Vector3.UP).normalized()
-			look = subject - Vector3(0, 0.62 if line.has("choices") else 0.16, 0)
+			look = subject - Vector3(0, 0.16 if (line.get("choices", []) as Array).is_empty() else 0.62, 0)
 			fov = 46.0
 			for s: float in [0.75, -0.75, 1.3, -1.3]:
 				candidates.append(subject - fwd * (2.5 if absf(s) < 1.0 else 2.0) + r * s + Vector3(0, -0.12, 0))
@@ -130,12 +135,15 @@ func _on_line(line: Dictionary) -> void:
 		var other := n_head if ventura else p_head
 		var fwd := -dir if ventura else dir          # de quem ouve para quem fala
 		var r := fwd.cross(Vector3.UP).normalized()
-		look = subject - Vector3(0, 0.06, 0)
-		var low := other.y - subject.y > 0.45        # quem fala está sentado/abaixado
-		var h := Vector3(0, -0.3 if low else 0.08, 0)
+		look = subject - Vector3(0, 0.12, 0)
+		fov = 40.0
+		if other.y - subject.y > 0.45:
+			# quem fala está sentado ou abaixado: a câmera desce para perto, em vez de olhar das costas de quem está em pé
+			for lateral: float in [0.5, -0.5, 0.9, -0.9]:
+				candidates.append(subject - fwd * (1.55 if absf(lateral) < 0.6 else 1.3) + r * lateral + Vector3(0, 0.22, 0))
 		for lateral: float in [0.5, -0.5, 0.85, -0.85]:
 			var back := 0.95 if absf(lateral) < 0.6 else 0.75
-			candidates.append(other - fwd * back + r * lateral + h)
+			candidates.append(other - fwd * back + r * lateral + Vector3(0, 0.08, 0))
 		for s: float in [1.0, -1.0]:
 			candidates.append(mid + r * s * (1.3 + dist * 0.6) + Vector3(0, 0.1, 0))
 		if ventura:
@@ -145,10 +153,11 @@ func _on_line(line: Dictionary) -> void:
 	var from := _choose_shot(look, candidates, exclude, must_see)
 	if wide:
 		camera_rig.set_shot(from, look, 2.0, _shot_count > 0, 50.0)
-	elif fov > 0.0:
+	elif dist > FAR:
 		camera_rig.set_shot(from, look, 1.6, true, fov)
 	else:
-		camera_rig.set_shot(from, look, 4.5 if _shot_count > 0 else 3.0, _shot_count > 0)
+		camera_rig.set_shot(from, look, 4.5 if _shot_count > 0 else 3.0, _shot_count > 0, fov)
+	camera_rig.light_face(p_head if speaker == "ventura" else n_head)
 	_shot_count += 1
 	if speaker == "ventura":
 		player.rig.talking = true

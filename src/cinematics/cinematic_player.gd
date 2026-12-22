@@ -158,6 +158,9 @@ func _apply_camera(s: Dictionary, k: float, first: bool) -> void:
 	if s.has("fov_to"):
 		fov = lerpf(fov, float(s["fov_to"]), e)
 	camera_rig.set_shot(a.lerp(b, e), la.lerp(lb, e), 0.0, first, fov)
+	if first:
+		var on_head: bool = s.get("look") is Dictionary and bool((s["look"] as Dictionary).get("head", false))
+		camera_rig.light_face(la if on_head else null)
 
 
 func _resolve(v: Variant) -> Vector3:

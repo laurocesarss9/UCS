@@ -15,7 +15,7 @@
     "base": {
       "enter": [
         {"action": "npc", "id": "npc_duarte", "visible": true, "place": [-258.8, -204.6], "face": [-252, -205], "pose": "idle"},
-        {"action": "npc", "id": "npc_pacheco", "place": [-260.6, -203.0], "face": [-252, -205], "pose": "arms_crossed"}
+        {"action": "npc", "id": "npc_pacheco", "place": [-258.3, -202.2], "face": [-255.4, -204.2], "pose": "arms_crossed"}
       ],
       "leave": []
     },
@@ -89,7 +89,7 @@
     {"id": "relatorio", "type": "talk", "target": "npc_duarte", "dialogue": "dlg_m01_relatorio", "setup": "boa_mare", "announce": false,
       "text": "Preste contas à Major Duarte",
       "on_start": [
-        {"action": "npc", "id": "npc_duarte", "visible": true, "place": [-519.6, -501.4], "face": [-516.9, -502.9]},
+        {"action": "npc", "id": "npc_duarte", "visible": true, "place": [-518.7, -501.9], "face": [-516.9, -502.9]},
         {"action": "npc", "id": "npc_pacheco", "place": [-516.6, -500.9], "face": [-519.0, -502.0], "when_hidden": true, "pose": "idle"}
       ]},
 

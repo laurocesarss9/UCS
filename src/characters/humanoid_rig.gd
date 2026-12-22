@@ -62,6 +62,7 @@ func setup(a: Dictionary) -> void:
 	mesh_instance = MeshInstance3D.new()
 	mesh_instance.name = "Corpo"
 	mesh_instance.mesh = HumanoidMesh.get_mesh(a)
+	mesh_instance.layers = 1 | FaceLight.LAYER
 	skeleton.add_child(mesh_instance)
 	mesh_instance.skeleton = NodePath("..")
 	scale = Vector3.ONE * float(a.get("height", 1.0))

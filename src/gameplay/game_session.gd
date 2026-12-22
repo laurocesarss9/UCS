@@ -53,6 +53,7 @@ func setup(w: World, u: UIRoot) -> void:
 	player.set_camera_rig(camera_rig)
 	camera_rig.attach(player)
 	camera_rig.camera.make_current()
+	camera_rig.face_light.time_of_day = world.time_of_day
 	WorldRegistry.player = player
 	WorldRegistry.camera = camera_rig.camera
 
@@ -75,7 +76,7 @@ func setup(w: World, u: UIRoot) -> void:
 	mission_director.setup(world, player, camera_rig, entities, crowd, cinematics)
 	dialogue_director = DialogueDirector.new()
 	add_child(dialogue_director)
-	dialogue_director.setup(player, camera_rig, cinematics)
+	dialogue_director.setup(player, camera_rig, cinematics, crowd)
 	police = PoliceDirector.new()
 	add_child(police)
 	police.setup(world, player, camera_rig, crowd)

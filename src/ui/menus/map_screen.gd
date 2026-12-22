@@ -3,6 +3,9 @@ extends MenuScreen
 ## Mapa da cidade em tela cheia: arrastar/rolar (mouse), analógicos ou WASD/+/- para mover e
 ## aproximar. Mostra bairros, ruas, pontos de interesse, objetivo e a posição do jogador.
 
+const MARGIN_TL := Vector2(280, 170)    # quanto o mapa pode ceder ao título e à legenda, em pixels
+const MARGIN_BR := Vector2(330, 90)
+
 var world: World
 var _canvas: Control
 var _texture: Texture2D
@@ -58,7 +61,7 @@ func refresh() -> void:
 	var p := WorldRegistry.player
 	if p != null:
 		_center = Vector2(p.global_position.x, p.global_position.z)
-	_canvas.queue_redraw()
+	_redraw()
 
 
 func _process(delta: float) -> void:
@@ -69,7 +72,7 @@ func _process(delta: float) -> void:
 	var pan := move + look
 	if pan.length() > 0.05:
 		_center += pan * delta * 420.0 / _zoom
-		_canvas.queue_redraw()
+		_redraw()
 	if Input.is_action_pressed("map_zoom_in"):
 		_set_zoom(_zoom * (1.0 + delta * 1.5))
 	elif Input.is_action_pressed("map_zoom_out"):
@@ -78,6 +81,17 @@ func _process(delta: float) -> void:
 
 func _set_zoom(z: float) -> void:
 	_zoom = clampf(z, 0.35, 4.0)
+	_redraw()
+
+
+## Redesenha sem deixar a tela mostrar mais vazio do que mapa: na beirada da cidade, a vista para.
+func _redraw() -> void:
+	if _texture != null:
+		var half := _canvas.size * 0.5 / _zoom
+		var lo := _origin + half - MARGIN_TL / _zoom
+		var hi := _origin + Vector2(_texture.get_size()) - half + MARGIN_BR / _zoom
+		for axis in 2:
+			_center[axis] = (lo[axis] + hi[axis]) * 0.5 if lo[axis] > hi[axis] else clampf(_center[axis], lo[axis], hi[axis])
 	_canvas.queue_redraw()
 
 
@@ -100,11 +114,11 @@ func _on_canvas_input(event: InputEvent) -> void:
 			_set_zoom(_zoom / 1.15)
 	elif event is InputEventMouseMotion and _dragging:
 		_center -= (event as InputEventMouseMotion).relative / _zoom
-		_canvas.queue_redraw()
+		_redraw()
 	elif event is InputEventScreenDrag and not _touch_emulates_mouse():
 		# com a emulação de mouse ligada (padrão do projeto) o arraste já chega como movimento de mouse
 		_center -= (event as InputEventScreenDrag).relative / _zoom
-		_canvas.queue_redraw()
+		_redraw()
 	elif event is InputEventMagnifyGesture:
 		_set_zoom(_zoom * (event as InputEventMagnifyGesture).factor)
 
