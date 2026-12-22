@@ -263,6 +263,43 @@ func _stage() -> void:
 	await _converse("dlg_m01_esquina", {"ec": 0})
 	await _seconds(0.5)
 	_check(not light.visible, "e a luz se apaga com o fim da conversa")
+	await _framing(pacheco)
+
+
+## Os planos de uma conversa: a câmera não troca de lado, e no plano fechado só há o rosto de quem fala.
+func _framing(pacheco: NPC) -> void:
+	var cam := player.camera_rig.camera
+	var line := func(who: String, next: String, shot: String) -> Dictionary: return {"speaker": who, "text": "Uma fala qualquer, só para a câmera.", "vo": "", "next": next, "shot": shot}
+	DialogueManager.start_inline("dlg_teste_planos", {"start": "a", "lines": {
+		"a": line.call("pacheco", "b", ""), "b": line.call("ventura", "c", ""), "c": line.call("pacheco", "d", ""),
+		"d": line.call("pacheco", "e", "close"), "e": line.call("ventura", "f", "close"), "f": line.call("ventura", "end", "wide"),
+	}}, {"ventura": player, "pacheco": pacheco})
+	var sides: Array[float] = []
+	var quality: Dictionary = Settings.profile
+	Settings.profile = quality.duplicate()
+	Settings.profile["dof"] = true
+	for id: String in ["a", "b", "c", "d", "e", "f"]:
+		await _seconds(1.2 if id == "a" else 0.4)
+		_check(str(DialogueManager.current_line.get("id", "")) == id, "fala %s em cena" % id)
+		var pair := DialogueShots.Pair.new(player.head_position(), pacheco.head_position(), Vector3.FORWARD, id in ["b", "e", "f"])
+		sides.append(pair.side_of(cam.global_position))
+		if id in ["b", "c", "d", "e"]:
+			var ray := PhysicsRayQueryParameters3D.create(cam.global_position, pair.subject, 1 | 2 | 4 | 32, [player.get_rid() if pair.ventura_speaks else pacheco.get_rid()])
+			_check(player.get_world_3d().direct_space_state.intersect_ray(ray).is_empty(), "fala %s: nada tapa o rosto" % id)
+			_check(cam.is_position_in_frustum(pair.subject), "fala %s: o rosto está no quadro" % id)
+			var front := (cam.global_position - pair.subject).normalized().dot(-pair.fwd)
+			_check(front > 0.6, "fala %s: visto de frente (%.2f)" % [id, front])
+		var far := cam.global_position.distance_to(pair.subject)
+		if id in ["d", "e"]:
+			_check(far < DialogueShots.CLOSE + DialogueShots.PUSH + 0.1, "plano fechado chega perto (%.2f m)" % far)
+			_check(cam.attributes != null, "e desfoca o fundo")
+		else:
+			_check(cam.attributes == null, "fala %s: tudo nítido" % id)
+		DialogueManager.advance()
+	_check(sides.min() == sides.max(), "a câmera fica sempre do mesmo lado da conversa %s" % str(sides))
+	await _seconds(0.3)
+	_check(not DialogueManager.is_active() and player.camera_rig.mode == "follow", "e volta para as costas de Ventura no fim")
+	Settings.profile = quality
 
 
 ## Pelo portão, conversando: Bira cede, dá a entrevista, e o capítulo vai até o fim.

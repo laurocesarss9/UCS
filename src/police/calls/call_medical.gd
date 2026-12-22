@@ -165,6 +165,11 @@ func on_over(outcome: String) -> void:
 		stay("vitima")
 
 
+## Com a ambulância a caminho, o paciente espera por ela, mesmo que Ventura vá embora.
+func can_leave(n: NPC) -> bool:
+	return _unit == null or n != people.get("vitima")
+
+
 ## A cena só se desfaz depois que a ambulância levar a pessoa.
 func closing(_delta: float) -> bool:
 	return _unit == null

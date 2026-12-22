@@ -141,10 +141,11 @@ func _seconds(s: float) -> void:
 	await get_tree().create_timer(s, true, true).timeout
 
 
-func _check(cond: bool, msg: String) -> void:
+func _check(cond: bool, msg: String) -> bool:
 	checks += 1
 	if not cond:
 		_fail(msg)
+	return cond
 
 
 func _fail(msg: String) -> void:

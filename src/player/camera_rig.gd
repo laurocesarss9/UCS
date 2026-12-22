@@ -265,10 +265,12 @@ func shake(amount: float) -> void:
 	_shake = maxf(_shake, amount)
 
 
-## Enquadramento fixo (diálogos, cinemáticas). rate = velocidade da transição
+## Enquadramento fixo (diálogos, cinemáticas). `focus`: distância a partir da qual o fundo desfoca
+## (0 = tudo nítido; só nos perfis com "dof"). rate = velocidade da transição
 ## (0 = posição exata, usado pelas cinemáticas que animam o plano quadro a quadro).
-func set_shot(from: Vector3, look: Vector3, rate: float = 3.0, cut: bool = false, fov: float = 0.0) -> void:
+func set_shot(from: Vector3, look: Vector3, rate: float = 3.0, cut: bool = false, fov: float = 0.0, focus: float = 0.0) -> void:
 	_shot_fov = fov
+	_blur_beyond(focus)
 	if cut:
 		camera.fov = fov if fov > 0.0 else _base_fov - 8.0
 	if mode != "shot" or cut:
@@ -281,10 +283,25 @@ func set_shot(from: Vector3, look: Vector3, rate: float = 3.0, cut: bool = false
 	_set_target_hidden(false)
 
 
-## Luz de rosto do plano atual: `head` é o rosto de quem fala (null apaga).
-func light_face(head: Variant) -> void:
+## Profundidade de campo: desfoca o que está além de `dist` metros. 0 tira o efeito da câmera.
+func _blur_beyond(dist: float) -> void:
+	if dist <= 0.0 or not bool(Settings.profile.get("dof", false)):
+		camera.attributes = null
+		return
+	if camera.attributes == null:
+		var a := CameraAttributesPractical.new()
+		a.dof_blur_far_enabled = true
+		a.dof_blur_far_transition = 5.0
+		a.dof_blur_amount = 0.07
+		camera.attributes = a
+	(camera.attributes as CameraAttributesPractical).dof_blur_far_distance = dist
+
+
+## Luz de rosto do plano atual: `head` é o rosto de quem fala (null apaga) e `who`, o personagem.
+func light_face(head: Variant, who: Node3D = null) -> void:
 	if head is Vector3:
-		face_light.on_face(head, _shot_from)
+		var rig := HumanoidRig.of(who)
+		face_light.on_face(head, _shot_from, Color(str(rig.appearance.skin)) if rig != null else FaceLight.MID_SKIN)
 	else:
 		face_light.visible = false
 
@@ -292,6 +309,7 @@ func light_face(head: Variant) -> void:
 ## Volta ao modo de seguir o personagem, mantendo a direção atual da câmera.
 func release_shot() -> void:
 	light_face(null)
+	_blur_beyond(0.0)
 	if mode != "shot":
 		return
 	mode = "follow"

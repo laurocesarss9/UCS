@@ -18,6 +18,7 @@ signal finished(outcome: String)
 
 const DIALOGUE := "chamado"
 const SPAWN_RANGE := 68.0            # as pessoas entram em cena quando Ventura chega a esta distância
+const DRESS_TIME := 0.5              # tempo para as aparências ficarem prontas numa thread de fundo
 const MIN_DIST := 60.0
 const MAX_DIST := 230.0
 
@@ -47,7 +48,6 @@ var rng := RandomNumberGenerator.new()
 var _talk := {}                      # conversa em andamento: {id, raw, lines, used}
 var _used: Dictionary = {}
 var _pending := ""
-var _warm: Array = []                # aparências com malha por montar (uma por tique)
 var _leaving: Array[Dictionary] = [] # {npc, at, far}: quem sai de cena depois do desfecho
 var _close_t := 0.0
 
@@ -81,10 +81,8 @@ func accept() -> void:
 
 func step(delta: float) -> void:
 	elapsed += delta
-	if not _warm.is_empty():
-		HumanoidMesh.get_mesh(_warm.pop_back())
 	if not entered:
-		if player.global_position.distance_to(place) < SPAWN_RANGE and _warm.is_empty():
+		if elapsed > DRESS_TIME and player.global_position.distance_to(place) < SPAWN_RANGE:
 			entered = true
 			orient()
 			enter()
@@ -118,6 +116,8 @@ func step_closing(delta: float) -> bool:
 			crowd.guests.erase(n)
 			if not crowd.active.has(n) and n.visible:
 				crowd.active.append(n)
+			continue
+		if not can_leave(n):
 			continue
 		if bool(l.far):
 			var d := n.global_position.distance_to(player.global_position)
@@ -457,7 +457,7 @@ func person(key: String, want: Dictionary = {}) -> PersonFile:
 			break
 	f.issue = {}        # quem está num chamado não ganha uma pendência por acaso
 	files[key] = f
-	_warm.append(f.appearance)
+	HumanoidMesh.request(f.appearance)
 	refresh_words(key)
 	return f
 
@@ -543,6 +543,11 @@ func release(key: String) -> void:
 func _send_off(n: NPC) -> void:
 	n.display_name = DialogueManager.speaker_name("pedestre")
 	crowd.reattach(n)
+
+
+## Esta pessoa já pode sair de cena? (não, se alguém ainda vem buscá-la)
+func can_leave(_n: NPC) -> bool:
+	return true
 
 
 ## A pessoa fica onde está até Ventura se afastar.

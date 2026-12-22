@@ -22,6 +22,7 @@ const STEP_HEIGHT := 0.42
 const MAX_HEALTH := 100.0
 const MAX_STAMINA := 100.0
 const FALL_DAMAGE_SPEED := 11.0
+const VOID_Y := -12.0             # mais baixo que isto só atravessando o mapa: volta ao último chão firme
 const BODY_MASK := 1 | 4 | 8 | 32     # cenário, pessoas, veículos e objetos
 
 var rig: HumanoidRig
@@ -47,6 +48,8 @@ var catch_fall: Callable             # () -> bool: alguém segura Ventura quando
 var _stamina_delay := 0.0
 var _was_on_floor := true
 var _max_fall_speed := 0.0
+var _firm := Vector3.INF           # último lugar em que pisou firme (guardado a cada meio segundo)
+var _firm_t := 0.0
 var _visual_offset := 0.0
 var _shape: CollisionShape3D
 var _capsule: CapsuleShape3D
@@ -91,6 +94,7 @@ func set_camera_rig(cr: CameraRig) -> void:
 func teleport(pos: Vector3, yaw: float) -> void:
 	EventBus.player_teleported.emit(pos)
 	global_position = pos + Vector3(0, 0.05, 0)
+	_firm = global_position
 	rotation = Vector3(0, yaw, 0)
 	velocity = Vector3.ZERO
 	reset_physics_interpolation()
@@ -231,7 +235,7 @@ func _physics_process(delta: float) -> void:
 	if on_floor and hv.length() > 0.2:
 		_try_step_up(hv * delta)
 	move_and_slide()
-	_land_check()
+	_land_check(delta)
 	# Orientação do corpo segue o movimento (ou um alvo pedido por diálogo/cinemática)
 	if aiming and control_enabled:
 		rotation.y = Util.damp_angle(rotation.y, cam_yaw, TURN_RATE * 1.4, delta)
@@ -306,8 +310,18 @@ func _try_step_up(motion: Vector3) -> void:
 				_visual_offset = minf(_visual_offset + dy, 0.4)
 
 
-func _land_check() -> void:
+func _land_check(delta: float) -> void:
 	var on_floor := is_on_floor()
+	_firm_t -= delta
+	if on_floor and _firm_t <= 0.0:
+		_firm_t = 0.5
+		_firm = global_position
+	elif global_position.y < VOID_Y and _firm.is_finite():
+		push_warning("[Player] caiu do mapa em %s; volta para %s" % [global_position, _firm])
+		global_position = _firm
+		velocity = Vector3.ZERO
+		_max_fall_speed = 0.0
+		reset_physics_interpolation()
 	if on_floor and not _was_on_floor:
 		if _max_fall_speed > FALL_DAMAGE_SPEED:
 			damage((_max_fall_speed - FALL_DAMAGE_SPEED) * 9.0, "queda")

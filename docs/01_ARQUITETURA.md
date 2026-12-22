@@ -114,6 +114,7 @@ Arquivo: `data/dialogues/<arquivo>.json`, chave `dialogues` → `{id: {"start", 
 "p1": {
   "speaker": "pacheco", "vo": "m00_pac_001",
   "text": "Então você é o Ventura. A Major disse que você foi o primeiro da turma no curso.",
+  "moods": {"pacheco": "ironia"},
   "choices": [
     {"text": "Fui. Mas curso é curso, sargento.", "set": {"postura": "humilde"}, "next": "p2a"},
     {"text": "Primeiro da turma e pronto pra rua.", "set": {"postura": "confiante"}, "next": "p2b"}
@@ -123,14 +124,26 @@ Arquivo: `data/dialogues/<arquivo>.json`, chave `dialogues` → `{id: {"start", 
 
 - `next` aponta para outra fala ou `end`; `branch` escolhe a próxima fala por condição.
 - Escolhas aceitam `set` (flags), `rep` (reputação), `xp`, `item` e `evidence`; falas aceitam `effects`.
+- `moods` muda a expressão de quem está na conversa (`{personagem: humor}`, de `expressoes.json`). Vale até
+  outra fala mudar ou a conversa acabar. `poses` faz o mesmo com o corpo.
+- Só quem fala mexe a boca (`DialogueManager.voice`), nos diálogos, no rádio, nas cinemáticas e nas frases
+  soltas da rua.
 - **Dublagem**: cada fala tem uma chave `vo`. Se existir `assets/audio/vo/pt_BR/<vo>.ogg`, a voz toca
   sozinha e a duração da fala acompanha o áudio. Hoje não há arquivos de voz: as falas aparecem como texto.
-- Três peças cuidam de uma conversa: `DialogueManager` (estado e efeitos), `DialogueDirector` (trava o
-  controle, vira os personagens, liga o letterbox e escolhe os planos de câmera) e `DialogueBox` (texto
-  com efeito de digitação e escolhas por teclado, controle, clique ou toque).
-- O `DialogueDirector` testa vários ângulos candidatos (plano lateral, diagonais, contraplano sobre um
-  ou outro ombro) com varreduras de colisão e fica com o primeiro que enxerga o rosto de quem fala sem
-  parede ou corpo no caminho. Isso mantém os enquadramentos bons em cômodos apertados.
+- Quatro peças cuidam de uma conversa: `DialogueManager` (estado e efeitos), `DialogueDirector` (trava o
+  controle, vira os personagens, liga o letterbox e corta para quem fala), `DialogueShots` (a geometria
+  de cada plano) e `DialogueBox` (texto com efeito de digitação e escolhas por teclado, controle, clique
+  ou toque).
+- Cada plano oferece vários lugares para a câmera, em ordem de preferência. O `DialogueDirector` testa
+  todos com varreduras de colisão e fica com o que enxerga o rosto de quem fala sem parede ou corpo no
+  caminho. Isso mantém os enquadramentos bons em cômodos apertados.
+- Os planos: os dois de lado na abertura; depois, quem fala por cima do ombro de quem ouve. A câmera não
+  troca de lado durante a conversa, para um olhar para o outro de um corte ao seguinte. A fala pode pedir
+  outro plano em `shot`: `"close"`, fechado no rosto, com aproximação lenta e fundo desfocado (perfis
+  `alto` e `ultra`), para o que pesa na história; `"wide"`, aberto, para uma ação de corpo inteiro. Use
+  `"close"` com economia: poucas falas por conversa.
+- `FaceLight` completa a luz do rosto de quem fala, só o que falta: quase nada ao sol, mais na sombra e à
+  noite, e mais em pele escura, para a expressão se ler igual em todo mundo.
 
 ## 5. Cinemáticas
 
@@ -141,6 +154,8 @@ Arquivo: `data/cinematics/<arquivo>.json`. Uma cinemática é uma lista de plano
   `{"entity": "npc_pacheco", "offset": [x, y, z], "head": true}`;
 - `fade_in`/`fade_out`, `subtitle` (legenda com personagem), `title` (cartela de título) e `actions`
   (as mesmas ações das missões);
+- legenda de quem está em cena sai da boca da pessoa; a de Ventura é narração, sem mexer a boca
+  (`"narration": true` ou `false` muda isso em qualquer uma). A ação `npc` aceita `mood`;
 - `on_start`/`on_end` para preparar e desmontar a cena; `skippable` permite pular segurando a tecla.
 
 ## 6. Mundo
@@ -196,30 +211,47 @@ câmera e chão que molha e seca aos poucos.
 
 ## 7. Personagens, jogador e câmera
 
-- `HumanoidMesh` gera a malha com esqueleto de 17 ossos e *skinning*; `Appearance` traduz
-  `data/narrative/characters.json` (tom de pele, cabelo, roupa, altura, porte, barba e acessórios como
-  colete, boné, rádio e mochila) em parâmetros e sorteia variações diversas para a multidão.
-- **Personagens principais** (todo personagem de `characters.json` com `appearance`) ganham arte
-  detalhada, gerada pelo mesmo código e com os mesmos 17 ossos:
-  - `HeroHead`: a pele da cabeça é uma grade de fatias horizontais (64 colunas, mais juntas no rosto e
-    na boca). Um perfil por altura dá a forma (testa, mandíbula, queixo) e os relevos entram na frente:
-    sobrancelhas, órbitas, maçãs, nariz com ponte, ponta e asas, filtro, lábios em elipses (com o
-    arco do cupido), sulco nariz-boca e queixo. Olhos são globos com íris, pupila e esclera, com
-    pálpebras e cílios; há orelhas com hélice e lóbulo, sobrancelhas e brincos.
-  - Cabelo, boné, boina, capuz, turbante, bigode e barba são cascas sobre a pele, recortadas pela
-    linha do cabelo (em volta da orelha, com costeleta). A espessura negativa perto da borda faz o
-    recorte cruzar a pele no lugar certo, sem degraus. Boné e boina têm aba e acabamento na borda;
-    o capuz tem bainha em volta do rosto e cai até a gola.
-  - Traços por personagem em `appearance.face`: `width`, `jaw`, `chin`, `nose_w`, `nose_len`,
-    `lips`, `cheek`, `brow`, `eyes` (cor), `age` (olheiras e sulcos) e `fem` (mandíbula, lábios,
-    busto, cintura e quadril).
+- `HumanoidMesh` gera a malha com esqueleto de 30 ossos (17 do corpo e 13 do rosto) e *skinning*;
+  `Appearance` traduz `data/narrative/characters.json` (tom de pele, cabelo, roupa, altura, porte, barba
+  e acessórios como colete, boné, rádio e mochila) em parâmetros e sorteia variações diversas para a
+  multidão.
+- **Cabeça** (`src/characters/head/`), a mesma técnica para todos, em dois níveis de detalhe:
+  - `FaceSculpt`: a pele é uma grade de fatias horizontais, com colunas mais juntas no rosto e na boca.
+    Um perfil por altura dá a forma (testa, mandíbula, queixo) e os relevos entram na frente:
+    sobrancelhas, órbitas, maçãs, nariz com ponte, ponta e asas, filtro, lábios com arco do cupido,
+    sulco nariz-boca e queixo. A linha da boca corta a grade em duas, costuradas nos cantos: o lábio de
+    baixo desce sem rasgar a bochecha. A cor da pele vem de máscaras (lábio, rubor, olheira, sombra).
+  - `FaceParts`: globos com íris e pupila, pálpebras de cima e de baixo como cascas sobre o globo, cílios,
+    sobrancelhas, dentes, língua, orelhas e brincos.
+  - `HeadHair` e `Headwear`: cabelo, barba, bigode, boné, boina, capuz, lenço e óculos, cascas recortadas
+    pela linha do cabelo (em volta da orelha, com costeleta). A espessura negativa perto da borda faz o
+    recorte cruzar a pele no lugar certo, sem degraus.
+  - `HeadBuilder` junta tudo. **Personagens principais** (todo personagem de `characters.json` com
+    `appearance`) são esculpidos um a um, com os traços de `appearance.face`: `width`, `jaw`, `chin`,
+    `nose_w`, `nose_len`, `lips`, `cheek`, `brow`, `eyes` (cor), `age` (olheiras e sulcos) e `fem`
+    (mandíbula, lábios, busto, cintura e quadril). **Gente da rua** usa um de 16 rostos prontos: as peças
+    de cada rosto são montadas uma vez, em branco, e cada pessoa só tinge com a sua pele e o seu cabelo.
+- **Rosto vivo** (`src/characters/face/`): `FaceRig` move os 13 ossos do rosto (mandíbula, lábios, cantos
+  da boca, olhos, pálpebras e sobrancelhas).
+  - Pisca num ritmo próprio, os olhos chegam ao alvo antes da cabeça e passeiam um pouco entre um ponto e
+    outro; quem escuta olha para quem fala.
+  - `LipSync` lê o texto da fala em português e monta a sequência de formas da boca (abertura, largura,
+    lábios fechados em M/P/B, lábio nos dentes em F/V), com pausas na pontuação, sílabas fortes que a
+    cabeça acompanha e sobrancelha que sobe no fim da pergunta. A sequência é ajustada ao tempo da fala na
+    tela ou, quando houver dublagem, à duração do áudio.
+  - Expressões em `data/narrative/expressoes.json`: 18 humores (cada um, uma lista de controles entre −1 e
+    1) e o humor de cada pose. Quem manda numa cena é o diálogo; fora dela, a pose, o medo e a raiva de um
+    confronto ou a reação a uma abordagem.
+  - A mais de 14 m da câmera o rosto descansa, e só o relógio da fala continua. Custo: cerca de 20 µs por
+    rosto por quadro.
   - `HeroBody`: mãos com quatro dedos dobrados, polegar e unhas (luva tática sem unhas), gola, bainha
     das mangas, cós com cinto e fivela, braguilha e bolsos, solado e cadarço, bolso e cordões do
     moletom, joelheiras, bolsos de carga, emblema no braço e tarja de nome no colete.
-  - Custo: cerca de 10 a 13 mil vértices por personagem principal, contra no máximo 2,8 mil de um
-    pedestre. As malhas são montadas na tela de carregamento (etapa "Vestindo os personagens", meio
-    segundo para os sete) e ficam no cache, para não travar o jogo quando eles entram em cena.
-  - Ombros novos para todos: o braço começa numa cúpula (deltoide) ligada ao pescoço pelo trapézio.
+  - Custo: 15 a 21 mil vértices por personagem principal, contra 3 a 5 mil de um pedestre.
+- **Montagem fora do quadro**: a geometria é feita no `WorkerThreadPool` e só a entrega da malha à GPU
+  fica no thread principal. Na carga, `HumanoidMesh.prebuild` monta em paralelo o elenco e as 80
+  aparências da multidão de passagem, que ficam guardados. Morador e gente de chamado são pedidos um
+  pouco antes de entrar em cena (`HumanoidMesh.request`), e só as 64 malhas mais recentes ficam na memória.
 - `HumanoidRig` anima por código: parado, andar, correr, agachar, sentar (cadeira e chão), poses
   (rádio, braços cruzados, guarda-chuva), cabeça que acompanha um alvo e gesto de fala.
   Usa a mesma API de ossos de um modelo importado, então trocar por arte final não muda o controle.
@@ -501,7 +533,9 @@ gravações com o mesmo nome de arquivo.
 3. **Evidência ou item**: descreva em `data/items.json` e posicione em `evidence` no mapa (por
    coordenada ou âncora) ou entregue por um diálogo (`effects.evidence`). Evidência precisa de caso e
    exame em `data/narrative/analise.json`; se for objeto, também do modelo em `EvidenceModels`.
-4. **Diálogo**: um novo arquivo em `data/dialogues/`, com uma chave `vo` única por fala.
+4. **Diálogo**: um novo arquivo em `data/dialogues/`, com uma chave `vo` única por fala e a expressão de
+   cada um em `moods`, onde o texto pedir. Confira os enquadramentos com `tools/talk_shots`, que monta a
+   conversa sem precisar jogar a missão.
 5. **Missão**: um arquivo em `data/missions/` e, se for abrir um capítulo, a referência em
    `data/narrative/chapters.json`.
 6. Rode `tests/run_all.sh`: o validador acusa alvo inexistente, fala inalcançável, chave de dublagem
@@ -512,8 +546,11 @@ gravações com o mesmo nome de arquivo.
 Ver a seção "Testes" do [`README.md`](../README.md). Resumo: compilação de todos os scripts, validação
 de dados com o mundo montado, testes do streaming (`tests/streaming_test`), do comércio
 (`tests/shops_test`), da rotina da cidade (`tests/routine_test`), da multidão com nível de detalhe
-(`tests/crowd_test`) e do gerador de personagens (`tests/characters_test`), e três partidas completas
+(`tests/crowd_test`), do gerador de personagens (`tests/characters_test`) e dos rostos vivos
+(`tests/faces_test`), e três partidas completas
 do Prólogo jogadas por um bot, tudo sem janela. Capturas de conferência: `tools/screenshot`,
 `tools/shop_shots`, `tools/routine_shots`, `tools/crowd_shots` e `tools/character_shots` (estúdio
-com corpo inteiro e rosto de frente e de três-quartos, ou a fila dos personagens no mundo).
+com corpo inteiro e rosto de frente e de três-quartos, ou a fila dos personagens no mundo) e
+`tools/face_shots` (rostos de perto: ângulos, formas da boca, humores, olhar, gente da rua e uma fala)
+e `tools/talk_shots` (as falas de qualquer diálogo, enquadradas como no jogo).
 Medição de desempenho da multidão: `tools/crowd_bench`.

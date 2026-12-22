@@ -29,6 +29,8 @@ const DIALOGUE := "abordagem"
 const BY_SCENE := "cena"                 # desfecho decidido pelo chamado: as consequências são dele
 const LEAVE_RANGE := 17.0                # Ventura foi embora: a pessoa também vai
 const PATIENCE := {"coopera": 24.0, "duvida": 7.0, "reclama": 15.0, "congela": 28.0}
+## Expressão do rosto por reação (FaceRig). Mostra o que a pessoa sente, nunca se ela deve algo.
+const FACES := {"coopera": "serio", "duvida": "surpresa", "reclama": "irritado", "congela": "medo", "ignora": "irritado", "foge": "medo"}
 const SEARCH_TIME := 3.6
 const CUFF_TIME := 3.0
 const RESIST_AT := 0.9                   # segundo da cena da algema em que a pessoa resiste
@@ -145,6 +147,7 @@ func _react() -> void:
 	mood = forced_reaction if forced_reaction != "" else PoliceReaction.decide(person, ctx, randf())
 	forced_reaction = ""
 	npc.rig.look_target = player.head_position()
+	npc.rig.mood = String(FACES.get(mood, ""))
 	match mood:
 		"foge":
 			npc.comment(PoliceText.line("reacao/foge", person))

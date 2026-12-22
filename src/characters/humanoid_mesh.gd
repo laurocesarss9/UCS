@@ -1,8 +1,11 @@
 class_name HumanoidMesh
 extends RefCounted
-## Gera personagens procedurais com esqueleto de 17 ossos: corpo em anéis (loft) com pesos
-## suavizados nas juntas, cabeça com rosto simples, cabelo, roupas e equipamentos por cores de
-## vértice (ver shaders/character.gdshader). A malha é compartilhada entre personagens iguais.
+## Gera personagens procedurais: corpo em anéis (loft) com pesos suavizados nas juntas, cabeça
+## esculpida (HeadBuilder), roupas e equipamentos por cores de vértice (shaders/character.gdshader).
+## A malha é compartilhada entre personagens iguais.
+##
+## Esqueleto: 17 ossos do corpo e 13 do rosto (mandíbula, lábios, cantos da boca, olhos, pálpebras e
+## sobrancelhas), que o FaceRig anima.
 ##
 ## Pose de repouso: em pé, braços ao longo do corpo, olhando para −Z (direita do personagem = +X).
 
@@ -24,7 +27,22 @@ const BONES := [
 	["UpperLeg.R", 0, Vector3(0.095, -0.05, 0)],
 	["LowerLeg.R", 14, Vector3(0, -0.44, 0)],
 	["Foot.R", 15, Vector3(0, -0.43, 0)],
+	# rosto (posições relativas à cabeça; o centro da cabeça do FaceSculpt fica 0,095 acima do osso)
+	["Jaw", 4, Vector3(0, 0.077, 0.008)],
+	["LipUp", 4, Vector3(0, 0.0355, -0.098)],
+	["LipLow", 17, Vector3(0, -0.0525, -0.104)],
+	["Mouth.L", 4, Vector3(-0.0243, 0.0305, -0.088)],
+	["Mouth.R", 4, Vector3(0.0243, 0.0305, -0.088)],
+	["Eye.L", 4, Vector3(-0.0322, 0.092, -0.064)],
+	["Eye.R", 4, Vector3(0.0322, 0.092, -0.064)],
+	["Lid.L", 4, Vector3(-0.0322, 0.092, -0.064)],
+	["Lid.R", 4, Vector3(0.0322, 0.092, -0.064)],
+	["LowLid.L", 4, Vector3(-0.0322, 0.092, -0.064)],
+	["LowLid.R", 4, Vector3(0.0322, 0.092, -0.064)],
+	["Brow.L", 4, Vector3(-0.031, 0.1145, -0.085)],
+	["Brow.R", 4, Vector3(0.031, 0.1145, -0.085)],
 ]
+const BODY_BONES := 17          # os primeiros: o corpo, animado pelo HumanoidRig
 const HIPS := 0
 const SPINE := 1
 const CHEST := 2
@@ -42,6 +60,19 @@ const FOOT_L := 13
 const ULEG_R := 14
 const LLEG_R := 15
 const FOOT_R := 16
+const JAW := 17
+const LIP_UP := 18
+const LIP_LOW := 19             # filho da mandíbula
+const MOUTH_L := 20
+const MOUTH_R := 21
+const EYE_L := 22
+const EYE_R := 23
+const LID_L := 24
+const LID_R := 25
+const LOWLID_L := 26
+const LOWLID_R := 27
+const BROW_L := 28
+const BROW_R := 29
 
 const K_SKIN := 0.0
 const K_FABRIC := 0.2
@@ -50,8 +81,12 @@ const K_LEATHER := 0.6
 const K_HAIR := 0.8
 const K_EYE := 1.0
 
-static var _cache: Dictionary = {}
-static var _sphere: Array = []
+const RECENT_MAX := 64                    # quem já foi embora: guardadas para o caso de voltar
+
+static var _fixed: Dictionary = {}        # chave → malha do elenco e da multidão de passagem
+static var _recent: Dictionary = {}       # chave → malha de moradores e gente dos chamados
+static var _jobs: Dictionary = {}         # chave → Job em andamento
+static var _spheres: Dictionary = {}
 
 
 static func create_skeleton() -> Skeleton3D:
@@ -65,15 +100,101 @@ static func create_skeleton() -> Skeleton3D:
 	return sk
 
 
+## Malha da aparência: pronta, terminando numa thread de fundo ou montada agora (~8 ms a de quem
+## passa na rua, ~200 ms a de um personagem da história).
 static func get_mesh(a: Dictionary) -> ArrayMesh:
 	var k := Appearance.key(a)
-	if not _cache.has(k):
-		_cache[k] = _build(a)
-	return _cache[k]
+	if _fixed.has(k):
+		return _fixed[k]
+	var m: ArrayMesh = _recent.get(k)
+	if m == null:
+		m = _collect(k) if _jobs.has(k) else build(a)
+	_keep(k, m)
+	return m
+
+
+## Malha nova, sem passar pelo que está guardado.
+static func build(a: Dictionary) -> ArrayMesh:
+	return _commit(_geometry(a))
+
+
+## Manda montar numa thread de fundo, para um get_mesh daqui a pouco não travar o quadro. Devolve
+## true se a malha já existia ou já estava pedida.
+static func request(a: Dictionary) -> bool:
+	for k: String in _jobs.keys():
+		if WorkerThreadPool.is_task_completed((_jobs[k] as Job).task_id):
+			_keep(k, _collect(k))
+	var k := Appearance.key(a)
+	if _fixed.has(k) or _recent.has(k) or _jobs.has(k):
+		return true
+	_start(k, a, false)
+	return false
+
+
+## Monta estas aparências em paralelo e guarda para sempre: elenco e multidão de passagem, na carga.
+static func prebuild(looks: Array[Dictionary], tree: SceneTree) -> void:
+	var keys: Array[String] = []
+	for a in looks:
+		var k := Appearance.key(a)
+		if not _fixed.has(k) and not k in keys:
+			keys.append(k)
+			if not _jobs.has(k) and not _recent.has(k):
+				_start(k, a, true)
+	for k in keys:
+		while _jobs.has(k) and not WorkerThreadPool.is_task_completed((_jobs[k] as Job).task_id):
+			await tree.process_frame
+		if _jobs.has(k):
+			_fixed[k] = _collect(k)
+		elif _recent.has(k):
+			_fixed[k] = _recent[k]
+			_recent.erase(k)
+
+
+## Espera e descarta o que ainda estiver em montagem (fim da partida).
+static func drop_jobs() -> void:
+	for k: String in _jobs:
+		WorkerThreadPool.wait_for_task_completion((_jobs[k] as Job).task_id)
+	_jobs.clear()
 
 
 static func clear_cache() -> void:
-	_cache.clear()
+	drop_jobs()
+	_fixed.clear()
+	_recent.clear()
+	HeadBuilder.clear_cache()
+
+
+static func _keep(k: String, m: ArrayMesh) -> void:
+	_recent.erase(k)
+	_recent[k] = m                       # a usada por último vai para o fim da fila
+	if _recent.size() > RECENT_MAX:
+		_recent.erase(_recent.keys()[0])
+
+
+static func _start(k: String, a: Dictionary, urgent: bool) -> void:
+	sphere_arrays(true)                  # recurso da engine: criado no thread principal
+	sphere_arrays(false)
+	var job := Job.new()
+	job.look = a.duplicate(true)
+	job.task_id = WorkerThreadPool.add_task(job.run, urgent, "UCS: personagem")
+	_jobs[k] = job
+
+
+static func _collect(k: String) -> ArrayMesh:
+	var job: Job = _jobs[k]
+	_jobs.erase(k)
+	WorkerThreadPool.wait_for_task_completion(job.task_id)
+	return _commit(job.result)
+
+
+## Montagem de uma aparência fora do thread principal (só geometria; a malha vai para a GPU em _commit).
+class Job:
+	var look: Dictionary
+	var result: W
+	var task_id := -1
+
+	func run() -> void:
+		result = HumanoidMesh._geometry(look)
 
 
 # --- Escritor de geometria com pesos -------------------------------------------------------------
@@ -94,19 +215,42 @@ class W:
 		colors.append(c)
 		uvs.append(Vector2(p.x, p.y))
 		uv2s.append(Vector2(p.z, 0.0))
+		if w.size() > 4:
+			w = _strongest(w)
+		var total := 0.0
+		for b: int in w:
+			total += float(w[b])
+		for b: int in w:
+			bones.append(b)
+			weights.append(float(w[b]) / maxf(total, 0.0001))
+		for i in 4 - w.size():
+			bones.append(0)
+			weights.append(0.0)
+		return verts.size() - 1
+
+	## Os quatro ossos que mais pesam (o limite por vértice).
+	static func _strongest(w: Dictionary) -> Dictionary:
 		var keys: Array = w.keys()
 		keys.sort_custom(func(x: int, y: int) -> bool: return float(w[x]) > float(w[y]))
-		var total := 0.0
-		for i in mini(4, keys.size()):
-			total += float(w[keys[i]])
+		var out := {}
 		for i in 4:
-			if i < keys.size():
-				bones.append(int(keys[i]))
-				weights.append(float(w[keys[i]]) / maxf(total, 0.0001))
-			else:
-				bones.append(0)
-				weights.append(0.0)
-		return verts.size() - 1
+			out[keys[i]] = w[keys[i]]
+		return out
+
+	## Junta uma peça pronta (outro escritor) a esta malha, com outras cores se `tint` vier.
+	func append_part(part: W, tint: PackedColorArray = PackedColorArray()) -> void:
+		var start := verts.size()
+		verts.append_array(part.verts)
+		normals.append_array(part.normals)
+		colors.append_array(part.colors if tint.is_empty() else tint)
+		uvs.append_array(part.uvs)
+		uv2s.append_array(part.uv2s)
+		bones.append_array(part.bones)
+		weights.append_array(part.weights)
+		var at := indices.size()
+		indices.append_array(part.indices)
+		for i in range(at, indices.size()):
+			indices[i] += start
 
 	func tri(a: int, b: int, c: int, outward: Vector3) -> void:
 		if (verts[b] - verts[a]).cross(verts[c] - verts[a]).dot(outward) > 0.0:
@@ -153,8 +297,8 @@ class W:
 		for j in segs:
 			tri(first + j, first + (j + 1) % segs, tip, Vector3(0, dir, 0))
 
-	func ellipsoid(c: Vector3, rad: Vector3, col: Color, w: Dictionary, basis: Basis = Basis.IDENTITY) -> void:
-		var arr := HumanoidMesh.sphere_arrays()
+	func ellipsoid(c: Vector3, rad: Vector3, col: Color, w: Dictionary, basis: Basis = Basis.IDENTITY, coarse: bool = false) -> void:
+		var arr := HumanoidMesh.sphere_arrays(coarse)
 		var pv: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
 		var pn: PackedVector3Array = arr[Mesh.ARRAY_NORMAL]
 		var pi: PackedInt32Array = arr[Mesh.ARRAY_INDEX]
@@ -299,15 +443,15 @@ class W:
 		return m
 
 
-static func sphere_arrays() -> Array:
-	if _sphere.is_empty():
+static func sphere_arrays(coarse: bool = false) -> Array:
+	if not _spheres.has(coarse):
 		var sm := SphereMesh.new()
 		sm.radius = 1.0
 		sm.height = 2.0
-		sm.radial_segments = 12
-		sm.rings = 7
-		_sphere = sm.get_mesh_arrays()
-	return _sphere
+		sm.radial_segments = 7 if coarse else 12
+		sm.rings = 4 if coarse else 7
+		_spheres[coarse] = sm.get_mesh_arrays()
+	return _spheres[coarse]
 
 
 static func _c(hex: Variant, kind: float, mul: float = 1.0) -> Color:
@@ -322,9 +466,45 @@ static func _w(a: int, wa: float = 1.0, b: int = -1, wb: float = 0.0) -> Diction
 	return d
 
 
+# --- Pescoço ---------------------------------------------------------------------------------------
+
+# mais largo na base; em cima, encosta na nuca e deixa o queixo na frente: [y, z do centro, rx, rz]
+const NECK_RINGS := [[1.485, 0.010, 0.068, 0.062], [1.525, 0.012, 0.0595, 0.058], [1.565, 0.013, 0.0555, 0.0565],
+	[1.61, 0.014, 0.0540, 0.0560], [1.655, 0.016, 0.0535, 0.0560]]
+
+
+## Grossura do pescoço: porte `s` e corpo feminino `fem` (0..1).
+static func neck_scale(fem: float, s: float) -> float:
+	return lerpf(0.98, 0.82, fem) * (0.85 + 0.15 * s)
+
+
+## Anel do pescoço na altura y: (z do centro, rx, rz).
+static func neck_at(y: float, scale: float) -> Vector3:
+	for i in range(1, NECK_RINGS.size()):
+		var b: Array = NECK_RINGS[i]
+		if y <= b[0] or i == NECK_RINGS.size() - 1:
+			var a: Array = NECK_RINGS[i - 1]
+			var t := clampf((y - a[0]) / (b[0] - a[0]), 0.0, 1.0)
+			return Vector3(lerpf(a[1], b[1], t), lerpf(a[2], b[2], t) * scale, lerpf(a[3], b[3], t) * scale)
+	return Vector3.ZERO
+
+
+## De baixo para cima, o pescoço vai do peito à cabeça.
+static func neck_weights(y: float) -> Dictionary:
+	if y < 1.565:
+		var c := clampf((1.565 - y) / 0.08, 0.0, 0.5)
+		return _w(NECK, 1.0 - c, CHEST, c)
+	var h := clampf((y - 1.565) / 0.09, 0.0, 1.0) * 0.7
+	return _w(NECK, 1.0 - h, HEAD, h)
+
+
 # --- Corpo -----------------------------------------------------------------------------------------
 
-static func _build(a: Dictionary) -> ArrayMesh:
+static func _commit(w: W) -> ArrayMesh:
+	return w.commit(Materials.get_material("character"))
+
+
+static func _geometry(a: Dictionary) -> W:
 	var w := W.new()
 	var s := float(a.build)
 	var outfit: String = a.outfit
@@ -341,7 +521,7 @@ static func _build(a: Dictionary) -> ArrayMesh:
 	var dress := outfit == "dress"
 	var shirtless := false
 	var hero := bool(a.get("hero", false))
-	var fem := float((a.get("face", {}) as Dictionary).get("fem", 0.0)) if hero else 0.0
+	var fem := float(HeadBuilder.face_of(a).fem)
 
 	# Tronco (da virilha aos ombros)
 	var waist_top := top if not dress else bottom
@@ -369,19 +549,15 @@ static func _build(a: Dictionary) -> ArrayMesh:
 			rings[7][0] = Vector3(0, 1.4, -0.006 * s)
 			rings[7][2] *= 1.06
 	w.loft(rings, 14, true, true)
-	HeroBody.shoulders(w, s, top)
+	HeroBody.shoulders(w, s, top, hero)
 	# Pescoço e cabeça
 	var neck_col := top if outfit == "hoodie" else skin
-	var nr := (1.12 - 0.1 * fem) if hero else 1.0
-	w.loft([
-		[Vector3(0, 1.5, 0.005), 0.056 * nr, 0.056 * nr, neck_col, _w(NECK, 0.6, CHEST, 0.4)],
-		[Vector3(0, 1.58, 0.005), 0.052 * nr, 0.054 * nr, skin, _w(NECK)],
-		[Vector3(0, 1.645, 0.0), 0.05 * nr, 0.052 * nr, skin, _w(NECK, 0.4, HEAD, 0.6)],
-	], 10)
-	if hero:
-		HeroHead.build(w, a, skin, hair, extras)   # personagens principais: rosto esculpido
-	else:
-		_head(w, a, skin, hair, extras)
+	var nr := neck_scale(fem, s)
+	var neck_rings: Array = []
+	for r: Array in NECK_RINGS:
+		neck_rings.append([Vector3(0, r[0], r[1]), r[2] * nr, r[3] * nr, neck_col if r[0] < 1.54 else skin, neck_weights(r[0])])
+	w.loft(neck_rings, 14 if hero else 10)
+	HeadBuilder.build(w, a, skin, hair)
 	# Braços
 	for side: float in [-1.0, 1.0]:
 		var ua := UARM_L if side < 0.0 else UARM_R
@@ -483,59 +659,7 @@ static func _build(a: Dictionary) -> ArrayMesh:
 		w.box(Vector3(0.19 * s, 0.98, 0.02), Vector3(0.06, 0.2, 0.24), _c("#5A4636", K_LEATHER), _w(HIPS))
 	if hero:
 		HeroBody.details(w, a, s, top, bottom, shoes, skin)
-	return w.commit(Materials.get_material("character"))
-
-
-static func _head(w: W, a: Dictionary, skin: Color, hair: Color, extras: Array) -> void:
-	var hw := _w(HEAD)
-	w.ellipsoid(Vector3(0, 1.705, -0.004), Vector3(0.09, 0.115, 0.102), skin, hw)
-	w.ellipsoid(Vector3(0, 1.645, -0.032), Vector3(0.067, 0.05, 0.07), skin, hw)
-	w.box(Vector3(0, 1.69, -0.106), Vector3(0.022, 0.04, 0.026), Color(skin.r * 0.93, skin.g * 0.9, skin.b * 0.88, K_SKIN), hw, Basis(Vector3.RIGHT, -0.18))
-	for sx: float in [-1.0, 1.0]:
-		w.ellipsoid(Vector3(0.033 * sx, 1.716, -0.089), Vector3(0.014, 0.009, 0.006), Color(0.93, 0.92, 0.9, K_EYE), hw)
-		w.ellipsoid(Vector3(0.033 * sx, 1.716, -0.094), Vector3(0.0075, 0.0075, 0.003), Color(0.12, 0.08, 0.05, K_EYE), hw)
-		w.box(Vector3(0.034 * sx, 1.737, -0.096), Vector3(0.032, 0.007, 0.008), hair, hw, Basis(Vector3.FORWARD, -0.08 * sx))
-		w.ellipsoid(Vector3(0.09 * sx, 1.7, 0.002), Vector3(0.013, 0.028, 0.02), skin, hw)
-	w.box(Vector3(0, 1.652, -0.098), Vector3(0.038, 0.007, 0.006), Color(skin.r * 0.72, skin.g * 0.55, skin.b * 0.52, K_SKIN), hw)
-	match String(a.get("facial_hair", "")):
-		"mustache":
-			w.box(Vector3(0, 1.666, -0.101), Vector3(0.05, 0.013, 0.012), hair, hw)
-		"beard":
-			w.ellipsoid(Vector3(0, 1.646, -0.036), Vector3(0.074, 0.056, 0.074), hair, hw)
-	var covered := "cap" in extras or "cap_flat" in extras or "hood" in extras
-	match String(a.hair):
-		"short":
-			w.ellipsoid(Vector3(0, 1.762, 0.012), Vector3(0.097, 0.076, 0.104), hair, hw)
-		"buzz":
-			w.ellipsoid(Vector3(0, 1.758, 0.01), Vector3(0.093, 0.072, 0.1), hair, hw)
-		"curly":
-			w.ellipsoid(Vector3(0, 1.775, 0.012), Vector3(0.118, 0.088, 0.122), hair, hw)
-		"bun":
-			w.ellipsoid(Vector3(0, 1.762, 0.012), Vector3(0.097, 0.076, 0.104), hair, hw)
-			if not covered:
-				w.ellipsoid(Vector3(0, 1.78, 0.1), Vector3(0.046, 0.044, 0.042), hair, hw)
-		"long":
-			w.ellipsoid(Vector3(0, 1.762, 0.012), Vector3(0.099, 0.078, 0.106), hair, hw)
-			w.ellipsoid(Vector3(0, 1.63, 0.055), Vector3(0.1, 0.14, 0.06), hair, _w(HEAD, 0.7, NECK, 0.3))
-		"wrap":
-			var cloth := Color(hair.r, hair.g, hair.b, K_FABRIC)
-			w.ellipsoid(Vector3(0, 1.785, 0.018), Vector3(0.106, 0.085, 0.114), cloth, hw)
-			w.ellipsoid(Vector3(0, 1.84, -0.04), Vector3(0.05, 0.035, 0.045), cloth, hw)
-	if "glasses" in extras:
-		var frame := Color(0.1, 0.1, 0.11, K_LEATHER)
-		w.box(Vector3(0, 1.72, -0.101), Vector3(0.1, 0.007, 0.006), frame, hw)
-		for sx: float in [-1.0, 1.0]:
-			w.box(Vector3(0.033 * sx, 1.716, -0.102), Vector3(0.032, 0.024, 0.003), Color(0.15, 0.18, 0.2, K_LEATHER), hw)
-	if "cap" in extras:
-		var cc := _c("#2E3238" if a.outfit == "tactical" else a.top, K_FABRIC, 0.9)
-		w.ellipsoid(Vector3(0, 1.776, 0.006), Vector3(0.1, 0.062, 0.108), cc, hw)
-		w.box(Vector3(0, 1.763, -0.112), Vector3(0.11, 0.012, 0.085), cc, hw, Basis(Vector3.RIGHT, 0.12))
-	elif "cap_flat" in extras:
-		var cc := _c("#5C5446", K_FABRIC)
-		w.ellipsoid(Vector3(0, 1.79, -0.008), Vector3(0.106, 0.042, 0.118), cc, hw)
-		w.box(Vector3(0, 1.772, -0.112), Vector3(0.1, 0.01, 0.05), cc, hw, Basis(Vector3.RIGHT, 0.2))
-	if "hood" in extras:
-		w.ellipsoid(Vector3(0, 1.735, 0.03), Vector3(0.112, 0.118, 0.112), _c(a.top, K_FABRIC), hw)
+	return w
 
 
 static func _tactical(w: W, a: Dictionary, s: float, extras: Array) -> void:

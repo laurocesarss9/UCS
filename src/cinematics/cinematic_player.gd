@@ -4,6 +4,7 @@ extends Node
 ##
 ## Uma cinemática é uma lista de planos: {duration, from, to, look, look_to, fov, cut,
 ## fade_in, fade_out, subtitle {speaker, text}, title {title, subtitle}, actions [...], if (condição)}.
+## Na legenda, Ventura narra (a boca não mexe) e os outros falam em cena; "narration" troca isso.
 ## Posições: [x, y, z] no mundo ou {"entity": id, "offset": [x, y, z], "head": bool}
 ## (offset no referencial da entidade). Segurar "skip" pula, aplicando as ações restantes.
 
@@ -88,6 +89,7 @@ func skip() -> void:
 	EventBus.fade_requested.emit(false, 0.4)
 	EventBus.title_card_requested.emit("", "", 0.0)
 	EventBus.subtitle_bark.emit("", "", 0.0)
+	DialogueManager.hush()
 	_finish()
 
 
@@ -112,8 +114,11 @@ func _next_shot() -> void:
 	if s.has("subtitle"):
 		var sub: Dictionary = s["subtitle"]
 		var dur := float(sub.get("duration", float(s.get("duration", 3.0)) - 0.2))
-		EventBus.subtitle_bark.emit(DialogueManager.speaker_name(str(sub.get("speaker", ""))) if str(sub.get("speaker", "")) != "" else "",
-			str(sub.get("text", "")), dur)
+		var who := str(sub.get("speaker", ""))
+		var text := str(sub.get("text", ""))
+		EventBus.subtitle_bark.emit(DialogueManager.speaker_name(who) if who != "" else "", text, dur)
+		if who != "" and not bool(sub.get("narration", who == "ventura")):
+			DialogueManager.voice(DialogueManager.body_of(who), text, dur)
 	if s.has("title"):
 		var tt: Dictionary = s["title"]
 		EventBus.title_card_requested.emit(str(tt.get("title", "")), str(tt.get("subtitle", "")),
@@ -159,8 +164,9 @@ func _apply_camera(s: Dictionary, k: float, first: bool) -> void:
 		fov = lerpf(fov, float(s["fov_to"]), e)
 	camera_rig.set_shot(a.lerp(b, e), la.lerp(lb, e), 0.0, first, fov)
 	if first:
-		var on_head: bool = s.get("look") is Dictionary and bool((s["look"] as Dictionary).get("head", false))
-		camera_rig.light_face(la if on_head else null)
+		var at: Dictionary = s["look"] if s.get("look") is Dictionary else {}
+		var id := str(at.get("entity", ""))
+		camera_rig.light_face(la if bool(at.get("head", false)) else null, WorldRegistry.player if id == "player" else WorldRegistry.get_entity(id))
 
 
 func _resolve(v: Variant) -> Vector3:

@@ -7,7 +7,7 @@ extends "res://tests/game_test.gd"
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/pursuit_test.tscn [-- _sabia _hide ...]
 ## ("vezes=N" repete, com pessoas e caminhos diferentes; "detalhes" conta a corrida passo a passo)
 
-const CASES := ["_princesa", "_centro", "_praia", "_sabia", "_surrender", "_hide", "_escape", "_warrant", "_theft", "_interrupted", "_curb"]
+const CASES := ["_princesa", "_centro", "_praia", "_sabia", "_surrender", "_hide", "_escape", "_warrant", "_theft", "_interrupted", "_curb", "_void"]
 const PLACES := {
 	"princesa": Vector3(-20, 0, 110), "centro": Vector3(-60, 0, -150), "praia": Vector3(60, 0, 205), "sabia": Vector3(238, 0, -20),
 }
@@ -177,16 +177,19 @@ func _surrender() -> void:
 		return
 	p.forced_answer = 0
 	_check(p.verb() in ["Mandar parar", "Segurar"], "de perto há um verbo para a ordem (%s)" % p.verb())
-	await _until(func() -> bool: return p.can_shout() and p.verb() == "Mandar parar", 6.0)
-	_check(p.verb() == "Mandar parar", "dá para gritar daqui (%s, %.1f m)" % [p.verb(), p.distance()])
-	police.give_order()
-	await get_tree().physics_frame
-	_check(p.phase == Pursuit.Phase.RUN, "a primeira ordem não é atendida")
-	_check(not p.can_shout(), "a ordem tem intervalo")
-	p.forced_answer = 1
-	var r := await _chase(p, 30.0, func() -> void:
-		if p.can_shout() and p.verb() == "Mandar parar":
-			police.give_order())
+	# dá dianteira a quem foge e, correndo atrás, grita sempre que dá: a primeira vez não adianta, a segunda sim
+	await _until(func() -> bool: return p.can_shout(), 3.0)
+	var shouts := [0]
+	var r := await _chase(p, 45.0, func() -> void:
+		if not p.can_shout() or p.verb() != "Mandar parar":
+			return
+		police.give_order()
+		shouts[0] += 1
+		if shouts[0] == 1:
+			_check(p.phase == Pursuit.Phase.RUN, "a primeira ordem não é atendida")
+			_check(not p.can_shout(), "a ordem tem intervalo")
+			p.forced_answer = 1)
+	_check(shouts[0] == 2, "duas ordens bastam (%d)" % shouts[0])
 	_check(r.outcome == "alcancada" and r.how == "rendeu", "a pessoa para quando ouve a ordem (%s/%s)" % [r.outcome, r.how])
 	_check(police.encounter != null and police.encounter.phase == Encounter.Phase.HELD, "e espera Ventura chegar")
 	_check(n.rig.pose == "hands_up", "com as mãos à vista (%s)" % n.rig.pose)
@@ -502,3 +505,14 @@ func _clean(test: String) -> void:
 	_check(police.is_idle() and police.calls.scene == null, "%s: tudo encerrado" % test)
 	_check(player.control_enabled, "%s: o jogador fica com o controle" % test)
 	GameState.reputation["comunidade"] = 0
+
+
+## Se algo empurrar Ventura para fora do mapa, ele volta para onde pisou firme por último.
+func _void() -> void:
+	player.teleport(PLACES.praia + Vector3(0, 0.2, 0), 0.0)
+	await _seconds(1.0)
+	var firm := player.global_position
+	player.global_position = firm + Vector3(0.0, -60.0, 0.0)
+	await _seconds(0.5)
+	_check(player.global_position.distance_to(firm) < 0.3 and player.is_on_floor(), "caindo do mapa, Ventura deveria voltar ao chão (%s)" % player.global_position)
+	_check(player.health >= Player.MAX_HEALTH - 0.1, "voltar ao chão não machuca (%.0f)" % player.health)

@@ -1,0 +1,278 @@
+class_name HeadHair
+extends RefCounted
+## Cabelo e barba: cascas sobre a pele da cabeça (FaceSculpt.surface), recortadas pela linha do
+## cabelo ou pelo desenho da barba, com os mesmos pesos da pele de baixo (a barba acompanha a
+## mandíbula). `shell` também veste bonés, capuz e lenço (Headwear).
+
+
+## Altura da linha do cabelo em cada direção em volta da cabeça (0 = frente, ±π = nuca).
+static func hairline(ph: float, f: Dictionary) -> float:
+	var a := absf(ph)
+	var back := 0.004 * float(f.age) * (1.0 - float(f.fem))      # recua um pouco com a idade
+	# frente, entradas, têmpora, costeleta (na frente da orelha), em cima da orelha, atrás dela e nuca
+	var keys := [[0.0, 0.064 + back], [0.34, 0.0655 + back], [0.60, 0.0700 + back], [0.84, 0.056], [1.06, 0.040],
+		[1.24, 0.008], [1.37, -0.018], [1.47, -0.014], [1.58, 0.024], [1.90, 0.026], [2.06, -0.012], [2.26, -0.060], [2.6, -0.078], [PI, -0.080]]
+	if float(f.fem) > 0.5:
+		keys = [[0.0, 0.061], [0.45, 0.062], [0.85, 0.050], [1.2, 0.020], [1.42, -0.004], [1.52, 0.006], [1.62, 0.024],
+			[1.92, 0.024], [2.12, -0.018], [2.36, -0.058], [2.7, -0.076], [PI, -0.078]]
+	for i in keys.size() - 1:
+		var k1: Array = keys[i + 1]
+		if a <= float(k1[0]):
+			var k0: Array = keys[i]
+			var t := (a - float(k0[0])) / (float(k1[0]) - float(k0[0]))
+			return lerpf(float(k0[1]), float(k1[1]), smoothstep(0.0, 1.0, t))
+	return float(keys[keys.size() - 1][1])
+
+
+## Casca sobre a pele: `thick(y, φ, p)` metros para fora (≤ 0 fica por dentro: não aparece), da
+## primeira linha até a linha `last`; quadrados sem nenhum canto para fora são descartados. Valores
+## negativos proporcionais à distância até a borda deixam a borda lisa (cruza a pele no lugar certo,
+## em vez de seguir a grade em degraus). `still`: presa só à cabeça, em vez de aos ossos da pele.
+## `edge(φ)`: altura em que a casca termina; cada coluna acaba exatamente ali, sem degrau nenhum.
+static func shell(w: HumanoidMesh.W, s: Dictionary, last: int, thick: Callable, color: Callable, still: bool = false,
+		edge: Callable = Callable()) -> void:
+	var ys: PackedFloat32Array = s.ys
+	var ph: PackedFloat32Array = s.ph
+	var ncol := ph.size()
+	var mouth: int = s.mouth
+	var ends := _edge_of(ys, ph, last, edge)     # por coluna: última fatia (fracionária)
+	var pts: Array = []
+	var cols: Array = []
+	var wts: Array = []
+	var out: Array = []          # espessura por ponto (para o recorte)
+	for i in last + 1:
+		var src: PackedVector3Array = s.pts[i]
+		var nrm: PackedVector3Array = s.nrm[i]
+		var row := PackedVector3Array()
+		var crow := PackedColorArray()
+		var trow := PackedFloat32Array()
+		var wrow: Array = []
+		for j in ncol:
+			trow.append(thick.call(ys[i], ph[j], src[j]))
+		_close_top(trow, src)
+		var tip := src[0].y > 0.06 and Vector2(src[0].x, src[0].z).length() < 0.003
+		for j in ncol:
+			var p := src[j]
+			var out_dir := Vector3.UP if tip else nrm[j]
+			var y := ys[i]
+			var from := i
+			if float(i) > ends[j]:
+				# abaixo da borda: a coluna inteira se junta no ponto em que ela cruza a linha
+				from = ceili(ends[j])
+				var k := 1.0 - (from - ends[j])
+				p = (s.pts[from - 1] as PackedVector3Array)[j].lerp((s.pts[from] as PackedVector3Array)[j], k)
+				out_dir = (s.nrm[from - 1] as PackedVector3Array)[j].lerp((s.nrm[from] as PackedVector3Array)[j], k).normalized()
+				y = lerpf(ys[from - 1], ys[from], k)
+				trow[j] = 0.0002
+			var t := trow[j]
+			row.append(FaceSculpt.C + p + out_dir * (t if t > 0.0 else maxf(t, -0.004)))
+			crow.append(color.call(y, ph[j], p))
+			wrow.append(HumanoidMesh._w(HumanoidMesh.HEAD) if still else (s.wts[from] as Array)[j])
+		pts.append(row)
+		cols.append(crow)
+		wts.append(wrow)
+		out.append(trow)
+	var keep := func(i: int, j: int) -> bool:
+		if i == mouth:
+			return false          # entre os lábios não passa casca nenhuma
+		var j1 := (j + 1) % ncol
+		if float(i) >= ends[j] and float(i) >= ends[j1]:
+			return false
+		return (out[i] as PackedFloat32Array)[j] > 0.0 or (out[i] as PackedFloat32Array)[j1] > 0.0 \
+			or (out[i + 1] as PackedFloat32Array)[j] > 0.0 or (out[i + 1] as PackedFloat32Array)[j1] > 0.0
+	w.grid(pts, cols, wts, true, false, [], FaceSculpt.C, keep)
+
+
+## Em que fatia (fracionária) cada coluna cruza a borda da casca. Sem borda, nunca.
+static func _edge_of(ys: PackedFloat32Array, ph: PackedFloat32Array, last: int, edge: Callable) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for a in ph:
+		if not edge.is_valid():
+			out.append(INF)
+			continue
+		var y: float = edge.call(a)
+		var i := 1
+		while i < last and ys[i] > y:
+			i += 1
+		out.append(i - 1 + clampf((ys[i - 1] - y) / maxf(ys[i - 1] - ys[i], 0.00001), 0.05, 1.0) if ys[i] <= y else INF)
+	return out
+
+
+## No alto da cabeça todos os lados se encontram num ponto: ali a espessura vai virando uma só, ou a
+## casca se abriria numa fenda.
+static func _close_top(thick: PackedFloat32Array, src: PackedVector3Array) -> void:
+	var near := Vector2(src[0].x, src[0].z).length()
+	if near > 0.055 or src[0].y < 0.06:
+		return
+	var sum := 0.0
+	for t in thick:
+		if t <= 0.0:
+			return
+		sum += t
+	var k := smoothstep(0.055, 0.012, near)
+	for j in thick.size():
+		thick[j] = lerpf(thick[j], sum / thick.size(), k)
+
+
+## Primeira fatia na altura `y` ou abaixo dela.
+static func row_at(s: Dictionary, y: float) -> int:
+	var ys: PackedFloat32Array = s.ys
+	for i in ys.size():
+		if ys[i] <= y:
+			return i
+	return ys.size() - 1
+
+
+## O penteado deixa cabelo à mostra (careca e lenço, não).
+static func has_hair(style: String) -> bool:
+	return style not in ["bald", "wrap"]
+
+
+## `flat`: amassado debaixo do boné ou do capuz, só uma faixa aparece.
+static func hair(w: HumanoidMesh.W, s: Dictionary, f: Dictionary, style: String, col: Color, flat: bool, lod: int) -> void:
+	var depth := {"short": 0.0105, "buzz": 0.0032, "curly": 0.021, "bun": 0.0060, "long": 0.0085}.get(style, 0.01) as float
+	if flat:
+		depth = minf(depth, 0.0055)
+	var curly := style == "curly" and not flat
+	# por coluna: a altura da linha do cabelo e quanto encurtar a distância até ela onde ela é íngreme
+	var line := {}
+	for ph: float in s.ph:
+		var slope := (hairline(ph + 0.03, f) - hairline(ph - 0.03, f)) / (0.06 * 0.078)
+		line[ph] = Vector2(hairline(ph, f), 1.0 / sqrt(1.0 + slope * slope))
+	var thick := func(y: float, ph: float, _p: Vector3) -> float:
+		var at: Vector2 = line[ph]
+		var sd := (y - at.x) * at.y / 0.007         # 1 = 7 mm para dentro do cabelo
+		if sd <= 0.0:
+			return maxf(sd * 0.004, -0.004)
+		var t := depth * (0.75 + 0.35 * smoothstep(-0.02, 0.09, y))
+		if curly:
+			t += 0.0035 * sin(ph * 15.0 + y * 85.0) * sin(ph * 9.0 - y * 140.0) + 0.006 * smoothstep(0.02, 0.1, y)
+		return t * minf(sd, 1.0)
+	var color := func(y: float, ph: float, _p: Vector3) -> Color:
+		var v := 0.92 + 0.1 * sin(ph * 31.0 + y * 400.0) * sin(ph * 7.0)
+		return Color(col.r * v, col.g * v, col.b * v, HumanoidMesh.K_HAIR)
+	shell(w, s, row_at(s, -0.082), thick, color, false, hairline.bind(f))
+	if style in ["short", "buzz", "curly"]:
+		_nape(w, float(f.fem), depth * 0.72, col, lod)
+	if style == "bun" and not flat:
+		_bun(w, col, lod)
+	elif style == "long":
+		_long(w, s, col)
+
+
+## Cabelo da nuca: desce do crânio pelo pescoço, até uma linha reta com os cantos arredondados. A
+## última fila de pontos segue a linha, para a borda sair lisa.
+static func _nape(w: HumanoidMesh.W, fem: float, depth: float, col: Color, lod: int) -> void:
+	var rows := 9 if lod == FaceSculpt.HERO else 5
+	var n := 19 if lod == FaceSculpt.HERO else 9
+	var scale := HumanoidMesh.neck_scale(fem, 1.04)
+	var top := FaceSculpt.C.y - 0.040
+	var low := FaceSculpt.C.y - lerpf(0.104, 0.094, fem)
+	var pts: Array = []
+	var cols: Array = []
+	var wts: Array = []
+	for i in rows:
+		var v := float(i) / (rows - 1)
+		var row := PackedVector3Array()
+		var crow := PackedColorArray()
+		var wrow: Array = []
+		for j in n:
+			var u := lerpf(-1.0, 1.0, float(j) / (n - 1))
+			var a := u * lerpf(1.18, 0.94, smoothstep(0.0, 0.8, v))      # em cima, da largura do cabelo; embaixo, mais estreita
+			var y := lerpf(top, low + 0.022 * pow(absf(u), 6.0), v)
+			var ring := HumanoidMesh.neck_at(y, scale)
+			# afina nas bordas; em cima, engrossa para emendar com a curva do crânio
+			var t := depth * minf(1.0, (1.0 - v) * 5.0) * minf(1.0, (1.0 - absf(u)) * 6.0) + 0.0007
+			t += 0.0085 * pow(maxf(0.0, 1.0 - v * 1.7), 2.0) * (1.0 - u * u)
+			var nrm := Vector3(sin(a) / ring.y, 0.0, cos(a) / ring.z).normalized()
+			row.append(Vector3(sin(a) * ring.y, y, ring.x + cos(a) * ring.z) + nrm * t)
+			var tone := 0.92 + 0.1 * sin(a * 31.0 + y * 400.0) * sin(a * 7.0)
+			crow.append(Color(col.r * tone, col.g * tone, col.b * tone, HumanoidMesh.K_HAIR))
+			wrow.append(HumanoidMesh.neck_weights(y))
+		pts.append(row)
+		cols.append(crow)
+		wts.append(wrow)
+	w.grid(pts, cols, wts, false, true, [], Vector3(0, 1.6, 0))
+
+
+static func _bun(w: HumanoidMesh.W, col: Color, lod: int) -> void:
+	var wt := HumanoidMesh._w(HumanoidMesh.HEAD)
+	var bc := FaceSculpt.C + Vector3(0, 0.05, 0.104)
+	w.ellipsoid(bc, Vector3(0.034, 0.03, 0.028), Color(col.r, col.g, col.b, HumanoidMesh.K_HAIR), wt, Basis.IDENTITY, lod == FaceSculpt.CROWD)
+	if lod == FaceSculpt.CROWD:
+		return
+	# laço na base do coque
+	var ring := PackedVector3Array()
+	var rad := PackedFloat32Array()
+	for k in 12:
+		var t := TAU * k / 12.0
+		ring.append(bc + Vector3(cos(t) * 0.026, sin(t) * 0.022, -0.016))
+		rad.append(0.004)
+	w.tube(ring, rad, 5, Color(col.r * 0.6, col.g * 0.6, col.b * 0.6, HumanoidMesh.K_HAIR), wt, false, false, PackedColorArray(), true)
+
+
+## Cabelo comprido: cortina atrás, da nuca até os ombros.
+static func _long(w: HumanoidMesh.W, s: Dictionary, col: Color) -> void:
+	var base := Color(col.r, col.g, col.b, HumanoidMesh.K_HAIR)
+	var pts: Array = []
+	var cols: Array = []
+	var wts: Array = []
+	var top := row_at(s, -0.02)
+	var src: PackedVector3Array = s.pts[top]
+	var nrm: PackedVector3Array = s.nrm[top]
+	var ph: PackedFloat32Array = s.ph
+	var sel: Array[int] = []
+	for j in ph.size():
+		if absf(ph[j]) > 1.25:
+			sel.append(j)
+	sel.sort_custom(func(x: int, y: int) -> bool: return fposmod(ph[x], TAU) < fposmod(ph[y], TAU))
+	for k in 6:
+		var t := k / 5.0
+		var row := PackedVector3Array()
+		var crow := PackedColorArray()
+		var wrow: Array = []
+		for j in sel:
+			var p := src[j] + nrm[j] * 0.009
+			p.y = -0.02 - 0.2 * t
+			p.x *= 1.0 + 0.25 * t
+			p.z = p.z * (1.0 + 0.1 * t) + 0.02 * t
+			row.append(FaceSculpt.C + p)
+			crow.append(base)
+			wrow.append(HumanoidMesh._w(HumanoidMesh.HEAD, 1.0 - 0.6 * t, HumanoidMesh.NECK, 0.6 * t))
+		pts.append(row)
+		cols.append(crow)
+		wts.append(wrow)
+	w.grid(pts, cols, wts, false, false, [], FaceSculpt.C + Vector3(0, -0.1, 0))
+	w.grid(pts, cols, wts, false, true, [], FaceSculpt.C + Vector3(0, -0.1, 0.2))
+
+
+## Bigode ou barba.
+static func beard(w: HumanoidMesh.W, s: Dictionary, f: Dictionary, kind: String, col: Color) -> void:
+	var base := Color(col.r, col.g, col.b, HumanoidMesh.K_HAIR)
+	var mw := FaceSculpt.mouth_w(f)
+	var thick := func(y: float, ph: float, p: Vector3) -> float:
+		var c := cos(ph)
+		if c < 0.0:
+			return -1.0
+		var ax := absf(p.x)
+		if kind == "mustache":
+			# do nariz até a borda do lábio, descendo e afinando para os cantos da boca
+			var u := ax / (mw * 1.12)
+			var top := FaceSculpt.BASE_Y - 0.0030 - 0.0050 * u * u
+			var bot := FaceSculpt.UPPER_Y + 0.0022 - 0.0060 * pow(u, 1.5)
+			var sd := minf(minf(y - bot, top - y) / 0.0022, (1.0 - u) * mw / 0.003)
+			if sd <= 0.0:
+				return maxf(sd * 0.002, -0.004)
+			return 0.0046 * (1.0 - 0.5 * u * u) * minf(sd, 1.0)
+		# barba: costeleta, mandíbula, queixo e buço, em volta dos lábios
+		var lr := FaceSculpt.lip_r2(p.x, y, f)
+		var lips := (sqrt(minf(lr.x, lr.y)) - 1.12) / 0.30 if ax < mw * 1.02 else (ax - mw * 1.02) / 0.004 + 0.4
+		var cheek := lerpf(-0.0475, -0.020, smoothstep(0.020, 0.070, ax)) + 0.002 * sin(ax * 300.0)
+		var sd2 := minf(minf((cheek - y) / 0.006, lips), (c - 0.02) / 0.12)
+		if sd2 <= 0.0:
+			return maxf(sd2 * 0.003, -0.004)
+		return (0.0050 + 0.0035 * FaceSculpt._g(ax, y + 0.1, 0.03, 0.018)) * minf(sd2, 1.0)
+	var color := func(y: float, ph: float, _p: Vector3) -> Color:
+		var v := 0.90 + 0.13 * sin(ph * 47.0 + y * 520.0) * sin(ph * 13.0 - y * 210.0)
+		return Color(base.r * v, base.g * v, base.b * v, base.a)
+	shell(w, s, (s.ys as PackedFloat32Array).size() - 1, thick, color)

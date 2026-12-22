@@ -1,0 +1,29 @@
+{
+  "_doc": "Expressões do rosto (FaceRig). Cada humor é uma soma de poucos controles, de -1 a 1 (0 = rosto em repouso). sobrancelha: + sobe, - desce. testa: + junta e ergue a ponta de dentro (aflição), - abaixa a ponta de dentro (raiva). olhos: + arregala, - cerra. palpebra: a de baixo sobe (sorriso, dor). canto: + cantos da boca para cima, - para baixo. largura: + boca esticada, - boca fechada em bico. dentes: o lábio de cima sobe. aberta: boca entreaberta. aperta: lábios apertados. assimetria: um lado mais forte que o outro. pisca: ritmo das piscadas (1 = normal). inquieto: quanto o olhar vagueia. Use em qualquer fala: \"moods\": {\"pacheco\": \"serio\"}.",
+  "humores": {
+    "neutro":      {},
+    "serio":       {"sobrancelha": -0.25, "testa": -0.25, "olhos": -0.12, "canto": -0.10, "aperta": 0.15, "pisca": 0.8, "inquieto": 0.6},
+    "firme":       {"sobrancelha": -0.45, "testa": -0.45, "olhos": 0.05, "canto": -0.15, "aperta": 0.25, "pisca": 0.6, "inquieto": 0.35},
+    "raiva":       {"sobrancelha": -0.80, "testa": -0.90, "olhos": 0.15, "palpebra": 0.35, "canto": -0.45, "largura": 0.25, "dentes": 0.25, "aperta": 0.2, "pisca": 0.5, "inquieto": 0.3},
+    "irritado":    {"sobrancelha": -0.45, "testa": -0.55, "olhos": 0.05, "palpebra": 0.15, "canto": -0.35, "largura": 0.10, "aperta": 0.15, "pisca": 0.8, "inquieto": 0.7},
+    "desconfiado": {"sobrancelha": -0.20, "testa": -0.30, "olhos": -0.40, "palpebra": 0.45, "canto": -0.15, "aperta": 0.2, "assimetria": 0.45, "pisca": 0.7, "inquieto": 0.5},
+    "preocupado":  {"sobrancelha": 0.15, "testa": 0.60, "olhos": 0.05, "canto": -0.25, "aperta": 0.1, "pisca": 1.3, "inquieto": 1.3},
+    "medo":        {"sobrancelha": 0.55, "testa": 0.80, "olhos": 0.65, "canto": -0.35, "largura": 0.35, "aberta": 0.12, "pisca": 1.8, "inquieto": 2.2},
+    "triste":      {"sobrancelha": -0.05, "testa": 0.80, "olhos": -0.35, "canto": -0.55, "pisca": 1.2, "inquieto": 0.7},
+    "abatido":     {"sobrancelha": -0.10, "testa": 0.35, "olhos": -0.50, "canto": -0.30, "pisca": 1.4, "inquieto": 0.8},
+    "dor":         {"sobrancelha": -0.55, "testa": 0.30, "olhos": -0.70, "palpebra": 0.70, "canto": -0.25, "largura": 0.55, "dentes": 0.55, "aberta": 0.10, "pisca": 1.6, "inquieto": 0.6},
+    "surpresa":    {"sobrancelha": 0.95, "testa": 0.15, "olhos": 0.75, "aberta": 0.22, "largura": -0.15, "pisca": 0.7, "inquieto": 0.5},
+    "sorriso":     {"sobrancelha": 0.20, "testa": 0.05, "olhos": -0.08, "palpebra": 0.45, "canto": 0.75, "largura": 0.40, "dentes": 0.15, "pisca": 1.0, "inquieto": 0.9},
+    "ironia":      {"sobrancelha": 0.15, "testa": -0.10, "olhos": -0.18, "palpebra": 0.25, "canto": 0.45, "largura": 0.15, "assimetria": 0.85, "pisca": 0.9, "inquieto": 0.8},
+    "alivio":      {"sobrancelha": 0.25, "testa": 0.30, "olhos": -0.25, "palpebra": 0.15, "canto": 0.30, "aberta": 0.06, "pisca": 1.3, "inquieto": 0.7},
+    "pensando":    {"sobrancelha": 0.10, "testa": -0.15, "olhos": -0.10, "canto": -0.05, "largura": -0.15, "aperta": 0.35, "assimetria": 0.4, "pisca": 1.0, "inquieto": 2.0},
+    "cansado":     {"sobrancelha": -0.15, "testa": 0.10, "olhos": -0.55, "canto": -0.12, "aberta": 0.10, "pisca": 1.5, "inquieto": 0.5},
+    "esforco":     {"sobrancelha": -0.65, "testa": -0.40, "olhos": -0.45, "palpebra": 0.5, "largura": 0.5, "dentes": 0.4, "aberta": 0.05, "pisca": 0.8, "inquieto": 0.4}
+  },
+  "poses": {
+    "hands_up": "preocupado", "halt": "firme", "hands_head": "preocupado", "cuffed": "abatido", "sit_cuffed": "abatido",
+    "resist": "raiva", "cower": "medo", "wounded": "dor", "tired": "cansado", "stunned": "dor", "palms": "preocupado",
+    "grab": "esforco", "carry": "esforco", "tend": "serio", "bandage": "serio", "search": "serio", "cuffing": "serio",
+    "dance": "sorriso", "peek": "firme", "armado": "firme"
+  }
+}

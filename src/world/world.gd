@@ -113,11 +113,12 @@ func build_async(map_path: String = MAP_PATH) -> bool:
 
 	await _step(0.93, "Vestindo os personagens")
 	# personagens da história (rosto e roupa detalhados): montados aqui para não travar o jogo
-	# na hora em que entram em cena; um por quadro para a tela de carregamento seguir viva
+	# na hora em que entram em cena
 	var t_chars := Time.get_ticks_msec()
+	var cast: Array[Dictionary] = []
 	for id in Appearance.story_characters():
-		HumanoidMesh.get_mesh(Appearance.for_character(id))
-		await get_tree().process_frame
+		cast.append(Appearance.for_character(id))
+	await HumanoidMesh.prebuild(cast, get_tree())
 	stats.personagens_ms = Time.get_ticks_msec() - t_chars
 
 	await _step(0.96, "Desenhando o mapa")

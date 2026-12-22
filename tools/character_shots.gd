@@ -39,7 +39,7 @@ func _ready() -> void:
 		rig.rotation.y = PI    # de frente para +z (câmera)
 		await _frames(8)
 		var h := float(rig.appearance.get("height", 1.0))
-		var img := await _shot(BODY, Vector3(0.9, 1.25 * h, 2.6), Vector3(0, 0.92 * h, 0), 34.0)
+		var img := await _shot(BODY, Vector3(0.9, 1.25 * h, 2.6), Vector3(0, 0.93 * h, 0), 40.0)
 		bodies.blit_rect(img, Rect2i(Vector2i.ZERO, BODY), Vector2i(i * BODY.x, 0))
 		img = await _shot(FACE, Vector3(0.0, 1.71 * h, 0.62), Vector3(0, 1.69 * h, 0), 24.0)
 		faces.blit_rect(img, Rect2i(Vector2i.ZERO, FACE), Vector2i(i * FACE.x, 0))

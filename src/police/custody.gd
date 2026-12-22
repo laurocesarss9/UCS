@@ -128,7 +128,7 @@ func _call_support() -> void:
 	support.delivery_requested.connect(_hand_over)
 	support.ready_to_receive.connect(func() -> void:
 		if not DialogueManager.is_active():
-			DialogueManager.bark_as(support.officer_name, PoliceText.line("apoio/chegada", person)))
+			DialogueManager.bark_as(support.officer_name, PoliceText.line("apoio/chegada", person), support.officer))
 	director.radio(RADIO, [
 		["ventura", PoliceText.line("apoio/chamado", person)],
 		["central", PoliceText.line("apoio/a_caminho", person, {"rua": support.street})],

@@ -2,12 +2,14 @@ class_name FaceLight
 extends OmniLight3D
 ## Luz suave de rosto nos planos de conversa e nos closes das cinemáticas. Só ilumina personagens
 ## (camada visual própria) e só completa o que falta: com o sol batendo no rosto, quase nada; na
-## sombra, contra a luz ou à noite, o bastante para ler a expressão.
+## sombra, contra a luz ou à noite, o bastante para ler a expressão. Pele escura devolve menos luz e
+## ganha mais: a expressão se lê igual em todo mundo.
 
 const LAYER := 2                         # camada visual dos personagens, além da 1
 const SHADE := 1.15
 const NIGHT := 0.4
 const SUNLIT := 0.1
+const MID_SKIN := Color(0.62, 0.42, 0.29)      # pele que recebe a luz sem correção
 
 var time_of_day: TimeOfDay
 
@@ -24,7 +26,7 @@ func _init() -> void:
 
 
 ## Ilumina um rosto visto de `camera`: de lado e um pouco acima da câmera, perto da pessoa.
-func on_face(head: Vector3, camera: Vector3) -> void:
+func on_face(head: Vector3, camera: Vector3, skin: Color = MID_SKIN) -> void:
 	var dir := camera - head
 	dir.y = 0.0
 	var far := dir.length()
@@ -33,8 +35,14 @@ func on_face(head: Vector3, camera: Vector3) -> void:
 		return
 	dir /= far
 	global_position = head + dir * minf(1.4, far) + dir.cross(Vector3.UP) * 0.8 + Vector3(0, 0.45, 0)
-	light_energy = _need(head, dir)
+	light_energy = _need(head, dir) * for_skin(skin)
 	visible = true
+
+
+## Quanto a luz muda conforme a pele.
+static func for_skin(skin: Color) -> float:
+	var ratio := MID_SKIN.srgb_to_linear().get_luminance() / maxf(skin.srgb_to_linear().get_luminance(), 0.005)
+	return clampf(sqrt(ratio), 0.85, 1.9)
 
 
 func _need(head: Vector3, dir: Vector3) -> float:

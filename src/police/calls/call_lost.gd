@@ -45,7 +45,7 @@ func door() -> Vector3:
 func enter() -> void:
 	var c := free_near(place)
 	place = c
-	spawn("idoso", c, c + curb, "idle")
+	spawn("idoso", c, c + curb, "idle").rig.mood = "preocupado"
 	spawn("companhia", free_near(c + along * 1.1), c, "talk")
 
 

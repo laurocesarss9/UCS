@@ -8,7 +8,10 @@ extends RefCounted
 ## extras (vest, backpack, cap, cap_flat, belt, radio, glasses, hood, shirt_print, bag).
 
 const SKIN_TONES := ["#F1C9A5", "#E8BE98", "#D9A77E", "#C48A62", "#B07850", "#8D5A3B", "#7A4B2E", "#6B4229", "#4E2E1C", "#3A2216"]
-const HAIR_COLORS := ["#120C08", "#17110C", "#2A1B12", "#4A3020", "#6E4A2A", "#9C978F", "#D8C08A", "#B5462E"]
+const GREY_HAIR := ["#9C978F", "#BEB8B0"]
+# repetidas = mais comuns: preto e castanho-escuro são maioria; loiro e tingido, exceção
+const HAIR_COLORS := ["#120C08", "#17110C", "#2A1B12", "#4A3020", "#6E4A2A", "#9C978F", "#D8C08A", "#B5462E",
+	"#120C08", "#17110C", "#2A1B12", "#4A3020", "#120C08", "#17110C", "#2A1B12", "#4A3020"]
 const TOPS := ["#E9E3D2", "#2B2F36", "#C2577A", "#2E6FB5", "#3FA7A0", "#E0A21B", "#B3261E", "#F2F0EA", "#5B7F3A", "#7A4EA3", "#F07A1A", "#1F6E43", "#D9D4C5", "#8BB8D9"]
 const BOTTOMS := ["#2E3A55", "#3B5D8C", "#454B53", "#5C5446", "#1E1F22", "#8A7A62", "#2F4F8A", "#6B6F75"]
 const SHOES := ["#D9D9D9", "#1E1F22", "#3A2A1E", "#5A4636", "#B3261E", "#2E6FB5"]
@@ -95,23 +98,44 @@ static func random(rng: RandomNumberGenerator, district: String = "") -> Diction
 	if a.outfit == "dress":
 		a.facial_hair = ""         # (o sorteio continua o mesmo, para não mudar as outras pessoas)
 	a.extras = extras
+	a["face_id"] = _pick_face(a)
 	return a
 
 
-## Gênero gramatical para as falas ("f" ou "m"), pela aparência; o que é ambíguo (cacheado, cabelo
-## curto) se decide pela semente da pessoa.
-static func gender_of(a: Dictionary, person_seed: int) -> String:
+## Rosto da multidão (HeadBuilder.FACES) que combina com o resto da aparência. Sai da própria
+## aparência, sem gastar sorteio: a mesma roupa, no mesmo corpo, tem sempre o mesmo rosto.
+static func _pick_face(a: Dictionary) -> int:
+	var h := absi(hash([a.skin, a.hair, a.hair_color, a.top, a.bottom, a.shoes, a.outfit, snappedf(a.height, 0.001), snappedf(a.build, 0.001)]))
+	var fem := _fem_chance(a) > float(h % 1000) / 1000.0
+	var grey := String(a.hair_color) in GREY_HAIR and String(a.hair) != "wrap"
+	var ids: Array = [4, 7, 5] if grey else [0, 1, 2, 3, 5, 6]
+	if fem:
+		ids = [14, 11, 12] if grey else [8, 9, 10, 12, 13, 15]
+	return int(ids[(h / 1000) % ids.size()])
+
+
+## Chance de a pessoa com esta aparência ser mulher (cabelo cacheado e curto são ambíguos).
+static func _fem_chance(a: Dictionary) -> float:
 	if String(a.get("facial_hair", "")) != "":
-		return "m"
+		return 0.0
 	if String(a.get("outfit", "")) == "dress":
-		return "f"
-	var r := float(hash([person_seed, "genero"]) % 1000) / 1000.0
+		return 1.0
 	match String(a.get("hair", "short")):
 		"long", "bun", "wrap":
-			return "f" if r < 0.93 else "m"
+			return 0.93
 		"curly":
-			return "f" if r < 0.5 else "m"
-	return "f" if r < 0.18 else "m"
+			return 0.5
+		"bald":
+			return 0.02
+	return 0.18
+
+
+## Gênero gramatical para as falas ("f" ou "m"): o do rosto da pessoa; sem rosto definido, o que a
+## aparência sugere, com o que é ambíguo decidido pela semente.
+static func gender_of(a: Dictionary, person_seed: int) -> String:
+	if a.has("face_id") or a.get("hero", false):
+		return "f" if float(HeadBuilder.face_of(a).fem) > 0.5 else "m"
+	return "f" if float(absi(hash([person_seed, "genero"])) % 1000) / 1000.0 < _fem_chance(a) else "m"
 
 
 ## Chave estável para cache de malhas (personagens iguais compartilham a malha).
@@ -119,5 +143,5 @@ static func key(a: Dictionary) -> String:
 	var k := "%s|%s|%s|%s|%s|%s|%s|%.2f|%s|%s" % [a.skin, a.hair, a.hair_color, a.outfit, a.top, a.bottom, a.shoes,
 		float(a.build), a.get("facial_hair", ""), ",".join(PackedStringArray(a.get("extras", [])))]
 	if a.get("hero", false):
-		k += "|hero|" + JSON.stringify(a.get("face", {}), "", true)
-	return k
+		return k + "|hero|" + JSON.stringify(a.get("face", {}), "", true)
+	return k + "|%d" % int(a.get("face_id", 0))

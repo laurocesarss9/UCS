@@ -44,6 +44,9 @@ Sgt. Pacheco é *"Tático é quem resolve sem precisar dar um tiro."*
   não mudam o rumo da missão: mudam com que cabeça Ventura chega à conversa seguinte, e o que ouve nela.
 - **Caminho da campanha**: ao fim de cada missão o jogo guarda como tudo estava. Rejogar um capítulo
   parte do fim do anterior, sem o que foi decidido depois.
+- **Expressões**: a atuação também está nos dados. Cada fala pode mudar o rosto de quem está em cena
+  (`moods`), inclusive o de quem só escuta. As falas que decidem a cena pedem plano fechado
+  (`"shot": "close"`): são poucas, e por isso pesam.
 - **Dublagem**: as 81 falas do Prólogo e as 113 do Capítulo 1 têm chave de voz (`vo`), prontas para
   gravação em PT-BR.
 
@@ -177,5 +180,7 @@ segredo, e o destino do carimbo decide quem está do lado de Ventura na parte 2.
 5. **Português do Rio, sem caricatura.** Falas curtas, naturais, com gíria na medida do personagem.
    Cada fala cabe na caixa de diálogo (o validador avisa acima de 240 caracteres) e tem uma chave `vo`
    única no formato `m00_<personagem>_<número>`.
-6. **Ninguém morre em cena.** Quem é atingido cai, é socorrido e vai para a ambulância. Quem trabalha
+6. **Medo não é culpa.** O rosto mostra o que a pessoa sente, nunca se ela deve alguma coisa: quem é
+   abordado se assusta, tendo ou não o que esconder.
+7. **Ninguém morre em cena.** Quem é atingido cai, é socorrido e vai para a ambulância. Quem trabalha
    nos lugares da história não é alvo: a arma de Ventura abaixa sozinha diante de quem não ameaça ninguém.

@@ -5,6 +5,8 @@ extends Node3D
 ## poses (parado, braços cruzados, sentado, ao celular, mãos para cima, algemado, conversando)
 ## são misturadas por cima; armado, uma camada a mais cuida só dos braços (`arms`), e o passo pode
 ## ir para o lado ou para trás sem virar o corpo (`strafe`). A cabeça pode olhar para um alvo.
+## O rosto (piscar, olhar, boca, expressão) é do FaceRig, e só se mexe em quem está perto da câmera:
+## `say` faz a pessoa dizer uma fala e `mood` muda a expressão.
 
 signal footstep(left: bool)
 
@@ -14,10 +16,12 @@ const UPPER_POSES := ["arms_crossed", "phone", "hands_up", "cuffed", "resist", "
 const FULL_POSES := ["sit", "sit_floor", "kneel", "tend", "dance", "tired", "cower", "wounded", "sit_cuffed", "stunned"]
 const ARM_LAYERS := ["armed", "aim", "aim_one", "ready_high", "reload"]
 const DANCE_TEMPO := 2.1          # batidas por segundo (126 bpm, o tempo da música das festas)
+const EYES_ONLY := Vector2(0.13, 0.07)   # desvio (lado, altura) que os olhos resolvem sem a cabeça
 
 var skeleton: Skeleton3D
 var mesh_instance: MeshInstance3D
 var appearance: Dictionary = {}
+var face: FaceRig
 
 ## Entradas da animação (definidas pelo controlador do personagem)
 var speed := 0.0
@@ -25,7 +29,22 @@ var crouch := 0.0
 var airborne := false
 var pose := "idle"
 var look_target: Variant = null   # Vector3 global ou null
-var talking := false
+## Falando agora? (a boca, a cabeça e as mãos acompanham; ver `say`)
+var talking: bool:
+	get:
+		return face != null and face.is_speaking()
+## Ouvindo alguém: concorda com a cabeça de vez em quando.
+var listening: bool:
+	get:
+		return face.listening
+	set(v):
+		face.listening = v
+## Expressão do rosto (data/narrative/expressoes.json); "" = a que a pose sugere.
+var mood: String:
+	get:
+		return face.mood
+	set(v):
+		face.mood = v
 var update_interval := 1          # 1 = todo quadro; N = a cada N quadros (NPCs distantes)
 var arms := ""                    # braços de quem está armado (ARM_LAYERS), por cima da pose
 var aim_pitch := 0.0              # inclinação da mira em radianos (+ para cima)
@@ -52,6 +71,7 @@ var _strafe := Vector2(0, 1)
 var _lean := 0.0
 var _flinch := Vector2.ZERO       # tranco no tronco (levou um tiro, um esbarrão): x lado, y frente
 var _back_text: Label3D
+var _chat_timer := 1.0            # pose "talk": conversa de fundo, sem texto
 
 
 func setup(a: Dictionary) -> void:
@@ -66,10 +86,11 @@ func setup(a: Dictionary) -> void:
 	skeleton.add_child(mesh_instance)
 	mesh_instance.skeleton = NodePath("..")
 	scale = Vector3.ONE * float(a.get("height", 1.0))
-	_current.resize(HumanoidMesh.BONES.size())
+	_current.resize(HumanoidMesh.BODY_BONES)
 	for i in _current.size():
 		_current[i] = Quaternion.IDENTITY
 	_time = randf() * 10.0
+	face = FaceRig.new(skeleton, randi())
 	if a.get("outfit", "") == "tactical" and "vest" in a.get("extras", []):
 		_add_back_text("POLÍCIA")
 
@@ -81,9 +102,20 @@ func set_appearance(a: Dictionary) -> void:
 	scale = Vector3.ONE * float(a.get("height", 1.0))
 	pose = "idle"
 	look_target = null
-	talking = false
+	face.skip(0.0)
+	face = FaceRig.new(skeleton, randi())
 	disarm()
 	clear_props()
+
+
+## Diz uma fala. `seconds` limita a duração (tempo na tela); com `exact`, a boca ocupa o tempo todo
+## (dublagem).
+func say(text: String, seconds: float = 0.0, exact: bool = false) -> void:
+	face.say(text, seconds, exact)
+
+
+func hush() -> void:
+	face.hush()
 
 
 ## Tira os braços da posição de quem está armado.
@@ -195,6 +227,27 @@ func _animate(dt: float) -> void:
 		_current[i] = _current[i].slerp(target[i], k)
 		skeleton.set_bone_pose_rotation(i, _current[i])
 	skeleton.set_bone_pose_position(HumanoidMesh.HIPS, _hips_pos)
+	if update_interval == 1 and mesh_instance.visible:
+		_animate_face(dt)
+	else:
+		face.skip(dt)
+
+
+func _animate_face(dt: float) -> void:
+	if pose == "talk" and not talking:
+		_chat_timer -= dt
+		if _chat_timer <= 0.0:
+			_chat_timer = randf_range(1.6, 5.0)
+			face.babble(randf_range(1.0, 3.4))
+	face.pose_mood = FaceRig.mood_of_pose("armado" if arms != "" and pose == "idle" else pose)
+	var aim: Variant = null
+	if look_target != null and is_inside_tree():
+		var head := skeleton.global_transform * skeleton.get_bone_global_pose(HumanoidMesh.HEAD)
+		var from := head * Vector3(0.0, 0.092, -0.064)
+		var local := head.basis.inverse() * ((look_target as Vector3) - from)
+		if local.z < -0.05:
+			aim = local
+	face.update(dt, aim)
 
 
 func _q(x: float, y: float = 0.0, z: float = 0.0) -> Quaternion:
@@ -204,7 +257,7 @@ func _q(x: float, y: float = 0.0, z: float = 0.0) -> Quaternion:
 ## Locomoção (pernas, quadril, braços balançando, tronco inclinado).
 func _base_pose(dt: float) -> Array[Quaternion]:
 	var t: Array[Quaternion] = []
-	t.resize(HumanoidMesh.BONES.size())
+	t.resize(HumanoidMesh.BODY_BONES)
 	for i in t.size():
 		t[i] = Quaternion.IDENTITY
 	_crouch_blend = move_toward(_crouch_blend, crouch, dt * 4.0)
@@ -622,12 +675,22 @@ func _apply_look(t: Array[Quaternion], dt: float) -> void:
 			want_pitch = clampf(atan2(local.y, Vector2(local.x, local.z).length()), -0.5, 0.45)
 			if absf(atan2(-local.x, -local.z)) > 1.9:
 				want_yaw = 0.0
+			# os olhos chegam primeiro e resolvem o que falta: a cabeça não precisa ir até o fim
+			want_yaw = signf(want_yaw) * maxf(absf(want_yaw) - EYES_ONLY.x, 0.0)
+			want_pitch = signf(want_pitch) * maxf(absf(want_pitch) - EYES_ONLY.y, 0.0)
 	var k := 1.0 - exp(-5.0 * dt)
 	_look_yaw = lerpf(_look_yaw, want_yaw, k)
 	_look_pitch = lerpf(_look_pitch, want_pitch, k)
 	if absf(_look_yaw) > 0.001 or absf(_look_pitch) > 0.001:
 		t[HumanoidMesh.NECK] = t[HumanoidMesh.NECK] * _q(_look_pitch * 0.4, _look_yaw * 0.4)
 		t[HumanoidMesh.HEAD] = t[HumanoidMesh.HEAD] * _q(_look_pitch * 0.6, _look_yaw * 0.6)
+	if face.head_sway != Vector3.ZERO:
+		t[HumanoidMesh.HEAD] = t[HumanoidMesh.HEAD] * Quaternion.from_euler(face.head_sway)
+
+
+## O boneco de quem está em cena (NPC ou jogador); null se não tiver um.
+static func of(body: Node3D) -> HumanoidRig:
+	return body.get("rig") as HumanoidRig if is_instance_valid(body) else null
 
 
 ## Posição global aproximada da cabeça (câmeras de diálogo, balões de fala).

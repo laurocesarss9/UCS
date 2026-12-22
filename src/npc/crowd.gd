@@ -55,7 +55,6 @@ var _spot_grid: Dictionary = {}         # Vector2i → PackedInt32Array (pontos 
 var _filler := 0                         # lotação da multidão de passagem no último tique
 var _warm := WARM_TIME                   # segundos de recomeço restantes (a imagem está trocando)
 var _warm_now := false                   # este tique é de recomeço
-var _mesh_warm := 0                      # aparências com malha já montada (uma por quadro)
 var _next_person := 0                    # numera quem passa (semente da ficha de cada um)
 var _running: Array[NPC] = []            # quem está fugindo de cena (run_off)
 
@@ -103,6 +102,10 @@ func setup(l: CityLayout, tod: TimeOfDay, w: Weather) -> void:
 	far = FarCrowd.new()
 	add_child(far)
 	far.setup(self)
+
+
+func _exit_tree() -> void:
+	HumanoidMesh.drop_jobs()
 
 
 func clear() -> void:
@@ -157,7 +160,6 @@ func _on_district_alert(district: String, on: bool) -> void:
 
 
 func _process(delta: float) -> void:
-	_warm_meshes()
 	_accum += delta
 	if _accum < TICK:
 		return
@@ -168,12 +170,12 @@ func _process(delta: float) -> void:
 	var center := player.global_position
 	var target := target_population()
 	var busy := 0
+	_warm_now = _warm > 0.0
 	if routine != null:
 		var h := time_of_day.hour if time_of_day != null else 12.0
 		busy = routine.tick(center, h, weather != null and weather.rain > 0.3, alerts, target)
 	var filler := maxi(0, target - busy)
 	_filler = filler
-	_warm_now = _warm > 0.0
 	_warm -= TICK
 	var demote := far_enabled()
 	# Reciclagem: longe demais, excesso fora da visão ou bairro em operação policial. Quem anda por
@@ -205,15 +207,6 @@ func _process(delta: float) -> void:
 			if not _spawn_one(center, near_routes, near_spots):
 				break
 			spawned += 1
-
-
-## Monta aos poucos (uma por quadro, ~5 ms cada) as malhas das aparências da multidão, para o NPC
-## novo na calçada não travar o quadro. No perfil de celular fica sob demanda (menos memória).
-func _warm_meshes() -> void:
-	if _mesh_warm >= appearance_rows() or float(Settings.profile.get("npc_density", 1.0)) < 0.6:
-		return
-	HumanoidMesh.get_mesh(appearance_of_row(_mesh_warm))
-	_mesh_warm += 1
 
 
 func target_population() -> int:
@@ -352,6 +345,15 @@ func _take(district: String) -> NPC:
 ## Aparências da multidão de passagem, numeradas (linhas da paleta da figuração de fundo).
 func appearance_rows() -> int:
 	return GROUPS.size() * APPEARANCES_PER_GROUP
+
+
+## Todas elas, para montar as malhas na carga (HumanoidMesh.prebuild): gente nova na calçada não
+## trava o quadro.
+func looks() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for row in appearance_rows():
+		out.append(appearance_of_row(row))
+	return out
 
 
 func appearance_of_row(row: int) -> Dictionary:

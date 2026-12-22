@@ -3,8 +3,9 @@ extends Node
 ## Cada fala tem orador, texto, chave de dublagem (vo), próxima fala ou escolhas.
 ## Escolhas e falas podem aplicar efeitos: flags, reputação, XP, itens e evidências.
 ##
-## Encenação (opcional em cada fala): "poses" {orador: pose}, "sfx", "shot": "wide" (plano aberto) e
-## "hold": segundos em cena sem texto, que avançam sozinhos (revista, algemas, entrega de um objeto).
+## Encenação (opcional em cada fala): "poses" {orador: pose}, "moods" {orador: expressão do rosto, que
+## fica até mudar ou a conversa acabar}, "sfx", "shot": "wide" (plano aberto) ou "close" (fechado no rosto) e "hold": segundos em
+## cena sem texto, que avançam sozinhos (revista, algemas, entrega de um objeto).
 ##
 ## Diálogos ao vivo: start_inline() roda um grafo montado em código (abordagens, chamados). Quem o
 ## criou ouve choice_made e line_started e pode trocar falas e escolhas enquanto ele roda; "speakers"
@@ -33,6 +34,8 @@ var _timer := 0.0
 var _duration := 3.0
 var _awaiting_choice := false
 var _inline: Dictionary = {}        # ids de diálogos ao vivo (apagados ao terminar)
+var _voice: Node3D                  # quem está falando agora (o corpo dele)
+var _moody: Array[HumanoidRig] = [] # quem está com uma expressão pedida pela conversa
 
 
 func _ready() -> void:
@@ -128,18 +131,56 @@ func stop() -> void:
 	current_line = {}
 	_awaiting_choice = false
 	AudioManager.stop_voice()
+	hush()
+	_clear_moods()
 	if id != "":
 		stopped.emit(id)
 
 
 ## Fala curta fora de diálogo (comentários de NPCs).
 func bark(speaker_key: String, text: String) -> void:
-	bark_as(speaker_name(speaker_key), text)
+	bark_as(speaker_name(speaker_key), text, body_of(speaker_key))
 
 
-## Fala curta de alguém fora do elenco, com o nome dado.
-func bark_as(who: String, text: String) -> void:
+## A boca de quem fala (`body`: NPC ou Player; null = voz fora de cena) acompanha o texto por até
+## `seconds`. `vo`: a dublagem, se houver, dá a duração exata. Só uma pessoa fala de cada vez.
+func voice(body: Node3D, text: String, seconds: float, vo: AudioStream = null) -> void:
+	hush()
+	var rig := HumanoidRig.of(body)
+	if rig == null or text == "":
+		return
+	_voice = rig
+	if vo != null:
+		rig.say(text, vo.get_length(), true)
+	else:
+		rig.say(text, seconds)
+
+
+## Quem estava falando se cala.
+func hush() -> void:
+	if is_instance_valid(_voice):
+		(_voice as HumanoidRig).hush()
+	_voice = null
+
+
+## Quem é, em cena, o dono desta chave: o participante da conversa, Ventura ou alguém da história.
+func body_of(speaker_key: String) -> Node3D:
+	var n: Variant = participants.get(speaker_key)
+	if n is Node3D and is_instance_valid(n):
+		return n
+	if speaker_key == "ventura":
+		return WorldRegistry.player
+	for id: String in WorldRegistry.entities:
+		var e: Variant = WorldRegistry.entities[id]
+		if is_instance_valid(e) and e is NPC and (e as NPC).character_key == speaker_key and (e as NPC).is_visible_in_tree():
+			return e
+	return null
+
+
+## Fala curta de alguém fora do elenco, com o nome dado. `body`: quem mexe a boca.
+func bark_as(who: String, text: String, body: Node3D = null) -> void:
 	EventBus.subtitle_bark.emit(who, text, reading_time(text))
+	voice(body, text, reading_time(text) - 0.4)
 
 
 func _process(delta: float) -> void:
@@ -158,6 +199,7 @@ func _next() -> void:
 	var lines: Dictionary = dialogues[active_id].get("lines", {})
 	var line: Dictionary = lines.get(_line_id, {})
 	AudioManager.stop_voice()
+	hush()
 	line_finished.emit()
 	_goto(str(line.get("next", "end")))
 
@@ -199,6 +241,8 @@ func _goto(line_id: String) -> void:
 		_duration = reading_time(current_line["text"])
 	_awaiting_choice = not (current_line["choices"] as Array).is_empty()
 	_set_poses(line.get("poses", {}))
+	_set_moods(line.get("moods", {}))
+	voice(body_of(key), current_line["text"], _duration - 0.5, vo)
 	if str(line.get("sfx", "")) != "":
 		AudioManager.play_sfx(str(line["sfx"]), float(line.get("sfx_db", 0.0)))
 	line_started.emit(current_line)
@@ -211,6 +255,8 @@ func _finish() -> void:
 	active_id = ""
 	current_line = {}
 	_awaiting_choice = false
+	hush()
+	_clear_moods()
 	finished.emit(id)
 	if active_id != id:
 		_forget_inline(id)
@@ -231,6 +277,23 @@ func _set_poses(poses: Dictionary) -> void:
 			(n as NPC).set_pose(str(poses[key]))
 		elif n is Player:
 			(n as Player).rig.pose = str(poses[key])
+
+
+## Expressão de cada participante, desta fala em diante ("" volta à que a pose sugere).
+func _set_moods(moods: Dictionary) -> void:
+	for key: String in moods:
+		var rig := HumanoidRig.of(body_of(key))
+		if rig != null:
+			rig.mood = str(moods[key])
+			if not rig in _moody:
+				_moody.append(rig)
+
+
+func _clear_moods() -> void:
+	for rig in _moody:
+		if is_instance_valid(rig):
+			rig.mood = ""
+	_moody.clear()
 
 
 func _resolve_branch(branch: Array) -> String:

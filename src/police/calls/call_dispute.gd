@@ -57,6 +57,8 @@ func enter() -> void:
 	place = c
 	spawn("a", c - along * 0.62, c + along, "point")
 	spawn("b", c + along * 0.62, c - along, "arms_crossed")
+	for k: String in ["a", "b"]:
+		(people[k] as NPC).rig.mood = "irritado"
 	match String(_case.id):
 		"retrovisor":
 			_park_car(c)
@@ -107,6 +109,7 @@ func tick(delta: float) -> void:
 		_turn = 1 - _turn
 		var k := "a" if _turn == 0 else "b"
 		_pose(k, ["point", "palms", "talk"][rng.randi() % 3])
+		(people[k] as NPC).rig.mood = "raiva"
 		_pose("b" if k == "a" else "a", "arms_crossed" if rng.randf() < 0.6 else "idle")
 		if d < RANGE and not police.radio_net.is_busy():
 			say(k, String(CallBook.pick(_case["gritos_" + k], "gritos_" + k)))
@@ -225,7 +228,7 @@ func _send_for_both() -> void:
 			if has(k) and (people[k] as NPC).busy_by == self:
 				(people[k] as NPC).busy_by = null
 				list.append(people[k])
-		DialogueManager.bark_as(_unit.officer_name, PoliceText.line("apoio/levar_dois"))
+		DialogueManager.bark_as(_unit.officer_name, PoliceText.line("apoio/levar_dois"), _unit.officer)
 		_unit.take_all(list)
 		_unit = null)
 

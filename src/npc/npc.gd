@@ -259,6 +259,7 @@ func hand_back() -> void:
 	busy_by = null
 	held = false
 	rig.look_target = null
+	rig.mood = ""
 	if not _seat.is_empty():
 		var seat := _seat
 		_seat = {}
@@ -472,7 +473,7 @@ func say_bark(listener: Node3D = null) -> void:
 	if barks.is_empty() or _bark_cooldown > 0.0:
 		return
 	_bark_cooldown = 2.5
-	DialogueManager.bark(character_key, barks[randi() % barks.size()])
+	DialogueManager.bark_as(DialogueManager.speaker_name(character_key), barks[randi() % barks.size()], self)
 	_talk_timer = 2.6
 	_wait = maxf(_wait, 3.0)
 	if listener != null:
@@ -487,7 +488,7 @@ func comment(text: String, speaker: String = "") -> void:
 	var who := speaker
 	if who == "":
 		who = person.label() if person != null else display_name
-	DialogueManager.bark_as(who, text)
+	DialogueManager.bark_as(who, text, self)
 	_talk_timer = 2.4
 
 
@@ -515,8 +516,6 @@ func _physics_process(delta: float) -> void:
 	var in_dialogue := is_in_dialogue()
 	var player := WorldRegistry.player
 	if in_dialogue:
-		var speaker := str(DialogueManager.current_line.get("speaker", ""))
-		rig.talking = speaker != "" and DialogueManager.participants.get(speaker) == self
 		if player != null and busy_by == null:
 			rig.look_target = player.global_position + Vector3(0, 1.62, 0)
 			if rig.pose in STANDING_POSES:
@@ -525,7 +524,6 @@ func _physics_process(delta: float) -> void:
 	else:
 		_talk_timer = maxf(0.0, _talk_timer - delta)
 		_notice_timer = maxf(0.0, _notice_timer - delta)
-		rig.talking = _talk_timer > 0.0
 		if _talk_timer <= 0.0 and busy_by == null:
 			rig.look_target = _notice_point + Vector3(0, 1.0, 0) if _notice_timer > 0.0 else _ambient_look(player)
 		_wait = maxf(0.0, _wait - delta)
@@ -540,6 +538,7 @@ func _physics_process(delta: float) -> void:
 		if absf(angle_difference(rotation.y, _face_yaw)) < 0.01:
 			_face_yaw = NAN
 	rig.speed = _speed
+	rig.listening = in_dialogue
 	_update_lod(delta)
 
 

@@ -1,12 +1,12 @@
 class_name DialogueDirector
 extends Node
-## Encena os diálogos: trava o controle do jogador, vira os personagens um para o outro e
-## escolhe planos de câmera (plano geral na abertura, contraplano sobre o ombro de quem ouve).
+## Encena os diálogos: trava o controle do jogador, vira os personagens um para o outro e corta para
+## quem fala. Os planos (abertura, por cima do ombro, fechado, aberto, de longe) são do
+## DialogueShots; aqui se escolhe, de cada um, o lugar de onde nada tapa o rosto. A fala pode pedir
+## um plano ("shot"): "wide", aberto, para uma ação de corpo inteiro; "close", fechado no rosto,
+## para o que pesa na história.
 ## Diálogos com "mode": "radio" não mexem na câmera nem no controle.
-## Quem conversa de longe (um impasse) ganha planos próprios: por cima do ombro de Ventura, com
-## lente longa, e depois um de cada vez, de perto.
 
-const FAR := 4.2                     # além disso, os dois não cabem juntos num plano de conversa
 const STAGE := 2.3                   # em volta de quem conversa, ninguém da multidão para no quadro
 
 var player: Player
@@ -16,6 +16,7 @@ var crowd: Crowd
 var _conversation := false
 var _partner: Node3D
 var _shot_count := 0
+var _side := 1.0                     # lado da conversa em que a câmera está (ver DialogueShots)
 
 
 func setup(p: Player, cam: CameraRig, cin: CinematicPlayer, people: Crowd = null) -> void:
@@ -40,6 +41,7 @@ func _on_started(id: String) -> void:
 			break
 	_conversation = str(def.get("mode", "conversation")) != "radio" and _partner != null
 	_shot_count = 0
+	_side = 1.0
 	if not _conversation:
 		return
 	player.set_control(false)
@@ -63,111 +65,47 @@ func _on_line(line: Dictionary) -> void:
 		return
 	if crowd != null:
 		crowd.clear_stage([player.global_position, _partner.global_position], STAGE)
-	var p_head := player.head_position()
-	var n_head := _head(_partner)
-	var dir := n_head - p_head
-	dir.y = 0.0
-	if dir.length() < 0.1:
-		dir = -player.global_transform.basis.z
-		dir.y = 0.0
-	var dist := dir.length()
-	dir = dir.normalized()
-	var right := dir.cross(Vector3.UP).normalized()
-	var mid := (p_head + n_head) * 0.5
-	var candidates: Array[Vector3] = []
-	var look: Vector3
+	var pair := DialogueShots.Pair.new(player.head_position(), _head(_partner), -player.global_transform.basis.z, speaker == "ventura")
+	pair.side = _side
+	_show(_shot_for(line, pair), pair)
+	camera_rig.light_face(pair.subject, player if pair.ventura_speaks else _partner)
+	player.rig.listening = speaker != "ventura"
+	player.rig.look_target = pair.other
+
+
+func _shot_for(line: Dictionary, p: DialogueShots.Pair) -> DialogueShots.Shot:
+	var choices := not (line.get("choices", []) as Array).is_empty()
+	match str(line.get("shot", "")):
+		"wide":
+			return DialogueShots.wide(p)
+		"close":
+			return DialogueShots.close(p, choices)
+	if p.dist > DialogueShots.FAR:
+		return DialogueShots.far_opening(p) if _shot_count == 0 else DialogueShots.far(p, choices)
+	return DialogueShots.opening(p) if _shot_count == 0 else DialogueShots.over_shoulder(p)
+
+
+## Leva a câmera ao melhor lugar do plano. O primeiro plano da conversa decide o lado da câmera.
+func _show(shot: DialogueShots.Shot, p: DialogueShots.Pair) -> void:
 	var exclude: Array[RID] = []
-	var must_see: Array[Vector3] = []
-	var wide := str(line.get("shot", "")) == "wide"
-	var fov := 0.0
-	if dist > FAR and not wide:
+	if p.ventura_speaks or not shot.listener_blocks:
 		exclude.append(player.get_rid())
-		if _partner is CollisionObject3D:
-			exclude.append((_partner as CollisionObject3D).get_rid())
-		if _shot_count == 0:
-			look = p_head.lerp(n_head, 0.8) - Vector3(0, 0.25, 0)
-			fov = clampf(rad_to_deg(atan(3.4 / (dist + 3.0))) * 2.0, 20.0, 44.0)
-			for s: float in [0.62, -0.62, 0.95, -0.95]:
-				candidates.append(p_head - dir * 2.9 + right * s + Vector3(0, 0.12, 0))
-			must_see.append(n_head)
-		else:
-			# de frente para quem fala; com escolhas na tela, a cabeça sobe para não ficar atrás delas
-			var ventura := speaker == "ventura"
-			var subject := p_head if ventura else n_head
-			var fwd := -dir if ventura else dir
-			var r := fwd.cross(Vector3.UP).normalized()
-			look = subject - Vector3(0, 0.16 if (line.get("choices", []) as Array).is_empty() else 0.62, 0)
-			fov = 46.0
-			for s: float in [0.75, -0.75, 1.3, -1.3]:
-				candidates.append(subject - fwd * (2.5 if absf(s) < 1.0 else 2.0) + r * s + Vector3(0, -0.12, 0))
-	elif wide:
-		# Plano aberto de ação (revista, algemas, socorro): os dois de corpo inteiro, juntos de quem
-		# recebe a ação, do ângulo em que nada (poste, árvore, carro) fica na frente
-		mid = n_head - dir * minf(dist * 0.5, 0.4)
-		look = mid - Vector3(0, 0.45, 0)
-		for reach: float in [2.5, 3.1]:
-			for deg: float in [90.0, -90.0, 62.0, -62.0, 118.0, -118.0, 40.0, -40.0, 140.0, -140.0]:
-				candidates.append(mid + dir.rotated(Vector3.UP, deg_to_rad(deg)) * reach + Vector3(0, 0.05, 0))
-		for p: Vector3 in [n_head, p_head]:
-			must_see.append(p)
-			must_see.append(p - Vector3(0, 0.75, 0))
-		exclude.append(player.get_rid())
-		if _partner is CollisionObject3D:
-			exclude.append((_partner as CollisionObject3D).get_rid())
-	elif _shot_count == 0:
-		# Plano de abertura: lateral (ou diagonal, em cômodos apertados), os dois no quadro
-		look = mid - Vector3(0, 0.12, 0)
-		var side := 1.6 + dist * 0.9
-		for s: float in [1.0, -1.0]:
-			candidates.append(mid + right * side * s + Vector3(0, 0.15, 0) - dir * 0.2)
-		for s: float in [1.0, -1.0]:
-			candidates.append(mid + (right * s - dir * 0.7).normalized() * side + Vector3(0, 0.25, 0))
-			candidates.append(mid + (right * s + dir * 0.7).normalized() * side + Vector3(0, 0.25, 0))
-		must_see.append(n_head)
-		must_see.append(p_head)
-		exclude.append(player.get_rid())
-		if _partner is CollisionObject3D:
-			exclude.append((_partner as CollisionObject3D).get_rid())
-	else:
-		# Contraplano sobre o ombro de quem ouve; se o ombro tapar o rosto, abre o ângulo
-		var ventura := speaker == "ventura"
-		var subject := p_head if ventura else n_head
-		var other := n_head if ventura else p_head
-		var fwd := -dir if ventura else dir          # de quem ouve para quem fala
-		var r := fwd.cross(Vector3.UP).normalized()
-		look = subject - Vector3(0, 0.12, 0)
-		fov = 40.0
-		if other.y - subject.y > 0.45:
-			# quem fala está sentado ou abaixado: a câmera desce para perto, em vez de olhar das costas de quem está em pé
-			for lateral: float in [0.5, -0.5, 0.9, -0.9]:
-				candidates.append(subject - fwd * (1.55 if absf(lateral) < 0.6 else 1.3) + r * lateral + Vector3(0, 0.22, 0))
-		for lateral: float in [0.5, -0.5, 0.85, -0.85]:
-			var back := 0.95 if absf(lateral) < 0.6 else 0.75
-			candidates.append(other - fwd * back + r * lateral + Vector3(0, 0.08, 0))
-		for s: float in [1.0, -1.0]:
-			candidates.append(mid + r * s * (1.3 + dist * 0.6) + Vector3(0, 0.1, 0))
-		if ventura:
-			exclude.append(player.get_rid())
-		elif _partner is CollisionObject3D:
-			exclude.append((_partner as CollisionObject3D).get_rid())
-	var from := _choose_shot(look, candidates, exclude, must_see)
-	if wide:
-		camera_rig.set_shot(from, look, 2.0, _shot_count > 0, 50.0)
-	elif dist > FAR:
-		camera_rig.set_shot(from, look, 1.6, true, fov)
-	else:
-		camera_rig.set_shot(from, look, 4.5 if _shot_count > 0 else 3.0, _shot_count > 0, fov)
-	camera_rig.light_face(p_head if speaker == "ventura" else n_head)
+	if _partner is CollisionObject3D and not (p.ventura_speaks and shot.listener_blocks):
+		exclude.append((_partner as CollisionObject3D).get_rid())
+	var from := _choose(shot, exclude)
+	if _shot_count == 0:
+		_side = p.side_of(from)
+	var cut := _shot_count > 0 or not shot.fly_in
+	if shot.push > 0.0:
+		# corta um pouco atrás e chega devagar
+		camera_rig.set_shot(from + (from - shot.look).normalized() * shot.push, shot.look, shot.rate, cut, shot.fov)
+		cut = false
+	camera_rig.set_shot(from, shot.look, shot.rate, cut, shot.fov, shot.focus)
 	_shot_count += 1
-	if speaker == "ventura":
-		player.rig.talking = true
-	else:
-		player.rig.talking = false
-	player.rig.look_target = n_head
 
 
 func _on_finished(_id: String) -> void:
-	player.rig.talking = false
+	player.rig.listening = false
 	player.rig.look_target = null
 	if _conversation and player.rig.pose != "idle":
 		player.rig.pose = "idle"
@@ -191,22 +129,22 @@ func _head(n: Node3D) -> Vector3:
 	return n.global_position + Vector3(0, 1.6, 0)
 
 
-## Escolhe, entre os candidatos (em ordem de preferência), a posição de câmera que vê o alvo
-## sem paredes nem corpos no caminho e que menos precisou ser recuada por causa de paredes. Cada
-## ponto de `must_see` tapado pesa contra (plano aberto: cabeça e tronco dos dois).
-func _choose_shot(look: Vector3, candidates: Array[Vector3], exclude: Array[RID], must_see: Array[Vector3] = []) -> Vector3:
+## Escolhe, entre os lugares do plano (em ordem de preferência), o que vê o alvo sem paredes nem
+## corpos no caminho e que menos precisou ser recuado por causa de paredes. Cada ponto de `must_see`
+## tapado pesa contra (plano aberto: cabeça e tronco dos dois).
+func _choose(shot: DialogueShots.Shot, exclude: Array[RID]) -> Vector3:
 	var space := player.get_world_3d().direct_space_state
 	var best := Vector3.ZERO
 	var best_score := -INF
-	for i in candidates.size():
-		var c := _pull_in(space, look, candidates[i])
-		var want := look.distance_to(candidates[i])
-		var got := look.distance_to(c)
-		var score := got / maxf(want, 0.01) * 2.0 - float(i) * (0.3 if must_see.is_empty() else 0.06)
-		for p in must_see:
+	for i in shot.from.size():
+		var c := _pull_in(space, shot.look, shot.from[i])
+		var want := shot.look.distance_to(shot.from[i])
+		var got := shot.look.distance_to(c)
+		var score := got / maxf(want, 0.01) * 2.0 - float(i) * (0.3 if shot.must_see.is_empty() else 0.06)
+		for p in shot.must_see:
 			if not _line_clear(space, c, p, exclude):
 				score -= 1.0
-		if got >= 0.7 and _line_clear(space, c, look, exclude):
+		if got >= 0.7 and _line_clear(space, c, shot.look, exclude):
 			score += 10.0
 		if score > best_score:
 			best_score = score

@@ -4,86 +4,86 @@
     "dlg_pacheco_briefing": {
       "start": "p1",
       "lines": {
-        "p1": {"speaker": "pacheco", "vo": "m00_pac_001", "text": "Então você é o Ventura. A Major disse que você foi o primeiro da turma no curso.",
+        "p1": {"speaker": "pacheco", "moods": {"pacheco": "desconfiado"}, "vo": "m00_pac_001", "text": "Então você é o Ventura. A Major disse que você foi o primeiro da turma no curso.",
           "choices": [
             {"text": "Fui. Mas curso é curso, sargento.", "set": {"postura": "humilde"}, "next": "p2a"},
             {"text": "Primeiro da turma e pronto pra rua.", "set": {"postura": "confiante"}, "next": "p2b"}
           ]},
-        "p2a": {"speaker": "pacheco", "vo": "m00_pac_002", "text": "Bom. Quem chega achando que sabe tudo dura pouco aqui.", "next": "p3"},
-        "p2b": {"speaker": "pacheco", "vo": "m00_pac_003", "text": "Pronto ninguém tá, novato. A rua sempre tem uma pergunta que a academia não fez.", "next": "p3"},
-        "p3": {"speaker": "central", "vo": "m00_cen_001", "text": "Central para Carcará 14. Furto em estabelecimento comercial: loja Conecta Cell, Rua das Amendoeiras, Princesa. Seis aparelhos levados. Autor fugiu a pé.", "next": "p4"},
+        "p2a": {"speaker": "pacheco", "moods": {"pacheco": "firme"}, "vo": "m00_pac_002", "text": "Bom. Quem chega achando que sabe tudo dura pouco aqui.", "next": "p3"},
+        "p2b": {"speaker": "pacheco", "moods": {"pacheco": "ironia"}, "vo": "m00_pac_003", "text": "Pronto ninguém tá, novato. A rua sempre tem uma pergunta que a academia não fez.", "next": "p3"},
+        "p3": {"speaker": "central", "moods": {"pacheco": "serio", "ventura": "serio"}, "vo": "m00_cen_001", "text": "Central para Carcará 14. Furto em estabelecimento comercial: loja Conecta Cell, Rua das Amendoeiras, Princesa. Seis aparelhos levados. Autor fugiu a pé.", "next": "p4"},
         "p4": {"speaker": "pacheco", "vo": "m00_pac_004", "text": "Carcará 14 na escuta. Deslocando.", "next": "p5"},
-        "p5": {"speaker": "pacheco", "vo": "m00_pac_005", "text": "Furto de celular. Ocorrência pequena, mas é assim que se aprende: com gente, não com tiro.",
+        "p5": {"speaker": "pacheco", "moods": {"pacheco": "serio"}, "vo": "m00_pac_005", "text": "Furto de celular. Ocorrência pequena, mas é assim que se aprende: com gente, não com tiro.",
           "choices": [
             {"text": "Furto? A gente não é tático, sargento?", "next": "p6a"},
             {"text": "Entendido. Vamos nessa.", "next": "p6b"}
           ]},
-        "p6a": {"speaker": "pacheco", "vo": "m00_pac_006", "text": "Tático é quem resolve sem precisar dar um tiro. Guarda isso.", "next": "p7"},
-        "p6b": {"speaker": "pacheco", "vo": "m00_pac_007", "text": "Assim que eu gosto.", "next": "p7"},
-        "p7": {"speaker": "pacheco", "vo": "m00_pac_008", "text": "Vai na frente. A pé você chega rápido: desce pela Princesa até a Rua das Amendoeiras. Eu tiro a viatura e te encontro na loja.", "next": "end"}
+        "p6a": {"speaker": "pacheco", "moods": {"pacheco": "firme"}, "vo": "m00_pac_006", "text": "Tático é quem resolve sem precisar dar um tiro. Guarda isso.", "next": "p7"},
+        "p6b": {"speaker": "pacheco", "moods": {"pacheco": "sorriso", "ventura": "neutro"}, "vo": "m00_pac_007", "text": "Assim que eu gosto.", "next": "p7"},
+        "p7": {"speaker": "pacheco", "moods": {"pacheco": "neutro", "ventura": "neutro"}, "vo": "m00_pac_008", "text": "Vai na frente. A pé você chega rápido: desce pela Princesa até a Rua das Amendoeiras. Eu tiro a viatura e te encontro na loja.", "next": "end"}
       }
     },
 
     "dlg_rosa": {
       "start": "r1",
       "lines": {
-        "r1": {"speaker": "rosa", "vo": "m00_ros_001", "text": "Até que enfim! Faz quase uma hora que eu liguei.",
+        "r1": {"speaker": "rosa", "moods": {"rosa": "irritado"}, "vo": "m00_ros_001", "text": "Até que enfim! Faz quase uma hora que eu liguei.",
           "choices": [
             {"text": "Desculpe a demora, senhora. Alguém se machucou?", "set": {"rosa_empatia": true}, "next": "r2a"},
             {"text": "Me conta o que aconteceu, do começo.", "next": "r2b"}
           ]},
-        "r2a": {"speaker": "rosa", "vo": "m00_ros_002", "text": "Machucar não machucou, graças a Deus. Mas o susto... Vinte e dois anos de loja e nunca tinha acontecido.", "next": "r3"},
-        "r2b": {"speaker": "rosa", "vo": "m00_ros_003", "text": "Eu tava no balcão quando ele entrou. Nem deu tempo de nada.", "next": "r3"},
-        "r3": {"speaker": "rosa", "vo": "m00_ros_004", "text": "Um rapaz novo, de moletom escuro com capuz. Pegou seis aparelhos da vitrine e saiu correndo pro lado do morro.", "next": "r4"},
-        "r4": {"speaker": "ventura", "vo": "m00_ven_001", "text": "A loja tem câmera?", "next": "r5"},
-        "r5": {"speaker": "rosa", "vo": "m00_ros_005", "text": "Tem. O gravador fica atrás do balcão. Pode olhar à vontade.", "next": "r6"},
-        "r6": {"speaker": "pacheco", "vo": "m00_pac_009", "text": "Dá uma olhada no gravador e conversa com quem estava na rua. Comerciante daqui vê tudo.", "next": "end"}
+        "r2a": {"speaker": "rosa", "moods": {"rosa": "preocupado"}, "vo": "m00_ros_002", "text": "Machucar não machucou, graças a Deus. Mas o susto... Vinte e dois anos de loja e nunca tinha acontecido.", "next": "r3"},
+        "r2b": {"speaker": "rosa", "moods": {"rosa": "preocupado"}, "shot": "close", "vo": "m00_ros_003", "text": "Eu tava no balcão quando ele entrou. Nem deu tempo de nada.", "next": "r3"},
+        "r3": {"speaker": "rosa", "moods": {"rosa": "serio"}, "vo": "m00_ros_004", "text": "Um rapaz novo, de moletom escuro com capuz. Pegou seis aparelhos da vitrine e saiu correndo pro lado do morro.", "next": "r4"},
+        "r4": {"speaker": "ventura", "moods": {"ventura": "pensando"}, "vo": "m00_ven_001", "text": "A loja tem câmera?", "next": "r5"},
+        "r5": {"speaker": "rosa", "moods": {"rosa": "alivio", "ventura": "neutro"}, "vo": "m00_ros_005", "text": "Tem. O gravador fica atrás do balcão. Pode olhar à vontade.", "next": "r6"},
+        "r6": {"speaker": "pacheco", "moods": {"pacheco": "serio"}, "vo": "m00_pac_009", "text": "Dá uma olhada no gravador e conversa com quem estava na rua. Comerciante daqui vê tudo.", "next": "end"}
       }
     },
 
     "dlg_nonato": {
       "start": "n1",
       "lines": {
-        "n1": {"speaker": "nonato", "vo": "m00_non_001", "text": "Bom dia, chefia. Veio pelo furto da Dona Rosa, né?", "next": "n2"},
-        "n2": {"speaker": "ventura", "vo": "m00_ven_002", "text": "Isso. O senhor viu alguma coisa?", "next": "n3"},
-        "n3": {"speaker": "nonato", "vo": "m00_non_002", "text": "Vi o rapaz passar correndo bem aqui na frente da banca. Subiu a rua e pegou a Escadaria do Sabiá.",
+        "n1": {"speaker": "nonato", "moods": {"nonato": "sorriso"}, "vo": "m00_non_001", "text": "Bom dia, chefia. Veio pelo furto da Dona Rosa, né?", "next": "n2"},
+        "n2": {"speaker": "ventura", "moods": {"ventura": "serio"}, "vo": "m00_ven_002", "text": "Isso. O senhor viu alguma coisa?", "next": "n3"},
+        "n3": {"speaker": "nonato", "moods": {"nonato": "serio"}, "vo": "m00_non_002", "text": "Vi o rapaz passar correndo bem aqui na frente da banca. Subiu a rua e pegou a Escadaria do Sabiá.",
           "choices": [
             {"text": "O senhor conhece ele?", "next": "n4a"},
             {"text": "Consegue descrever?", "next": "n4b"}
           ]},
-        "n4a": {"speaker": "nonato", "vo": "m00_non_003", "text": "De vista. Filho da Dona Lúcia, lá de cima. Fazia curso na Associação.", "next": "n5"},
-        "n4b": {"speaker": "nonato", "vo": "m00_non_004", "text": "Magro, moletom escuro, tênis branco. Mas olha... acho que eu conheço esse menino.", "next": "n5"},
-        "n5": {"speaker": "nonato", "vo": "m00_non_005", "text": "Esse menino eu conheço. Não é ruim, não. Alguma coisa aconteceu.", "effects": {"evidence": "ev_depoimento"}, "next": "n6"},
-        "n6": {"speaker": "ventura", "vo": "m00_ven_003", "text": "Obrigado, Seu Nonato. Ajudou muito.", "next": "end"}
+        "n4a": {"speaker": "nonato", "moods": {"nonato": "preocupado"}, "vo": "m00_non_003", "text": "De vista. Filho da Dona Lúcia, lá de cima. Fazia curso na Associação.", "next": "n5"},
+        "n4b": {"speaker": "nonato", "moods": {"nonato": "pensando"}, "vo": "m00_non_004", "text": "Magro, moletom escuro, tênis branco. Mas olha... acho que eu conheço esse menino.", "next": "n5"},
+        "n5": {"speaker": "nonato", "moods": {"nonato": "triste"}, "shot": "close", "vo": "m00_non_005", "text": "Esse menino eu conheço. Não é ruim, não. Alguma coisa aconteceu.", "effects": {"evidence": "ev_depoimento"}, "next": "n6"},
+        "n6": {"speaker": "ventura", "moods": {"ventura": "alivio"}, "vo": "m00_ven_003", "text": "Obrigado, Seu Nonato. Ajudou muito.", "next": "end"}
       }
     },
 
     "dlg_pacheco_pistas": {
       "start": "q1",
       "lines": {
-        "q1": {"speaker": "pacheco", "vo": "m00_pac_010", "text": "E aí, novato? O que a gente tem?", "next": "q1z"},
+        "q1": {"speaker": "pacheco", "moods": {"pacheco": "ironia"}, "vo": "m00_pac_010", "text": "E aí, novato? O que a gente tem?", "next": "q1z"},
         "q1z": {"branch": [{"if": {"flag": "deduziu_diego"}, "next": "q2x"}, {"next": "q2"}]},
-        "q2x": {"speaker": "ventura", "vo": "m00_ven_016", "text": "É o Diego S., do Morro do Sabiá. O moletom do time na câmera e o crachá na mochila são da mesma pessoa.", "next": "q3"},
-        "q2": {"speaker": "ventura", "vo": "m00_ven_004", "text": "A câmera pegou um rapaz com moletom do Sabiá FC. A mochila dele estava atrás da lixeira, com um crachá: Diego S., Projeto Sabiá Social.", "next": "q3"},
+        "q2x": {"speaker": "ventura", "moods": {"ventura": "firme", "pacheco": "serio"}, "vo": "m00_ven_016", "text": "É o Diego S., do Morro do Sabiá. O moletom do time na câmera e o crachá na mochila são da mesma pessoa.", "next": "q3"},
+        "q2": {"speaker": "ventura", "moods": {"ventura": "serio", "pacheco": "serio"}, "vo": "m00_ven_004", "text": "A câmera pegou um rapaz com moletom do Sabiá FC. A mochila dele estava atrás da lixeira, com um crachá: Diego S., Projeto Sabiá Social.", "next": "q3"},
         "q3": {"speaker": "ventura", "vo": "m00_ven_005", "text": "E o Seu Nonato viu ele subir a Escadaria do Sabiá.", "next": "q3z"},
         "q3z": {"branch": [{"if": {"flag": "deduziu_encomenda"}, "next": "q3a"}, {"next": "q4"}]},
-        "q3a": {"speaker": "ventura", "vo": "m00_ven_017", "text": "E ele não escolheu seis por acaso, sargento. Tinha um bilhete na mochila: seis, na caixa, até sexta. A letra não é dele.", "next": "q3b"},
-        "q3b": {"speaker": "pacheco", "vo": "m00_pac_027", "text": "Encomenda. ...Então o rapaz é a ponta, e tem alguém segurando o resto da linha. Guarda esse papel, novato.", "next": "q4"},
-        "q4": {"speaker": "pacheco", "vo": "m00_pac_011", "text": "Sabiá... É o seu morro, não é?", "next": "q5"},
-        "q5": {"speaker": "ventura", "vo": "m00_ven_006", "text": "Cresci lá. O Diego jogava bola com o meu irmão no campinho.", "next": "q6"},
-        "q6": {"speaker": "pacheco", "vo": "m00_pac_012", "text": "Então você sabe que subir de farda chamando atenção é pedir confusão. Como você quer fazer?",
+        "q3a": {"speaker": "ventura", "moods": {"ventura": "desconfiado"}, "vo": "m00_ven_017", "text": "E ele não escolheu seis por acaso, sargento. Tinha um bilhete na mochila: seis, na caixa, até sexta. A letra não é dele.", "next": "q3b"},
+        "q3b": {"speaker": "pacheco", "moods": {"pacheco": "pensando"}, "vo": "m00_pac_027", "text": "Encomenda. ...Então o rapaz é a ponta, e tem alguém segurando o resto da linha. Guarda esse papel, novato.", "next": "q4"},
+        "q4": {"speaker": "pacheco", "moods": {"pacheco": "desconfiado", "ventura": "neutro"}, "vo": "m00_pac_011", "text": "Sabiá... É o seu morro, não é?", "next": "q5"},
+        "q5": {"speaker": "ventura", "moods": {"ventura": "triste"}, "shot": "close", "vo": "m00_ven_006", "text": "Cresci lá. O Diego jogava bola com o meu irmão no campinho.", "next": "q6"},
+        "q6": {"speaker": "pacheco", "moods": {"pacheco": "serio"}, "vo": "m00_pac_012", "text": "Então você sabe que subir de farda chamando atenção é pedir confusão. Como você quer fazer?",
           "choices": [
             {"text": "Primeiro eu falo com a Associação. A Dona Conceição conhece todo mundo.", "set": {"abordagem": "associacao"}, "next": "q7a"},
             {"text": "A gente sobe direto e traz o rapaz antes que ele suma.", "set": {"abordagem": "direta"}, "next": "q7b"}
           ]},
-        "q7a": {"speaker": "pacheco", "vo": "m00_pac_013", "text": "Boa. Respeito abre mais porta que pé na porta.", "next": "q8"},
-        "q7b": {"speaker": "pacheco", "vo": "m00_pac_014", "text": "Direto, é? Tá certo. Mas a responsabilidade é sua.", "next": "q8"},
-        "q8": {"speaker": "pacheco", "vo": "m00_pac_015", "text": "Eu levo a viatura até a entrada do morro e fico na base da escadaria. Quer carona?",
+        "q7a": {"speaker": "pacheco", "moods": {"pacheco": "sorriso", "ventura": "neutro"}, "vo": "m00_pac_013", "text": "Boa. Respeito abre mais porta que pé na porta.", "next": "q8"},
+        "q7b": {"speaker": "pacheco", "moods": {"pacheco": "desconfiado", "ventura": "firme"}, "vo": "m00_pac_014", "text": "Direto, é? Tá certo. Mas a responsabilidade é sua.", "next": "q8"},
+        "q8": {"speaker": "pacheco", "moods": {"pacheco": "neutro"}, "vo": "m00_pac_015", "text": "Eu levo a viatura até a entrada do morro e fico na base da escadaria. Quer carona?",
           "choices": [
             {"text": "Vamos de viatura.", "set": {"carona": true}, "next": "q9a"},
             {"text": "Vou a pé. Conheço o caminho.", "set": {"carona": false}, "next": "q9b"}
           ]},
-        "q9a": {"speaker": "pacheco", "vo": "m00_pac_016", "text": "Então bora.", "next": "end"},
+        "q9a": {"speaker": "pacheco", "moods": {"pacheco": "sorriso"}, "vo": "m00_pac_016", "text": "Então bora.", "next": "end"},
         "q9b": {"speaker": "pacheco", "vo": "m00_pac_017", "text": "Te encontro lá embaixo, na entrada do Sabiá. Vai pela Princesa, sentido leste.", "next": "end"}
       }
     },
@@ -95,24 +95,24 @@
           {"if": {"flag": "abordagem", "equals": "direta"}, "next": "c1b"},
           {"next": "c1a"}
         ]},
-        "c1a": {"speaker": "conceicao", "vo": "m00_con_001", "text": "Davi Ventura? Menino, olha só você! A sua mãe me mostrou a foto da formatura.", "effects": {"rep": {"comunidade": 3}}, "next": "c2"},
-        "c1b": {"speaker": "conceicao", "vo": "m00_con_002", "text": "Davi? É você mesmo? Vi a viatura parada lá embaixo e já sabia que vinha pergunta.", "effects": {"rep": {"comunidade": -3}}, "next": "c2"},
-        "c2": {"speaker": "ventura", "vo": "m00_ven_007", "text": "Bom dia, Dona Conceição. Eu tô procurando o Diego, filho da Dona Lúcia.", "next": "c3"},
-        "c3": {"speaker": "conceicao", "vo": "m00_con_003", "text": "O Diego... Fez o curso de informática aqui no projeto. Foi dos melhores. Perdeu a vaga quando o projeto perdeu a verba.", "next": "c4"},
-        "c4": {"speaker": "conceicao", "vo": "m00_con_004", "text": "A Lúcia tá doente, meu filho. Diabetes, remédio caro. Esse menino tá carregando a casa nas costas.", "next": "c4z"},
+        "c1a": {"speaker": "conceicao", "moods": {"conceicao": "sorriso", "ventura": "sorriso"}, "vo": "m00_con_001", "text": "Davi Ventura? Menino, olha só você! A sua mãe me mostrou a foto da formatura.", "effects": {"rep": {"comunidade": 3}}, "next": "c2"},
+        "c1b": {"speaker": "conceicao", "moods": {"conceicao": "desconfiado"}, "vo": "m00_con_002", "text": "Davi? É você mesmo? Vi a viatura parada lá embaixo e já sabia que vinha pergunta.", "effects": {"rep": {"comunidade": -3}}, "next": "c2"},
+        "c2": {"speaker": "ventura", "moods": {"ventura": "serio"}, "vo": "m00_ven_007", "text": "Bom dia, Dona Conceição. Eu tô procurando o Diego, filho da Dona Lúcia.", "next": "c3"},
+        "c3": {"speaker": "conceicao", "moods": {"conceicao": "triste"}, "shot": "close", "vo": "m00_con_003", "text": "O Diego... Fez o curso de informática aqui no projeto. Foi dos melhores. Perdeu a vaga quando o projeto perdeu a verba.", "next": "c4"},
+        "c4": {"speaker": "conceicao", "moods": {"conceicao": "preocupado", "ventura": "preocupado"}, "vo": "m00_con_004", "text": "A Lúcia tá doente, meu filho. Diabetes, remédio caro. Esse menino tá carregando a casa nas costas.", "next": "c4z"},
         "c4z": {"branch": [{"if": {"flag": "deduziu_motivo"}, "next": "c4x"}, {"next": "c5"}]},
-        "c4x": {"speaker": "ventura", "vo": "m00_ven_018", "text": "Eu achei a receita dela na mochila. O posto carimbou \"em falta\". Três vezes.", "next": "c4y"},
-        "c4y": {"speaker": "conceicao", "vo": "m00_con_011", "text": "Você olhou. ...Quase ninguém olha, Davi.", "effects": {"rep": {"comunidade": 2}}, "next": "c5"},
-        "c5": {"speaker": "ventura", "vo": "m00_ven_008", "text": "Ele levou seis celulares de uma loja na Princesa. Eu preciso falar com ele.", "next": "c6"},
-        "c6": {"speaker": "conceicao", "vo": "m00_con_005", "text": "Tá em casa. A de porta azul, subindo a escadaria, depois da curva. Se vocês subirem gritando, ele corre. Se você subir como gente, ele te escuta.",
+        "c4x": {"speaker": "ventura", "moods": {"ventura": "triste"}, "vo": "m00_ven_018", "text": "Eu achei a receita dela na mochila. O posto carimbou \"em falta\". Três vezes.", "next": "c4y"},
+        "c4y": {"speaker": "conceicao", "moods": {"conceicao": "alivio"}, "shot": "close", "vo": "m00_con_011", "text": "Você olhou. ...Quase ninguém olha, Davi.", "effects": {"rep": {"comunidade": 2}}, "next": "c5"},
+        "c5": {"speaker": "ventura", "moods": {"ventura": "firme"}, "vo": "m00_ven_008", "text": "Ele levou seis celulares de uma loja na Princesa. Eu preciso falar com ele.", "next": "c6"},
+        "c6": {"speaker": "conceicao", "moods": {"conceicao": "firme"}, "vo": "m00_con_005", "text": "Tá em casa. A de porta azul, subindo a escadaria, depois da curva. Se vocês subirem gritando, ele corre. Se você subir como gente, ele te escuta.",
           "choices": [
             {"text": "A senhora sobe comigo? Ele confia na senhora.", "set": {"conceicao_acompanha": true}, "rep": {"comunidade": 5}, "next": "c7a"},
             {"text": "Pode deixar, eu converso com ele.", "next": "c7b"},
             {"text": "Isso agora é assunto de polícia, Dona Conceição.", "rep": {"comunidade": -5}, "next": "c7c"}
           ]},
-        "c7a": {"speaker": "conceicao", "vo": "m00_con_006", "text": "Subo, sim. Vou pelo beco de trás, que pra mim é mais rápido. Te encontro na porta dele.", "next": "end"},
-        "c7b": {"speaker": "conceicao", "vo": "m00_con_007", "text": "Confio em você, Davi. Não me faz arrepender.", "next": "end"},
-        "c7c": {"speaker": "conceicao", "vo": "m00_con_008", "text": "Assunto de polícia... Aqui em cima, meu filho, tudo é assunto de todo mundo.", "next": "end"}
+        "c7a": {"speaker": "conceicao", "moods": {"conceicao": "sorriso", "ventura": "alivio"}, "vo": "m00_con_006", "text": "Subo, sim. Vou pelo beco de trás, que pra mim é mais rápido. Te encontro na porta dele.", "next": "end"},
+        "c7b": {"speaker": "conceicao", "moods": {"conceicao": "preocupado"}, "shot": "close", "vo": "m00_con_007", "text": "Confio em você, Davi. Não me faz arrepender.", "next": "end"},
+        "c7c": {"speaker": "conceicao", "moods": {"conceicao": "desconfiado"}, "vo": "m00_con_008", "text": "Assunto de polícia... Aqui em cima, meu filho, tudo é assunto de todo mundo.", "next": "end"}
       }
     },
 
@@ -134,22 +134,22 @@
     "dlg_diego": {
       "start": "d1",
       "lines": {
-        "d1": {"speaker": "diego", "vo": "m00_die_003", "text": "Eu sei por que você veio. Tão ali na caixa, os seis. Nem abri.", "next": "d1z"},
+        "d1": {"speaker": "diego", "moods": {"diego": "abatido", "ventura": "serio"}, "shot": "close", "vo": "m00_die_003", "text": "Eu sei por que você veio. Tão ali na caixa, os seis. Nem abri.", "next": "d1z"},
         "d1z": {"branch": [{"if": {"flag": "deduziu_motivo"}, "next": "d2x"}, {"next": "d2"}]},
-        "d2x": {"speaker": "ventura", "vo": "m00_ven_019", "text": "Eu vi a receita, Diego. Três carimbos de \"em falta\". Foi por isso?", "next": "d3"},
-        "d2": {"speaker": "ventura", "vo": "m00_ven_010", "text": "Por quê, Diego? Você tinha o curso, tinha um caminho.", "next": "d3"},
-        "d3": {"speaker": "diego", "vo": "m00_die_004", "text": "O curso acabou, Davi. A minha mãe precisa de insulina todo mês. Eu peguei dinheiro emprestado com um cara do Porto.", "next": "d4"},
-        "d4": {"speaker": "diego", "vo": "m00_die_005", "text": "Agora ele quer de volta, com juros. Disse que seis aparelhos quitavam tudo. Se eu não levasse até sexta, ia cobrar da minha mãe.", "next": "d4z"},
+        "d2x": {"speaker": "ventura", "moods": {"ventura": "preocupado"}, "vo": "m00_ven_019", "text": "Eu vi a receita, Diego. Três carimbos de \"em falta\". Foi por isso?", "next": "d3"},
+        "d2": {"speaker": "ventura", "moods": {"ventura": "preocupado"}, "vo": "m00_ven_010", "text": "Por quê, Diego? Você tinha o curso, tinha um caminho.", "next": "d3"},
+        "d3": {"speaker": "diego", "moods": {"diego": "triste"}, "shot": "close", "vo": "m00_die_004", "text": "O curso acabou, Davi. A minha mãe precisa de insulina todo mês. Eu peguei dinheiro emprestado com um cara do Porto.", "next": "d4"},
+        "d4": {"speaker": "diego", "moods": {"diego": "medo"}, "vo": "m00_die_005", "text": "Agora ele quer de volta, com juros. Disse que seis aparelhos quitavam tudo. Se eu não levasse até sexta, ia cobrar da minha mãe.", "next": "d4z"},
         "d4z": {"branch": [{"if": {"flag": "deduziu_encomenda"}, "next": "d4x"}, {"next": "d5"}]},
-        "d4x": {"speaker": "ventura", "vo": "m00_ven_020", "text": "O bilhete na sua mochila. Foi ele que escreveu?", "next": "d4y"},
-        "d4y": {"speaker": "diego", "vo": "m00_die_011", "text": "Foi. Enfiou no bolso dela na frente da minha mãe. Disse que era a lista da feira.", "next": "d5"},
+        "d4x": {"speaker": "ventura", "moods": {"ventura": "desconfiado"}, "vo": "m00_ven_020", "text": "O bilhete na sua mochila. Foi ele que escreveu?", "next": "d4y"},
+        "d4y": {"speaker": "diego", "moods": {"diego": "irritado"}, "vo": "m00_die_011", "text": "Foi. Enfiou no bolso dela na frente da minha mãe. Disse que era a lista da feira.", "next": "d5"},
         "d5": {"branch": [
           {"if": {"flag": "conceicao_acompanha"}, "next": "d5c"},
           {"next": "d6"}
         ]},
-        "d5c": {"speaker": "conceicao", "vo": "m00_con_010", "text": "Por que você não me procurou, menino? A Associação ia dar um jeito.", "next": "d5d"},
-        "d5d": {"speaker": "diego", "vo": "m00_die_006", "text": "Todo mundo aqui já tá no limite, Dona Conceição.", "next": "d6"},
-        "d6": {"speaker": "diego", "vo": "m00_die_007", "text": "Faz o que tem que fazer, Davi. Só não deixa a minha mãe saber pelos outros.",
+        "d5c": {"speaker": "conceicao", "moods": {"conceicao": "triste"}, "vo": "m00_con_010", "text": "Por que você não me procurou, menino? A Associação ia dar um jeito.", "next": "d5d"},
+        "d5d": {"speaker": "diego", "moods": {"diego": "abatido"}, "shot": "close", "vo": "m00_die_006", "text": "Todo mundo aqui já tá no limite, Dona Conceição.", "next": "d6"},
+        "d6": {"speaker": "diego", "moods": {"diego": "triste", "ventura": "triste"}, "shot": "close", "vo": "m00_die_007", "text": "Faz o que tem que fazer, Davi. Só não deixa a minha mãe saber pelos outros.",
           "choices": [
             {"text": "Diego Santos, você está detido por furto. Vira e põe as mãos pra trás.",
               "set": {"desfecho": "algemado"}, "rep": {"corporacao": 8, "comunidade": -8}, "xp": 150, "next": "d7a"},
@@ -158,12 +158,12 @@
             {"text": "Me dá o nome de quem te cobra e eu esqueço que te vi.",
               "set": {"desfecho": "liberado", "pista_galego": true}, "rep": {"comunidade": 4, "corporacao": -12}, "xp": 80, "next": "d7c"}
           ]},
-        "d7a": {"speaker": "diego", "vo": "m00_die_008", "text": "...Tá.", "next": "d8a"},
-        "d8a": {"speaker": "ventura", "vo": "m00_ven_011", "text": "Você vai ter direito a advogado. E eu mesmo vou avisar a sua mãe.", "next": "end"},
-        "d7b": {"speaker": "diego", "vo": "m00_die_009", "text": "Sem algema? Na frente de todo mundo?", "next": "d8b"},
-        "d8b": {"speaker": "ventura", "vo": "m00_ven_012", "text": "Na frente de todo mundo. Quero que vejam que dá pra fazer diferente.", "next": "end"},
-        "d7c": {"speaker": "diego", "vo": "m00_die_010", "text": "Galego. Ele tem um ferro-velho no Porto Novo. Recebe celular, peça de carro, tudo.", "next": "d8c"},
-        "d8c": {"speaker": "ventura", "vo": "m00_ven_013", "text": "Não paga nada pra ele. Se ele aparecer, você me liga.", "next": "end"}
+        "d7a": {"speaker": "diego", "moods": {"diego": "abatido"}, "vo": "m00_die_008", "text": "...Tá.", "next": "d8a"},
+        "d8a": {"speaker": "ventura", "moods": {"ventura": "serio"}, "vo": "m00_ven_011", "text": "Você vai ter direito a advogado. E eu mesmo vou avisar a sua mãe.", "next": "end"},
+        "d7b": {"speaker": "diego", "moods": {"diego": "surpresa"}, "shot": "close", "vo": "m00_die_009", "text": "Sem algema? Na frente de todo mundo?", "next": "d8b"},
+        "d8b": {"speaker": "ventura", "moods": {"ventura": "firme"}, "vo": "m00_ven_012", "text": "Na frente de todo mundo. Quero que vejam que dá pra fazer diferente.", "next": "end"},
+        "d7c": {"speaker": "diego", "moods": {"diego": "medo"}, "shot": "close", "vo": "m00_die_010", "text": "Galego. Ele tem um ferro-velho no Porto Novo. Recebe celular, peça de carro, tudo.", "next": "d8c"},
+        "d8c": {"speaker": "ventura", "moods": {"ventura": "firme"}, "vo": "m00_ven_013", "text": "Não paga nada pra ele. Se ele aparecer, você me liga.", "next": "end"}
       }
     },
 
@@ -175,18 +175,18 @@
           {"if": {"flag": "desfecho", "equals": "conduzido"}, "next": "eb1"},
           {"next": "ec1"}
         ]},
-        "ea1": {"speaker": "pacheco", "vo": "m00_pac_018", "text": "Fez tudo pelo manual, novato. Ninguém vai poder falar nada do seu procedimento.", "next": "ea2"},
-        "ea2": {"speaker": "pacheco", "vo": "m00_pac_019", "text": "Agora aprende a parte que o manual não ensina: aquele menino vai lembrar de você. E o morro também.", "next": "e1"},
-        "eb1": {"speaker": "pacheco", "vo": "m00_pac_020", "text": "Sem algema, com a comunidade olhando... A Major vai perguntar por quê.", "next": "eb2"},
-        "eb2": {"speaker": "ventura", "vo": "m00_ven_014", "text": "Ele não resistiu, sargento. Algema ali era pra mostrar força, não pra garantir segurança.", "next": "eb3"},
-        "eb3": {"speaker": "pacheco", "vo": "m00_pac_021", "text": "Então prepara essa resposta, porque ela vai perguntar duas vezes.", "next": "e1"},
-        "ec1": {"speaker": "pacheco", "vo": "m00_pac_022", "text": "Cadê o rapaz?", "next": "ec2"},
-        "ec2": {"speaker": "ventura", "vo": "m00_ven_015", "text": "Ficou. Em troca de um nome: Galego. Ferro-velho no Porto Novo.", "next": "ec3"},
-        "ec3": {"speaker": "pacheco", "vo": "m00_pac_023", "text": "Isso não aconteceu, ouviu? Nem pra mim, nem pra Major.", "next": "ec4"},
-        "ec4": {"speaker": "pacheco", "vo": "m00_pac_024", "text": "...Galego. Já ouvi esse nome no Porto. Coisa grande, novato. Grande demais pra seis celulares.", "next": "e2"},
-        "e1": {"speaker": "pacheco", "vo": "m00_pac_025", "text": "A Dona Rosa ligou: o seguro rastreou um aparelho igual aos dela vendido num ferro-velho do Porto Novo. Tem alguém encomendando.", "next": "e2"},
-        "e2": {"speaker": "central", "vo": "m00_cen_002", "text": "Central para Carcará 14. Retornar à base. A Major Duarte aguarda o relatório da ocorrência.", "next": "e3"},
-        "e3": {"speaker": "pacheco", "vo": "m00_pac_026", "text": "Primeiro plantão e já tem relatório pra Major. Bem-vindo ao Carcará, Ventura.", "next": "end"}
+        "ea1": {"speaker": "pacheco", "moods": {"pacheco": "serio"}, "vo": "m00_pac_018", "text": "Fez tudo pelo manual, novato. Ninguém vai poder falar nada do seu procedimento.", "next": "ea2"},
+        "ea2": {"speaker": "pacheco", "moods": {"pacheco": "cansado"}, "shot": "close", "vo": "m00_pac_019", "text": "Agora aprende a parte que o manual não ensina: aquele menino vai lembrar de você. E o morro também.", "next": "e1"},
+        "eb1": {"speaker": "pacheco", "moods": {"pacheco": "preocupado"}, "shot": "close", "vo": "m00_pac_020", "text": "Sem algema, com a comunidade olhando... A Major vai perguntar por quê.", "next": "eb2"},
+        "eb2": {"speaker": "ventura", "moods": {"ventura": "firme"}, "vo": "m00_ven_014", "text": "Ele não resistiu, sargento. Algema ali era pra mostrar força, não pra garantir segurança.", "next": "eb3"},
+        "eb3": {"speaker": "pacheco", "moods": {"pacheco": "ironia"}, "vo": "m00_pac_021", "text": "Então prepara essa resposta, porque ela vai perguntar duas vezes.", "next": "e1"},
+        "ec1": {"speaker": "pacheco", "moods": {"pacheco": "desconfiado"}, "vo": "m00_pac_022", "text": "Cadê o rapaz?", "next": "ec2"},
+        "ec2": {"speaker": "ventura", "moods": {"ventura": "preocupado"}, "shot": "close", "vo": "m00_ven_015", "text": "Ficou. Em troca de um nome: Galego. Ferro-velho no Porto Novo.", "next": "ec3"},
+        "ec3": {"speaker": "pacheco", "moods": {"pacheco": "irritado"}, "vo": "m00_pac_023", "text": "Isso não aconteceu, ouviu? Nem pra mim, nem pra Major.", "next": "ec4"},
+        "ec4": {"speaker": "pacheco", "moods": {"pacheco": "pensando"}, "shot": "close", "vo": "m00_pac_024", "text": "...Galego. Já ouvi esse nome no Porto. Coisa grande, novato. Grande demais pra seis celulares.", "next": "e2"},
+        "e1": {"speaker": "pacheco", "moods": {"pacheco": "preocupado"}, "vo": "m00_pac_025", "text": "A Dona Rosa ligou: o seguro rastreou um aparelho igual aos dela vendido num ferro-velho do Porto Novo. Tem alguém encomendando.", "next": "e2"},
+        "e2": {"speaker": "central", "moods": {"pacheco": "serio", "ventura": "serio"}, "vo": "m00_cen_002", "text": "Central para Carcará 14. Retornar à base. A Major Duarte aguarda o relatório da ocorrência.", "next": "e3"},
+        "e3": {"speaker": "pacheco", "moods": {"pacheco": "ironia", "ventura": "alivio"}, "vo": "m00_pac_026", "text": "Primeiro plantão e já tem relatório pra Major. Bem-vindo ao Carcará, Ventura.", "next": "end"}
       }
     }
   }

@@ -5,14 +5,38 @@ extends RefCounted
 ## de moletom, emblema e tarja de nome na farda, e o corpo feminino ("face.fem").
 ## Mesma pose de repouso e mesmos ossos do HumanoidMesh (braços ao longo do corpo, olhando −Z).
 
-## Trapézio: do pescoço ao ombro, para o ombro não virar uma bola solta (todos os personagens).
-static func shoulders(w: HumanoidMesh.W, s: float, col: Color) -> void:
+# de dentro da gola (encostada no pescoço) para fora: [y, rx, rz, quanto sobe atrás, peso do pescoço]
+const YOKE := [[1.508, 0.0470, 0.0450, 0.018, 0.5], [1.536, 0.0660, 0.0630, 0.023, 0.45], [1.531, 0.0750, 0.0700, 0.022, 0.35],
+	[1.518, 0.0980, 0.0830, 0.016, 0.2], [1.494, 0.1340, 0.0970, 0.008, 0.0], [1.452, 0.1660, 0.1060, 0.0, 0.0]]
+
+
+## Ombros (todos os personagens): a roupa sobe do peito até o pescoço, mais alta atrás, onde fica o
+## trapézio, e ele continua até a cúpula do ombro, para o ombro não virar uma bola solta.
+static func shoulders(w: HumanoidMesh.W, s: float, col: Color, hero: bool) -> void:
+	var n := 24 if hero else 12
+	var pts: Array = []
+	var cols: Array = []
+	var wts: Array = []
+	for r: Array in YOKE:
+		var row := PackedVector3Array()
+		var crow := PackedColorArray()
+		var wrow: Array = []
+		var wt := HumanoidMesh._w(HumanoidMesh.CHEST, 1.0 - float(r[4]), HumanoidMesh.NECK, float(r[4]))
+		for k in n:
+			var a := TAU * k / n
+			row.append(Vector3(sin(a) * float(r[1]) * s, float(r[0]) - cos(a) * float(r[3]), 0.008 - cos(a) * float(r[2]) * s))
+			crow.append(col)
+			wrow.append(wt)
+		pts.append(row)
+		cols.append(crow)
+		wts.append(wrow)
+	w.grid(pts, cols, wts, true, false, [], Vector3(0, 1.4, 0))
 	for side: float in [-1.0, 1.0]:
 		var path := PackedVector3Array([
-			Vector3(0.04 * side, 1.528, 0.012),
+			Vector3(0.05 * side, 1.516, 0.014),
 			Vector3(0.1 * side * s, 1.5, 0.01),
-			Vector3(0.155 * side * s, 1.47, 0.004),
-			Vector3(0.19 * side * (0.92 + 0.08 * s), 1.448, 0.0),
+			Vector3(0.152 * side * s, 1.484, 0.004),
+			Vector3(0.192 * side * (0.92 + 0.08 * s), 1.466, 0.0),
 		])
 		var radii := PackedFloat32Array([0.03, 0.036 * s, 0.04 * s, 0.04 * s])
 		w.tube(path, radii, 10, col, HumanoidMesh._w(HumanoidMesh.CHEST), false, false, PackedColorArray(), false, 0.62)
@@ -75,13 +99,13 @@ static func details(w: HumanoidMesh.W, a: Dictionary, s: float, top: Color, bott
 	var dark_bottom := Color(bottom.r * 0.78, bottom.g * 0.78, bottom.b * 0.78, bottom.a)
 	# gola
 	if outfit in ["casual", "beach"] and not ("hood" in extras):
-		_loop(w, Vector3(0, 1.514, 0.006), 0.07 * s, 0.06 * s, 0.0055, dark_top, HumanoidMesh._w(HumanoidMesh.CHEST), -0.012)
+		_loop(w, Vector3(0, 1.535, 0.008), 0.066 * s, 0.063 * s, 0.0050, dark_top, HumanoidMesh._w(HumanoidMesh.CHEST, 0.6, HumanoidMesh.NECK, 0.4), -0.008, 0.023)
 	elif outfit == "social":
 		for side: float in [-1.0, 1.0]:
 			w.box(Vector3(0.032 * side, 1.505, -0.058 * s), Vector3(0.05, 0.012, 0.04), Color(top.r * 0.95, top.g * 0.95, top.b * 0.95, top.a),
 				HumanoidMesh._w(HumanoidMesh.CHEST), Basis(Vector3.BACK, 0.5 * side) * Basis(Vector3.RIGHT, 0.6))
 	elif tactical:
-		_loop(w, Vector3(0, 1.512, 0.006), 0.068 * s, 0.06 * s, 0.009, dark_top, HumanoidMesh._w(HumanoidMesh.CHEST, 0.7, HumanoidMesh.NECK, 0.3), 0.0)
+		_loop(w, Vector3(0, 1.537, 0.008), 0.0665 * s, 0.0635 * s, 0.0085, dark_top, HumanoidMesh._w(HumanoidMesh.CHEST, 0.6, HumanoidMesh.NECK, 0.4), 0.0, 0.023)
 	# bainhas das mangas
 	for side: float in [-1.0, 1.0]:
 		var ua := HumanoidMesh.UARM_L if side < 0.0 else HumanoidMesh.UARM_R
@@ -122,7 +146,7 @@ static func details(w: HumanoidMesh.W, a: Dictionary, s: float, top: Color, bott
 			var cord := PackedVector3Array([Vector3(0.022 * side, 1.505, -0.062), Vector3(0.026 * side, 1.44, -0.1 * s),
 				Vector3(0.028 * side, 1.37, -0.118 * s)])
 			w.tube(cord, PackedFloat32Array([0.0028, 0.0028, 0.0028]), 4, HumanoidMesh._c("#D9D4C5", HumanoidMesh.K_FABRIC), HumanoidMesh._w(HumanoidMesh.CHEST))
-		_loop(w, Vector3(0, 1.535, 0.012), 0.085 * s, 0.075 * s, 0.022, top, HumanoidMesh._w(HumanoidMesh.CHEST, 0.6, HumanoidMesh.NECK, 0.4), 0.0)
+		_loop(w, Vector3(0, 1.545, 0.014), 0.086 * s, 0.078 * s, 0.021, top, HumanoidMesh._w(HumanoidMesh.CHEST, 0.6, HumanoidMesh.NECK, 0.4), 0.0, 0.02)
 	# farda: emblema no braço e tarja de nome no peito
 	if tactical:
 		var x := 0.2 * (0.92 + 0.08 * s)
@@ -158,14 +182,15 @@ static func details(w: HumanoidMesh.W, a: Dictionary, s: float, top: Color, bott
 
 
 ## Laço em volta do corpo (gola, bainha, cós): elipse no plano horizontal em `c`, com tubo de raio
-## `r`; `front_dip` abaixa a frente (gola careca cai um pouco no peito).
+## `r`; `front_dip` abaixa a frente (gola careca cai um pouco no peito) e `tilt` levanta atrás e
+## abaixa na frente.
 static func _loop(w: HumanoidMesh.W, c: Vector3, rx: float, rz: float, r: float, col: Color, wt: Dictionary,
-		front_dip: float) -> void:
+		front_dip: float, tilt: float = 0.0) -> void:
 	var path := PackedVector3Array()
 	var radii := PackedFloat32Array()
 	for k in 18:
 		var t := TAU * k / 18.0
 		var front := maxf(0.0, -sin(t))
-		path.append(c + Vector3(cos(t) * rx, front_dip * front * front, sin(t) * rz))
+		path.append(c + Vector3(cos(t) * rx, front_dip * front * front + tilt * sin(t), sin(t) * rz))
 		radii.append(r)
 	w.tube(path, radii, 5, col, wt, false, false, PackedColorArray(), true)

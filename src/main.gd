@@ -50,6 +50,7 @@ func _ready() -> void:
 	session.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(session)
 	session.setup(world, ui)
+	await HumanoidMesh.prebuild(session.crowd.looks(), get_tree())
 	session.mission_summary.connect(_on_mission_summary)
 	ui.overlay.set_black(true)
 	ui.loading.visible = false

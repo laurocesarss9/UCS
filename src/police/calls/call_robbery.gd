@@ -68,7 +68,7 @@ func enter() -> void:
 	var out := Vector3(o.x, 0.0, o.y)
 	var side := Vector3(o.y, 0.0, -o.x)
 	var door := free_near(shop_front(_shop, 0.75), 1.4)
-	spawn("vitima", door, door + out, "hands_up")
+	spawn("vitima", door, door + out, "hands_up").rig.mood = "medo"
 	for a: Dictionary in _case.armados:
 		var at := free_near(shop_front(_shop, 0.75 + float(a.fora), float(a.lado)), 1.6)
 		# quem aponta olha para a porta (de costas para a rua); quem vigia olha ao longo da calçada
@@ -203,7 +203,7 @@ func _join() -> void:
 	if fight == null:
 		_officer.hold(player.global_position)
 		return
-	DialogueManager.bark_as(String(_backup.nome), String(CallBook.pick(def.chegou, "assalto/chegou")))
+	DialogueManager.bark_as(String(_backup.nome), String(CallBook.pick(def.chegou, "assalto/chegou")), _officer)
 	fight.add_ally(_officer, String(_backup.nome))
 
 

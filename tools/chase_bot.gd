@@ -8,16 +8,14 @@ var target: NPC
 var trail: Array[Vector3] = []
 
 var _frames := 0
-var _slow := 0.0
-var _dodge := 0.0
-var _dodge_side := 1.0
+var _stick: BotStick
 
 
 func _init(p: Player, n: NPC) -> void:
 	player = p
 	target = n
 	trail.append(n.global_position)
-	player.use_input_override = true
+	_stick = BotStick.new(p)
 	Input.action_press("sprint")
 
 
@@ -39,27 +37,15 @@ func tick(delta: float) -> void:
 				break
 	var d := (trail[0] if trail.size() > 1 else pos) - me
 	d.y = 0.0
-	d = d.normalized() if d.length() > 0.05 else Vector3.ZERO
-	# encostou em algo: desvia para um lado, como qualquer jogador
-	if player.velocity.length() < 1.0 and _frames > 30:
-		_slow += delta
-		if _slow > 0.25:
-			_slow = 0.0
-			_dodge = 0.7
-			_dodge_side = -_dodge_side
-	else:
-		_slow = 0.0
-	_dodge -= delta
-	if _dodge > 0.0:
-		d = (d * 0.35 + Vector3(-d.z, 0.0, d.x) * _dodge_side).normalized()
 	player.camera_rig.yaw = CityLayout.yaw_from_dir(pos - me)
 	player.camera_rig.pitch = -0.12
-	var local := Basis(Vector3.UP, -player.camera_rig.yaw) * d
-	player.input_override = Vector2(local.x, local.z)
+	if d.length() > 0.05:
+		_stick.push(d, delta)
+	else:
+		_stick.rest()
 
 
 ## Solta os comandos.
 func stop() -> void:
-	player.input_override = Vector2.ZERO
-	player.use_input_override = false
+	_stick.drop()
 	Input.action_release("sprint")

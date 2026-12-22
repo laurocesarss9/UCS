@@ -34,7 +34,7 @@ func say(event: String, cooldown: float = 7.0) -> void:
 	if _said > 0.0 and event not in ["levanta", "levantou", "abriram", "fim", "fim_conversa"]:
 		return
 	_said = cooldown
-	DialogueManager.bark_as(display_name, PoliceText.line("confronto/parceiro/" + event))
+	DialogueManager.bark_as(display_name, PoliceText.line("confronto/parceiro/" + event), npc)
 
 
 func tick(delta: float) -> void:

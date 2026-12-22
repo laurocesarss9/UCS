@@ -22,7 +22,9 @@ const MAX_RUN := 95.0
 const MIN_RUN := 24.0
 const RECEIVE_RANGE := 5.0
 const DELAY := 5.0
-const UNSEEN := 90.0                   # a esta distância e fora da vista, o embarque termina na hora
+const UNSEEN := 90.0                   # a esta distância e fora da vista, quem está a pé chega na hora
+const ASK_AFTER := 2.5                 # presa atrás de alguém: pede passagem depois disto (s)
+const ASK_EVERY := 8.0                 # e de novo a cada tanto
 const FAR_WALK := 14.0                 # além disso, a pé vai pela calçada em vez de reto
 
 var kind := "viatura"
@@ -46,6 +48,7 @@ var _dir := Vector3.FORWARD
 var _s := 0.0                          # metros até o ponto de parada
 var _v := 0.0
 var _timer := DELAY
+var _wait_t := 0.0                     # há quanto tempo alguém está na frente
 var _passengers: Array[Dictionary] = []  # {npc, path, i, wait}: quem está indo para a porta de trás
 var _side := Vector3.RIGHT             # lado da calçada
 var _walk_i := 0
@@ -162,7 +165,9 @@ func _physics_process(delta: float) -> void:
 			_walk_officer(delta)
 			_board(delta)
 		Phase.LEAVING:
-			_v = move_toward(_v, 0.0, delta * 11.0) if _blocked() else move_toward(_v, SPEED, delta * 2.6)
+			var stuck := _blocked()
+			_v = move_toward(_v, 0.0, delta * 11.0) if stuck else move_toward(_v, SPEED, delta * 2.6)
+			_ask_way(delta if stuck else -1.0)
 			vehicle.position += _dir * _v * delta
 			_s += _v * delta
 			var p := vehicle.global_position + _dir * 4.0
@@ -173,8 +178,23 @@ func _physics_process(delta: float) -> void:
 		_engine.pitch_scale = 0.8 + _v * 0.075
 
 
+## Parada atrás de alguém: de tempos em tempos, um toque curto de sirene para pedir passagem.
+func _ask_way(delta: float) -> void:
+	if delta < 0.0:
+		_wait_t = 0.0
+		return
+	var before := _wait_t
+	_wait_t += delta
+	if fmod(before, ASK_EVERY) < ASK_AFTER and fmod(_wait_t, ASK_EVERY) >= ASK_AFTER:
+		AudioManager.play_sfx_3d("sirene_curta", vehicle.global_position, -4.0, 1.1, 60.0)
+
+
 ## Alguém na frente da viatura: ela freia e espera passar.
 func _blocked() -> bool:
+	return blocker() != null
+
+
+func blocker() -> Node3D:
 	var nose := vehicle.global_position + _dir * 2.3
 	var reach := 2.0 + _v * _v / 16.0
 	var list: Array[Node3D] = []
@@ -185,8 +205,8 @@ func _blocked() -> bool:
 		var d := p.global_position - nose
 		var ahead := d.dot(_dir)
 		if ahead > -0.6 and ahead < reach and absf(d.dot(_side)) < 1.25 and absf(d.y) < 2.0:
-			return true
-	return false
+			return p
+	return null
 
 
 func _spawn_vehicle() -> void:
@@ -268,7 +288,7 @@ func _walk_officer(delta: float) -> void:
 	var speed := 1.7
 	if kind == "ambulancia":
 		speed = 1.05 if not _passengers.is_empty() else 2.6
-	_walk_t -= delta
+	_walk_t = _walk_t - delta if not _unseen() else 0.0
 	if phase == Phase.ON_SCENE and _walk_t <= 0.0:
 		_walk_i = _officer_path.size() - 1        # algo no caminho: chegou o mais perto que deu
 	if officer.drive(_officer_path[_walk_i], speed, delta) < 0.12 or phase == Phase.ON_SCENE and _walk_t <= 0.0:
@@ -346,11 +366,16 @@ func dismiss() -> void:
 		_s = 0.0
 
 
+## Ninguém para ver: as caminhadas acabam na hora, para não segurar a rua à toa.
+func _unseen() -> bool:
+	return WorldRegistry.player != null and WorldRegistry.player.global_position.distance_to(stop_point) > UNSEEN \
+		and not crowd._in_view(vehicle.global_position)
+
+
 func _board(delta: float) -> void:
 	_timer -= delta
-	if WorldRegistry.player != null and WorldRegistry.player.global_position.distance_to(stop_point) > UNSEEN \
-			and not crowd._in_view(vehicle.global_position):
-		_timer = minf(_timer, 0.0)      # ninguém para ver: não segura a rua à toa
+	if _unseen():
+		_timer = minf(_timer, 0.0)
 	for k in range(_passengers.size() - 1, -1, -1):
 		var p := _passengers[k]
 		p.wait = float(p.wait) - delta

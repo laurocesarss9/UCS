@@ -19,6 +19,8 @@ func _open_dir(args: PackedStringArray) -> void:
 func _start_shift(hour: float) -> void:
 	SaveSystem.save_dir = "user://fotos_%d" % OS.get_process_id()
 	Settings.profile = QualityProfiles.profile(OS.get_environment("PERFIL") if OS.has_environment("PERFIL") else "medio").duplicate()
+	if OS.has_environment("DOF"):          # o desfoque dos planos fechados num perfil leve, para fotos rápidas
+		Settings.profile["dof"] = true
 	get_window().size = Vector2i(1280, 720)
 	ui = UIRoot.new()
 	add_child(ui)
@@ -34,6 +36,7 @@ func _start_shift(hour: float) -> void:
 	player = session.player
 	session.new_shift()
 	police.calls.enabled = false
+	Struggle.forced = 0          # ninguém resiste à algema no meio de uma sequência de fotos
 	world.time_of_day.set_hour(hour)
 	world.time_of_day.paused = true
 	await _seconds(2.0)

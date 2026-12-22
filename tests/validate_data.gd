@@ -34,6 +34,9 @@ func _ready() -> void:
 	_check_items()
 	_check_analysis()
 	_check_dialogues()
+	_check_faces()
+	_check_sounds()
+	_check_battery()
 	_check_chapters()
 	_check_police()
 	_check_calls()
@@ -284,6 +287,10 @@ func _check_dialogues() -> void:
 				continue
 			var speaker := str(line.get("speaker", ""))
 			_expect(DialogueManager.characters.has(speaker), "%s: personagem '%s' não existe em characters.json" % [where, speaker])
+			for who: String in line.get("moods", {}):
+				_expect(DialogueManager.characters.has(who), "%s: expressão para '%s', que não existe em characters.json" % [where, who])
+				_expect(FaceRig.has_mood(str(line.moods[who])), "%s: expressão '%s' não existe em expressoes.json" % [where, line.moods[who]])
+			_expect(str(line.get("shot", "")) in ["", "wide", "close"], "%s: plano desconhecido '%s'" % [where, line.get("shot", "")])
 			_expect(str(line.get("text", "")).strip_edges() != "", "%s: fala sem texto" % where)
 			_warn_if(str(line.get("text", "")).length() > MAX_LINE, "%s: fala longa (%d caracteres) — pode não caber na caixa" % [where, str(line.get("text", "")).length()])
 			var vo := str(line.get("vo", ""))
@@ -317,6 +324,69 @@ func _check_dialogues() -> void:
 				queue.append(str(line["next"]))
 		for lid: String in lines.keys():
 			_expect(seen.has(lid), "%s:%s: fala inalcançável a partir de '%s'" % [did, lid, start])
+
+
+## Todo som citado pelo nome no código tem arquivo (música, interface e efeitos).
+func _check_sounds() -> void:
+	var rx := RegEx.create_from_string("play_(ui|sfx|sfx_3d|music)\\(\"([a-z0-9_]+)\"\\s*[,)]")
+	var found := {}
+	var dirs: Array[String] = ["res://src"]
+	while not dirs.is_empty():
+		var dir: String = dirs.pop_back()
+		for sub in DirAccess.get_directories_at(dir):
+			dirs.append(dir.path_join(sub))
+		for file in DirAccess.get_files_at(dir):
+			if file.ends_with(".gd"):
+				for m in rx.search_all(FileAccess.get_file_as_string(dir.path_join(file))):
+					found[{"ui": "ui_", "music": "music_"}.get(m.get_string(1), "") + m.get_string(2)] = file
+	_expect(found.size() > 15, "só %d sons citados no código: a busca quebrou?" % found.size())
+	for s: String in found:
+		_expect(_audio_exists(s), "%s: som inexistente '%s'" % [found[s], s])
+	for id: String in Arsenal.data().equipamentos:
+		for key: String in ["som", "som_recarga"]:
+			var snd := String(Arsenal.item(id).get(key, ""))
+			_expect(snd == "" or _audio_exists(snd), "equipamento %s: som inexistente '%s'" % [id, snd])
+
+
+## Todo teste está em run_all.sh e, quando ele divide os casos em grupos, nenhum caso ficou de fora.
+func _check_battery() -> void:
+	var script := FileAccess.get_file_as_string("res://tests/run_all.sh")
+	for file in DirAccess.get_files_at("res://tests"):
+		if not file.ends_with("_test.tscn"):
+			continue
+		var name := file.trim_suffix("_test.tscn")
+		var named := {}
+		var whole := false
+		var found := false
+		for m in RegEx.create_from_string("(?m)^teste +\\S+ +%s\\b *(.*)$" % name).search_all(script):
+			found = true
+			whole = whole or m.get_string(1) == ""
+			for word in m.get_string(1).split(" ", false):
+				named[word] = true
+		_expect(found, "run_all.sh não roda %s" % file)
+		var consts: Dictionary = (load("res://tests/%s_test.gd" % name) as GDScript).get_script_constant_map()
+		if whole or not consts.has("CASES"):
+			continue
+		for c: String in consts.CASES:
+			_expect(named.has(c), "run_all.sh: o caso '%s' de %s ficou de fora" % [c, file])
+
+
+## Expressões do rosto (data/narrative/expressoes.json): só controles que o FaceRig conhece, valores
+## entre −1 e 1, e toda pose com uma expressão que existe.
+func _check_faces() -> void:
+	var d := FaceRig.data()
+	_expect((d.humores as Dictionary).has("neutro"), "expressoes.json: falta 'neutro'")
+	for id: String in d.humores:
+		for k: String in d.humores[id]:
+			var v := float(d.humores[id][k])
+			if k in ["pisca", "inquieto"]:
+				_expect(v > 0.0 and v <= 3.0, "expressão %s: '%s' fora de 0..3 (%.2f)" % [id, k, v])
+			else:
+				_expect(k in FaceRig.CONTROLS, "expressão %s: controle desconhecido '%s'" % [id, k])
+				_expect(absf(v) <= 1.0, "expressão %s: '%s' fora de −1..1 (%.2f)" % [id, k, v])
+	for pose: String in d.poses:
+		_expect(pose == "armado" or pose in HumanoidRig.UPPER_POSES + HumanoidRig.FULL_POSES, "expressoes.json: pose desconhecida '%s'" % pose)
+		_expect(FaceRig.has_mood(str(d.poses[pose])), "expressoes.json: pose '%s' com expressão inexistente '%s'" % [pose, d.poses[pose]])
 
 
 func _valid_next(lines: Dictionary, nxt: Variant) -> bool:
@@ -546,6 +616,7 @@ func _check_actions(actions: Array, where: String) -> void:
 			"teleport_player":
 				_expect(a.has("pos") or WorldRegistry.has_target(str(a.get("target", ""))), "%s: teletransporte para lugar inexistente '%s'" % [where, a.get("target", "")])
 			"npc", "door", "siren", "vehicle":
+				_expect(not a.has("mood") or str(a.mood) == "" or FaceRig.has_mood(str(a.mood)), "%s: expressão inexistente '%s'" % [where, a.get("mood", "")])
 				_expect(WorldRegistry.get_entity(str(a.get("id", ""))) != null, "%s: '%s' cita entidade inexistente '%s'" % [where, kind, a.get("id", "")])
 			"play_cinematic":
 				_expect(cinematics.has(str(a.get("id", ""))), "%s: cinemática inexistente '%s'" % [where, a.get("id", "")])

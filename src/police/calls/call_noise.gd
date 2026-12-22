@@ -164,7 +164,7 @@ func _send_for_speaker() -> void:
 		_unit = null
 		return
 	_unit.ready_to_receive.connect(func() -> void:
-		DialogueManager.bark_as(_unit.officer_name, PoliceText.line("apoio/recolher"))
+		DialogueManager.bark_as(_unit.officer_name, PoliceText.line("apoio/recolher"), _unit.officer)
 		_remove_speaker()
 		_unit.dismiss()
 		_unit = null)

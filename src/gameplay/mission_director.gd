@@ -140,7 +140,7 @@ func _teleport(a: Dictionary) -> void:
 
 
 ## {"action":"npc","id":..., "pose", "place":[x,z] | "place_at": alvo, "yaw"/"face", "when_hidden",
-##  "visible", "talk", "walk": [[x,z], ...], "speed", "arrive_pose"}
+##  "visible", "talk", "mood" (expressão do rosto), "walk": [[x,z], ...], "speed", "arrive_pose"}
 func _npc(a: Dictionary) -> void:
 	var n := entities.npc(str(a.get("id", "")))
 	if n == null:
@@ -150,6 +150,8 @@ func _npc(a: Dictionary) -> void:
 		n.set_present(bool(a["visible"]))
 	if a.has("talk"):
 		n.talk_enabled = bool(a["talk"])
+	if a.has("mood"):
+		n.rig.mood = str(a["mood"])
 	var target: Variant = null
 	if a.has("place"):
 		var v := Util.vec2(a["place"])

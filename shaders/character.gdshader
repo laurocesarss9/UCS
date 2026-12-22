@@ -17,6 +17,7 @@ void fragment() {
 	vec3 col = COLOR.rgb;
 	float rough = 0.82;
 	float spec = 0.3;
+	float glint = 0.0;
 	vec3 rest = vec3(UV.x, UV.y, UV2.x);
 
 	if (kind < 0.1) {
@@ -45,12 +46,15 @@ void fragment() {
 		spec = 0.4;
 		col *= 0.9 + 0.2 * vnoise(rest.xz * 90.0);
 	} else {
-		// Olhos
+		// Olhos: sombra da pálpebra em cima e um brilho que está sempre lá, venha a luz de onde vier
 		rough = 0.1;
-		spec = 0.8;
+		spec = 0.5;
+		float up = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).y;
+		col *= 1.0 - 0.42 * smoothstep(0.05, 0.42, up);
+		glint = pow(max(dot(NORMAL, normalize(normalize(vec3(-0.45, 0.55, 0.9)) + VIEW)), 0.0), 700.0);
 	}
 	col *= 1.0 - wetness * 0.12;
-	ALBEDO = to_linear(col);
+	ALBEDO = mix(to_linear(col), vec3(1.0), glint * 0.9);
 	ROUGHNESS = rough;
 	SPECULAR = spec;
 }

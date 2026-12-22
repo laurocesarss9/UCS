@@ -139,9 +139,6 @@ func _test_promote() -> void:
 	_check(not pick.is_empty(), "nenhum figurante andando na orla para o teste de troca")
 	if pick.is_empty():
 		return
-	var before := {}
-	for n in crowd.active:
-		before[n.get_instance_id()] = true
 	var promoted := int(far.stats.viraram_npc)
 	var p: Vector3 = pick.pos
 	fake.global_position = Vector3(p.x, p.y, p.z + 10.0)
@@ -149,9 +146,10 @@ func _test_promote() -> void:
 	await get_tree().process_frame
 	_check(int(far.stats.viraram_npc) > promoted, "figurante a 10 m não virou NPC")
 	var found: NPC = null
+	# (não havia NPC completo por ali: o figurante estava a mais de 50 m. O corpo pode ser reaproveitado
+	# de alguém que acabou de sair de cena, então não vale conferir se ele é "novo")
 	for n in crowd.active:
-		if not before.has(n.get_instance_id()) and n.appearance_row == int(pick.row) and n.route_loop == int(pick.loop) \
-				and n.global_position.distance_to(p) < 3.0:
+		if n.appearance_row == int(pick.row) and n.route_loop == int(pick.loop) and n.global_position.distance_to(p) < 3.0:
 			found = n
 			break
 	_check(found != null, "o NPC que veio da figuração não tem a aparência/rota do figurante")

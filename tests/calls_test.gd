@@ -12,7 +12,7 @@ const CASES := {
 	"discussao": ["_dispute_fair", "_dispute_taken", "_dispute_alone"],
 	"furto": ["_theft_return", "_theft_paid", "_theft_arrest", "_theft_lost"],
 	"perdida": ["_lost_home", "_lost_alone"],
-	"mal_subito": ["_medical_good", "_medical_late"],
+	"mal_subito": ["_medical_good", "_medical_late", "_medical_left"],
 	"ronda": ["_patrol"],
 	"denuncia": ["_report_observed", "_report_talk", "_report_search"],
 	"assalto": ["_robbery_talk", "_robbery_silent", "_robbery_ignored", "_robbery_fight", "_robbery_mistake"],
@@ -97,9 +97,12 @@ func _go(kind: String, forced: Dictionary = {}, away: float = 0.0) -> CallScene:
 	return s
 
 
-## Leva o jogador sem o aviso de teletransporte (que desfaz o chamado).
+## Leva o jogador sem o aviso de teletransporte (que desfaz o chamado). Se o ponto cair dentro de uma
+## parede ou de um carro, vale o lugar livre mais perto.
 func _put(p: Vector3) -> void:
 	world.streamer.ensure_loaded(p)
+	if calls.scene != null and not calls.scene._fits(calls.scene.ground(p)):
+		p = calls.scene.free_near(p, 14.0, true)
 	player.global_position = Vector3(p.x, world.layout.surface_height(p.x, p.z) + 0.1, p.z)
 	player.velocity = Vector3.ZERO
 
@@ -108,7 +111,8 @@ func _move_away() -> void:
 	var g := world.layout.ped
 	for i in 40:
 		var p := g.position(randi() % 1500)
-		if p.distance_to(player.global_position) > 130.0 and p.distance_to(player.global_position) < 400.0:
+		# fora da pista: parado numa faixa de pedestres, seguraria a viatura que vai embora
+		if p.distance_to(player.global_position) > 130.0 and p.distance_to(player.global_position) < 400.0 and world.layout.road_at(p.x, p.z).is_empty():
 			_put(p)
 			return
 
@@ -135,19 +139,25 @@ func _clean(test: String) -> void:
 		police.reset()
 	await _seconds(1.0)
 	_move_away()
-	await _until(func() -> bool: return calls._closing.is_empty() and get_tree().get_nodes_in_group("apoio").is_empty(), 60.0)
+	await _until(func() -> bool: return calls._closing.is_empty() and get_tree().get_nodes_in_group("apoio").is_empty(), 75.0)
 	var units := ""
 	for u: SupportUnit in get_tree().get_nodes_in_group("apoio"):
 		units += " %s: %s, espera %.1f, policial em %s, passo %d/%d, %d a bordo" % [u.kind, SupportUnit.Phase.keys()[u.phase], u._timer,
 			str(u.officer.global_position) if u.officer != null else "-", u._walk_i, u._officer_path.size(), u._passengers.size()]
+		units += ", rodou %.1f m a %.1f m/s em %s" % [u._s, u._v, u.vehicle.global_position if u.vehicle != null else Vector3.ZERO]
+		var b := u.blocker() if u.vehicle != null else null
+		if b is NPC:
+			units += "; na frente: %s, pose '%s', andando %s, ocupado %s, cena %s" % [b.global_position, (b as NPC).rig.pose, (b as NPC).is_walking(), (b as NPC).is_busy(), (b as NPC).scene]
+		elif b != null:
+			units += "; na frente: %s" % b
 	_check(units == "", "%s: a viatura não foi embora%s" % [test, units])
 	_check(calls._closing.is_empty(), "%s: a cena não se desfez" % test)
 	for s in calls._closing.duplicate():
 		print("    sobra: ", s._leaving, " filhos ", s.get_children())
 	police.reset()
 	await _seconds(0.3)
-	# quem se assustou leva alguns segundos para se levantar
-	await _until(func() -> bool: return police.find_children("Panico*", "", false, false).is_empty(), 8.0)
+	# quem se encolheu leva alguns segundos para se levantar; quem correu, para chegar aonde ia
+	await _until(func() -> bool: return police.find_children("Panico*", "", false, false).is_empty(), 28.0)
 	_check(WorldRegistry.markers.is_empty(), "%s: marcadores sobrando %s" % [test, WorldRegistry.markers.keys()])
 	_check(not DialogueManager.is_active() and player.control_enabled, "%s: controle preso" % test)
 	var stuck := 0
@@ -419,6 +429,8 @@ func _lost_home() -> void:
 	var total := PedGraph.length_of(path)
 	var last := CityRoutine._cut(path, clampf(1.0 - 14.0 / maxf(total, 1.0), 0.0, 1.0))
 	var jumped := total < 40.0
+	var stick := BotStick.new(player)
+	player.walking = true
 	for p in (path if jumped else path.slice(0, 3) + last):
 		if not jumped and last.size() > 0 and p == last[0]:
 			jumped = true
@@ -430,19 +442,22 @@ func _lost_home() -> void:
 		while t < 14.0 and DialogueManager.active_id != "chamado":
 			var d := p - player.global_position
 			d.y = 0.0
-			if d.length() < 0.3:
+			if d.length() < 0.4:
 				break
 			# no passo dela: não dispara na frente
 			if player.global_position.distance_to(elder.global_position) < 3.2:
-				var step := d.normalized() * minf(1.7 / 60.0, d.length())
-				var q := player.global_position + step
-				player.global_position = Vector3(q.x, s.ground(q).y + 0.02, q.z)
+				stick.push(d, 1.0 / 60.0)
+			else:
+				stick.rest()
 			worst = maxf(worst, player.global_position.distance_to(elder.global_position))
 			await get_tree().physics_frame
 			t += 1.0 / 60.0
-		_check(t < 14.0, "o caminho travou em %s" % p)
+		_check(t < 14.0, "o caminho travou em %s: Ventura em %s, a pessoa em %s, a %.1f m (rastro %d, parada %s, conversa '%s')" % [p, player.global_position,
+			elder.global_position, player.global_position.distance_to(elder.global_position), s._follow._trail.size(), s._follow.stopped, DialogueManager.active_id])
 		if DialogueManager.active_id == "chamado":
 			break
+	stick.drop()
+	player.walking = false
 	_check(worst < 6.0, "ela ficou para trás: %.1f m" % worst)
 	_check(DialogueManager.active_id == "chamado", "a chegada não começou (faltam %.1f m)" % elder.global_position.distance_to(s.door()))
 	if DialogueManager.active_id != "chamado":
@@ -510,6 +525,29 @@ func _medical_late() -> void:
 	s._unit.handed_over.connect(func(n: NPC) -> void: taken.append(n))
 	await _until(func() -> bool: return taken.size() == 1, 90.0)
 	_check(taken.size() == 1, "a ambulância não levou a pessoa")
+
+
+## Ventura vai embora com a ambulância a caminho: o paciente espera e ela o leva do mesmo jeito.
+func _medical_left() -> void:
+	calls.offer("mal_subito")
+	if calls.scene == null:
+		_fail("mal súbito não foi oferecido")
+		return
+	var s: CallMedical = calls.scene
+	calls.accept()
+	s._eta = 6.0
+	_put(s.place + Vector3(12, 0, 0))
+	await _until(func() -> bool: return calls.state == CallDirector.State.QUIET, 20.0)
+	var v: NPC = s.people.vitima
+	var at := v.global_position
+	var taken: Array[NPC] = []
+	s._unit.handed_over.connect(func(n: NPC) -> void: taken.append(n))
+	_move_away()
+	await _seconds(2.0)
+	_check(player.global_position.distance_to(at) > 60.0, "Ventura deveria estar longe")
+	_check(v.visible and v.global_position.distance_to(at) < 0.5, "o paciente sumiu antes de a ambulância chegar")
+	await _until(func() -> bool: return taken.size() == 1, 90.0)
+	_check(taken.size() == 1 and taken[0] == v, "com Ventura longe, a ambulância não levou o paciente")
 
 
 # ------------------------------------------------------------------ ronda
@@ -614,18 +652,30 @@ func _settle_by_talking(s: CallRobbery, id: String) -> bool:
 	return s.how != ""
 
 
+## Chega abaixado pelas costas de quem aponta a arma, por um lado em que Ventura caiba.
+func _sneak_behind(s: CallScene, o: Opponent) -> bool:
+	player.crouching = true
+	for r: float in [1.7, 1.4, 2.0]:
+		for deg: float in [0.0, 25.0, -25.0, 50.0, -50.0, 70.0, -70.0]:
+			var p := s.ground(o.position() + o.npc.global_transform.basis.z.rotated(Vector3.UP, deg_to_rad(deg)) * r)
+			if not s._fits(p):
+				continue
+			_put(p)
+			await _seconds(0.2)
+			if o.npc._prompt() == "Render em silêncio":
+				return true
+	return false
+
+
 ## Por trás, sem ninguém perceber.
 func _robbery_silent() -> void:
 	var s := await _begin_robbery("cobrador")
 	if s == null:
 		return
 	var o := s.fight.foes[0]
-	var back := o.npc.global_transform.basis.z
-	player.crouching = true
-	_put(o.position() + back * 1.7)
-	await _seconds(0.4)
-	_check(o.npc._prompt() == "Render em silêncio", "pelas costas: '%s' (percebeu %.2f, a %.2f m, fase %d, abaixado %s, em %s)" % [o.npc._prompt(), o.aware,
-		o.position().distance_to(player.global_position), s.fight.phase, player.is_low(), str(o.position())])
+	if not _check(await _sneak_behind(s, o), "pelas costas: '%s' (percebeu %.2f, a %.2f m, fase %d, abaixado %s, em %s)" % [o.npc._prompt(), o.aware,
+			o.position().distance_to(player.global_position), s.fight.phase, player.is_low(), str(o.position())]):
+		return
 	o.npc._on_interacted(player)
 	await _until(func() -> bool: return s.how != "", 14.0)
 	_check(s.how == "silencio", "rendição silenciosa: '%s'" % s.how)

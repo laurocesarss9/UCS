@@ -74,6 +74,13 @@ func is_active() -> bool:
 	return state in ACTIVE
 
 
+## O nervo aparece no rosto: dá para ver quem está perto de desistir.
+func _face() -> String:
+	if not is_active() or state == State.POST:
+		return ""
+	return "raiva" if nerve > 0.55 else ("irritado" if nerve > 0.3 else "medo")
+
+
 func is_armed() -> bool:
 	return gun != null and is_active()
 
@@ -92,6 +99,7 @@ func tick(delta: float) -> void:
 	if gun != null:
 		gun.tick(delta)
 		npc.rig.reload_t = gun.reload_progress()
+	npc.rig.mood = _face()
 	match state:
 		State.POST:
 			_stand_guard(delta)

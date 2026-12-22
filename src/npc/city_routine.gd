@@ -30,6 +30,7 @@ var away: Dictionary = {}       # moradores fora da rua por algum acontecimento 
 var _grid: Dictionary = {}      # Vector2i → PackedInt32Array (moradores cuja área toca a célula)
 var _paths: Dictionary = {}     # Vector2i(nó menor, nó maior) → PackedVector3Array
 var _new_paths := 0
+var _asked := 0                 # malhas pedidas neste tique
 var _hour := 12.0
 
 
@@ -238,8 +239,9 @@ func _spawn(center: Vector3, h: float, rain: bool, alerts: Dictionary, budget: i
 	stats.candidatos = cands.size()
 	cands.sort_custom(func(x: Array, y: Array) -> bool: return x[0] < y[0])
 	var spawned := 0
+	_asked = 0
 	for c: Array in cands:
-		if spawned >= MAX_SPAWNS or agents.size() >= budget:
+		if spawned + _asked >= MAX_SPAWNS or agents.size() >= budget:
 			break
 		if _try_spawn(int(c[1]), c[2], center):
 			spawned += 1
@@ -275,7 +277,11 @@ func _try_spawn(cid: int, st: Dictionary, center: Vector3) -> bool:
 		return false
 	if int(place.spot) >= 0 and int(st.kind) == Citizens.EM and not crowd.free_spot(int(place.spot)):
 		return false
-	var npc := crowd._acquire(_appearance(p), String(p.group))
+	var look := _appearance(p)
+	if not HumanoidMesh.request(look) and not crowd._warm_now:
+		_asked += 1
+		return false          # a malha fica pronta numa thread; a pessoa entra no próximo tique
+	var npc := crowd._acquire(look, String(p.group))
 	npc.citizen_id = cid
 	npc.person_seed = int(p.seed)
 	npc.place(pos, yaw, false)

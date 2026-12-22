@@ -27,11 +27,8 @@ var _t := 0.0
 var _seen := 0.0
 var _shots := 0
 var _order_t := 2.0
-var _stuck := 0.0
-var _dodge := 0.0
-var _dodge_side := 1.0
+var _stick: BotStick
 var _goal := Vector3.ZERO
-var _replan := false
 var _foe: Opponent
 var _jitter := Vector3.ZERO
 var _jitter_t := 0.0
@@ -42,7 +39,7 @@ func _init(f: Confrontation, p_seed: int = 7) -> void:
 	fight = f
 	player = f.player
 	gunplay = f.gunplay
-	player.use_input_override = true
+	_stick = BotStick.new(player)
 	_rng.seed = p_seed
 	f.player_hit.connect(func(_from: Vector3) -> void:
 		hits_taken += 1
@@ -51,8 +48,7 @@ func _init(f: Confrontation, p_seed: int = 7) -> void:
 
 
 func stop() -> void:
-	player.input_override = Vector2.ZERO
-	player.use_input_override = false
+	_stick.drop()
 	gunplay.bot_aim = false
 	gunplay.bot_fire = false
 	gunplay.bot_point = null
@@ -91,7 +87,6 @@ func _nobody_armed() -> bool:
 
 func _go(to: Vector3) -> bool:
 	_goal = to
-	_replan = false
 	var people: Array[Vector3] = []
 	for o in fight.foes:
 		if is_instance_valid(o.npc) and o.position().distance_to(to) > 0.6:
@@ -100,7 +95,7 @@ func _go(to: Vector3) -> bool:
 	if _path.is_empty():
 		_path = fight.grid.path(player.global_position, to)
 	_i = 0
-	_stuck = 0.0
+	_stick.rest()
 	return not _path.is_empty()
 
 
@@ -114,21 +109,10 @@ func _walk(delta: float, sprint: bool = false) -> bool:
 	if d.length() < 0.3:
 		_i += 1
 		return _i >= _path.size()
-	d = d.normalized()
-	# alguém no caminho: contorna, como qualquer jogador
-	_dodge -= delta
-	_stuck = _stuck + delta if player.velocity.length() < 0.6 else 0.0
-	if _stuck > 0.3 and _dodge <= 0.0:
-		_stuck = 0.0
-		_dodge = 0.7
-		_dodge_side = -_dodge_side
-		_replan = true
-	elif _replan and _dodge <= 0.0 and _go(_goal):
+	# contornou alguém no caminho: o resto do trajeto pode ter mudado
+	if _stick.swerved() and _go(_goal):
 		return false
-	if _dodge > 0.0:
-		d = (d * 0.3 + Vector3(-d.z, 0.0, d.x) * _dodge_side).normalized()
-	var local := Basis(Vector3.UP, -player.camera_rig.yaw) * d
-	player.input_override = Vector2(local.x, local.z)
+	_stick.push(d, delta)
 	if sprint:
 		Input.action_press("sprint")
 	return false
