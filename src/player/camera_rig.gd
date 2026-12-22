@@ -255,7 +255,7 @@ func _sweep(space: PhysicsDirectSpaceState3D, from: Vector3, motion: Vector3) ->
 	q.shape = _probe
 	q.transform = Transform3D(Basis.IDENTITY, from)
 	q.motion = motion
-	q.collision_mask = 1
+	q.collision_mask = 1 | 8               # cenário e veículos
 	q.exclude = _exclude
 	var r := space.cast_motion(q)
 	return r[0] if r.size() > 0 else 1.0

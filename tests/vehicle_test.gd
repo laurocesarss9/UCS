@@ -1,0 +1,433 @@
+extends "res://tests/game_test.gd"
+## Teste de quem dirige (src/vehicles, src/player/drive_camera.gd, src/world/layout/road_network.gd): a malha das
+## ruas, entrar e descer da viatura, as mãos no volante, um passeio pela cidade com um robô ao volante, batidas,
+## carros estacionados que acordam com o choque, e o salvamento.
+##
+## Uso: godot --headless --fixed-fps 60 --path . res://tests/vehicle_test.tscn [-- _malha _passeio ... vezes=N]
+
+const CASES := ["_malha", "_entrar", "_descer", "_passeio", "_batida", "_estacionados", "_interrompido", "_salvar",
+	"_desvio", "_contorno", "_socorro", "_fuga", "_assalto"]
+
+var driving: Driving
+var car: Vehicle
+
+
+func _ready() -> void:
+	tag = "veiculos"
+	var only: Array = []
+	var times := 1
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("vezes="):
+			times = a.trim_prefix("vezes=").to_int()
+		elif a.begins_with("_"):
+			only.append(a)
+	if not await _start_shift(15.0):
+		return
+	driving = session.driving
+	car = session.entities.vehicle(GameSession.SHIFT_CAR)
+	for k in times:
+		for test: String in CASES:
+			if not only.is_empty() and not only.has(test):
+				continue
+			var t0 := Time.get_ticks_msec()
+			var f0 := Engine.get_physics_frames()
+			await call(test)
+			await _clean()
+			print("· %s: %.1f s (%.0f s de jogo)" % [test, (Time.get_ticks_msec() - t0) / 1000.0, (Engine.get_physics_frames() - f0) / 60.0])
+	_finish()
+
+
+## Tudo de volta: a pé, viatura no meio-fio.
+func _clean() -> void:
+	driving.autopilot = {}
+	police.reset()
+	session.crowd.enabled = true
+	driving.abandon()
+	car.reset()
+	car.set_present(true)
+	world.fleet.reset()
+	player.teleport(GameSession.SHIFT_START, PI)
+	player.revive()
+	await _seconds(0.6)
+
+
+func _board() -> bool:
+	player.teleport(car.door_point(0) + Vector3(0, 0.05, -0.6), PI)
+	await _seconds(0.5)
+	driving.enter(car)
+	await _until(func() -> bool: return driving.phase == Driving.Phase.DRIVING, 5.0)
+	return _check(driving.phase == Driving.Phase.DRIVING, "não assumiu o volante (fase %d)" % driving.phase)
+
+
+# ------------------------------------------------------------------ malha das ruas
+
+func _malha() -> void:
+	var net := world.layout.streets
+	_check(net.open_length() > 15000.0, "só %.0f m de rua abertos" % net.open_length())
+	var closed := 0
+	for l in net.lanes:
+		if not l.open:
+			closed += 1
+			continue
+		_check(l.junction == null or l.next.size() == 1 and l.prev.size() == 1, "conversão %d mal ligada" % l.id)
+		if l.junction == null and l.edge != 1:
+			_check(l.next.any(func(o: RoadNetwork.Lane) -> bool: return o.open) or l.right != null and l.right.open or l.left != null and l.left.open,
+				"faixa %d (%s) sem saída" % [l.id, l.road.name])
+		# o carro inteiro cabe no asfalto, longe dos estacionados
+		var s := 0.0
+		while s <= l.length:
+			var p := l.at(s)
+			var side := Vector3.UP.cross(l.heading(s)) * -0.95
+			for q: Vector3 in [p, p + side, p - side]:
+				if world.layout.bounds.has_point(Vector2(q.x, q.z)):
+					_check(world.layout.is_carriageway(q.x, q.z), "faixa %d (%s) sobe na calçada em %s" % [l.id, l.road.get("name", "conversão"), str(q)])
+			for c in world.fleet.near(p, 2.6):
+				var to := c.at.affine_inverse() * p
+				_check(absf(to.x) > c.half.x + 0.9 or absf(to.z) > c.half.z + 0.3, "carro estacionado na faixa %d em %s" % [l.id, str(p)])
+			s += 2.0
+	_check(closed < 24, "%d faixas fechadas" % closed)
+	# ida e volta entre lugares da cidade
+	var places := [Vector3(-178, 0, 26), Vector3(100, 0, -40), Vector3(-405, 0, 106), Vector3(-245, 0, -150), Vector3(-516, 0, -480), Vector3(400, 0, 215), Vector3(150, 0, -540)]
+	for a: Vector3 in places:
+		for b: Vector3 in places:
+			if a != b:
+				var from := net.nearest(a)
+				var to := net.nearest(b)
+				_check(not from.is_empty() and not to.is_empty() and not net.route(from.lane, to.lane).is_empty(), "sem caminho de %s a %s" % [str(a), str(b)])
+	for j in net.junctions:
+		if j.lights:
+			_check(j.into.is_empty() or world.layout.props.any(func(p: Dictionary) -> bool: return p.type == "traffic_light" and int(p.junction) == j.id),
+				"cruzamento %d sem semáforo" % j.id)
+
+
+# ------------------------------------------------------------------ entrar e descer
+
+func _entrar() -> void:
+	_check(car != null and car.visible and car.is_parked(), "a viatura do plantão não está no meio-fio")
+	player.teleport(car.door_point(0) + Vector3(0, 0.05, -0.5), PI)
+	await _seconds(0.6)
+	_check(player.interactor.current != null and player.interactor.current.get_parent() == car, "sem o convite para dirigir: %s" % str(player.interactor.current))
+	player.interactor.try_interact()
+	_check(driving.phase == Driving.Phase.WALKING, "não foi até a porta")
+	await _until(func() -> bool: return driving.phase == Driving.Phase.DRIVING, 5.0)
+	if not _check(driving.phase == Driving.Phase.DRIVING, "não assumiu o volante"):
+		return
+	_check(player.ride == car and car.driver == player and car.engine_on, "sentado, mas sem o carro")
+	await _seconds(0.8)
+	# sentado no banco, com as mãos no volante
+	_check(player.rig.global_position.distance_to(car.global_transform * car.seat(0)) < 0.1, "fora do banco")
+	for steer: float in [0.0, 1.0, -1.0]:
+		_drive(0.0, steer, true)
+		await _seconds(0.7)
+		var sk := player.rig.skeleton
+		for hand: String in ["mao_e", "mao_d"]:
+			var want: Vector3 = car.global_transform * (car.visual.grips()[hand] as Vector3)
+			var got := sk.global_transform * sk.get_bone_global_pose(int(LimbReach.LIMBS[hand][2])).origin
+			_check(got.distance_to(want) < 0.03, "%s a %.3f m do volante (giro %.0f)" % [hand, got.distance_to(want), steer])
+	_check(not police.can_act() and police.can_talk(), "ao volante: só o rádio")
+
+
+func _descer() -> void:
+	if not await _board():
+		return
+	_drive(0.8, 0.0)
+	await _seconds(2.0)
+	_check(car.speed > 6.0, "não andou (%.1f m/s)" % car.speed)
+	driving.autopilot = {}
+	player.interactor.try_interact()
+	_check(driving.phase == Driving.Phase.STOPPING, "não começou a parar")
+	await _until(func() -> bool: return driving.phase == Driving.Phase.ON_FOOT, 9.0)
+	if not _check(driving.phase == Driving.Phase.ON_FOOT, "não desceu"):
+		return
+	await _seconds(0.5)
+	_check(player.ride == null and car.driver == null and not car.engine_on, "o carro continua com dono")
+	_check(player.is_on_floor() and player.global_position.distance_to(car.global_position) < 4.0, "desceu em %s, carro em %s" % [str(player.global_position), str(car.global_position)])
+	_check(not _inside(car, player.global_position), "ficou dentro do carro")
+	_check(session.camera_rig.drive.vehicle == null and police.can_act(), "a câmera não voltou")
+
+
+# ------------------------------------------------------------------ dirigir
+
+func _passeio() -> void:
+	if not await _board():
+		return
+	car.set_siren_mode(Vehicle.Siren.SOUND)
+	var bot := DriveBot.new(driving)
+	for to: Vector3 in [Vector3(-245, 0, -152), Vector3(-400, 0, -404), Vector3(-60, 0, 215)]:
+		if not _check(bot.go(world.layout.streets, to), "sem caminho até %s" % str(to)):
+			return
+		var t := 0.0
+		var km := 0.0
+		var top := 0.0
+		var last := car.global_position
+		var off := 0
+		while not bot.done and t < 150.0 and bot.stuck < 6.0:
+			bot.tick(get_physics_process_delta_time())
+			await get_tree().physics_frame
+			t += get_physics_process_delta_time()
+			km += car.global_position.distance_to(last)
+			last = car.global_position
+			top = maxf(top, car.speed)
+			if not world.layout.is_carriageway(last.x, last.z):
+				off += 1
+			if car.global_transform.basis.y.y < 0.7:
+				_fail("o carro tombou em %s" % str(last))
+				return
+		print("  %s: %.0f m em %.0f s, até %.0f km/h, %d quadros fora da rua, lataria %.0f%%" % [str(to), km, t, top * 3.6, off, car.condition])
+		_check(bot.done, "parou no caminho de %s: em %s, a %.1f m/s (preso há %.0f s)" % [str(to), str(car.global_position), car.speed, bot.stuck])
+		_check(off < 30, "%d quadros fora da rua" % off)
+	bot.stop()
+
+
+func _batida() -> void:
+	if not await _board():
+		return
+	# contra o muro da frente: amassa, machuca pouco e o motor segue
+	var wall := Vector3(-245.0, 0.0, -232.0)
+	car.place(Vector3(-258, 0.2, -185), 0.0)
+	car.release()
+	await _seconds(0.5)
+	var hits: Array[float] = []
+	var on := func(strength: float, _p: Vector3, _o: Node) -> void: hits.append(strength)
+	car.crashed.connect(on)
+	var health := player.health
+	_drive(1.0, 0.0)
+	await _until(func() -> bool: return not hits.is_empty(), 8.0)
+	car.crashed.disconnect(on)
+	_check(not hits.is_empty(), "não bateu em nada (carro em %s, muro em %s)" % [str(car.global_position), str(wall)])
+	await _seconds(0.5)
+	_check(car.condition < Vehicle.MAX_CONDITION, "a batida não deixou marca")
+	_check(player.health <= health and player.health > 40.0, "vida depois da batida: %.0f" % player.health)
+	_check(car.global_transform.basis.y.y > 0.8, "tombou")
+
+
+## Um estacionado no caminho acorda, leva o choque e, longe da vista, volta a dormir onde ficou.
+func _estacionados() -> void:
+	var c := world.fleet.park({"kind": "sedan", "pos": Vector3(-196.0, 0, 26.0), "yaw": 0.0, "color": Color.WHITE})
+	if not await _board():
+		return
+	car.place(Vector3(-176.0, 0.1, 26.0), PI * 0.5)
+	car.release()
+	await _seconds(0.3)
+	var before := c.at.origin
+	_drive(1.0, 0.0)
+	await _until(func() -> bool: return c.awake != null, 6.0)
+	if not _check(c.awake != null, "o estacionado não acordou"):
+		return
+	await _seconds(1.5)
+	_drive(0.0, 0.0, true)
+	_check(c.awake.global_position.distance_to(before) > 0.15, "o choque não o empurrou")
+	await _seconds(2.0)
+	driving.autopilot = {}
+	driving.abandon()
+	player.teleport(Vector3(-20, 0.2, 110), 0.0)
+	await _until(func() -> bool: return c.awake == null, 14.0)
+	_check(c.awake == null, "não voltou a dormir")
+	_check(c.at.origin.distance_to(before) > 0.1 and c.at.origin.y < 0.3, "acordado em %s, dorme em %s" % [str(before), str(c.at.origin)])
+	world.fleet.remove(c)
+
+
+## Teletransporte e cinemática tiram Ventura do carro na hora.
+func _interrompido() -> void:
+	if not await _board():
+		return
+	_drive(1.0, 0.2)
+	await _seconds(1.5)
+	player.teleport(Vector3(-20, 0.2, 110), 0.0)
+	await _seconds(0.3)
+	_check(driving.phase == Driving.Phase.ON_FOOT and player.ride == null, "continua ao volante")
+	_check(player.global_position.distance_to(Vector3(-20, 0.2, 110)) < 2.0, "o teletransporte levou para %s" % str(player.global_position))
+	_check(session.camera_rig.drive.vehicle == null, "a câmera ficou no carro")
+
+
+func _salvar() -> void:
+	if not await _board():
+		return
+	_drive(0.7, 0.05)
+	await _seconds(2.0)
+	car.harm(30.0)
+	var d: Dictionary = JSON.parse_string(JSON.stringify(session.entities.to_dict()))
+	var pd: Dictionary = JSON.parse_string(JSON.stringify(player.to_dict()))
+	var at := car.global_position
+	var cond := car.condition
+	driving.abandon()
+	car.reset()
+	session.entities.from_dict(d)
+	player.from_dict(pd)
+	await _seconds(0.5)
+	_check(car.global_position.distance_to(at) < 1.0, "a viatura voltou em %s, estava em %s" % [str(car.global_position), str(at)])
+	_check(absf(car.condition - cond) < 0.5, "lataria %.0f, era %.0f" % [car.condition, cond])
+	_check(player.ride == null and player.global_position.distance_to(at) < 5.0 and not _inside(car, player.global_position), "Ventura voltou em %s" % str(player.global_position))
+
+
+# ------------------------------------------------------------------ gente na rua
+
+## Rua comprida e vazia: a viatura no começo dela, de frente para leste.
+const LANE := Vector3(-200.0, 0.0, 26.0)
+
+
+## Assume o volante numa rua sem mais ninguém e já embalado a `v` m/s.
+func _on_the_road(v: float) -> bool:
+	session.crowd.enabled = false
+	session.crowd.clear()
+	if not await _board():
+		return false
+	car.place(LANE + Vector3(0, 0.1, 0), -PI * 0.5)
+	car.release()
+	await _seconds(0.4)
+	car.start_moving(Vector3(v, 0, 0))
+	return true
+
+
+func _someone(at: Vector3) -> NPC:
+	var n := session.crowd.borrow(session.crowd.appearance_of_row(20 + randi() % 8), "princesa")
+	n.place(at, PI * 0.5)
+	n.set_pose("idle")
+	return n
+
+
+## A cada velocidade, quem está no caminho sai da frente e ninguém se machuca.
+func _desvio() -> void:
+	for v: float in [2.0, 6.0, 11.0, 15.0]:
+		if not await _on_the_road(v):
+			return
+		var people: Array[NPC] = []
+		for k in 5:
+			people.append(_someone(LANE + Vector3(v * 2.2 + 8.0 + k * 5.0, 0, [-0.6, 0.0, 0.5, -0.9, 0.9][k])))
+		var closest := INF
+		var t := 0.0
+		while t < 34.0 / v + 3.0 and car.global_position.x < LANE.x + v * 2.2 + 36.0:
+			_drive(clampf((v - car.speed) * 0.5, 0.0, 1.0), 0.0)
+			await get_tree().physics_frame
+			t += get_physics_process_delta_time()
+			for n in people:
+				closest = minf(closest, car.mover.gap(n.global_position))
+		_check(police.accident == null, "a %.0f m/s alguém não saiu da frente" % v)
+		_check(closest > 0.1, "a %.0f m/s a lataria passou a %.2f m de alguém" % [v, closest])
+		_check(car.global_position.x > LANE.x + v * 2.2 + 30.0, "a viatura não passou (%.0f m/s, em %s)" % [v, str(car.global_position)])
+		for n in people:
+			_check(not n.is_dodging() and n.global_position.y > -0.2 and n.global_position.y < 0.4, "ficou em %s" % str(n.global_position))
+			session.crowd.dismiss(n, false)
+		await _clean()
+
+
+## Viatura largada na calçada: quem passa dá a volta, sem atravessar a lataria.
+func _contorno() -> void:
+	session.crowd.enabled = false
+	session.crowd.clear()
+	for yaw: float in [0.0, 0.7, PI * 0.5]:
+		car.place(LANE + Vector3(20, 0.05, 0), yaw)
+		car.park()
+		await _seconds(0.4)
+		var walkers: Array[Array] = []
+		for z: float in [-0.7, 0.0, 0.6]:
+			for way: float in [1.0, -1.0]:
+				var n := _someone(LANE + Vector3(20.0 - 7.0 * way, 0, z))
+				var goal := LANE + Vector3(20.0 + 7.0 * way, 0, -z)
+				n.walk_to(goal, 1.5)
+				walkers.append([n, goal, INF, z])
+		# todos de uma vez: ninguém colide com ninguém
+		var t := 0.0
+		while t < 18.0 and walkers.any(func(w: Array) -> bool: return (w[0] as NPC).is_walking()):
+			await get_tree().physics_frame
+			t += get_physics_process_delta_time()
+			for w in walkers:
+				w[2] = minf(w[2], car.mover.gap((w[0] as NPC).global_position))
+		for w in walkers:
+			var n: NPC = w[0]
+			_check(not n.is_walking() and n.global_position.distance_to(w[1]) < 0.6, "não chegou: parou em %s (carro a %.1f rad, z %.1f)" % [str(n.global_position), yaw, w[3]])
+			_check(float(w[2]) > 0.1, "passou a %.2f m da lataria (carro a %.1f rad, z %.1f)" % [w[2], yaw, w[3]])
+			session.crowd.dismiss(n, false)
+
+
+## Atropela alguém que não tinha como sair. Devolve a pessoa, ou nulo.
+func _run_over(v: float) -> NPC:
+	if not await _on_the_road(v):
+		return null
+	var n := _someone(LANE + Vector3(3.4 + v * 0.06, 0, 0.0))
+	_drive(1.0, 0.0)
+	await _until(func() -> bool: return police.accident != null, 2.0)
+	return n if _check(police.accident != null, "a %.0f m/s não houve atropelamento (gente em %s, carro em %s)" % [v, str(n.global_position), str(car.global_position)]) else null
+
+
+func _socorro() -> void:
+	var rep: int = GameState.reputation.comunidade
+	var n: NPC = await _run_over(9.0)
+	if n == null:
+		return
+	_drive(0.0, 0.0, true)
+	await _seconds(1.6)
+	_check(n.visible and n.rig.pose == "wounded" and n.global_position.y < 0.3, "a pessoa não está no chão: %s em %s" % [n.rig.pose, str(n.global_position)])
+	_check(car.mover.gap(n.global_position) > 0.05, "ficou debaixo do carro")
+	_check(WorldRegistry.markers.has("acidente"), "sem marcador de quem precisa de ajuda")
+	driving.autopilot = {}
+	driving.leave()
+	await _until(func() -> bool: return driving.phase == Driving.Phase.ON_FOOT, 9.0)
+	player.global_position = n.global_position + Vector3(0, 0.05, 1.3)      # sem teletransporte, que encerra tudo
+	player.reset_physics_interpolation()
+	await _seconds(0.4)
+	_check(police.accident != null and police.accident.npc_prompt(n) == "Socorrer", "sem o convite para socorrer")
+	police.accident.npc_interacted(n, player)
+	await _until(func() -> bool: return police.accident == null, 9.0)
+	_check(police.accident == null, "o socorro não acabou")
+	_check(player.control_enabled and player.rig.pose == "idle", "Ventura ficou preso na cena")
+	_check(GameState.reputation.comunidade < rep, "atropelar não pesou")
+	_check(car.locked == "", "a viatura foi bloqueada mesmo com socorro")
+	var a := get_tree().get_first_node_in_group(Aftermath.GROUP)
+	_check(a != null, "ninguém chamou a ambulância")
+	await _until(func() -> bool: return not n.visible, 120.0)
+	_check(not n.visible, "a ambulância não levou a pessoa")
+	police.reset()
+
+
+func _fuga() -> void:
+	var n: NPC = await _run_over(13.0)
+	if n == null:
+		return
+	var t := 0.0
+	while police.accident != null and t < 30.0:
+		_drive(clampf((14.0 - car.speed) * 0.4, 0.0, 1.0), 0.0)
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+	_check(police.accident == null and car.locked != "", "foi embora e nada aconteceu")
+	await _until(func() -> bool: return driving.phase == Driving.Phase.ON_FOOT, 12.0)
+	_check(driving.phase == Driving.Phase.ON_FOOT, "a viatura bloqueada continua andando")
+	_check(driving.why_not(car) != "", "dá para voltar a dirigir a viatura bloqueada")
+	police.reset()
+	car.reset()
+	_check(car.locked == "", "plantão novo, viatura ainda bloqueada")
+
+
+## Chegar de viatura na porta do assalto espanta quem está lá; parar longe, não.
+func _assalto() -> void:
+	if not await _board():
+		return
+	if not _check(police.calls.offer("assalto"), "sem lugar para o assalto"):
+		return
+	police.calls.accept()
+	var s := police.calls.scene as CallRobbery
+	var rd := world.layout.streets.nearest(s.place)
+	var stop: Vector3 = (rd.lane as RoadNetwork.Lane).at(clampf(float(rd.s) - 34.0, 1.0, INF))
+	car.place(stop + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir((rd.lane as RoadNetwork.Lane).heading(1.0)))
+	car.release()
+	_drive(0.0, 0.0, true)
+	await _until(func() -> bool: return s.entered, 6.0)
+	await _seconds(1.0)
+	_check(s.entered and s.fight == null and s.how == "", "de longe e sem descer, nada devia ter começado (%s)" % s.how)
+	var near: Vector3 = (rd.lane as RoadNetwork.Lane).at(float(rd.s))
+	car.place(near + Vector3(0, 0.1, 0), car.rotation.y)
+	await _until(func() -> bool: return s.how != "", 4.0)
+	_check(s.how == "fugiram", "a viatura na porta não espantou ninguém (%s, a %.0f m)" % [s.how, car.global_position.distance_to(s.place)])
+	police.calls.cancel()
+
+
+# ------------------------------------------------------------------ apoio
+
+func _drive(accel: float, steer: float, brake: bool = false) -> void:
+	driving.autopilot = {"accel": accel, "steer": steer, "handbrake": brake}
+
+
+func _inside(v: Vehicle, p: Vector3) -> bool:
+	var l := v.global_transform.affine_inverse() * p
+	var h := VehicleCatalog.half_size(v.kind)
+	return absf(l.x) < h.x and absf(l.z) < h.z

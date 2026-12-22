@@ -27,6 +27,7 @@ static var _lock := Mutex.new()
 static var _fleet_materials: Dictionary = {}
 static var _fleet_glass: ShaderMaterial
 static var _palette: ImageTexture
+static var _hulls: Dictionary = {}          # modelo → volumes de colisão, os mesmos para todos os carros
 
 
 static func models() -> Dictionary:
@@ -48,6 +49,24 @@ static func model(id: String) -> Dictionary:
 
 static func dims(id: String) -> Vector3:
 	return kit(id, Detail.MID).dims
+
+
+static func half_size(id: String) -> Vector3:
+	var f: Dictionary = model(id).form
+	var d: Vector3 = _kits[id + "/%d" % Detail.HERO].dims if _kits.has(id + "/%d" % Detail.HERO) else Vector3(float(f.width), 1.5, float(f.length))
+	return d * 0.5
+
+
+## Volumes de colisão do modelo.
+static func hull_shapes(id: String) -> Array:
+	if not _hulls.has(id):
+		var list := []
+		for points: PackedVector3Array in kit(id, Detail.HERO).hulls:
+			var s := ConvexPolygonShape3D.new()
+			s.points = points
+			list.append(s)
+		_hulls[id] = list
+	return _hulls[id]
 
 
 ## Cor da frota mais próxima de `c`.
@@ -214,13 +233,19 @@ static func palette() -> ImageTexture:
 	return _palette
 
 
-## Espera as tarefas pendentes e solta malhas e materiais (fim do programa, testes).
-static func clear_cache() -> void:
+## Espera as tarefas que ainda estão em segundo plano.
+static func drop_jobs() -> void:
 	for key: String in _tasks:
 		WorkerThreadPool.wait_for_task_completion(_tasks[key])
 	_tasks.clear()
+
+
+## Solta malhas e materiais (fim do programa, testes).
+static func clear_cache() -> void:
+	drop_jobs()
 	_raw.clear()
 	_kits.clear()
+	_hulls.clear()
 	_fleet_materials.clear()
 	_fleet_glass = null
 	_palette = null

@@ -5,6 +5,7 @@ extends RefCounted
 
 const Mat := CarShell.Mat
 const Part := CarShell.Part
+const WHEEL_GAP := 0.43                # do quadril de quem dirige ao miolo do volante (m): dá para dobrar o cotovelo
 
 
 static func fit(b: CarBody) -> void:
@@ -67,7 +68,7 @@ static func _lining(b: CarBody) -> void:
 	var mid := PackedVector3Array()
 	for p in top:
 		mid.append(Vector3(0, f.roof_y(0.0, p.z) - 0.035, p.z))
-	b.shell.grid([top, mid], func(_i: int, _j: int) -> int: return CarShell.code(Mat.FABRIC), b.new_group(), Vector3.DOWN)
+	b.shell.grid([top, mid], func(_i: int, _j: int) -> int: return CarShell.code(Mat.LINER), b.new_group(), Vector3.DOWN)
 
 
 ## Assoalho e laterais internas (com o forro das portas nas peças das portas).
@@ -110,10 +111,17 @@ static func _dash(b: CarBody, c: Dictionary) -> void:
 	var dx := float(seat[0])
 	# mostradores acesos à noite, rádio e volante
 	CarTrim.box(b, Transform3D(Basis(Vector3.RIGHT, -0.25), Vector3(dx, top + 0.015, z - 0.06)), Vector3(0.34, 0.12, 0.12), 0.03, Mat.PANEL)
-	CarTrim.box(b, Transform3D(Basis(Vector3.RIGHT, -0.25), Vector3(dx, top + 0.022, z + 0.002)), Vector3(0.27, 0.075, 0.006), 0.0, Mat.DASH)
-	CarTrim.box(b, Transform3D(Basis.IDENTITY, Vector3(0, top - 0.1, z + 0.002)), Vector3(0.18, 0.09, 0.012), 0.0, Mat.DASH)
+	_screen(b, Transform3D(Basis(Vector3.RIGHT, -0.25), Vector3(dx, top + 0.022, z + 0.004)), Vector2(0.27, 0.078), 0.0)
+	_screen(b, Transform3D(Basis.IDENTITY, Vector3(0, top - 0.1, z + 0.004)), Vector2(0.18, 0.085), 2.0)
 	if b.detail != CarBody.Detail.HERO:        # no carro dirigível o volante é uma peça à parte (gira)
 		wheel_ring(b.shell.builder(Part.BODY), wheel_xf(b))
+
+
+## Mostrador virado para os bancos. O sombreador do carro dirigível desenha nele: `u` = 0, os ponteiros; 2, o rádio.
+static func _screen(b: CarBody, xf: Transform3D, size: Vector2, u: float) -> void:
+	var h := size * 0.5
+	b.shell.builder(Part.BODY).add_quad(xf * Vector3(-h.x, h.y, 0), xf * Vector3(h.x, h.y, 0), xf * Vector3(h.x, -h.y, 0), xf * Vector3(-h.x, -h.y, 0),
+		xf.basis.z, CarShell.look(Mat.DASH), Vector2(u, 0), Vector2(u + 1.0, 0), Vector2(u + 1.0, 1), Vector2(u, 1), CarShell.channel(Mat.DASH))
 
 
 ## Lugar do volante, com o eixo Y ao longo da coluna de direção.
@@ -122,7 +130,7 @@ static func wheel_xf(b: CarBody) -> Transform3D:
 	var z := float(c.dash)
 	var y := b.form.belt.at(z) + float(c.get("wheel_y", -0.03))
 	var axis := Vector3(0, 0.36, 1.0).normalized()
-	return Transform3D(Basis(Vector3.RIGHT, axis, Vector3.RIGHT.cross(axis)), Vector3(float(c.seats[0][0]), y, z + float(c.get("wheel_z", 0.17))))
+	return Transform3D(Basis(Vector3.RIGHT, axis, Vector3.RIGHT.cross(axis)), Vector3(float(c.seats[0][0]), y, float(c.seats[0][2]) - WHEEL_GAP))
 
 
 ## Volante: aro, miolo e três raios (Y = eixo da coluna).
@@ -137,7 +145,7 @@ static func wheel_ring(mb: MeshBuilder, xf: Transform3D, r: float = 0.18) -> voi
 	for a: float in [0.0, PI, -PI * 0.5]:      # raios: direita, esquerda e para baixo
 		var d := Vector3(cos(a), 0, -sin(a))
 		mb.add_tube(xf * (d * 0.04 + Vector3(0, -0.012, 0)), xf * (d * (r - 0.004)), 0.016, 0.011, 5, CarShell.look(Mat.PANEL))
-	mb.add_tube(xf * Vector3(0, -0.04, 0), xf * Vector3(0, -0.3, 0), 0.03, 0.035, 8, CarShell.look(Mat.PANEL))
+	mb.add_tube(xf * Vector3(0, -0.04, 0), xf * Vector3(0, -0.42, 0), 0.03, 0.04, 8, CarShell.look(Mat.PANEL))
 
 
 ## Banco: assento, encosto inclinado e apoio de cabeça. `at` = ponto do quadril de quem senta.

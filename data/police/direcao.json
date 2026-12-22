@@ -1,0 +1,90 @@
+{
+  "_doc": "O que se ouve e o que pesa quando Ventura dirige. Falas sorteadas por PoliceText (caminhos \"direcao/...\"); consequencias no formato de abordagem.json. {na_rua} = lugar do acidente.",
+  "quase": [
+    "Ei! Olha por onde anda!",
+    "Pelo amor de Deus, devagar!",
+    "Quase que me leva!",
+    "Nossa Senhora! Que susto!",
+    "Tá com pressa de quê?",
+    "Meu coração foi parar na boca.",
+    "Tem criança nessa rua, sabia?",
+    "Freio serve pra isso, viu?"
+  ],
+  "esbarrao": [
+    "Opa, calma aí!",
+    "Ei, eu tô aqui!",
+    "Cuidado com esse carro!",
+    "Tá me empurrando por quê?"
+  ],
+  "queda": [
+    "Ai! Ai, minha perna...",
+    "Ai, meu braço...",
+    "O que foi isso? Não consigo levantar...",
+    "Eu nem vi... eu nem vi o carro..."
+  ],
+  "plateia": [
+    "Alguém chama uma ambulância!",
+    "O carro pegou a pessoa! Eu vi!",
+    "Não mexe, não mexe! Espera o socorro!",
+    "Foi a viatura! Foi a viatura!"
+  ],
+  "ventura": {
+    "socorro": [
+      "Não levanta. Olha pra mim. A ajuda já vem.",
+      "Fui eu. Eu tô aqui e não vou sair do seu lado.",
+      "Respira comigo. Devagar. Já chamei a ambulância."
+    ],
+    "radio": [
+      "Central, Carcará 14. Atropelamento {na_rua}. Fui eu. Preciso de ambulância.",
+      "Central, Carcará 14. Atropelei uma pessoa {na_rua}. Manda socorro, rápido."
+    ]
+  },
+  "central": {
+    "socorro": [
+      "Copiado, Carcará 14. Ambulância a caminho. Fica com a pessoa.",
+      "Copiado. O socorro já saiu. Vai ter que explicar isso no papel, Carcará 14."
+    ],
+    "fuga": [
+      "Carcará 14, estão ligando de {na_rua}. Dizem que uma viatura atropelou uma pessoa e não parou. A Corregedoria bloqueou o seu carro.",
+      "Carcará 14, atropelamento {na_rua}, e quem ligou anotou o prefixo. É o seu. A viatura foi bloqueada daqui."
+    ]
+  },
+  "vitima": [
+    "Tá doendo muito... mas eu tô te ouvindo.",
+    "Obrigado por parar. Tem gente que ia embora.",
+    "Avisa lá em casa que eu vou demorar, por favor.",
+    "Eu só ia comprar pão..."
+  ],
+  "vitima_f": [
+    "Tá doendo muito... mas eu tô te ouvindo.",
+    "Obrigada por parar. Tem gente que ia embora.",
+    "Avisa lá em casa que eu vou demorar, por favor.",
+    "Eu só ia comprar pão..."
+  ],
+  "consequencias": {
+    "perigosa": {
+      "rep": {"comunidade": -2},
+      "xp": 0,
+      "plateia": {"comunidade": -1},
+      "registro": "Direção perigosa: gente pulando da frente da viatura"
+    },
+    "socorreu": {
+      "rep": {"comunidade": -3, "corporacao": -2},
+      "xp": 0,
+      "filmado": {"imprensa": -1},
+      "registro": "Atropelamento com a viatura: Ventura parou e prestou socorro"
+    },
+    "socorreu_grave": {
+      "rep": {"comunidade": -6, "corporacao": -4},
+      "xp": 0,
+      "filmado": {"imprensa": -3},
+      "registro": "Atropelamento em alta velocidade: Ventura prestou socorro, ferido em estado grave"
+    },
+    "fugiu": {
+      "rep": {"comunidade": -12, "corporacao": -9, "imprensa": -5},
+      "xp": 0,
+      "filmado": {"imprensa": -4},
+      "registro": "Atropelamento sem prestar socorro. A viatura foi bloqueada"
+    }
+  }
+}

@@ -73,7 +73,7 @@ float lamp_glow(int channel, int on, float t) {
 	if (channel == 7) return (on & L_RIGHT) != 0 ? 3.0 * blink : 0.0;
 	if (channel == 8) return (on & L_SIREN) != 0 ? 7.0 * siren_flash(t, 0.0) : 0.0;
 	if (channel == 9) return (on & L_SIREN) != 0 ? 7.0 * siren_flash(t, 1.0) : 0.0;
-	if (channel == 10) return (on & L_ON) != 0 ? 0.25 + 0.5 * night_factor : 0.0;
+	if (channel == 10) return (on & L_ON) != 0 ? 2.0 + 3.0 * night_factor : 0.0;
 	if (channel == 11) return 0.9 * night_factor;
 	return 0.0;
 }

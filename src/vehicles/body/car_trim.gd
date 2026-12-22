@@ -300,9 +300,9 @@ static func _rear(b: CarBody, t: Dictionary) -> void:
 		var f := b.form
 		if t.has("exhaust"):
 			var e: Array = t.exhaust     # [x, y, raio]
-			var c := Vector3(float(e[0]), float(e[1]), f.z_rear - f.tail.at(0.0) - 0.02)
+			var c := Vector3(float(e[0]), float(e[1]) + 0.045, f.z_rear - f.tail.at(0.0) - 0.09)
 			b.shell.builder(Part.BODY).add_lathe(Transform3D(_basis_y(Vector3.BACK), c), [Vector2(float(e[2]), -0.25), Vector2(float(e[2]), 0.03),
-				Vector2(float(e[2]) * 0.86, 0.03), Vector2(float(e[2]) * 0.84, -0.12), Vector2(0.0, -0.12)], 12, CarShell.look(Mat.SILVER))
+				Vector2(float(e[2]) * 0.86, 0.03), Vector2(float(e[2]) * 0.84, -0.12), Vector2(0.0, -0.12)], 12, CarShell.look(Mat.METAL))
 		if t.has("reflector"):
 			patch(b, t.reflector, Mat.TAIL_LENS, {"nu": 4, "nv": 1, "bevel": true, "lift": 0.006})
 

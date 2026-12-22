@@ -30,12 +30,9 @@ func enter() -> void:
 	match String(_case.id):
 		"carro":
 			var to := to_road(c)
-			var car := ParkedVehicle.new()
 			var at := c + to + curb * 1.05
 			at.y = layout.surface_height(at.x, at.z)
-			car.setup({"id": "", "kind": "hatch", "pos": at, "yaw": CityLayout.yaw_from_dir(along),
-				"color": Color.from_hsv(rng.randf(), 0.4, 0.5), "seed": rng.randf() * 9.0})
-			add_child(car)
+			park_car("hatch", at)
 			c = ground(c + to - curb * 0.12)
 		"descanso", "espera":
 			c = free_near(c - curb * maxf(room_to(c, -curb, 3.2) - 0.55, 0.0), 1.0)

@@ -89,10 +89,10 @@ static func small_sphere_arrays() -> Array:
 	return _arrays_cache["sphere_lo"]
 
 
-## Monta os itens indicados (índices em layout.lamps/trees/props/cars). Cada item tem o próprio
+## Monta os itens indicados (índices em layout.lamps/trees/props). Cada item tem o próprio
 ## gerador aleatório, derivado da posição: a célula sai igual em qualquer ordem de montagem.
 static func build_items(layout: CityLayout, batcher: CellBatcher, idx: Dictionary) -> Dictionary:
-	var stats := {"lamps": 0, "trees": 0, "props": 0, "cars": 0}
+	var stats := {"lamps": 0, "trees": 0, "props": 0}
 	for i: int in idx.get("lamps", []):
 		_lamp(layout, batcher, layout.lamps[i])
 		stats.lamps += 1
@@ -104,14 +104,6 @@ static func build_items(layout: CityLayout, batcher: CellBatcher, idx: Dictionar
 		var pr: Dictionary = layout.props[i]
 		_prop(layout, batcher, pr, Util.pos_rng(pr.pos, 405))
 		stats.props += 1
-	for i: int in idx.get("cars", []):
-		var car: Dictionary = layout.cars[i]
-		if car.get("id", "") != "":
-			continue  # veículos de missão viram nós próprios (World)
-		var xf := Transform3D(Basis(Vector3.UP, float(car.yaw)), car.pos)
-		var dims := car_mesh(batcher.mb("prop", car.pos), xf, car)
-		batcher.box_shape(xf * Vector3(0, dims.y * 0.5, 0), dims, xf.basis)
-		stats.cars += 1
 	return stats
 
 
@@ -293,13 +285,19 @@ static func _prop(layout: CityLayout, batcher: CellBatcher, pr: Dictionary, rng:
 			p.box(Vector3(1.9, 2.2, -0.2), Vector3(0.5, 0.5, 0.04), Color(0.1, 0.35, 0.7, 0.2))
 			batcher.box_shape(xf * Vector3(0, 1.3, 0.6), Vector3(3.6, 2.6, 0.2), xf.basis)
 		"traffic_light":
-			p.cyl(Vector3.ZERO, 0.08, 0.07, 3.0, 8, C_METAL_DARK)
-			p.box(Vector3(0, 3.4, 0), Vector3(0.32, 0.95, 0.3), Color(0.08, 0.08, 0.08, 0.2))
-			var phase := float(pr.get("phase", 0.0))
-			var red_on := phase < 0.25
-			p.box(Vector3(0, 3.7, -0.16), Vector3(0.18, 0.18, 0.02), Color(1.0, 0.12, 0.08, 1.0), Vector2(4.0, 3.0) if red_on else Vector2(0.15, 0.05))
-			p.box(Vector3(0, 3.42, -0.16), Vector3(0.18, 0.18, 0.02), Color(1.0, 0.7, 0.05, 1.0), Vector2(0.15, 0.05))
-			p.box(Vector3(0, 3.14, -0.16), Vector3(0.18, 0.18, 0.02), Color(0.1, 1.0, 0.45, 1.0), Vector2(4.0, 3.0) if not red_on else Vector2(0.15, 0.05))
+			# poste, caixa e braço; as luzes são de TrafficLights
+			var arm := float(pr.get("arm", 0.0))
+			p.cyl(Vector3.ZERO, 0.09, 0.075, 5.6 if arm > 0.0 else 3.0, 10, C_METAL_DARK)
+			p.cyl(Vector3.ZERO, 0.15, 0.13, 0.35, 10, C_METAL_DARK)
+			if arm > 0.0:
+				# de quem está de frente para o poste, a pista fica à esquerda: é para lá (+x) que o braço vai
+				p.box(Vector3(arm * 0.5, 5.5, 0), Vector3(arm, 0.1, 0.1), C_METAL_DARK)
+				p.box(Vector3(arm * 0.25, 5.2, 0), Vector3(arm * 0.5, 0.05, 0.05), C_METAL_DARK)
+			for head in signal_heads(arm):
+				p.box(head + Vector3(0, 0, 0.12), Vector3(0.34, 1.0, 0.22), Color(0.07, 0.07, 0.07, 0.2))
+				p.box(head + Vector3(0, 0, 0.0), Vector3(0.5, 1.16, 0.02), Color(0.05, 0.05, 0.05, 0.2))
+				for k in 3:
+					p.box(head + Vector3(0, 0.44 - k * 0.3, -0.1), Vector3(0.24, 0.02, 0.18), Color(0.07, 0.07, 0.07, 0.2))
 			batcher.cylinder_shape(pos, 0.1, 3.0)
 		"street_sign":
 			p.cyl(Vector3.ZERO, 0.04, 0.04, 2.9, 6, C_METAL)
@@ -435,6 +433,13 @@ static func _prop(layout: CityLayout, batcher: CellBatcher, pr: Dictionary, rng:
 
 
 ## Carrinho de café: caixa pintada, tampo, garrafas térmicas, copos, bolo e guarda-sol.
+## Centro das caixas de luz de um semáforo, no espaço do poste.
+static func signal_heads(arm: float) -> Array[Vector3]:
+	if arm <= 0.0:
+		return [Vector3(0, 3.3, -0.12)]
+	return [Vector3(0, 3.1, -0.12), Vector3(arm, 5.3, -0.12)]
+
+
 static func _coffee_cart(p: P) -> void:
 	var paint := Color(0.42, 0.2, 0.13, Materials.K_PAINT)
 	var steel := Color(0.72, 0.73, 0.74, Materials.K_METAL)
@@ -473,84 +478,3 @@ static func _wheel(p: P, at: Vector3, out: Vector3) -> void:
 	p.disc(at + out * 0.045, out, 0.33, 14, rubber)
 	p.disc(at + out * 0.05, out, 0.205, 10, Color(0.52, 0.53, 0.55, Materials.K_METAL))
 	p.disc(at + out * 0.054, out, 0.07, 6, Color(0.16, 0.16, 0.17, Materials.K_PLASTIC))
-
-
-## Malha do veículo (−Z = frente). Retorna as dimensões da caixa de colisão.
-static func car_mesh(mb: MeshBuilder, xf: Transform3D, car: Dictionary, lights_on: bool = false) -> Vector3:
-	var p := P.new(mb, xf)
-	var kind: String = car.get("kind", "sedan")
-	var col: Color = car.get("color", Color(0.8, 0.8, 0.8))
-	col.a = Materials.K_PAINT
-	var L := 4.5
-	var W := 1.8
-	var body_h := 0.62
-	var cab_len := 2.3
-	var cab_off := 0.25
-	var cab_h := 0.5
-	match kind:
-		"hatch":
-			L = 3.9
-			cab_len = 2.1
-			cab_off = 0.45
-		"van":
-			L = 4.9
-			W = 1.9
-			body_h = 0.9
-			cab_len = 3.9
-			cab_off = 0.35
-			cab_h = 0.8
-		"ambulancia":
-			L = 5.4
-			W = 2.0
-			body_h = 1.05
-			cab_len = 4.5
-			cab_off = 0.3
-			cab_h = 0.95
-		"viatura":
-			L = 4.6
-			W = 1.86
-			body_h = 0.7
-			cab_len = 2.6
-			cab_off = 0.3
-			cab_h = 0.55
-	var y0 := 0.3
-	p.box(Vector3(0, y0 + body_h * 0.5, 0), Vector3(W, body_h, L), col)
-	p.box(Vector3(0, y0 + body_h + cab_h * 0.5, cab_off), Vector3(W - 0.14, cab_h, cab_len), Color(0.1, 0.12, 0.14, Materials.K_GLASS))
-	p.box(Vector3(0, y0 + body_h + cab_h + 0.03, cab_off), Vector3(W - 0.2, 0.06, cab_len - 0.2), col)
-	for sx: float in [-1.0, 1.0]:
-		for sz: float in [-1.0, 1.0]:
-			_wheel(p, Vector3(sx * W * 0.5, 0.33, sz * (L * 0.5 - 0.85)), Vector3(sx, 0, 0))
-	var head := Vector2(3.0, 0.0) if lights_on else Vector2(0.0, 0.0)
-	for sx: float in [-1.0, 1.0]:
-		p.box(Vector3(sx * (W * 0.5 - 0.3), y0 + body_h - 0.15, -L * 0.5 - 0.01), Vector3(0.32, 0.12, 0.04), Color(0.95, 0.95, 0.9, 1.0), head)
-		p.box(Vector3(sx * (W * 0.5 - 0.25), y0 + body_h - 0.12, L * 0.5 + 0.01), Vector3(0.3, 0.12, 0.04), Color(0.8, 0.05, 0.05, 1.0), head * 0.6)
-	p.box(Vector3(0, y0 + 0.12, -L * 0.5 - 0.02), Vector3(W - 0.1, 0.18, 0.06), Color(0.12, 0.12, 0.12, Materials.K_PLASTIC))
-	p.box(Vector3(0, y0 + 0.12, L * 0.5 + 0.02), Vector3(W - 0.1, 0.18, 0.06), Color(0.12, 0.12, 0.12, Materials.K_PLASTIC))
-	if kind == "taxi":
-		for sx: float in [-1.0, 1.0]:
-			p.box(Vector3(sx * (W * 0.5 + 0.005), y0 + body_h * 0.55, 0), Vector3(0.01, 0.12, L * 0.92), Color(0.1, 0.3, 0.72, Materials.K_PAINT))
-		p.box(Vector3(0, y0 + body_h + cab_h + 0.16, cab_off), Vector3(0.6, 0.18, 0.22), Color(0.95, 0.95, 0.92, Materials.K_PLASTIC))
-	elif kind == "ambulancia":
-		var white := Color(0.94, 0.94, 0.93, Materials.K_PAINT)
-		var red := Color(0.8, 0.1, 0.08, Materials.K_PAINT)
-		# baú fechado atrás da cabine, com faixa e cruz
-		p.box(Vector3(0, y0 + body_h + cab_h * 0.5, cab_off + 0.75), Vector3(W - 0.1, cab_h + 0.02, cab_len - 1.5), white)
-		for sx: float in [-1.0, 1.0]:
-			p.box(Vector3(sx * (W * 0.5 + 0.006), y0 + body_h * 0.62, 0), Vector3(0.012, 0.2, L * 0.94), red)
-			p.box(Vector3(sx * (W * 0.5 - 0.04), y0 + body_h + cab_h * 0.5, 1.1), Vector3(0.02, 0.5, 0.16), red)
-			p.box(Vector3(sx * (W * 0.5 - 0.04), y0 + body_h + cab_h * 0.5, 1.1), Vector3(0.02, 0.16, 0.5), red)
-		var bar := y0 + body_h + cab_h + 0.12
-		var la := Vector2(4.0, 2.0) if lights_on else Vector2(0.4, 0.2)
-		p.box(Vector3(-0.4, bar, -1.2), Vector3(0.6, 0.14, 0.28), Color(0.95, 0.08, 0.08, 1.0), la)
-		p.box(Vector3(0.4, bar, -1.2), Vector3(0.6, 0.14, 0.28), Color(0.95, 0.08, 0.08, 1.0), la)
-	elif kind == "viatura":
-		for sx: float in [-1.0, 1.0]:
-			p.box(Vector3(sx * (W * 0.5 + 0.005), y0 + body_h * 0.62, 0), Vector3(0.01, 0.16, L * 0.94), Color(0.06, 0.2, 0.5, Materials.K_PAINT))
-			p.box(Vector3(sx * (W * 0.5 + 0.006), y0 + body_h * 0.4, 0), Vector3(0.01, 0.06, L * 0.94), Color(0.95, 0.55, 0.05, Materials.K_PAINT))
-		p.box(Vector3(0, y0 + 0.1, 0), Vector3(W + 0.01, 0.2, L * 0.98), Color(0.08, 0.08, 0.09, Materials.K_PLASTIC))
-		var bar_y := y0 + body_h + cab_h + 0.12
-		p.box(Vector3(0, bar_y - 0.04, cab_off - 0.3), Vector3(1.2, 0.06, 0.3), Color(0.12, 0.12, 0.12, Materials.K_PLASTIC))
-		var lb := Vector2(4.0, 2.0) if lights_on else Vector2(0.4, 0.2)
-		p.box(Vector3(-0.32, bar_y + 0.05, cab_off - 0.3), Vector3(0.5, 0.12, 0.26), Color(0.95, 0.08, 0.08, 1.0), lb)
-		p.box(Vector3(0.32, bar_y + 0.05, cab_off - 0.3), Vector3(0.5, 0.12, 0.26), Color(0.1, 0.3, 1.0, 1.0), lb)
-	return Vector3(W, y0 + body_h + cab_h, L)

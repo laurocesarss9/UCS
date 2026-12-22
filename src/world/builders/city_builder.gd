@@ -14,6 +14,9 @@ static func build(layout: CityLayout, batcher: CellBatcher) -> Dictionary:
 		stats.roads += 1
 	for cr in layout.crossings:
 		_crossing(batcher, cr)
+	for l in layout.streets.lanes:
+		if l.junction == null:
+			_lane_paint(layout, batcher, l)
 	for blk in layout.blocks:
 		if blk.city:
 			_block(layout, batcher, blk)
@@ -65,7 +68,9 @@ static func _road(layout: CityLayout, batcher: CellBatcher, rd: Dictionary) -> v
 		_dashes(g, r, along_x, -3.9, length, y, WHITE)
 		_dashes(g, r, along_x, 3.9, length, y, WHITE)
 	else:
-		_dashes(g, r, along_x, 0.0, length, y, WHITE)
+		# rua de mão única: só as vagas dos dois lados; as setas saem das faixas (_lane_paint)
+		for side: float in [-1.0, 1.0]:
+			_dashes(g, r, along_x, side * (width * 0.5 - 2.25), length, y, WHITE, 1.2, 3.6)
 
 
 static func _line(g: MeshBuilder, r: Rect2, along_x: bool, offset: float, length: float, y: float, col: Color) -> void:
@@ -77,16 +82,54 @@ static func _line(g: MeshBuilder, r: Rect2, along_x: bool, offset: float, length
 		g.add_floor(c.x + offset - hw, r.position.y + 1.0, c.x + offset + hw, r.end.y - 1.0, y, col, Vector2(0, MeshBuilder.G_PAINT))
 
 
-static func _dashes(g: MeshBuilder, r: Rect2, along_x: bool, offset: float, length: float, y: float, col: Color) -> void:
+static func _dashes(g: MeshBuilder, r: Rect2, along_x: bool, offset: float, length: float, y: float, col: Color,
+		dash: float = 3.0, step: float = 7.0) -> void:
 	var c := r.get_center()
 	var hw := 0.06
-	var t := 2.0
-	while t + 3.0 < length - 2.0:
+	var t := 6.0
+	while t + dash < length - 6.0:
 		if along_x:
-			g.add_floor(r.position.x + t, c.y + offset - hw, r.position.x + t + 3.0, c.y + offset + hw, y, col, Vector2(0, MeshBuilder.G_PAINT))
+			g.add_floor(r.position.x + t, c.y + offset - hw, r.position.x + t + dash, c.y + offset + hw, y, col, Vector2(0, MeshBuilder.G_PAINT))
 		else:
-			g.add_floor(c.x + offset - hw, r.position.y + t, c.x + offset + hw, r.position.y + t + 3.0, y, col, Vector2(0, MeshBuilder.G_PAINT))
-		t += 7.0
+			g.add_floor(c.x + offset - hw, r.position.y + t, c.x + offset + hw, r.position.y + t + dash, y, col, Vector2(0, MeshBuilder.G_PAINT))
+		t += step
+
+
+## O que uma faixa pinta no chão: a linha de retenção e as setas de para onde se pode ir.
+static func _lane_paint(layout: CityLayout, batcher: CellBatcher, l: RoadNetwork.Lane) -> void:
+	var end := l.pts[l.pts.size() - 1]
+	var paint := Vector2(0, MeshBuilder.G_PAINT)
+	var right := Vector3(-l.dir.z, 0, l.dir.x)
+	var place := func(at: Vector3, u: float, v: float) -> Vector3:     # u = para a frente, v = para a direita
+		return at + l.dir * u + right * v + Vector3(0, 0.0125, 0)
+	var quad := func(g: MeshBuilder, at: Vector3, u0: float, u1: float, v0: float, v1: float) -> void:
+		var a: Vector3 = place.call(at, u0, v0)
+		var b: Vector3 = place.call(at, u1, v1)
+		g.add_floor(minf(a.x, b.x), minf(a.z, b.z), maxf(a.x, b.x), maxf(a.z, b.z), a.y, WHITE, paint)
+	if l.to != null and l.open:
+		var half := 1.9 if l.count > 1 else 1.7
+		quad.call(batcher.mb("ground", end), end, 0.35, 0.75, -half, half)
+	if l.length < 26.0 or not l.open:
+		return
+	# setas: uma antes do cruzamento (para onde se pode ir) e uma no começo (a mão da rua)
+	var turns := {}
+	for t in l.next:
+		turns[t.turn] = true
+	for at: Vector3 in ([end - l.dir * 9.0, l.pts[0] + l.dir * 7.0] if l.count == 1 else [end - l.dir * 12.0]):
+		var g := batcher.mb("ground", at)
+		var ways: Dictionary = turns if at.distance_to(end) < 14.0 else {RoadNetwork.Turn.STRAIGHT: true}
+		quad.call(g, at, -1.6, 0.4, -0.08, 0.08)
+		for way: int in ways:
+			match way:
+				RoadNetwork.Turn.STRAIGHT:
+					quad.call(g, at, 0.4, 1.1, -0.08, 0.08)
+					g.add_tri(place.call(at, 1.0, -0.34), place.call(at, 2.1, 0.0), place.call(at, 1.0, 0.34), Vector3.UP, WHITE,
+						Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, paint)
+				RoadNetwork.Turn.LEFT, RoadNetwork.Turn.RIGHT, RoadNetwork.Turn.BACK:
+					var side := 1.0 if way == RoadNetwork.Turn.RIGHT else -1.0
+					quad.call(g, at, 0.22, 0.4, minf(0.0, side * 0.55), maxf(0.0, side * 0.55))
+					g.add_tri(place.call(at, -0.1, side * 0.5), place.call(at, 0.31, side * 1.25), place.call(at, 0.72, side * 0.5), Vector3.UP, WHITE,
+						Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, paint)
 
 
 static func _crossing(batcher: CellBatcher, cr: Dictionary) -> void:

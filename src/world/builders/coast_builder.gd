@@ -22,10 +22,6 @@ static func build(layout: CityLayout, batcher: CellBatcher) -> void:
 		var xe := minf(x + 64.0, x1)
 		_carriageway(batcher, Rect2(x, float(az[0]), xe - x, float(mz[0]) - float(az[0])))
 		_carriageway(batcher, Rect2(x, float(mz[1]), xe - x, float(az[1]) - float(mz[1])))
-		var med := Rect2(x, float(mz[0]), xe - x, float(mz[1]) - float(mz[0]))
-		_slab(batcher, med, h, MeshBuilder.G_CONCRETE, true)
-		var g := batcher.mb("ground", Vector3(med.get_center().x, 0, med.get_center().y))
-		g.add_floor(x, float(mz[0]) + 1.2, xe, float(mz[1]) - 1.2, h + 0.01, Color.WHITE, Vector2(0, MeshBuilder.G_GRASS))
 		var cal := Rect2(x, float(cz[0]), xe - x, float(cz[1]) - float(cz[0]))
 		_slab(batcher, cal, h, MeshBuilder.G_WAVES, false)
 		var gc := batcher.mb("ground", Vector3(cal.get_center().x, 0, cal.get_center().y))
@@ -33,12 +29,35 @@ static func build(layout: CityLayout, batcher: CellBatcher) -> void:
 		gc.add_wall(Vector2(xe, cal.end.y), Vector2(x, cal.end.y), -0.9, h, 0.0, Color.WHITE, Vector2(0, MeshBuilder.G_CURB), Vector3.BACK)
 		gc.add_floor(x, cal.end.y - 0.25, xe, cal.end.y, h + 0.005, Color.WHITE, Vector2(0, MeshBuilder.G_CURB))
 		x = xe
+	_median(layout, batcher, float(mz[0]), float(mz[1]), h)
 	# Faces laterais nas pontas do calçadão e do canteiro
 	for end_x: float in [x0, x1]:
 		var g := batcher.mb("ground", Vector3(end_x, 0, float(cz[0])))
 		var n := Vector3.LEFT if end_x == x0 else Vector3.RIGHT
 		g.add_wall(Vector2(end_x, float(cz[0])), Vector2(end_x, float(cz[1])), -0.9, h, 0.0, Color.WHITE, Vector2(0, MeshBuilder.G_CURB), n)
 	_boundaries(layout, batcher)
+
+
+## Canteiro central: grama entre as pistas; abre (asfalto) onde uma rua cruza e no retorno.
+static func _median(layout: CityLayout, batcher: CellBatcher, z0: float, z1: float, h: float) -> void:
+	for run in layout.median_runs():
+		var x := run.x
+		while x < run.y - 0.01:
+			var xe := minf(x + 64.0, run.y)
+			_slab(batcher, Rect2(x, z0, xe - x, z1 - z0), h, MeshBuilder.G_CONCRETE, true)
+			var g := batcher.mb("ground", Vector3((x + xe) * 0.5, 0, (z0 + z1) * 0.5))
+			g.add_floor(maxf(x, run.x + 1.2), z0 + 1.2, minf(xe, run.y - 1.2), z1 - 1.2, h + 0.01, Color.WHITE, Vector2(0, MeshBuilder.G_GRASS))
+			x = xe
+		for end: Array in [[run.x, Vector3.LEFT], [run.y, Vector3.RIGHT]]:
+			var g := batcher.mb("ground", Vector3(end[0], 0, (z0 + z1) * 0.5))
+			g.add_wall(Vector2(end[0], z0), Vector2(end[0], z1), -0.2, h, 0.0, Color.WHITE, Vector2(0, MeshBuilder.G_CURB), end[1])
+	for rd in layout.avenue:
+		if rd.kind != "segment":
+			var r: Rect2 = rd.rect
+			var gap := Rect2(r.position.x, z0, r.size.x, z1 - z0)
+			var c := Vector3(gap.get_center().x, 0, gap.get_center().y)
+			batcher.mb("ground", c).add_floor(gap.position.x, z0, gap.end.x, z1, 0.0, Color.WHITE, Vector2(0, MeshBuilder.G_ASPHALT))
+			batcher.box_shape(c - Vector3(0, 0.25, 0), Vector3(gap.size.x, 0.5, gap.size.y))
 
 
 static func _carriageway(batcher: CellBatcher, r: Rect2) -> void:

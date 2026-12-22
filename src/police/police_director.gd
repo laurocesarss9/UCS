@@ -16,6 +16,9 @@ const SCARE_RANGE := 11.0         # arma na mão sem motivo: quem está a esta d
 const SHOTS_ALLOWED := 2          # disparos sem motivo até a arma ser recolhida
 const BASE := "base_patio"        # passar por aqui repõe munição e curativos
 const BASE_RANGE := 14.0
+const WORKSHOP := 45.0             # viaturas a esta distância do pátio são consertadas
+const SCARES := 4                  # sustos seguidos até virar "direção perigosa"
+const SCARE_WINDOW := 25.0
 
 var world: World
 var layout: CityLayout
@@ -32,6 +35,7 @@ var custody: Custody
 var pursuit: Pursuit
 var gunplay: Gunplay
 var confrontation: Confrontation
+var accident: Accident             # alguém atropelado esperando socorro
 var struggle: Struggle            # alguém resistindo à algema agora
 var active := false               # partida em andamento
 var target: NPC                   # quem está na mira do olhar
@@ -44,6 +48,7 @@ var _watching_call := false       # a plateia está olhando a cena de um chamado
 var _bared := 0.0                 # segundos com a arma na mão, sem motivo, perto dos outros
 var _bared_cd := 0.0
 var _wrong_shots := 0
+var _scares: Array[float] = []     # momentos em que alguém saltou da frente da viatura
 var _panic: Panic                 # susto causado fora de um confronto
 
 
@@ -54,6 +59,8 @@ func setup(w: World, p: Player, cam: CameraRig, c: Crowd) -> void:
 	player = p
 	camera_rig = cam
 	crowd = c
+	crowd.sense.struck.connect(_on_struck)
+	crowd.sense.scared.connect(_on_scared)
 	world_root = w.entities_root
 	radio_net = PoliceRadio.new()
 	add_child(radio_net)
@@ -90,6 +97,9 @@ func reset() -> void:
 		pursuit.cancel()
 	if confrontation != null:
 		confrontation.cancel()
+	if accident != null:
+		accident.cancel()
+	_scares.clear()
 	end_struggle()
 	gunplay.holster(true)
 	for a in get_tree().get_nodes_in_group(Aftermath.GROUP):
@@ -115,7 +125,7 @@ func radio(id: String, lines: Array) -> void:
 
 
 func is_idle() -> bool:
-	return encounter == null and custody == null and pursuit == null and confrontation == null
+	return encounter == null and custody == null and pursuit == null and confrontation == null and accident == null
 
 
 ## O jogador está no controle, a pé, sem conversa nem cinemática.
@@ -555,8 +565,49 @@ func _watch_gun(delta: float) -> void:
 
 func _visit_base() -> void:
 	var at: Variant = WorldRegistry.get_target_position(BASE)
-	if at != null and player.global_position.distance_to(at) < BASE_RANGE and gunplay.restock():
+	if at == null or player.global_position.distance_to(at) > BASE_RANGE:
+		return
+	if gunplay.restock():
 		EventBus.notify("Munição e curativos repostos na base.", "info")
+	for m in RoadMover.near(at, WORKSHOP):
+		var car := m.owner as Vehicle
+		if car != null and car.drivable and car.condition < 96.0:
+			car.repair()
+			EventBus.notify("A oficina da base consertou a viatura.", "positive")
+
+
+# ------------------------------------------------------------------ ao volante
+
+## A viatura pegou alguém. Só conta o que Ventura provocou: dirigindo ou jogando outro carro em cima.
+func _on_struck(n: NPC, car: Vehicle, velocity: Vector3) -> void:
+	if not active or (car.driver != null and car.driver != player):
+		return
+	if accident == null:
+		accident = Accident.new()
+		add_child(accident)
+		accident.begin(self, car)
+		accident.resolved.connect(_on_accident_resolved)
+	accident.add(n, velocity)
+
+
+func _on_accident_resolved(_outcome: String) -> void:
+	var a := accident
+	accident = null
+	a.queue_free()
+
+
+## Gente pulando da frente da viatura, uma atrás da outra: também tem consequência.
+func _on_scared(_n: NPC, car: Vehicle, _speed: float) -> void:
+	if not active or car.driver != player or accident != null:
+		return
+	var now := Engine.get_physics_frames() / float(Engine.physics_ticks_per_second)
+	var recent: Array[float] = _scares.filter(func(t: float) -> bool: return now - t < SCARE_WINDOW)
+	recent.append(now)
+	_scares = recent
+	if _scares.size() >= SCARES:
+		_scares.clear()
+		witnesses.peak = SCARES
+		apply_outcome("direcao/perigosa", null)
 
 
 ## Novo plantão ou partida: equipamento completo e ficha limpa.
@@ -568,11 +619,11 @@ func begin_duty() -> void:
 
 # ------------------------------------------------------------------ consequências
 
-## Consequências do desfecho de uma abordagem ou custódia (abordagem.json/consequencias) ou, com o
-## prefixo "confronto/", de um confronto (confronto.json/consequencias).
+## Consequências do desfecho de uma abordagem ou custódia (abordagem.json/consequencias) ou, com o prefixo
+## "confronto/" ou "direcao/", do arquivo com esse nome.
 func apply_outcome(outcome: String, person: PersonFile, note: String = "") -> void:
-	var c: Variant = PoliceText.node("confronto/consequencias/" + outcome.trim_prefix("confronto/")
-		if outcome.begins_with("confronto/") else "consequencias/" + outcome)
+	var part := outcome.get_slice("/", 0) + "/" if outcome.contains("/") else ""
+	var c: Variant = PoliceText.node(part + "consequencias/" + outcome.trim_prefix(part))
 	if c is Dictionary:
 		apply(c, person, note)
 	else:

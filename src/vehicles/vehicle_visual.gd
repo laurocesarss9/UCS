@@ -3,6 +3,7 @@ extends Node3D
 ## A parte visível de um veículo dirigível: carroceria, portas que abrem, rodas que giram e esterçam, volante,
 ## luzes e amassados. Perto da câmera mostra a malha completa; de longe, as malhas leves da frota.
 
+const DIAL_TOP := 55.6              # velocidade no fim do mostrador (200 km/h, em m/s)
 const Detail := CarBody.Detail
 const Part := CarShell.Part
 const HERO_RANGE := 32.0             # até aqui, a malha completa (vezes a escala do perfil de qualidade)
@@ -236,6 +237,8 @@ func _process(delta: float) -> void:
 	if _lod_t <= 0.0:
 		_lod_t = LOD_EVERY
 		_pick_level()
+	if _car.driver != null:
+		_paint.set_shader_parameter("dials", Vector3(clampf(_car.engine.rpm / _car.engine.redline, 0.0, 1.0), clampf(absf(_car.speed) / DIAL_TOP, 0.0, 1.0), 0.7))
 	if lights & (Vehicle.Light.SIREN | Vehicle.Light.LEFT | Vehicle.Light.RIGHT):
 		_clock = fmod(_clock + delta, 1000.0)
 		_paint.set_shader_parameter("clock", _clock)

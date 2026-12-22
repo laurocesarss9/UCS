@@ -369,19 +369,6 @@ def roupa():
     return normalize(x, -11.0)
 
 
-def motor_viatura():
-    """Motor em marcha constante (loop de 2 s): a altura muda com a velocidade no jogo."""
-    n = int(2.0 * SR)
-    t = np.arange(n) / SR
-    x = np.zeros(n)
-    for h, a in ((1, 0.7), (2, 1.0), (3, 0.45), (4, 0.6), (6, 0.35), (8, 0.18), (11, 0.1)):
-        x += a * np.sin(2 * np.pi * 32 * h * t + RNG.uniform(0, 6.28))
-    x *= 1.0 + 0.18 * np.sin(2 * np.pi * 16 * t)
-    rumble = lowpass(noise(n), 420, 2)
-    x = x / np.max(np.abs(x)) + rumble / np.max(np.abs(rumble)) * 0.45
-    return rms_normalize(lowpass(x, 1500), -18.0)
-
-
 def periodic_env(n, cycles, depth, phase=0.0):
     t = np.arange(n) / n
     return 1.0 - depth * 0.5 * (1 - np.cos(2 * np.pi * cycles * t + phase))
@@ -900,6 +887,195 @@ def tema_confronto():
     return tension(112, 8, line, stabs, 0.7)
 
 
+# ---------------------------------------------------------------- veículos
+def resonances(peaks, floor=0.12):
+    """Filtro de escapamento ou carroceria: picos (freq, largura, ganho) sobre um chão."""
+    def fn(f):
+        y = np.full_like(f, floor)
+        for fc, width, gain in peaks:
+            y += gain * np.exp(-0.5 * ((f - fc) / width) ** 2)
+        return y
+    return fn
+
+
+def firing(pos, uneven, sharp, rasp):
+    """Trem de explosões: cada cilindro com a sua força, mais o sopro do escapamento."""
+    k = pos.astype(int)
+    ph = pos - k
+    amps = 1.0 + uneven * np.array([0.0, -0.8, 0.45, -0.35])[k % 4]
+    pulse = amps * (np.exp(-ph * sharp) - np.exp(-ph * sharp * 6.0))
+    pulse -= pulse.mean()
+    hiss = noise(len(pos)) * (0.25 + np.clip(pulse, 0.0, None) * 2.0)
+    return pulse + rasp * highpass(lowpass(hiss, 3200.0), 260.0) * 0.35
+
+
+def engine_loop(rpm, seconds, uneven, sharp, rasp, peaks, top):
+    """Motor de quatro cilindros em giro constante (loop): duas explosões por volta."""
+    n = int(seconds * SR)
+    cycles = round(rpm / 60.0 * 2.0 * seconds / 4.0) * 4       # voltas completas dos quatro cilindros
+    x = firing(np.arange(n) * cycles / n, uneven, sharp, rasp)
+    x = lowpass(spectral(x, resonances(peaks)), top)
+    return highpass(x, 28.0)
+
+
+def motor_baixo():
+    """Motor a gasolina a 1300 rpm (VehicleAudio.LOW_RPM)."""
+    x = engine_loop(1300.0, 2.0, 0.3, 5.0, 0.22, [(62, 26, 1.0), (128, 40, 0.75), (260, 80, 0.4), (520, 160, 0.2)], 1500.0)
+    return rms_normalize(np.tanh(x / np.std(x) * 0.6), -17)
+
+
+def motor_diesel():
+    """Diesel de furgão e picape a 1300 rpm: mais grave, com o martelar dos bicos."""
+    x = engine_loop(1300.0, 2.0, 0.42, 7.0, 0.3, [(48, 20, 1.0), (96, 30, 0.9), (190, 60, 0.5), (840, 260, 0.16)], 2100.0)
+    n = len(x)
+    knock = np.zeros(n)
+    hits = round(1300.0 / 60.0 * 2.0 * 2.0 / 4.0) * 4
+    for i in range(hits):
+        m = int(0.012 * SR)
+        s = np.zeros(m)
+        for f in (1150.0, 1720.0, 2600.0):
+            s += np.sin(2 * np.pi * f * np.arange(m) / SR + RNG.uniform(0, 6.28)) * np.exp(-np.arange(m) / SR / 0.0025)
+        add_at(knock, s * RNG.uniform(0.6, 1.0), int(i * n / hits), wrap=True)
+    y = x / np.std(x) * 0.6 + knock * 0.16
+    return rms_normalize(np.tanh(y), -17)
+
+
+def motor_alto():
+    """O mesmo motor cheio, a 3600 rpm (VehicleAudio.HIGH_RPM)."""
+    x = engine_loop(3600.0, 2.0, 0.16, 3.4, 0.42, [(120, 45, 0.8), (240, 60, 1.0), (430, 120, 0.7), (900, 260, 0.38), (1700, 420, 0.16)], 3400.0)
+    return rms_normalize(np.tanh(x / np.std(x) * 0.85), -16)
+
+
+def motor_moto():
+    """Moto pequena de um cilindro a 3000 rpm: estalos espaçados e metálicos."""
+    n = int(2.0 * SR)
+    pos = np.arange(n) * 50.0 / n
+    ph = pos - pos.astype(int)
+    pulse = np.exp(-ph * 9.0) - np.exp(-ph * 70.0)
+    pulse -= pulse.mean()
+    x = pulse + 0.3 * bandpass(noise(n), 500.0, 3800.0) * np.exp(-ph * 7.0)
+    x = lowpass(spectral(x, resonances([(75, 28, 0.9), (180, 60, 1.0), (430, 130, 0.7), (1300, 420, 0.3)])), 3600.0)
+    return rms_normalize(np.tanh(x / np.std(x) * 0.8), -17)
+
+
+def slow_wave(n, cycles, phase=0.0):
+    """Onda lenta de −1 a 1 que fecha no fim do loop."""
+    return np.sin(2 * np.pi * cycles * np.arange(n) / n + phase)
+
+
+def rodagem():
+    """Pneu no asfalto (loop): sopro grave com o miudinho da pista."""
+    n = int(3.0 * SR)
+    low = bandpass(pink(n), 55.0, 340.0) * (1.0 + 0.15 * slow_wave(n, 7))
+    grit = bandpass(noise(n), 420.0, 1500.0) * (1.0 + 0.3 * slow_wave(n, 19, 1.1))
+    return rms_normalize(low / np.std(low) + grit / np.std(grit) * 0.32, -18)
+
+
+def pneu_canta():
+    """Pneu cantando (loop): vozes próximas que tremem, sem nota definida."""
+    seconds = 1.8
+    n = int(seconds * SR)
+    t = np.arange(n) / SR
+    x = np.zeros(n)
+    for f, a in ((690.0, 1.0), (735.0, 0.8), (1010.0, 0.55), (1390.0, 0.4), (2080.0, 0.22)):
+        ph = 2 * np.pi * round(f * seconds) / seconds * t + RNG.uniform(0, 6.28)
+        for k in (3, 5, 8, 13):
+            ph += 0.9 * slow_wave(n, k, RNG.uniform(0, 6.28))
+        x += a * np.sin(ph) * (1.0 + 0.33 * slow_wave(n, 20, RNG.uniform(0, 6.28)))
+    air = bandpass(noise(n), 600.0, 3200.0)
+    return rms_normalize(np.tanh(x * 0.6) + air / np.std(air) * 0.3, -17)
+
+
+def buzina():
+    """Buzina de carro (loop): duas cornetas em terça."""
+    t = t_axis(1.0)
+    x = np.zeros_like(t)
+    for f in (415.0, 523.0):
+        for h, a in ((1, 0.6), (2, 1.0), (3, 0.85), (4, 0.5), (5, 0.42), (7, 0.22), (9, 0.12)):
+            x += a * np.sin(2 * np.pi * f * h * t + h * 0.7)
+    return rms_normalize(np.tanh(x * 0.5), -14)
+
+
+def sirene_longa():
+    """Sirene de viatura em uivo lento (loop de 4,6 s): sobe depressa e desce devagar."""
+    n = int(4.6 * SR)
+    u = np.arange(n) / n
+    rise = 0.42
+    k = np.where(u < rise, 0.5 - 0.5 * np.cos(np.pi * u / rise), 0.5 + 0.5 * np.cos(np.pi * (u - rise) / (1.0 - rise)))
+    freq = 610.0 * (1420.0 / 610.0) ** k
+    turns = np.sum(freq) / SR
+    freq *= round(turns) / turns                                # fecha o loop sem estalo
+    ph = 2 * np.pi * np.cumsum(freq) / SR
+    x = np.sin(ph) + 0.42 * np.sin(3 * ph + 0.4) + 0.2 * np.sin(5 * ph) + 0.16 * np.sin(2 * ph + 1.0)
+    return rms_normalize(np.tanh(bandpass(x, 420.0, 3400.0) * 1.1), -15)
+
+
+def partida():
+    """Chave no contato: o arranque gira o motor e ele pega."""
+    crank = int(0.52 * SR)
+    t = np.arange(crank) / SR
+    turn = 0.55 + 0.45 * np.sin(2 * np.pi * 7.6 * t - 1.2)
+    whir = np.zeros(crank)
+    for f, a in ((172.0, 1.0), (344.0, 0.6), (690.0, 0.45), (1380.0, 0.2)):
+        whir += a * np.sin(2 * np.pi * f * t * (1.0 + 0.012 * np.sin(2 * np.pi * 7.6 * t)))
+    a = (whir * 0.5 + bandpass(noise(crank), 300.0, 2400.0) * 0.5) * turn
+    m = int(1.15 * SR)
+    v = np.arange(m) / m
+    rpm = 950.0 + 1150.0 * np.exp(-((v - 0.14) / 0.13) ** 2)
+    b = firing(np.cumsum(rpm / 30.0) / SR, 0.25, 4.6, 0.3)
+    b = lowpass(spectral(b, resonances([(70, 30, 1.0), (140, 45, 0.8), (300, 90, 0.5), (640, 200, 0.25)])), 2400.0)
+    out = np.zeros(crank + m)
+    out[:crank] += fade(a / np.std(a) * 0.5, 0.01, 0.05)
+    at = crank - int(0.04 * SR)
+    out[at:at + m] += fade(b / np.std(b) * 0.8, 0.03, 0.5)
+    return normalize(np.tanh(out * 0.7), -3)
+
+
+def batida_leve():
+    """Encostão: para-choque de plástico e um baque curto."""
+    n = int(0.45 * SR)
+    thud = tone(78.0, 0.45, ((1, 1.0), (2, 0.4)), decay=0.07)[:n]
+    plastic = bandpass(noise(n), 260.0, 1900.0) * env_exp(n, 0.045)
+    tick = bandpass(noise(n), 2200.0, 6000.0) * env_exp(n, 0.012)
+    return normalize(thud * 1.2 + plastic * 1.1 + tick * 0.4, -3)
+
+
+def batida_forte():
+    """Lataria: o baque, a chapa dobrando e o vidro caindo depois."""
+    n = int(1.5 * SR)
+    x = tone(52.0, 1.5, ((1, 1.6), (2, 0.7), (3, 0.3)), decay=0.13)[:n]
+    x += lowpass(noise(n), 900.0) * env_exp(n, 0.09) * 2.4
+    x += bandpass(noise(n), 700.0, 4200.0) * env_exp(n, 0.16) * 1.1
+    for f in (214.0, 337.0, 521.0, 768.0, 1130.0, 1690.0):
+        x += tone(f * RNG.uniform(0.97, 1.03), 1.5, ((1, 0.32),), decay=RNG.uniform(0.09, 0.3))[:n]
+    for _ in range(34):
+        m = int(RNG.uniform(0.02, 0.09) * SR)
+        s = np.sin(2 * np.pi * RNG.uniform(3200.0, 9000.0) * np.arange(m) / SR) * env_exp(m, m / SR / 4.0)
+        add_at(x, s * RNG.uniform(0.05, 0.22), int((0.07 + RNG.exponential(0.2)) * SR))
+    return normalize(np.tanh(fade(x, 0.001, 0.2) * 0.8), -1.5)
+
+
+def carro_porta_abre():
+    """Trinco e a borracha descolando."""
+    n = int(0.42 * SR)
+    x = np.zeros(n)
+    for at, g in ((0.0, 0.7), (0.05, 1.0)):
+        m = int(0.05 * SR)
+        s = bandpass(noise(m), 700.0, 3600.0) * env_exp(m, 0.008) + tone(410.0, 0.05, ((1, 0.5), (2.7, 0.3)), decay=0.012)[:m]
+        add_at(x, s * g, int(at * SR))
+    rub = bandpass(noise(n), 180.0, 900.0) * np.exp(-((np.arange(n) / SR - 0.2) / 0.07) ** 2) * 0.35
+    return normalize(x + rub, -7)
+
+
+def onibus_ar():
+    """Ar comprimido do ônibus: a porta ou o freio."""
+    n = int(0.9 * SR)
+    t = np.arange(n) / SR
+    x = highpass(noise(n), 1400.0) * np.clip(t / 0.02, 0.0, 1.0) * np.exp(-t / 0.24)
+    x += tone(96.0, 0.9, ((1, 0.8),), decay=0.05)[:n] * 0.6
+    return normalize(fade(x, 0.002, 0.2), -6)
+
+
 # ---------------------------------------------------------------- catálogo
 CATALOG = {
     "passo_asfalto": (lambda: footstep("asfalto"), False),
@@ -923,7 +1099,19 @@ CATALOG = {
     "carro_porta": (carro_porta, False),
     "papel": (papel, False),
     "roupa": (roupa, False),
-    "motor_viatura": (motor_viatura, False),
+    "motor_baixo": (motor_baixo, False),
+    "motor_diesel": (motor_diesel, False),
+    "motor_alto": (motor_alto, False),
+    "motor_moto": (motor_moto, False),
+    "rodagem": (rodagem, False),
+    "pneu_canta": (pneu_canta, False),
+    "buzina": (buzina, False),
+    "sirene_longa": (sirene_longa, False),
+    "partida": (partida, False),
+    "batida_leve": (batida_leve, False),
+    "batida_forte": (batida_forte, False),
+    "carro_porta_abre": (carro_porta_abre, False),
+    "onibus_ar": (onibus_ar, False),
     "festa": (festa, False),
     "tiro_arara": (lambda: shot(150, 1800, 0.75, 1.7), False),
     "tiro_carijo": (lambda: shot(110, 1200, 0.9, 1.9), False),
@@ -948,12 +1136,26 @@ CATALOG = {
 }
 
 
+LOOPS = ["motor_baixo", "motor_diesel", "motor_alto", "motor_moto", "rodagem", "pneu_canta", "buzina", "sirene_longa"]
+
+
+def calm_start(x):
+    """Gira um loop para ele começar num trecho calmo: a compactação erra mais no meio de um ataque."""
+    m = int(0.004 * SR)
+    ext = np.concatenate([x[-m:], x, x[:m]])
+    rough = np.convolve(np.abs(np.diff(ext, prepend=ext[0])) + 0.15 * np.abs(ext), np.ones(2 * m), "same")[m:-m]
+    return np.roll(x, -int(np.argmin(rough)))
+
+
 def main(names):
     todo = names or list(CATALOG.keys())
     print(f"Gerando {len(todo)} sons em {os.path.normpath(OUT)}")
     for name in todo:
         fn, stereo = CATALOG[name]
-        write(name, fn(), stereo=stereo, quality=5 if name.startswith("music_") else 4)
+        x = fn()
+        if name in LOOPS:
+            x = calm_start(x)
+        write(name, x, stereo=stereo, quality=5 if name.startswith("music_") else (6 if name in LOOPS else 4))
 
 
 if __name__ == "__main__":

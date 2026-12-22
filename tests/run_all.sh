@@ -14,6 +14,8 @@
 #      rostos       rostos vivos (boca, piscada, olhar, expressões, leitura labial das falas)
 #      telas        menus, HUD e botões de toque em cada formato de tela: nada cortado nem sobreposto
 #      evidencias   anotar, ligar, exame em cada formato de tela, caderno por todos os controles
+#      veiculos_*   malha das ruas, entrar e descer, robô ao volante, batida, estacionados, salvamento;
+#                   gente que sai da frente, atropelamento com e sem socorro, carro parado na calçada
 #      policia      ficha, reação, revista, custódia, viatura de apoio, folha de serviço
 #      chamados_*   cada tipo de chamado da Central, por todos os caminhos, até o desfecho
 #      perseguicao_* rua, praia, centro e morro; rendição, esconderijo, fuga
@@ -76,6 +78,9 @@ teste confronto_reacoes      combat _stun _breaks_free _worsen _pickup _walk_awa
 teste chamados_assalto       calls assalto
 teste capitulo_operacao      chapter _doors _story _talked _silent
 teste chamados_ajuda         calls mal_subito ronda promessa
+teste veiculos_passeio       vehicle _malha _passeio
+teste veiculos_uso           vehicle _entrar _descer _batida _estacionados _interrompido _salvar
+teste veiculos_gente         vehicle _desvio _contorno _socorro _fuga _assalto
 teste chamados_som           calls som_alto discussao central
 teste chamados_furto         calls furto perdida
 teste confronto_tiroteio     combat _with_partner _player_falls _shootout _blowup

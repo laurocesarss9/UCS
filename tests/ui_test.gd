@@ -4,7 +4,7 @@ extends "res://tests/game_test.gd"
 ##
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/ui_test.tscn [-- _buttons _panels ...]
 
-const CASES := ["_behind_menus", "_buttons", "_panels", "_cutout", "_touches", "_menus", "_ways_out", "_map"]
+const CASES := ["_behind_menus", "_buttons", "_panels", "_cutout", "_touches", "_wheel", "_menus", "_ways_out", "_map"]
 ## Em unidades da interface: monitor, 4:3, celular comprido, e os três com a escala no máximo (130%).
 const SIZES := [Vector2i(1920, 1080), Vector2i(1920, 1440), Vector2i(2400, 1080), Vector2i(1477, 831), Vector2i(1477, 1108), Vector2i(1846, 831)]
 
@@ -243,6 +243,65 @@ func _touches() -> void:
 	ui.push(ui.pause_menu)
 	_check(not Input.is_action_pressed("move_forward"), "abrir um menu devia parar o jogador")
 	ui.clear_menus()
+
+
+## Ao volante: pedais no lugar dos botões de andar, e o painel sem cobrir nem ser coberto por nada.
+func _wheel() -> void:
+	var car := session.entities.vehicle(GameSession.SHIFT_CAR)
+	player.teleport(car.door_point(0) + Vector3(0, 0.05, -0.5), PI)
+	await _seconds(0.4)
+	session.driving.enter(car)
+	await _until(func() -> bool: return session.driving.phase == Driving.Phase.DRIVING, 5.0)
+	car.set_siren_mode(Vehicle.Siren.LIGHTS)
+	car.headlights = true
+	car.handbrake = true
+	var hud := ui.hud
+	for mode: String in ["sempre", "nunca"]:
+		Settings.values["controls/touch"] = mode
+		EventBus.settings_changed.emit()
+		for s: Vector2i in SIZES:
+			await _resize(s)
+			session.driving.hint_t = 9.0
+			session.driving.autopilot = {"accel": 0.0, "steer": 0.0, "handbrake": true}
+			hud.police.set_process(false)
+			hud.police._status.visible = true
+			hud.police._status_title.text = "ATROPELAMENTO"
+			hud.police._status_text.text = "Pare a viatura, desça e socorra a pessoa"
+			hud.police.place_status()
+			await _frames(3)
+			var where := "%s ao volante, toque %s" % [s, mode]
+			if ui.touch.visible:
+				_check_buttons(where, Rect2(Vector2.ZERO, Vector2(s)))
+			var boxes := {"mostrador": hud.drive._gauge, "luzes": hud.drive._chips, "comandos": hud.drive._hints, "minimapa": hud.minimap,
+				"vida": hud._left_bottom, "custódia": hud.police._status, "avisos": hud._notify_list}
+			_check(hud.drive._gauge.is_visible_in_tree(), "%s: sem o painel do carro" % where)
+			var seen := {}
+			for name: String in boxes:
+				var box: Control = boxes[name]
+				if not box.is_visible_in_tree() or minf(box.get_global_rect().size.x, box.get_global_rect().size.y) < 3.0:
+					continue
+				var r := box.get_global_rect()
+				_check_box("%s: %s" % [where, name], r, Vector2(s))
+				for other: String in seen:
+					_check(not r.grow(-1.0).intersects(seen[other]), "%s: %s em cima de %s" % [where, name, other])
+				seen[name] = r
+	hud.police.set_process(true)
+	Settings.values["controls/touch"] = "sempre"
+	EventBus.settings_changed.emit()
+	await _resize(SIZES[0])
+	session.driving.autopilot = {}
+	for a: String in ["drive_accel", "drive_brake", "drive_handbrake", "drive_horn"]:
+		var all := ui.touch.shown_buttons()
+		if not _check(all.has(a), "ao volante, falta o botão %s (%s)" % [a, str(all.keys())]):
+			continue
+		_finger(all[a].center, true)
+		_check(Input.is_action_pressed(a), "o toque em %s não funciona" % a)
+		_finger(all[a].center, false)
+		_check(not Input.is_action_pressed(a), "%s não solta" % a)
+	session.driving.abandon()
+	car.reset()
+	await _frames(3)
+	_check(ui.touch.shown_buttons().has("sprint") and not ui.touch.shown_buttons().has("drive_accel"), "a pé de novo, os pedais continuam na tela")
 
 
 func _finger(at: Vector2, down: bool, index: int = 0) -> void:

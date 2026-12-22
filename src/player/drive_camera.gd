@@ -14,7 +14,7 @@ const LOOK_DOWN := -0.95
 const RECENTER_AFTER := 1.3
 const FOV_BOOST := 13.0              # campo de visão a mais em alta velocidade
 const FAST := 32.0                   # m/s em que o efeito de velocidade é total
-const CABIN_FOV := 74.0
+const CABIN_FOV := 62.0
 
 var vehicle: Vehicle
 var view := View.NEAR
@@ -120,7 +120,7 @@ func update(rig: CameraRig, delta: float) -> void:
 ## Nos olhos do motorista: acompanha o balanço do carro.
 func _cabin(xf: Transform3D) -> Transform3D:
 	var s := vehicle.seat(0)
-	var eye := s + Vector3(0.0, 0.7, -0.05)
+	var eye := s + Vector3(0.0, 0.67, -0.15)
 	# olhando para trás ou para o lado, a cabeça chega para o meio
 	var turned := _look.y + PI * 0.86 * _back
 	eye.x += clampf(-turned, -0.6, 0.6) * 0.12

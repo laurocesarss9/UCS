@@ -90,10 +90,7 @@ func _park_car(c: Vector3) -> void:
 		q.collision_mask = 1 | 2 | 4 | 8 | 32
 		if not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty() or not layout.is_carriageway(p.x, p.z):
 			continue
-		var car := ParkedVehicle.new()
-		car.setup({"id": "", "kind": "sedan", "pos": p, "yaw": CityLayout.yaw_from_dir(along),
-			"color": Color.from_hsv(rng.randf(), 0.45, 0.55), "seed": rng.randf() * 9.0})
-		add_child(car)
+		park_car("sedan", p)
 		return
 
 

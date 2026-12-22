@@ -238,7 +238,7 @@ func _update_call() -> void:
 		return
 	var offer := c.state == CallDirector.State.OFFER
 	_call_title.text = "%s · %s" % ["CENTRAL" if offer else "CHAMADO", CallBook.title(s.kind).to_upper()]
-	_call_text.text = String(s.words.rua) if offer else s.status_text()
+	_call_text.text = String(s.words.rua) if offer else c.status_text()
 	var target: Vector3 = WorldRegistry.markers.chamado.position if WorldRegistry.markers.has("chamado") else s.place
 	var d := director.player.global_position.distance_to(target)
 	if WorldRegistry.markers.has("chamado") and String(WorldRegistry.markers.chamado.kind) == "area" \
@@ -292,10 +292,15 @@ func _update_crowd() -> void:
 
 func _update_status() -> void:
 	var c := director.custody
-	_status.visible = c != null
-	if c == null:
+	var a := director.accident
+	_status.visible = c != null or a != null
+	if not _status.visible:
 		return
 	place_status()
+	if a != null:
+		_status_title.text = "ATROPELAMENTO"
+		_status_text.text = a.status_text()
+		return
 	_status_title.text = "SOB CUSTÓDIA · %s" % c.person.first_name.to_upper()
 	if c.support == null:
 		_status_text.text = "Pedindo apoio pelo rádio..."

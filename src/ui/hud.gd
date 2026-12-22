@@ -13,6 +13,7 @@ const NOTIFY_COLORS := {
 var minimap: Minimap
 var police: PoliceHud
 var combat: CombatHud
+var drive: DriveHud
 var struggle: StruggleHud
 var world: World
 
@@ -72,6 +73,9 @@ func _ready() -> void:
 	combat = CombatHud.new()
 	add_child(combat)
 	move_child(combat, 2)
+	drive = DriveHud.new()
+	add_child(drive)
+	move_child(drive, 3)
 	struggle = StruggleHud.new()
 	add_child(struggle)
 	EventBus.notification_requested.connect(notify)
@@ -430,6 +434,7 @@ func _apply_cinematic() -> void:
 	_evidence_card.visible = _evidence_timer > 0.0 and not _cinematic
 	police.visible = not _cinematic
 	combat.cinematic = _cinematic
+	drive.cinematic = _cinematic
 
 
 func _on_district(_id: String, title: String, subtitle: String) -> void:

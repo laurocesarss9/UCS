@@ -228,7 +228,7 @@ xvfb-run -a godot --path . -- --bot --capturas=/caminho/absoluto/da/pasta
 | `tools/audio/gen_audio.py` | gera todos os sons e músicas por síntese (numpy + ffmpeg/libvorbis) |
 | `tools/check_scripts.tscn` | compila todos os scripts e falha se algum tiver erro |
 | `tools/build_world.tscn` | monta o mundo e imprime estatísticas (teste de fumaça do gerador) |
-| `tools/inspect_layout.tscn`, `tools/render_layout.gd` | dados e imagem de cima do layout do mapa |
+| `tools/inspect_layout.tscn`, `tools/map_image.tscn` | dados e imagem de cima do layout do mapa |
 | `tools/crowd_bench.tscn` | mede sem janela o custo por quadro da multidão (NPCs completos × figurantes) |
 | `tools/police_bench.tscn` | mede sem janela o custo por quadro de uma abordagem, uma conversa, uma perseguição e um tiroteio |
 | `tools/diag_player.tscn`, `tools/diag_mesh.tscn` | diagnóstico dos personagens procedurais |

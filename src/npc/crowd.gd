@@ -27,6 +27,8 @@ const WARM_SPAWN_MIN := 6.0
 const APPEARANCES_PER_GROUP := 16         # por bairro (com menos, a repetição aparece na calçada)
 const SPAWN_CELL := 64.0                 # índice espacial das rotas e dos bancos
 const TICK := 0.5
+const LEAD := 1.3                        # de carro, a multidão se forma isto à frente (s)
+const MAX_LEAD := 30.0
 const GROUPS: Array[String] = ["praia", "princesa", "centro", "arcos", "sabia"]
 const UMBRELLA_COLORS: Array[Color] = [Color(0.08, 0.08, 0.1), Color(0.12, 0.2, 0.42), Color(0.7, 0.12, 0.12),
 	Color(0.95, 0.72, 0.1), Color(0.2, 0.45, 0.3), Color(0.55, 0.2, 0.5)]
@@ -39,6 +41,7 @@ var active: Array[NPC] = []             # multidão de passagem (os moradores fi
 var guests: Array[NPC] = []             # gente de cena (chamados, apoio): fora da lotação e da reciclagem
 var routine: CityRoutine
 var far: FarCrowd                        # figuração de fundo (pedestres distantes)
+var sense: RoadSense                     # quem está a pé diante de um carro
 var alerts: Dictionary = {}             # bairro → true (operação policial em andamento)
 
 var _pool: Array[NPC] = []
@@ -102,6 +105,7 @@ func setup(l: CityLayout, tod: TimeOfDay, w: Weather) -> void:
 	far = FarCrowd.new()
 	add_child(far)
 	far.setup(self)
+	sense = RoadSense.new(self)
 
 
 func _exit_tree() -> void:
@@ -159,15 +163,25 @@ func _on_district_alert(district: String, on: bool) -> void:
 		alerts.erase(district)
 
 
+func _physics_process(delta: float) -> void:
+	sense.tick(delta)
+
+
+## Onde a rua precisa estar cheia: em volta do jogador ou, de carro, à frente dele.
+func focus() -> Vector3:
+	var at := WorldRegistry.player.global_position
+	var p := WorldRegistry.player as Player
+	return at if p == null or p.ride == null else at + (p.ride.linear_velocity * LEAD).limit_length(MAX_LEAD)
+
+
 func _process(delta: float) -> void:
 	_accum += delta
 	if _accum < TICK:
 		return
 	_accum = 0.0
-	var player := WorldRegistry.player
-	if player == null:
+	if WorldRegistry.player == null:
 		return
-	var center := player.global_position
+	var center := focus()
 	var target := target_population()
 	var busy := 0
 	_warm_now = _warm > 0.0

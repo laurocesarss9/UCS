@@ -75,6 +75,16 @@ func _pick_gear(turning: float, throttle: float) -> void:
 			shifting = SHIFT_TIME * 0.7
 
 
+## Só o giro e a marcha que o motor teria a esta velocidade (carro levado por roteiro).
+func coast(speed: float) -> void:
+	var turning := absf(speed) / wheel_r * 60.0 / TAU * final_ratio
+	gear = 1
+	while gear < gears.size() and turning * gears[gear - 1] > redline * 0.5:
+		gear += 1
+	rpm = lerpf(rpm, maxf(turning * gears[gear - 1], IDLE), 0.15)
+	load = 0.35 if absf(speed) > 0.5 else 0.0
+
+
 func stop() -> void:
 	gear = 1
 	rpm = 0.0

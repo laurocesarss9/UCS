@@ -153,7 +153,7 @@ func _process(delta: float) -> void:
 	var player := WorldRegistry.player
 	if player == null or crowd == null:
 		return
-	var center := player.global_position
+	var center := crowd.focus()
 	_accum += delta
 	if _accum >= TICK:
 		_accum = 0.0

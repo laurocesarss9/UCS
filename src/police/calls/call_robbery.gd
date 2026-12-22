@@ -10,6 +10,8 @@ const PATIENCE := 80.0               # segundos até irem embora com o dinheiro,
 const BACKUP := [30.0, 46.0]         # segundos até o apoio despontar na esquina, com Ventura já perto
 const SHOUT_RANGE := 34.0
 const JOIN := 13.0                   # a esta distância de Ventura, o apoio entra na situação
+const CAR_SEEN := 20.0               # uma viatura a esta distância da porta espanta todo mundo...
+const SIREN_HEARD := 60.0            # ... e a sirene, de bem mais longe
 
 var fight: Confrontation
 var how := ""                        # como o confronto terminou
@@ -80,6 +82,9 @@ func enter() -> void:
 func _begin() -> void:
 	if not police.is_idle():
 		return
+	if player.ride != null:
+		_watch_car()
+		return
 	var foes: Array = []
 	for a: Dictionary in _case.armados:
 		var k := String(a.chave)
@@ -109,6 +114,23 @@ func tick(delta: float) -> void:
 			_left = INF
 			for o in fight.active_foes():
 				o.flee()
+
+
+func on_wheels() -> String:
+	return "Pare antes da esquina e chegue a pé: se virem a viatura, eles correm" if how == "" else super.on_wheels()
+
+
+## Ventura ainda está no carro. Perto demais, ou de sirene ligada, entrega a chegada: correm com o que pegaram.
+func _watch_car() -> void:
+	var d := player.global_position.distance_to(place)
+	if d > (SIREN_HEARD if player.ride.siren == Vehicle.Siren.SOUND else CAR_SEEN):
+		return
+	for a: Dictionary in _case.armados:
+		crowd.run_off(people[String(a.chave)], player.global_position)
+	_panic = Panic.start(police, crowd, place, 12.0)
+	_on_fight_ended({"how": "fugiram"})
+	if not over:
+		DialogueManager.bark("ventura", String(CallBook.pick(def.de_carro, "assalto/de_carro")))
 
 
 ## O que se ouve de longe, antes de alguém notar a polícia.

@@ -64,7 +64,7 @@ func _physics_process(delta: float) -> void:
 		_next = maxf(_next, float(GAP[0]))
 	match state:
 		State.QUIET:
-			if enabled and police.is_idle() and police.can_act():
+			if enabled and police.is_idle() and police.can_talk():
 				_next -= delta
 				if _next <= 0.0:
 					offer()
@@ -79,6 +79,13 @@ func _physics_process(delta: float) -> void:
 				_step_active(delta)
 
 
+## O que fazer agora no chamado em andamento (HUD).
+func status_text() -> String:
+	if scene.entered and police.player.ride != null and scene.radio_text() == "":
+		return scene.on_wheels()
+	return scene.status_text()
+
+
 func _step_active(delta: float) -> void:
 	if not scene.entered and scene.elapsed > float(scene.def.get("limite", ARRIVE_LIMIT)):
 		police.radio("expirou", [["central", CallBook.fill(String(scene.def.expirou), scene.words) if scene.def.has("expirou")
@@ -86,7 +93,7 @@ func _step_active(delta: float) -> void:
 		GameState.service_count("chamados_perdidos")
 		scene.finish("")
 		return
-	if police.can_act() and scene.radio_text() == "" and police.confrontation == null and Input.is_action_pressed("radio"):
+	if police.can_talk() and scene.radio_text() == "" and police.confrontation == null and Input.is_action_pressed("radio"):
 		if hold >= 0.0:
 			hold = minf(1.0, hold + delta / HOLD_TIME)
 		if hold >= 1.0:
@@ -97,7 +104,7 @@ func _step_active(delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not event.is_action_pressed("radio") or event.is_echo() or not police.can_act():
+	if not event.is_action_pressed("radio") or event.is_echo() or not police.can_talk():
 		return
 	match state:
 		State.QUIET:

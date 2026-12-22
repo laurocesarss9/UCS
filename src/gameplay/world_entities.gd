@@ -1,13 +1,13 @@
 class_name WorldEntities
 extends Node3D
-## Entidades interativas do mapa: personagens da história, portas, evidências e veículos de
-## missão. Tudo é criado a partir do CityLayout (dados do mapa), registrado no WorldRegistry
+## Entidades interativas do mapa: personagens da história, portas, evidências e veículos com nome próprio
+## (os de missão e as viaturas que Ventura pode dirigir). Tudo é criado a partir do CityLayout (dados do mapa), registrado no WorldRegistry
 ## (as missões localizam alvos por ID) e persistido no salvamento.
 
 var npcs: Dictionary = {}       # id -> NPC
 var doors: Dictionary = {}      # id -> Door
 var evidence: Dictionary = {}   # id -> EvidencePickup
-var vehicles: Dictionary = {}   # id -> ParkedVehicle
+var vehicles: Dictionary = {}   # id -> Vehicle
 
 var _door_markers: Dictionary = {}
 var _accum := 0.0
@@ -59,7 +59,7 @@ func spawn(layout: CityLayout) -> void:
 	for car: Dictionary in layout.cars:
 		if str(car.get("id", "")) == "":
 			continue
-		var v := ParkedVehicle.new()
+		var v := Vehicle.new()
 		v.setup(car)
 		add_child(v)
 		v.set_present(not bool(car.get("hidden", false)))
@@ -75,7 +75,7 @@ func door(id: String) -> Door:
 	return doors.get(id, null)
 
 
-func vehicle(id: String) -> ParkedVehicle:
+func vehicle(id: String) -> Vehicle:
 	return vehicles.get(id, null)
 
 
@@ -117,7 +117,7 @@ func to_dict() -> Dictionary:
 	for id: String in doors:
 		out["doors"][id] = (doors[id] as Door).to_dict()
 	for id: String in vehicles:
-		out["vehicles"][id] = (vehicles[id] as ParkedVehicle).to_dict()
+		out["vehicles"][id] = (vehicles[id] as Vehicle).to_dict()
 	return out
 
 
@@ -130,7 +130,7 @@ func from_dict(d: Dictionary) -> void:
 			(doors[id] as Door).from_dict(d["doors"][id])
 	for id: String in (d.get("vehicles", {}) as Dictionary):
 		if vehicles.has(id):
-			(vehicles[id] as ParkedVehicle).from_dict(d["vehicles"][id])
+			(vehicles[id] as Vehicle).from_dict(d["vehicles"][id])
 	sync_collected()
 
 
@@ -160,9 +160,6 @@ func reset_to_layout(layout: CityLayout) -> void:
 				var dd: Door = doors[str(info["id"])]
 				dd.locked = bool(info.get("locked", false))
 				dd.set_open(false, true)
-	for car: Dictionary in layout.cars:
-		var v := vehicle(str(car.get("id", "")))
-		if v != null:
-			v.set_siren(false)
-			v.set_present(not bool(car.get("hidden", false)))
+	for id: String in vehicles:
+		(vehicles[id] as Vehicle).reset()
 	sync_collected()

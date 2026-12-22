@@ -2,7 +2,8 @@ class_name TouchControls
 extends Control
 ## Controles de toque (Android/iOS e telas sensíveis ao toque): joystick virtual à esquerda,
 ## área de câmera à direita e botões de ação. Injeta as mesmas ações do InputMap usadas por
-## teclado e controle, então o resto do jogo não distingue a origem do comando.
+## teclado e controle, então o resto do jogo não distingue a origem do comando. Cada botão pertence a um modo
+## (a pé, ao volante) ou aos dois; `set_mode` troca o conjunto.
 
 const STICK_RADIUS := 110.0
 const CLUSTER := 480.0        # altura do conjunto de botões da direita, a partir de baixo
@@ -21,6 +22,7 @@ var _stick_base: Control
 var _buttons: Dictionary = {}
 var _on: Dictionary = {}          # botões de TOGGLES ligados
 var _cinematic := false
+var _mode := "a_pe"
 var active := false
 
 
@@ -32,17 +34,17 @@ func _ready() -> void:
 	UITheme.fill(_stick_base)
 	_stick_base.draw.connect(_draw_stick)
 	add_child(_stick_base)
-	_add_button("interact", "AGIR", Vector2(-170, -250), 62.0, UITheme.ACCENT)
+	_add_button("interact", "AGIR", Vector2(-170, -250), 62.0, UITheme.ACCENT, false, "")
 	_add_button("jump", "PULAR", Vector2(-300, -150), 52.0, UITheme.TEXT)
 	_add_button("crouch", "AGACHAR", Vector2(-150, -110), 52.0, UITheme.TEXT)
 	_add_button("sprint", "CORRER", Vector2(-310, -300), 52.0, UITheme.TEAL)
 	_add_button("order", "ABORDAR", Vector2(-82, -345), 50.0, UITheme.ACCENT)
 	_add_button("aim", "OLHAR", Vector2(-190, -400), 44.0, UITheme.TEXT)
 	# em coluna, ao lado do minimapa
-	_add_button("pause", "II", Vector2(-354, 74), 40.0, UITheme.TEXT, true)
-	_add_button("map", "MAPA", Vector2(-354, 166), 40.0, UITheme.TEXT, true)
-	_add_button("mission_log", "CADERNO", Vector2(-354, 258), 40.0, UITheme.TEXT, true)
-	_add_button("radio", "RÁDIO", Vector2(-354, 350), 40.0, UITheme.ACCENT, true)
+	_add_button("pause", "II", Vector2(-354, 74), 40.0, UITheme.TEXT, true, "")
+	_add_button("map", "MAPA", Vector2(-354, 166), 40.0, UITheme.TEXT, true, "")
+	_add_button("mission_log", "CADERNO", Vector2(-354, 258), 40.0, UITheme.TEXT, true, "")
+	_add_button("radio", "RÁDIO", Vector2(-354, 350), 40.0, UITheme.ACCENT, true, "")
 	_add_button("weapon_toggle", "ARMA", Vector2(-320, -430), 40.0, UITheme.TEXT)
 	_add_button("fire", "FOGO", Vector2(-300, -150), 60.0, UITheme.DANGER)
 	_add_button("reload", "RECARGA", Vector2(-440, -110), 42.0, UITheme.TEXT)
@@ -50,6 +52,14 @@ func _ready() -> void:
 	_add_button("heal", "KIT", Vector2(-440, -340), 40.0, UITheme.TEAL)
 	for a: String in ["fire", "reload", "weapon_swap", "heal"]:
 		set_shown(a, false)
+	# ao volante: pedais no canto, o resto em volta ("interact", para descer, fica onde está)
+	_add_button("drive_accel", "ACELERAR", Vector2(-116, -110), 74.0, UITheme.POSITIVE, false, "volante")
+	_add_button("drive_brake", "FREIO", Vector2(-292, -106), 62.0, UITheme.DANGER, false, "volante")
+	_add_button("drive_handbrake", "FREIO DE\nMÃO", Vector2(-424, -90), 46.0, UITheme.TEXT, false, "volante")
+	_add_button("drive_siren", "SIRENE", Vector2(-318, -238), 46.0, UITheme.TEAL, false, "volante")
+	_add_button("drive_horn", "BUZINA", Vector2(-78, -372), 44.0, UITheme.TEXT, false, "volante")
+	_add_button("drive_camera", "CÂMERA", Vector2(-196, -392), 44.0, UITheme.TEXT, false, "volante")
+	_refresh_buttons()
 	EventBus.settings_changed.connect(_update_visibility)
 	EventBus.letterbox_requested.connect(_on_letterbox)
 	_update_visibility()
@@ -117,17 +127,39 @@ func set_label(action: String, text: String) -> void:
 ## Mostra ou esconde um botão (os da arma só aparecem com ela na mão).
 func set_shown(action: String, on: bool) -> void:
 	var b: Dictionary = _buttons[action]
+	if bool(b.wanted) != on:
+		b.wanted = on
+		_refresh(action)
+
+
+## "a_pe" ou "volante": qual conjunto de botões está na tela.
+func set_mode(mode: String) -> void:
+	if mode != _mode:
+		_mode = mode
+		_refresh_buttons()
+
+
+func _refresh_buttons() -> void:
+	for action: String in _buttons:
+		_refresh(action)
+
+
+func _refresh(action: String) -> void:
+	var b: Dictionary = _buttons[action]
 	var n: Control = b["node"]
+	var on: bool = b.wanted and (b.mode == "" or b.mode == _mode)
 	if n.visible == on:
 		return
 	n.visible = on
-	if not on and bool(b["down"]):
+	if not on and (bool(b["down"]) or _on.has(action)):
 		b["down"] = false
 		b["index"] = -1
+		_on.erase(action)
 		Input.action_release(action)
 
 
-func _add_button(action: String, text: String, offset: Vector2, radius: float, col: Color, top: bool = false) -> void:
+func _add_button(action: String, text: String, offset: Vector2, radius: float, col: Color, top: bool = false,
+		mode: String = "a_pe") -> void:
 	var b := Control.new()
 	b.custom_minimum_size = Vector2(radius * 2.0, radius * 2.0)
 	b.size = b.custom_minimum_size
@@ -146,7 +178,7 @@ func _add_button(action: String, text: String, offset: Vector2, radius: float, c
 			var w := f.get_string_size(lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 			var y := radius + fs * 0.35 + (i - (lines.size() - 1) * 0.5) * fs * 1.15
 			b.draw_string(f, Vector2(radius - w * 0.5, y), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col))
-	_buttons[action] = {"node": b, "radius": radius, "down": false, "index": -1, "text": text}
+	_buttons[action] = {"node": b, "radius": radius, "down": false, "index": -1, "text": text, "mode": mode, "wanted": true}
 	add_child(b)
 
 

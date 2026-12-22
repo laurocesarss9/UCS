@@ -52,6 +52,7 @@ func _ready() -> void:
 	_check_missions()
 	_check_cinematics()
 	_check_confronts()
+	_check_driving()
 	_check_operations(world.layout)
 	for w in warnings:
 		print("  aviso: " + w)
@@ -697,6 +698,17 @@ func _check_confronts() -> void:
 	for key: String in (c.consequencias as Dictionary):
 		if key != "_doc":
 			_check_outcome(c.consequencias[key], "confronto.json: consequência '%s'" % key)
+
+
+## Ao volante (data/police/direcao.json): falas de quem está a pé, do rádio e os desfechos.
+func _check_driving() -> void:
+	for path: String in ["quase", "esbarrao", "queda", "plateia", "ventura/socorro", "ventura/radio", "central/socorro", "central/fuga",
+			"vitima", "vitima_f"]:
+		_check_lines(PoliceText.node("direcao/" + path), "direcao.json: %s" % path)
+	for key: String in ["perigosa", "socorreu", "socorreu_grave", "fugiu"]:
+		var c: Variant = PoliceText.node("direcao/consequencias/" + key)
+		if _expect(c is Dictionary, "direcao.json: sem consequência '%s'" % key):
+			_check_outcome(c, "direcao.json: consequência '%s'" % key)
 
 
 func _check_lines(list: Variant, where: String, limit: int = MAX_LINE) -> void:

@@ -122,4 +122,4 @@ xvfb-run -a godot --path . res://tools/screenshot.tscn -- /pasta/de/saida 18.5 c
 ```
 
 Gera capturas dos pontos de vista fixos (base, orla, morro, escadaria, arcos, praça, loja, mirante,
-aérea) na hora e no clima pedidos. `tools/render_layout.gd` gera uma imagem do layout visto de cima.
+aérea) na hora e no clima pedidos. `tools/map_image.tscn` gera uma imagem do layout visto de cima.

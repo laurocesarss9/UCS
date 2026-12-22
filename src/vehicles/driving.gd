@@ -202,7 +202,12 @@ func _physics_process(delta: float) -> void:
 			if _t >= 0.95:
 				_take_wheel()
 		Phase.DRIVING:
-			_drive(delta)
+			if car.locked != "":
+				EventBus.notify(car.locked, "negative")
+				phase = Phase.STOPPING       # bloqueada à distância: o motor corta e ela para
+				_t = 0.0
+			else:
+				_drive(delta)
 		Phase.STOPPING:
 			car.steer_input = move_toward(car.steer_input, 0.0, delta * 3.0)
 			car.accel = -signf(car.speed) * 0.9 if absf(car.speed) > 0.6 else 0.0
@@ -248,13 +253,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if event.is_action_pressed("drive_siren") and car.has_siren():
 		car.set_siren_mode((car.siren + 1) % 3)
-		AudioManager.play_ui("click")
+		AudioManager.play_ui("hover")
 	elif event.is_action_pressed("drive_camera"):
 		view_changed.emit(camera_rig.drive.next_view())
 		_view = camera_rig.drive.view
 	elif event.is_action_pressed("drive_lights"):
 		car.headlights = not car.headlights
-		AudioManager.play_ui("click")
+		AudioManager.play_ui("hover")
 
 
 ## Batida: quem dirige também sente.

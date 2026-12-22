@@ -67,6 +67,8 @@ var _speed := 0.0
 var _base_y_offset := 0.0
 var _casting := true
 var _driven := false            # andou neste tique por drive()
+var _dodge := {}                # saindo da frente de um carro: {to, pace, from}
+var _cars: Array[RoadMover] = []  # veículos por perto (para contornar os parados)
 var _seat := {}                 # de onde levantou (volta a sentar quando for liberada)
 var _capsule: CapsuleShape3D
 var _shape: CollisionShape3D
@@ -241,6 +243,8 @@ func new_identity(p_seed: int) -> void:
 	scene = null
 	held = false
 	_seat = {}
+	_dodge = {}
+	rig.strafe = Vector2(0, 1)
 	_talk_timer = 0.0
 	_notice_timer = 0.0
 	set_low(false)
@@ -391,6 +395,27 @@ func notice(point: Vector3, seconds: float) -> void:
 		face_point(point)
 
 
+## Sai da frente de um carro: passo rápido para o lado, sem perder o caminho que fazia.
+func dodge(to: Vector3, pace: float, car_at: Vector3) -> void:
+	if is_seated():
+		stand_up()
+	_dodge = {"to": to, "pace": pace, "from": car_at}
+	_face_yaw = NAN
+
+
+func is_dodging() -> bool:
+	return not _dodge.is_empty()
+
+
+## Empurrão: sai do lugar na hora.
+func shove(by: Vector3) -> void:
+	var p := global_position + by
+	var y: Variant = WalkProbe.ground_y(get_world_3d().direct_space_state, p)
+	global_position = Vector3(p.x, float(y) if y != null else p.y, p.z)
+	rig.flinch(by.normalized(), 0.8)
+	_wait = maxf(_wait, 0.8)
+
+
 func is_noticing() -> bool:
 	return _notice_timer > 0.0
 
@@ -522,6 +547,8 @@ func _physics_process(delta: float) -> void:
 			if rig.pose in STANDING_POSES:
 				face_point(player.global_position)
 		_speed = 0.0
+	elif not _dodge.is_empty():
+		_step_dodge(delta)
 	else:
 		_talk_timer = maxf(0.0, _talk_timer - delta)
 		_notice_timer = maxf(0.0, _notice_timer - delta)
@@ -541,6 +568,25 @@ func _physics_process(delta: float) -> void:
 	rig.speed = _speed
 	rig.listening = in_dialogue
 	_update_lod(delta)
+
+
+func _step_dodge(delta: float) -> void:
+	var to: Vector3 = _dodge.to
+	var d := to - global_position
+	var flat := Vector3(d.x, 0.0, d.z)
+	_speed = move_toward(_speed, float(_dodge.pace), delta * 16.0)
+	var step := _speed * delta
+	if flat.length() > step:
+		var way := flat.normalized()
+		global_position += way * step + Vector3(0.0, d.y * step / flat.length(), 0.0)
+		var local := global_transform.basis.inverse() * way
+		rig.strafe = Vector2(local.x, -local.z)      # de lado, de olho no carro
+		return
+	global_position = to
+	var from: Vector3 = _dodge.from
+	_dodge = {}
+	rig.strafe = Vector2(0, 1)
+	notice(from, 1.2)
 
 
 func _step_path(delta: float, player: Node3D) -> void:
@@ -574,6 +620,8 @@ func _step_path(delta: float, player: Node3D) -> void:
 		_advance_point()
 		return
 	_speed = move_toward(_speed, walk_speed, delta * 2.5)
+	if not _cars.is_empty() and _pass_car(delta, target, dist):
+		return
 	var step := minf(_speed * delta, dist)
 	var dir := flat / dist
 	var next := pos + dir * step
@@ -587,6 +635,24 @@ func _step_path(delta: float, player: Node3D) -> void:
 		next.y = pos.y + (target.y - pos.y) * step / dist
 	global_position = next
 	_face_yaw = CityLayout.yaw_from_dir(dir)
+
+
+## Carro parado no caminho: dá a volta por ele. Falso se o caminho está livre.
+func _pass_car(delta: float, target: Vector3, dist: float) -> bool:
+	if dist < 3.0 and _path_i < _path.size() - 1 and _cars.any(func(m: RoadMover) -> bool: return m.covers(target)):
+		_advance_point()                 # o carro parou em cima deste ponto: segue para o próximo
+		return true
+	var via := RoadMover.way_round(_cars, global_position, target)
+	if via == target:
+		return false
+	var d := Vector3(via.x - global_position.x, 0.0, via.z - global_position.z)
+	if d.length() < 0.01:
+		return false
+	var p := global_position + d.limit_length(_speed * delta)
+	var y: Variant = WalkProbe.ground_y(get_world_3d().direct_space_state, p)
+	global_position = Vector3(p.x, float(y) if y != null else p.y, p.z)
+	_face_yaw = CityLayout.yaw_from_dir(d.normalized())
+	return true
 
 
 ## Um passo para o lado de quem está no caminho. Escolhe o lado mais livre e fica nele até passar.
@@ -687,6 +753,7 @@ func _update_lod(delta: float) -> void:
 	if _lod_timer > 0.0:
 		return
 	_lod_timer = 0.3
+	_cars = RoadMover.near(global_position, 5.0)
 	var cam := get_viewport().get_camera_3d()
 	if cam == null:
 		return

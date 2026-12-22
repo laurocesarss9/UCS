@@ -44,7 +44,9 @@ var siren := Siren.OFF
 var headlights := false
 var indicator := 0                    # −1 esquerda, 1 direita, 2 alerta
 var condition := MAX_CONDITION        # 0 = não anda mais
+var brake_light := false              # quem leva o carro por roteiro acende o freio
 
+var mover: RoadMover                  # como a rua vê este carro (pedestres, motoristas)
 var visual: VehicleVisual
 var audio: VehicleAudio
 var engine: Drivetrain
@@ -55,6 +57,8 @@ var slip := 0.0                       # maior derrapagem entre as rodas (som, ma
 var airborne := 0.0                   # segundos sem nenhuma roda no chão
 var firm := Transform3D.IDENTITY      # último lugar bom (volta para cá se cair do mapa ou capotar)
 
+static var loose: Array[Vehicle] = []  # os que estão soltos na física (a frota se prepara para eles)
+
 var _car: Dictionary = {}
 var _query := PhysicsShapeQueryParameters3D.new()
 var _steer := 0.0
@@ -64,7 +68,6 @@ var _surface_t := 0.0
 var _firm_t := 0.0
 var _flipped := 0.0
 var _still := 0.0
-var _kinematic := false
 
 
 # ------------------------------------------------------------------ montagem
@@ -96,10 +99,8 @@ func setup(car: Dictionary) -> void:
 	freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
 	var kit := VehicleCatalog.kit(kind, VehicleCatalog.Detail.HERO)
 	dims = kit.dims
-	for hull: PackedVector3Array in kit.hulls:
+	for shape: Shape3D in VehicleCatalog.hull_shapes(kind):
 		var cs := CollisionShape3D.new()
-		var shape := ConvexPolygonShape3D.new()
-		shape.points = hull
 		cs.shape = shape
 		add_child(cs)
 	_setup_wheels(kit, mech)
@@ -110,6 +111,7 @@ func setup(car: Dictionary) -> void:
 	audio = VehicleAudio.new()
 	add_child(audio)
 	audio.setup(self)
+	mover = RoadMover.new(self, Vector2(dims.x, dims.z) * 0.5)
 	position = car.get("pos", Vector3.ZERO)
 	rotation = Vector3(0, float(car.get("yaw", 0.0)), 0)
 	park()
@@ -151,6 +153,7 @@ func _setup_wheels(kit: Dictionary, mech: Dictionary) -> void:
 func set_present(on: bool) -> void:
 	visible = on
 	collision_layer = LAYER if on else 0
+	_announce()
 	if not on:
 		set_siren_mode(Siren.OFF)
 		park()
@@ -165,8 +168,10 @@ func park() -> void:
 	freeze = true
 	speed = 0.0
 	slip = 0.0
+	loose.erase(self)
 	set_physics_process(false)
 	visual.settle()
+	_announce()
 
 
 ## Solta para a física. `rolling`: com alguém ao volante (senão, para sozinho e volta a congelar).
@@ -174,15 +179,50 @@ func release() -> void:
 	if not freeze:
 		return
 	freeze = false
-	_kinematic = false
+	brake_light = false
 	_before = Vector3.ZERO
 	_still = 0.0
 	firm = global_transform
+	if not loose.has(self):
+		loose.append(self)
 	set_physics_process(true)
+
+
+## Já solto e andando (um carro do trânsito que virou Vehicle).
+func start_moving(v: Vector3) -> void:
+	linear_velocity = v
+	_before = v
+	for w in wheels:
+		w.turning = v.dot(-global_transform.basis.z)
 
 
 func is_parked() -> bool:
 	return freeze
+
+
+func _enter_tree() -> void:
+	_announce.call_deferred()
+
+
+func _exit_tree() -> void:
+	loose.erase(self)
+	mover.hide()
+
+
+## Diz à rua onde está (ou que não está mais).
+func _announce() -> void:
+	if visible and is_inside_tree():
+		mover.put(global_transform, speed, curvature())
+		mover.show()
+	else:
+		mover.hide()
+
+
+## Curvatura do caminho, 1/m (positiva: para a direita).
+func curvature() -> float:
+	if absf(speed) > 2.5 and not freeze:
+		return -angular_velocity.y / speed
+	return -tan(_steer) / _wheelbase
 
 
 func set_engine(on: bool) -> void:
@@ -207,14 +247,30 @@ func place(at: Vector3, yaw: float) -> void:
 	_before = Vector3.ZERO
 	firm = global_transform
 	reset_physics_interpolation()
+	_announce()
 
 
 ## Levado por um roteiro (viatura de apoio): sem física própria, as rodas giram pelo deslocamento.
 func carry_to(at: Vector3, distance: float) -> void:
-	_kinematic = true
 	position = at
+	var before := speed
 	speed = distance / maxf(get_physics_process_delta_time(), 0.001)
+	engine.coast(speed)
 	visual.roll(distance)
+	mover.put(global_transform, speed)
+	brake_light = speed < before - 0.01 or (speed < 0.1 and engine_on)
+	refresh_lights()
+
+
+## Abre e fecha a porta de um assento (quem entra ou sai sem cena própria). `left`: lado, no banco de trás.
+func swing_door(i: int, left: bool = false) -> void:
+	var part := visual.door_of(i, left)
+	visual.set_door(part, true)
+	AudioManager.play_sfx_3d("carro_porta_abre", global_position, -6.0)
+	get_tree().create_timer(0.9, false).timeout.connect(func() -> void:
+		if is_instance_valid(visual):
+			visual.set_door(part, false)
+			AudioManager.play_sfx_3d("carro_porta", global_position, -3.0))
 
 
 # ------------------------------------------------------------------ luzes e sirene
@@ -266,7 +322,7 @@ func refresh_lights() -> void:
 
 
 func _braking() -> bool:
-	return driver != null and (handbrake or (accel < -0.05 and speed > 0.8) or (accel > 0.05 and speed < -0.8))
+	return brake_light or driver != null and (handbrake or (accel < -0.05 and speed > 0.8) or (accel > 0.05 and speed < -0.8))
 
 
 # ------------------------------------------------------------------ física
@@ -279,6 +335,8 @@ func _physics_process(delta: float) -> void:
 	var fwd := -xf.basis.z
 	var v := linear_velocity
 	speed = v.dot(fwd)
+	mover.put(xf, speed, curvature())
+	mover.loud = siren == Siren.SOUND or audio.is_honking()
 	_check_crash(v, delta)
 	_update_surface(delta)
 	if _rescue(delta):
@@ -637,6 +695,7 @@ func reset() -> void:
 	set_siren_mode(Siren.OFF)
 	set_engine(false)
 	driver = null
+	locked = String(_car.get("locked", ""))
 	repair()
 	place(_car.get("pos", Vector3.ZERO), float(_car.get("yaw", 0.0)))
 	park()

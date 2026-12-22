@@ -15,6 +15,7 @@ const MENU_SHOTS := [
 
 const SHIFT_START := Vector3(-178.0, 0.0, 20.2)      # plantão livre: calçada da Rua da Conecta Cell
 const SHIFT_HOUR := 9.0
+const SHIFT_CAR := "viatura_plantao"                  # parada em frente; na campanha, fica fora do mapa
 
 signal mission_summary(summary: Dictionary)
 
@@ -28,6 +29,7 @@ var cinematics: CinematicPlayer
 var mission_director: MissionDirector
 var dialogue_director: DialogueDirector
 var police: PoliceDirector
+var driving: Driving
 var ambience: Ambience
 var next_chapter: StoryOffer
 var playing := false
@@ -81,6 +83,13 @@ func setup(w: World, u: UIRoot) -> void:
 	add_child(police)
 	police.setup(world, player, camera_rig, crowd)
 	mission_director.police = police
+	driving = Driving.new()
+	add_child(driving)
+	driving.setup(player, camera_rig, police)
+	for id: String in entities.vehicles:
+		var v: Vehicle = entities.vehicles[id]
+		if v.drivable:
+			v.add_handles(driving.can_enter, driving.enter)
 	ambience = Ambience.new()
 	add_child(ambience)
 	ambience.setup(world)
@@ -94,9 +103,12 @@ func setup(w: World, u: UIRoot) -> void:
 	ui.hud.combat.setup(police)
 	ui.hud.combat.touch = ui.touch
 	ui.hud.struggle.setup(police)
+	ui.hud.drive.setup(driving)
+	ui.hud.drive.touch = ui.touch
 	ui.map_screen.setup(world)
 	ui.perf.crowd = crowd
 	ui.perf.streamer = world.streamer
+	ui.perf.fleet = world.fleet
 	ui.touch.camera_rig = camera_rig
 	ui.touch.interactor = player.interactor
 
@@ -164,7 +176,7 @@ func take_offer(mission_id: String) -> void:
 	MissionManager.start_mission(mission_id)
 
 
-## Plantão livre: patrulha a pé, sem missão. A carreira (patente, reputação e folha de serviço)
+## Plantão livre: patrulha sem missão, a pé ou de viatura. A carreira (patente, reputação e folha de serviço)
 ## continua de um plantão para o outro, separada da campanha.
 func new_shift() -> void:
 	_prepare()
@@ -175,6 +187,7 @@ func new_shift() -> void:
 		GameState.from_dict(career.get("game_state", {}))
 	MissionManager.reset()
 	entities.reset_to_layout(world.layout)
+	entities.vehicle(SHIFT_CAR).set_present(true)
 	world.time_of_day.set_hour(SHIFT_HOUR)
 	world.time_of_day.paused = false
 	world.weather.set_weather("limpo", 0.0)
@@ -186,7 +199,7 @@ func new_shift() -> void:
 	_begin()
 	police.calls.begin_shift()
 	EventBus.player_spawned.emit()
-	EventBus.notify("Plantão livre: %s, patrulha a pé." % GameState.rank_name(), "objective")
+	EventBus.notify("Plantão livre: %s. A viatura está no meio-fio, à sua frente." % GameState.rank_name(), "objective")
 
 
 func continue_game() -> bool:
@@ -212,8 +225,10 @@ func _prepare() -> void:
 	_menu_shot = -1
 	camera_rig.release_shot()
 	EventBus.letterbox_requested.emit(false)
+	driving.abandon()
 	mission_director.reset()
 	police.reset()
+	world.fleet.reset()
 	crowd.clear()
 	crowd.enabled = true
 
@@ -244,6 +259,7 @@ func _load_entities(d: Variant) -> void:
 ## Volta ao estado de "menu": para a missão em andamento e a contagem de tempo.
 func end_session() -> void:
 	playing = false
+	driving.abandon()
 	mission_director.reset()
 	police.reset()
 	police.active = false

@@ -54,6 +54,8 @@ var map_labels: Array[Dictionary] = []
 var walk_loops: Array[Dictionary] = []
 ## Rede de pedestres (calçadas, faixas, calçadão, caminhos da comunidade e entradas).
 var ped: PedGraph
+## Malha das ruas para quem dirige (faixas, mão, cruzamentos).
+var streets: RoadNetwork
 ## Moradores com casa, trabalho e agenda (rotina da cidade).
 var citizens: Citizens
 var ambient_spots: Array[Dictionary] = []
@@ -104,7 +106,7 @@ func build(d: Dictionary) -> void:
 	if not coast.is_empty():
 		var xr: Array = coast.x_range
 		for lane: Array in [[coast.avenue_z[0], coast.median_z[0], -1.0], [coast.median_z[1], coast.avenue_z[1], 1.0]]:
-			avenue.append({"kind": "segment", "axis": "x", "name": coast.avenue_name, "oneway": lane[2],
+			avenue.append({"kind": "segment", "axis": "x", "name": coast.avenue_name, "avenue": true, "oneway": lane[2],
 				"rect": Rect2(float(xr[0]), float(lane[0]), float(xr[1]) - float(xr[0]), float(lane[1]) - float(lane[0]))})
 	districts.assign(d.get("districts", []))
 	terrain.setup(seed_value, d)
@@ -118,7 +120,10 @@ func build(d: Dictionary) -> void:
 	_register_pads()
 	favela = FavelaLayout.new()
 	favela.build(self, d.get("favela", {}))
+	_open_median()
+	streets = RoadNetwork.build(self)
 	StreetFurniture.populate(self)
+	streets.link_crossings(crossings)
 	var doorways := ShopLayout.assign(self)
 	ped = PedGraph.build(self)
 	_collect_entities()
@@ -150,6 +155,7 @@ func _generate_grid(g: Dictionary) -> void:
 	var south_edge := float(g.get("south_edge", zs[zs.size() - 1]))
 	var south_sw := float(g.get("south_sidewalk", sw))
 	var has_south := south_edge > float(zs[zs.size() - 1]) + 0.1
+	var flow: Dictionary = g.get("flow", {})          # mão das ruas estreitas: "x:-560": "s", "z:26": "e"
 
 	var wxs: Array[float] = []
 	for x: Variant in xs:
@@ -172,7 +178,7 @@ func _generate_grid(g: Dictionary) -> void:
 			var x0 := float(xs[i]) + wxs[i] * 0.5
 			var x1 := float(xs[i + 1]) - wxs[i + 1] * 0.5
 			_add_road(Rect2(x0, zc - wzs[j] * 0.5, x1 - x0, wzs[j]), "x",
-				z_names[j] if j < z_names.size() else "", wzs[j], district, gid, "segment")
+				z_names[j] if j < z_names.size() else "", wzs[j], district, gid, "segment", _flow_of(flow, "z", zs[j], wzs[j], j))
 	# Ruas no sentido z (em cada linha x)
 	for i in xs.size():
 		if skip_x.has(xs[i]):
@@ -182,7 +188,7 @@ func _generate_grid(g: Dictionary) -> void:
 			var z0 := zb[r] + wzs[r] * 0.5
 			var z1 := zb[r + 1] - (wzs[r + 1] * 0.5 if r + 1 < zs.size() else 0.0)
 			_add_road(Rect2(xc - wxs[i] * 0.5, z0, wxs[i], z1 - z0), "z",
-				x_names[i] if i < x_names.size() else "", wxs[i], district, gid, "segment")
+				x_names[i] if i < x_names.size() else "", wxs[i], district, gid, "segment", _flow_of(flow, "x", xs[i], wxs[i], i))
 	# Cruzamentos
 	for i in xs.size():
 		if skip_x.has(xs[i]):
@@ -225,15 +231,27 @@ func _generate_grid(g: Dictionary) -> void:
 			_register(_block_buckets, rect, blocks.size() - 1)
 
 
+## Sentido de uma rua (+1 leste ou sul, −1 oeste ou norte; 0 = mão dupla). Sem indicação no mapa, alternam.
+static func _flow_of(flow: Dictionary, axis: String, at: Variant, width: float, index: int) -> int:
+	if width >= RoadNetwork.NARROW:
+		return 0
+	var way := String(flow.get("%s:%d" % [axis, int(at)], ""))
+	if way == "":
+		return 1 if index % 2 == 0 else -1
+	return 1 if way in ["s", "e"] else -1
+
+
 func _add_road(rect: Rect2, axis: String, road_name: String, width: float, district: String,
-		gid: String, kind: String) -> void:
+		gid: String, kind: String, oneway: int = 0) -> void:
 	if rect.size.x <= 0.1 or rect.size.y <= 0.1:
 		return
 	var city := max_hill_in_rect(rect, 8.0) < hill_limit
 	if not city:
 		return
-	roads.append({"rect": rect, "axis": axis, "name": road_name, "width": width, "district": district,
-		"grid": gid, "kind": kind})
+	var rd := {"rect": rect, "axis": axis, "name": road_name, "width": width, "district": district, "grid": gid, "kind": kind}
+	if oneway != 0:
+		rd.oneway = float(oneway)
+	roads.append(rd)
 	_register(_road_buckets, rect, roads.size() - 1)
 
 
@@ -258,6 +276,42 @@ func max_hill_in_rect(r: Rect2, step: float) -> float:
 			var p := r.position + r.size * Vector2(float(ix) / nx, float(iz) / nz)
 			m = maxf(m, terrain.hill_height(p.x, p.y))
 	return m
+
+
+## Orla: o canteiro abre onde uma rua desce até a avenida (quem vem por ela cruza para a pista do mar) e no
+## retorno da ponta.
+func _open_median() -> void:
+	if coast.is_empty():
+		return
+	var mz: Array = coast.median_z
+	for t in RoadNetwork.tees(self):
+		var r: Rect2 = t.rect
+		if r.end.y > float(mz[1]) and float(t.mouth.get("oneway", 0.0)) * float(t.side) > 0.0:
+			avenue.append({"kind": "opening", "axis": "z", "name": coast.avenue_name,
+				"rect": Rect2(r.position.x, float(mz[0]), r.size.x, float(mz[1]) - float(mz[0]))})
+	var ret: Array = coast.get("turnaround", [])
+	if ret.size() == 2:
+		avenue.append({"kind": "turnaround", "axis": "z", "name": coast.avenue_name,
+			"rect": Rect2(float(ret[0]), float(coast.avenue_z[0]), float(ret[1]) - float(ret[0]), float(coast.avenue_z[1]) - float(coast.avenue_z[0]))})
+
+
+## Trechos [de, até] em x onde o canteiro central da orla existe.
+func median_runs() -> Array[Vector2]:
+	var out: Array[Vector2] = []
+	if coast.is_empty():
+		return out
+	var gaps: Array[Vector2] = []
+	for rd in avenue:
+		if rd.kind != "segment":
+			gaps.append(Vector2((rd.rect as Rect2).position.x, (rd.rect as Rect2).end.x))
+	gaps.sort_custom(func(a: Vector2, b: Vector2) -> bool: return a.x < b.x)
+	var from := float(coast.x_range[0])
+	for g in gaps:
+		out.append(Vector2(from, g.x))
+		from = g.y
+	if float(coast.x_range[1]) - from > 1.0:
+		out.append(Vector2(from, float(coast.x_range[1])))
+	return out
 
 
 func _register_city_flats() -> void:
@@ -629,7 +683,7 @@ func surface_height(x: float, z: float) -> float:
 	var xr: Array = coast.get("x_range", [-600, 600])
 	if x >= float(xr[0]) and x <= float(xr[1]):
 		if z >= float(mz[0]) and z <= float(mz[1]):
-			return sidewalk_h
+			return 0.0 if is_carriageway(x, z) else sidewalk_h
 		if z >= float(az[0]) and z <= float(az[1]):
 			return 0.0
 		if z > float(az[1]) and z <= float(cz[1]):

@@ -750,6 +750,7 @@
         "Carcará 14, {apoio} vai te encontrar lá. Tem gente na calçada: cuidado com o que faz."
       ],
       "expirou": "Carcará 14, já foram embora com o dinheiro {da_rua}. Outra equipe vai registrar.",
+      "de_carro": ["Viram a viatura de longe. Já foram.", "Cheguei fazendo barulho demais. Correram.", "Droga. Era pra ter vindo a pé."],
       "chegou": ["Cheguei! Tô do teu lado, Ventura.", "Carcará, tô contigo. Como é que tá isso?", "Tô aqui, tô aqui. Fala comigo."],
       "objetivo": "Chegue ao comércio e evite que alguém se machuque",
       "variantes": [

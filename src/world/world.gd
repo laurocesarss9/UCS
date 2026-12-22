@@ -2,10 +2,10 @@ class_name World
 extends Node3D
 ## Mundo jogável. Monta o mapa a partir do JSON em etapas (emitindo progresso para a tela de
 ## carregamento). A camada base (relevo, cidade, comunidade, orla, marcos e toda a colisão fixa)
-## é montada uma vez; a camada de detalhe (postes, árvores, objetos, carros parados, detalhes das
+## é montada uma vez; a camada de detalhe (postes, árvores, objetos, detalhes das
 ## casas, fios e letreiros) é dividida por célula (DetailIndex) e carregada em volta do jogador e
-## da câmera pelo CellStreamer. Depois vêm o céu, o sol, o mar, o ciclo dia/noite, o clima e a
-## iluminação pública. Registra POIs no WorldRegistry.
+## da câmera pelo CellStreamer. Os carros parados e os do trânsito são da Fleet. Depois vêm o céu, o sol,
+## o mar, o ciclo dia/noite, o clima e a iluminação pública. Registra POIs no WorldRegistry.
 
 signal progress(fraction: float, label: String)
 signal world_ready()
@@ -27,6 +27,7 @@ var entities_root: Node3D
 var detail_index: DetailIndex
 var streamer: CellStreamer
 var shops: ShopDirector
+var fleet: Fleet
 var map_image: Image
 var stats: Dictionary = {}
 var built := false
@@ -56,6 +57,7 @@ func build_async(map_path: String = MAP_PATH) -> bool:
 	if layout == null:
 		return false
 	WorldRegistry.layout = layout
+	Fleet.warm_up(VehicleCatalog.models().keys())
 
 	await _step(0.14, "Modelando morros e praias")
 	var detail := 0.75 if Settings.quality_name == "baixo" else 1.0
@@ -91,6 +93,12 @@ func build_async(map_path: String = MAP_PATH) -> bool:
 	stats.celulas = detail_index.cell_count()
 	stats.celulas_iniciais = streamer.ensure_loaded(layout.player_spawn, streamer.radius)
 	stats.detalhe_ms = Time.get_ticks_msec() - t_detail
+
+	await _step(0.86, "Estacionando os carros")
+	fleet = Fleet.new()
+	add_child(fleet)
+	fleet.setup(layout)
+	stats.carros = fleet.parked.size()
 
 	await _step(0.9, "Céu, mar e clima")
 	_setup_environment(q)

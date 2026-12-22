@@ -38,7 +38,7 @@ var crowd: Crowd
 var phase := Phase.WAITING
 var stop_point := Vector3.ZERO         # onde a viatura para
 var street := ""
-var vehicle: ParkedVehicle
+var vehicle: Vehicle
 var officer: NPC
 var officer_name := "Sd. Amaral"
 var officer_gender := "m"
@@ -57,7 +57,6 @@ var _walk_i := 0
 var _officer_path := PackedVector3Array()
 var _stuck := 0.0                  # segundos parada por causa de alguém na pista
 var _walk_t := 0.0                 # tempo que o policial ainda tem para chegar (depois, dá-se por chegado)
-var _engine: AudioStreamPlayer3D
 
 
 ## Escolhe a rua e o ponto de parada perto de `near`. Devolve falso se não houver rua.
@@ -121,14 +120,14 @@ func _stops(rd: Dictionary, q: Vector2) -> Array[Dictionary]:
 	var r: Rect2 = rd.rect
 	var along_x := String(rd.axis) == "x"
 	var out: Array[Dictionary] = []
-	for sgn: float in ([rd.oneway] if rd.has("oneway") else [1.0, -1.0]):
+	for sgn: float in ([rd.oneway] if rd.has("avenue") else [1.0, -1.0]):
 		var dir := Vector3(sgn, 0, 0) if along_x else Vector3(0, 0, sgn)
 		var right := Vector3(-dir.z, 0, dir.x)
 		var half := (r.size.y if along_x else r.size.x) * 0.5
 		# ao lado dos carros parados; na avenida da orla não há, e ela encosta no meio-fio
-		var lane := maxf(half - 3.5, 1.2) if half < 7.0 else half - 3.6
-		if rd.has("oneway"):
-			lane = half - 1.5
+		var lane := half - 1.5
+		if RoadNetwork.parks(rd):
+			lane = maxf(half - 3.5, 1.2) if half < 7.0 else half - 3.6
 		var c := r.get_center()
 		var p := Vector3(clampf(q.x, r.position.x + 8.0, r.end.x - 8.0), 0.0, c.y) if along_x \
 			else Vector3(c.x, 0.0, clampf(q.y, r.position.y + 8.0, r.end.y - 8.0))
@@ -140,8 +139,10 @@ func _stops(rd: Dictionary, q: Vector2) -> Array[Dictionary]:
 				break
 			run += 4.0
 		var good := 0.6 * minf(run / 60.0, 1.0) + (0.0 if crowd._in_view(p - dir * run) else 0.4)
+		# contra a mão só com a sirene, e se compensar
+		var wrong := 8.0 if rd.has("oneway") and float(rd.oneway) != sgn else 0.0
 		out.append({"street": rd.name, "point": p, "dir": dir, "side": right, "run": maxf(run, MIN_RUN),
-			"cost": maxf(MIN_RUN - run, 0.0) - ENTRANCE * good})
+			"cost": maxf(MIN_RUN - run, 0.0) + wrong - ENTRANCE * good})
 	return out
 
 
@@ -176,7 +177,7 @@ func _physics_process(delta: float) -> void:
 			var want := minf(SPEED, sqrt(maxf(0.0, 2.0 * BRAKE * _s)) + 0.25)
 			_v = move_toward(_v, 0.0, delta * 11.0) if _blocked() else minf(want, _v + delta * 6.0)
 			_s = maxf(0.0, _s - _v * delta)
-			vehicle.position = stop_point - _dir * _s
+			vehicle.carry_to(stop_point - _dir * _s, _v * delta)
 			_stuck = _stuck + delta if _v < 0.1 and _s > 0.02 else 0.0
 			if _stuck > 2.5:
 				stop_point -= _dir * _s          # há alguém parado na pista: para antes e segue a pé
@@ -192,14 +193,12 @@ func _physics_process(delta: float) -> void:
 			var stuck := _blocked()
 			_v = move_toward(_v, 0.0, delta * 11.0) if stuck else move_toward(_v, SPEED, delta * 2.6)
 			_ask_way(delta if stuck else -1.0)
-			vehicle.position += _dir * _v * delta
+			vehicle.carry_to(vehicle.position + _dir * _v * delta, _v * delta)
 			_s += _v * delta
 			var p := vehicle.global_position + _dir * 4.0
 			if _s > 30.0 and (_s > 140.0 or not layout.is_carriageway(p.x, p.z) or not crowd._in_view(vehicle.global_position)):
 				left.emit()
 				queue_free()
-	if _engine != null and _engine.playing:
-		_engine.pitch_scale = 0.8 + _v * 0.075
 
 
 ## Parada atrás de alguém: de tempos em tempos, um toque curto de sirene para pedir passagem.
@@ -236,20 +235,13 @@ func blocker() -> Node3D:
 func _spawn_vehicle() -> void:
 	phase = Phase.COMING
 	_v = SPEED
-	vehicle = ParkedVehicle.new()
+	vehicle = Vehicle.new()
 	vehicle.setup({"id": "", "kind": kind, "pos": stop_point - _dir * _s, "yaw": CityLayout.yaw_from_dir(_dir),
-		"color": Color(0.95, 0.95, 0.95), "seed": 5.0})
+		"color": Color(0.95, 0.95, 0.95), "plate": randi() % VehicleCatalog.PLATES})
 	add_child(vehicle)
 	vehicle.set_siren(true)
-	_engine = AudioStreamPlayer3D.new()
-	_engine.stream = AudioManager.get_stream("motor_viatura", true)
-	_engine.bus = "SFX"
-	_engine.unit_size = 5.0
-	_engine.max_distance = 70.0
-	_engine.position = Vector3(0, 0.8, -1.4)
-	vehicle.add_child(_engine)
-	if _engine.stream != null:
-		_engine.play()
+	vehicle.headlights = TimeOfDay.night > 0.35
+	vehicle.set_engine(true)
 	AudioManager.play_sfx_3d("sirene_curta", stop_point - _dir * minf(_s, 30.0), 2.0, 1.0, 140.0)
 
 
@@ -264,8 +256,9 @@ static func officer_look(gender: String) -> Dictionary:
 
 func _arrive() -> void:
 	phase = Phase.ON_SCENE
-	_engine.stop()
-	AudioManager.play_sfx_3d("carro_porta", vehicle.global_position, -2.0)
+	vehicle.carry_to(vehicle.position, 0.0)
+	vehicle.set_engine(false)
+	vehicle.swing_door(0)
 	var look := officer_look(officer_gender)
 	if kind == "ambulancia":
 		look.merge({"outfit": "hoodie", "top": "#C8401E", "bottom": "#23395B", "extras": ["belt", "radio"]}, true)
@@ -411,18 +404,17 @@ func _board(delta: float) -> void:
 		if (p.npc as NPC).drive(path[p.i], 1.2 if kind != "ambulancia" else 1.0, delta) < 0.12:
 			p.i = int(p.i) + 1
 		if int(p.i) >= path.size() or _timer <= 0.0:
-			AudioManager.play_sfx_3d("carro_porta", vehicle.global_position, -2.0)
+			vehicle.swing_door(2, _side.dot(vehicle.global_transform.basis.x) < 0.0)
 			_passengers.remove_at(k)
 			crowd.dismiss(p.npc, true)
 			handed_over.emit(p.npc)
 	if _passengers.is_empty() and (_walk_i >= _officer_path.size() or _timer <= -4.0):
 		if officer != null:
-			AudioManager.play_sfx_3d("carro_porta", vehicle.global_position, -2.0, 0.95)
+			vehicle.swing_door(0)
 			crowd.dismiss(officer, false)
 			officer = null
 		vehicle.set_siren(false)
-		if _engine.stream != null:
-			_engine.play()
+		vehicle.set_engine(true)
 		phase = Phase.LEAVING
 		_s = 0.0
 		_v = 0.0

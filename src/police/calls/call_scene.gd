@@ -50,6 +50,7 @@ var _used: Dictionary = {}
 var _pending := ""
 var _leaving: Array[Dictionary] = [] # {npc, at, far}: quem sai de cena depois do desfecho
 var _close_t := 0.0
+var _parked: Array[FleetCar] = []     # carros que a cena encostou na rua
 
 
 # ------------------------------------------------------------------ ciclo
@@ -157,6 +158,20 @@ func _disconnect() -> void:
 
 func _exit_tree() -> void:
 	_disconnect()
+	for c in _parked:
+		if is_instance_valid(police.world.fleet):
+			police.world.fleet.send_away(c)
+	_parked.clear()
+
+
+## Carro da cena, junto ao meio-fio e virado para a mão da rua. Vai embora com ela, fora da vista.
+func park_car(car_kind: String, at: Vector3) -> FleetCar:
+	var rd := layout.road_at(at.x, at.z)
+	var dir := along if rd.is_empty() else RoadNetwork.parking_dir(rd, curb)
+	var c := police.world.fleet.park({"kind": car_kind, "pos": at, "yaw": CityLayout.yaw_from_dir(dir),
+		"color": Color(VehicleCatalog.PAINTS[rng.randi() % 8])})
+	_parked.append(c)
+	return c
 
 
 # ------------------------------------------------------------------ o que cada tipo define
@@ -182,6 +197,11 @@ func tick(_delta: float) -> void:
 ## O que fazer agora, em uma linha (HUD).
 func status_text() -> String:
 	return String(def.get("objetivo", ""))
+
+
+## O mesmo, para quem chegou de viatura e ainda não desceu.
+func on_wheels() -> String:
+	return "Encoste e desça da viatura"
 
 
 func prompt_for(_key: String) -> String:

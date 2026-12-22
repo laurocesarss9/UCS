@@ -5,10 +5,10 @@ extends RefCounted
 ## geometria passe um pouco da borda. A camada base (relevo, ruas, prédios, casas, orla, marcos e
 ## toda a colisão do cenário fixo) fica fora daqui e é montada uma vez, no carregamento.
 ##
-## Em cada célula: índices em layout.lamps, trees, props, cars (sem os veículos de missão), signs e
-## shops (mobília das lojas com interior); e em layout.favela.houses, poles e wires.
+## Em cada célula: índices em layout.lamps, trees, props, signs e shops (mobília das lojas com interior);
+## e em layout.favela.houses, poles e wires. Os carros parados são da Fleet.
 
-const KINDS := ["lamps", "trees", "props", "cars", "signs", "shops", "houses", "poles", "wires"]
+const KINDS := ["lamps", "trees", "props", "signs", "shops", "houses", "poles", "wires"]
 
 ## Vector2i → {tipo: Array[int]}
 var cells: Dictionary = {}
@@ -22,10 +22,6 @@ static func build(layout: CityLayout) -> DetailIndex:
 		idx._put("trees", layout.trees[i].pos, i)
 	for i in layout.props.size():
 		idx._put("props", layout.props[i].pos, i)
-	for i in layout.cars.size():
-		var car: Dictionary = layout.cars[i]
-		if String(car.get("id", "")) == "":
-			idx._put("cars", car.pos, i)
 	for i in layout.signs.size():
 		idx._put("signs", layout.signs[i].pos, i)
 	for i in layout.shops.size():

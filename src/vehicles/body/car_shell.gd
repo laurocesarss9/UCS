@@ -24,7 +24,7 @@ enum Lamp { NONE, HEAD, DAY, TAIL, STOP, REVERSE, LEFT, RIGHT, SIREN_A, SIREN_B,
 
 ## Materiais prontos: [cor + classe, canal].
 enum Mat { PAINT, GAP, TRIM, RUBBER, GLASS, CHROME, METAL, DARK, FABRIC, PANEL, LENS, TAIL_LENS, HEAD, DAY, TAIL, STOP,
-	REVERSE, TURN_L, TURN_R, WHITE, SIREN_A, SIREN_B, DASH, PAINT_IN, AMBER, SILVER }
+	REVERSE, TURN_L, TURN_R, WHITE, SIREN_A, SIREN_B, DASH, PAINT_IN, AMBER, SILVER, LINER }
 
 const LOOK := {
 	Mat.PAINT: [Color(1, 1, 1, PAINT), Lamp.NONE],
@@ -39,6 +39,7 @@ const LOOK := {
 	Mat.DARK: [Color(0.035, 0.035, 0.038, MATTE), Lamp.NONE],
 	Mat.FABRIC: [Color(0.13, 0.135, 0.145, FABRIC), Lamp.NONE],
 	Mat.PANEL: [Color(0.1, 0.1, 0.105, PLASTIC), Lamp.NONE],
+	Mat.LINER: [Color(0.55, 0.54, 0.52, FABRIC), Lamp.NONE],
 	Mat.LENS: [Color(0.12, 0.125, 0.13, LENS), Lamp.NONE],
 	Mat.TAIL_LENS: [Color(0.36, 0.02, 0.025, LENS), Lamp.NONE],
 	Mat.AMBER: [Color(0.75, 0.3, 0.03, LENS), Lamp.NONE],
@@ -52,7 +53,7 @@ const LOOK := {
 	Mat.TURN_R: [Color(1.0, 0.45, 0.05, LAMP), Lamp.RIGHT],
 	Mat.SIREN_A: [Color(1.0, 0.07, 0.06, LAMP), Lamp.SIREN_A],
 	Mat.SIREN_B: [Color(0.1, 0.25, 1.0, LAMP), Lamp.SIREN_B],
-	Mat.DASH: [Color(0.35, 0.75, 0.9, LAMP), Lamp.DASH],
+	Mat.DASH: [Color(0.05, 0.12, 0.15, LAMP), Lamp.DASH],
 }
 
 ## Peças: as da direita espelham nas da esquerda.

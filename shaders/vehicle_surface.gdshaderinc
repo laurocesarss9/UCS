@@ -64,6 +64,13 @@ void fragment() {
 		col *= 0.55;
 		rough = 0.12;
 		spec = 0.7;
+#ifdef VEHICLE_DIALS
+		if (v_screen > 0.5) {
+			vec3 art = screen(UV);
+			emit = art * v_glow * 0.35;
+			col = art * 0.25 + 0.01;
+		}
+#endif
 	}
 	float wet = wetness * step(k, 0.75);
 	col *= 1.0 - wet * 0.15;
