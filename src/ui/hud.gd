@@ -12,6 +12,7 @@ const NOTIFY_COLORS := {
 var minimap: Minimap
 var police: PoliceHud
 var combat: CombatHud
+var struggle: StruggleHud
 var world: World
 
 var _objective_box: PanelContainer
@@ -68,6 +69,8 @@ func _ready() -> void:
 	combat = CombatHud.new()
 	add_child(combat)
 	move_child(combat, 2)
+	struggle = StruggleHud.new()
+	add_child(struggle)
 	EventBus.notification_requested.connect(notify)
 	EventBus.interaction_prompt_changed.connect(_on_prompt)
 	EventBus.subtitle_bark.connect(show_subtitle)

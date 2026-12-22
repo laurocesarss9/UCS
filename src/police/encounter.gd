@@ -31,6 +31,7 @@ const LEAVE_RANGE := 17.0                # Ventura foi embora: a pessoa também 
 const PATIENCE := {"coopera": 24.0, "duvida": 7.0, "reclama": 15.0, "congela": 28.0}
 const SEARCH_TIME := 3.6
 const CUFF_TIME := 3.0
+const RESIST_AT := 0.9                   # segundo da cena da algema em que a pessoa resiste
 
 var director: PoliceDirector
 var npc: NPC
@@ -59,6 +60,7 @@ var _outcome := ""
 var _to_custody := false
 var _staging := ""
 var _stage_t := 0.0
+var _will_resist := false                # vai resistir à algema (Struggle)
 
 
 func begin(p_director: PoliceDirector, p_npc: NPC, p_person: PersonFile, firm: bool) -> void:
@@ -262,6 +264,10 @@ func talk() -> void:
 ## Depois de uma perseguição: por que correu? Quem tem pendência conta (e a decisão vem logo); quem
 ## não tem estava com medo. Medo não é motivo para revista.
 func _ask_why_ran() -> void:
+	if person.broke_free:
+		_say("abertura", "ventura", PoliceText.line("disputa/depois", person), "porque_correu", {"poses": {"pessoa": "tired"}})
+		_say("porque_correu", "pessoa", PoliceText.line("disputa/explica", person), "hub", {"poses": {"pessoa": "tired"}})
+		return
 	_say("abertura", "ventura", PoliceText.line("ventura/abertura/fuga", person), "porque_correu", {"poses": {"pessoa": "tired"}})
 	if person.issue.is_empty():
 		_say("porque_correu", "pessoa", PoliceText.line("resposta/fuga_inocente", person), "hub", {"poses": {"pessoa": "tired"}})
@@ -475,7 +481,9 @@ func _start_cuffs() -> void:
 	_say("resposta", "ventura", PoliceText.line("ventura/algemar/" + ("motivo" if just else ""), person,
 		{"motivo_conducao": ground_text()}), "r2")
 	_say("r2", "pessoa", PoliceText.line("resposta/conduzir_justo" if just else "resposta/conduzir_abuso", person), "r3")
-	_say("r3", "", "", "end", {"hold": CUFF_TIME, "shot": "wide", "stage": "algemas"})
+	_will_resist = Struggle.resists(person, just, mood)
+	# numa disputa, quem decide quando a cena acaba é ela
+	_say("r3", "", "", "end", {"hold": 600.0 if _will_resist else CUFF_TIME, "shot": "wide", "stage": "algemas"})
 	_to_custody = true
 
 
@@ -517,7 +525,37 @@ func _on_line(line: Dictionary) -> void:
 			npc.face_point(player.global_position)
 
 
+## Quem resistiu foi contido (a cena segue) ou se soltou (e corre, se houver para onde).
+func _on_struggle(held: bool) -> void:
+	if phase != Phase.TALKING:
+		return
+	if held:
+		npc.rig.pose = "cuffed"
+		return
+	_to_custody = false
+	DialogueManager.stop()
+	player.glide_to(null)
+	if not director.can_chase(npc):
+		_finish("resistencia")      # sem ter para onde correr, só abre distância
+		return
+	if has_ground():
+		# o motivo da prisão continua valendo quando Ventura alcançar a pessoa
+		var why := ground_text()
+		person.reason = person.reason.duplicate()
+		person.reason.merge({"kind": "fuga", "ground": why})
+		person.reason["guilty"] = true
+	phase = Phase.OVER
+	fled.emit()
+
+
 func _step_stage(delta: float) -> void:
+	if _will_resist and _staging == "algemas" and _stage_t >= RESIST_AT:
+		_will_resist = false
+		director.start_struggle(npc, person).ended.connect(_on_struggle)
+		return
+	if director.struggle != null:
+		player.face_towards(npc.global_position)
+		return
 	if _staging in ["revista", "algemas"]:
 		var before := _stage_t
 		_stage_t += delta
@@ -537,6 +575,8 @@ func _step_stage(delta: float) -> void:
 				cuffed = true
 			if before < 2.5 and _stage_t >= 2.5:
 				player.rig.pose = "idle"
+			if _stage_t >= CUFF_TIME:
+				DialogueManager.end_hold()       # só faz diferença depois de uma disputa
 		return
 	if _staging == "maos":
 		return

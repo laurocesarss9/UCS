@@ -30,6 +30,7 @@ var custody: Custody
 var pursuit: Pursuit
 var gunplay: Gunplay
 var confrontation: Confrontation
+var struggle: Struggle            # alguém resistindo à algema agora
 var active := false               # partida em andamento
 var target: NPC                   # quem está na mira do olhar
 var aiming := false
@@ -87,6 +88,7 @@ func reset() -> void:
 		pursuit.cancel()
 	if confrontation != null:
 		confrontation.cancel()
+	end_struggle()
 	gunplay.holster(true)
 	for a in get_tree().get_nodes_in_group(Aftermath.GROUP):
 		(a as Aftermath).cancel()
@@ -360,6 +362,24 @@ func _on_fled() -> void:
 	encounter = null
 	e.queue_free()
 	start_pursuit(e.npc)
+
+
+## Alguém resiste à algema (ver Struggle): quem chamou ouve `ended`.
+func start_struggle(n: NPC, p: PersonFile) -> Struggle:
+	end_struggle()
+	struggle = Struggle.new()
+	add_child(struggle)
+	struggle.begin(self, n, p)
+	struggle.ended.connect(func(_held: bool) -> void: end_struggle())
+	return struggle
+
+
+func end_struggle() -> void:
+	if struggle == null:
+		return
+	struggle.cancel()
+	struggle.queue_free()
+	struggle = null
 
 
 # ------------------------------------------------------------------ perseguição a pé

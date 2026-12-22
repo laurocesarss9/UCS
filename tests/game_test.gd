@@ -16,6 +16,7 @@ var player: Player
 ## Mundo montado e plantão livre em andamento, com o relógio parado e sem sorteio de chamados. Falso
 ## se não montar.
 func _start_shift(hour: float = -1.0) -> bool:
+	Struggle.forced = 0          # ninguém resiste à algema, a não ser no teste da disputa
 	SaveSystem.save_dir = "user://teste_%s_%d" % [tag, OS.get_process_id()]     # dois testes podem rodar juntos
 	SaveSystem.delete_save(SaveSystem.SHIFT)
 	ui = UIRoot.new()

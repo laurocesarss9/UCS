@@ -184,7 +184,12 @@
     "fuga_conversa_seca": {"rep": {}, "xp": 6, "registro": "Correu de medo: liberação seca"},
     "fuga_escapou": {"rep": {"corporacao": -1}, "xp": 0, "registro": "Fuga a pé: não foi alcançada"},
     "promessa_cumprida": {"rep": {"comunidade": 3}, "xp": 20, "registro": "Promessa cumprida"},
-    "promessa_quebrada": {"rep": {"comunidade": -3}, "xp": 0, "registro": "Promessa não cumprida"}
+    "promessa_quebrada": {"rep": {"comunidade": -3}, "xp": 0, "registro": "Promessa não cumprida"},
+    "resistencia": {
+      "rep": {"comunidade": -2, "corporacao": -2},
+      "xp": 5,
+      "registro": "Tentativa de algemar terminou em empurrão; pessoa se afastou"
+    }
   },
   "perseguicao": {
     "grito": ["Polícia! Para!", "Para aí! Ninguém vai te machucar!", "Ei! Parad{o}!", "Não faz isso, para!", "Chega! Para de correr!"],
@@ -213,6 +218,25 @@
     "cumpriu": [
       "Olha só quem veio! Vou guardar a placa de vez.", "O senhor veio mesmo. Faz tempo que ninguém cumpre nada por aqui.",
       "Palavra é palavra, né? Quer um café? Por conta da casa."
+    ]
+  },
+  "disputa": {
+    "_doc": "Quem resiste à algema (Struggle): o que a pessoa diz e a voz calma de Ventura.",
+    "resiste": ["Não, não, não! Me larga!", "Eu não vou! Tira a mão de mim!", "Calma nada, eu não vou pres{o}!", "Pera aí! Pera aí, me solta!"],
+    "tranco": ["Me solta!", "Sai! Sai!", "Tá machucando!"],
+    "calma": [
+      "Eu tô segurando, não tô brigando. Respira comigo.", "Ninguém vai te machucar. Para um segundo.",
+      "Escuta a minha voz. Devagar. Isso.", "Eu também quero que isso acabe bem. Respira."
+    ],
+    "cedeu": ["Tá... Tá bom. Parei.", "Tá, tá. Já parei. Não precisa apertar.", "Acabou. Eu parei."],
+    "soltou": ["Não vou! Não vou!", "Aqui não!"],
+    "depois": [
+      "Acabou a corrida. Eu não vou te machucar. Mas agora a gente conversa parado.",
+      "Respira. Você se soltou, você correu, e eu continuo aqui. Vamos resolver isso?"
+    ],
+    "explica": [
+      "Eu travei quando senti a algema. Só pensei em sair dali.", "Na hora do ferro no braço eu só quis correr. Não foi contra o senhor.",
+      "Todo mundo na rua olhando... Eu não pensei. Só puxei o braço."
     ]
   }
 }

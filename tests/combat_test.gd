@@ -7,7 +7,7 @@ extends "res://tests/game_test.gd"
 
 const FightBot := preload("res://tools/fight_bot.gd")
 const CASES := ["_equipment", "_grid_and_cover", "_player_cover", "_gunplay", "_sneak", "_seen", "_parley", "_blowup",
-	"_shootout", "_with_partner", "_player_falls", "_stun", "_worsen", "_pickup", "_walk_away", "_street", "_no_reason"]
+	"_shootout", "_with_partner", "_player_falls", "_stun", "_breaks_free", "_worsen", "_pickup", "_walk_away", "_street", "_no_reason"]
 const ARENA := Vector3(60, 0, 238)
 
 var arena: Node3D
@@ -514,7 +514,8 @@ func _stun() -> void:
 	var g := police.gunplay
 	g.draw()
 	await _seconds(0.4)
-	g.swap()
+	if not g.weapon().is_stun():
+		g.swap()
 	await _seconds(0.6)
 	var o := c.foes[0]
 	for i in 200:
@@ -530,9 +531,48 @@ func _stun() -> void:
 	_check(o.state == Opponent.State.STUNNED and o.npc.rig.pose == "stunned", "a Enguia atordoa (%s)" % Opponent.State.keys()[o.state])
 	_check(c.phase != Confrontation.Phase.SHOOTOUT, "sem virar tiroteio")
 	_check(c.npc_prompt(o.npc).begins_with("Algemar"), "atordoado, dá para algemar")
+	Struggle.forced = 1
 	c.npc_interacted(o.npc, player)
-	await _seconds(4.5)
+	Struggle.forced = 0
+	await _until(func() -> bool: return police.struggle != null, 4.0)
+	var s := police.struggle
+	_check(s != null, "e às vezes resiste")
+	for i in 900:
+		if police.struggle == null:
+			break
+		if s.in_zone():
+			s.attempt()
+		await get_tree().process_frame
+	await _seconds(2.0)
 	_check(o.state == Opponent.State.CUFFED or police.confrontation == null, "e algema")
+
+
+## Quem se solta na hora da algema fica sem a arma e corre.
+func _breaks_free() -> void:
+	player.use_input_override = true
+	await _put(Vector3(0, 0, 0.8 + 1.2))
+	var c := _fight([_foe("seguranca", Vector3(2.0, 0, -1.5)), _foe("seguranca", Vector3(3.2, 0, -7.0))],
+		{"phase": Confrontation.Phase.SNEAK, "exits": [Vector3(0, 0, -16)]})
+	if c == null:
+		return
+	var o := c.foes[0]
+	player.global_position = o.position() + o.npc.global_transform.basis.z * 1.2
+	await get_tree().physics_frame
+	Struggle.forced = 1
+	c.start_stage("render", o)
+	Struggle.forced = 0
+	await _until(func() -> bool: return police.struggle != null, 4.0)
+	var s := police.struggle
+	_check(s != null, "pego de surpresa, resiste")
+	for i in 900:
+		if police.struggle == null:
+			break
+		if not s.in_zone() and s.flash <= 0.0:
+			s.attempt()
+		await get_tree().process_frame
+	_check(not c.is_staging() and player.control_enabled, "solto, o jogador volta ao controle")
+	_check(not o.is_armed() and o.state in [Opponent.State.FLEE, Opponent.State.SURRENDER, Opponent.State.GONE], "e a pessoa corre sem a arma (%s)" % Opponent.State.keys()[o.state])
+	_check(c.phase == Confrontation.Phase.STANDOFF, "e os outros percebem")
 
 
 ## Ferido sem socorro piora; socorrido, a ambulância leva.

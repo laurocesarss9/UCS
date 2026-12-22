@@ -135,6 +135,10 @@ func space() -> PhysicsDirectSpaceState3D:
 
 
 func _set_phase(p: Phase) -> void:
+	if p == Phase.STANDOFF:
+		AudioManager.play_music("impasse", 1.2)
+	elif phase == Phase.STANDOFF and p in [Phase.AFTERMATH, Phase.OVER]:
+		AudioManager.stop_music(3.0)
 	phase = p
 	phase_changed.emit(p)
 
@@ -705,7 +709,9 @@ func _behind(o: Opponent) -> bool:
 
 
 func start_stage(kind: String, o: Opponent) -> void:
-	_stage = {"kind": kind, "foe": o, "t": 0.0, "walk": 0.0}
+	# quem se rendeu não resiste; quem foi pego de surpresa ou atordoado, às vezes
+	_stage = {"kind": kind, "foe": o, "t": 0.0, "walk": 0.0, "resists": kind != "socorrer"
+		and o.state != Opponent.State.SURRENDER and Struggle.resists(o.person, true, "reclama")}
 	gunplay.holster(true)
 	player.cover.leave()
 	player.crouching = false
@@ -735,6 +741,10 @@ func _step_stage(delta: float) -> void:
 	if player.downed or player.health <= 0.0:
 		_stage = {}
 		o.caught = false
+		director.end_struggle()
+		return
+	if director.struggle != null:
+		player.face_towards(o.position())
 		return
 	_stage.walk = float(_stage.walk) + delta
 	if player.is_gliding() and float(_stage.walk) < 1.6:
@@ -745,6 +755,10 @@ func _step_stage(delta: float) -> void:
 	if _stage.kind != "socorrer" and o.npc.rig.pose in ["kneel", "hands_up", "stunned"] and float(_stage.t) > 0.5:
 		o.npc.rig.pose = "cuffed"
 	_stage.t = float(_stage.t) + delta
+	if bool(_stage.resists) and float(_stage.t) > 0.6:
+		_stage.resists = false
+		director.start_struggle(o.npc, o.person).ended.connect(_on_struggle.bind(o))
+		return
 	if float(_stage.t) < float(STAGE_TIME[_stage.kind]):
 		return
 	var kind := String(_stage.kind)
@@ -765,6 +779,22 @@ func _step_stage(delta: float) -> void:
 			o.show_gun(false)
 			o.cuff()
 			bark(o, "algemado")
+
+
+## A pessoa resistiu à algema: foi contida ou se soltou (sem a arma, que ficou no chão).
+func _on_struggle(held: bool, o: Opponent) -> void:
+	if _stage.is_empty():
+		return
+	if held:
+		o.npc.rig.pose = "cuffed"
+		return
+	_stage = {}
+	o.caught = false
+	player.rig.pose = "idle"
+	player.set_control(player.health > 0.0)
+	o.break_free()
+	if phase == Phase.SNEAK:
+		alarm(o)
 
 
 func is_staging() -> bool:

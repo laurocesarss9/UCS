@@ -498,6 +498,16 @@ func cuff() -> void:
 	fight.on_cuffed(self)
 
 
+## Soltou-se na hora da algema (Struggle): a arma ficou no chão, e agora só pensa em ir embora.
+func break_free() -> void:
+	if gun != null:
+		show_gun(false)
+		fight.drop_gun(String(gun.def.modelo), npc.global_position + npc.global_transform.basis.x * 0.5)
+		gun = null
+	toy = false
+	flee()
+
+
 func aid() -> void:
 	state = State.AIDED
 	npc.rig.pose = "wounded"

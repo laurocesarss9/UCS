@@ -95,6 +95,12 @@ func advance() -> void:
 	_next()
 
 
+## A cena sem fala ("hold") acabou antes do tempo previsto: segue para a próxima.
+func end_hold() -> void:
+	if is_active() and float(current_line.get("hold", 0.0)) > 0.0:
+		_next()
+
+
 func choose(index: int) -> void:
 	if not is_active() or not _awaiting_choice:
 		return

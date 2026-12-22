@@ -9,7 +9,7 @@ extends Node3D
 signal footstep(left: bool)
 
 const BLEND_RATE := 9.0
-const UPPER_POSES := ["arms_crossed", "phone", "hands_up", "cuffed", "talk", "point", "radio", "umbrella",
+const UPPER_POSES := ["arms_crossed", "phone", "hands_up", "cuffed", "resist", "talk", "point", "radio", "umbrella",
 	"halt", "hands_head", "palms", "film", "search", "cuffing", "peek", "grab", "bandage"]
 const FULL_POSES := ["sit", "sit_floor", "kneel", "tend", "dance", "tired", "cower", "wounded", "sit_cuffed", "stunned"]
 const ARM_LAYERS := ["armed", "aim", "aim_one", "ready_high", "reload"]
@@ -356,6 +356,15 @@ func _pose_target(p: String, breathe: float) -> Dictionary:
 				HumanoidMesh.UARM_L: _q(1.0 + 0.3 * a, 0.0, -0.1), HumanoidMesh.LARM_L: _q(0.5 - 0.15 * a, 0.0, 0.25),
 				HumanoidMesh.UARM_R: _q(1.0 + 0.3 * b, 0.0, 0.1), HumanoidMesh.LARM_R: _q(0.5 - 0.15 * b, 0.0, -0.25),
 				HumanoidMesh.SPINE: _q(-0.12), HumanoidMesh.HEAD: _q(-0.12),
+			}
+		"resist":
+			# braços presos atrás, o tronco puxando de um lado para o outro
+			var pull := sin(_time * 7.3) * 0.7 + sin(_time * 11.9) * 0.3
+			return {
+				HumanoidMesh.UARM_L: _q(-0.62 + 0.16 * pull, 0.0, -0.2 - 0.14 * pull), HumanoidMesh.LARM_L: _q(0.55, 0.0, 0.5),
+				HumanoidMesh.UARM_R: _q(-0.62 - 0.16 * pull, 0.0, 0.2 - 0.14 * pull), HumanoidMesh.LARM_R: _q(0.55, 0.0, -0.5),
+				HumanoidMesh.SPINE: _q(-0.14, 0.16 * pull, 0.06 * pull), HumanoidMesh.CHEST: _q(-0.06, 0.2 * pull, 0.07 * pull),
+				HumanoidMesh.HEAD: _q(0.05, 0.28 * pull),
 			}
 		"cuffing":
 			var t := sin(_time * 5.0) * 0.05

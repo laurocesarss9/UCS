@@ -37,6 +37,7 @@ var name_known := false            # já mostrou o documento ou se apresentou
 var stops := 0                     # vezes em que já foi parada por Ventura
 var last_polite := true
 var fled := false                  # correu antes desta conversa
+var broke_free := false            # já se soltou uma vez na hora da algema
 
 
 static func data() -> Dictionary:

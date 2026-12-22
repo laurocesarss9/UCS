@@ -87,6 +87,7 @@ func setup(w: World, u: UIRoot) -> void:
 	ui.hud.police.touch = ui.touch
 	ui.hud.combat.setup(police)
 	ui.hud.combat.touch = ui.touch
+	ui.hud.struggle.setup(police)
 	ui.map_screen.setup(world)
 	ui.perf.crowd = crowd
 	ui.perf.streamer = world.streamer

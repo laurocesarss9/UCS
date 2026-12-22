@@ -6,6 +6,7 @@ extends "res://tests/game_test.gd"
 ##   3. revista sem motivo custa reputação; objeto irregular pode ser apreendido;
 ##   4. algemas → custódia → a viatura chega → entrega ao policial de apoio (com e sem motivo);
 ##   5. quem está sentado levanta; quem atende no balcão não é revistado; soltar no caminho;
+##      quem resiste à algema é contido no ritmo certo ou se solta e corre (Struggle);
 ##   6. teletransporte e fim de partida desfazem tudo sem deixar ninguém preso;
 ##   7. folha de serviço e memória de quem foi abordado vão e voltam do salvamento.
 ##
@@ -29,6 +30,9 @@ func _ready() -> void:
 	await _test_custody()
 	await _test_release_on_the_way()
 	await _test_seated_and_counter()
+	await _test_struggle_odds()
+	await _test_struggle_held()
+	await _test_struggle_lost()
 	await _test_cancel()
 	_test_save()
 	_finish()
@@ -271,6 +275,113 @@ func _test_seated_and_counter() -> void:
 
 
 # 6. interrupções -------------------------------------------------------------------------------------
+func _test_struggle_odds() -> void:
+	# resistir depende do temperamento e do motivo, e quem já se soltou uma vez não tenta de novo
+	var just := 0.0
+	var abuse := 0.0
+	var differ := 0
+	for i in 400:
+		var s := hash([i, "resiste"])
+		var p := PersonFile.passerby(s, Appearance.DEFAULT, "princesa")
+		var rng := RandomNumberGenerator.new()
+		rng.seed = i
+		var q := PersonFile.passerby(s, Appearance.random(rng, "sabia"), "sabia")
+		just += Struggle.chance(p, true) / 400.0
+		abuse += Struggle.chance(p, false) / 400.0
+		if not is_equal_approx(Struggle.chance(p, true), Struggle.chance(q, true)):
+			differ += 1
+	_check(just > 0.05 and just < 0.3 and abuse > just + 0.15, "resistência: %.2f com motivo, %.2f sem motivo" % [just, abuse])
+	_check(differ == 0, "aparência ou bairro mudaram a chance de resistir em %d casos" % differ)
+	var f := PersonFile.passerby(7, Appearance.DEFAULT, "princesa")
+	f.broke_free = true
+	_check(Struggle.chance(f, false) == 0.0, "quem já se soltou não resiste de novo")
+
+
+## Leva uma pessoa com mandado até a hora da algema, resistindo.
+func _begin_struggle() -> NPC:
+	Struggle.forced = 1
+	var n := await _someone("mandado")
+	await _stop(n)
+	await _choose("documento")
+	await _advance_to_choice()
+	await _choose("conduzir")
+	for i in 60:
+		if police.struggle != null:
+			break
+		DialogueManager.advance()
+		await _seconds(0.1)
+	Struggle.forced = 0
+	_check(police.struggle != null, "a pessoa resiste à algema")
+	return n
+
+
+func _test_struggle_held() -> void:
+	var n := await _begin_struggle()
+	var s := police.struggle
+	if s == null:
+		return
+	_check(n.rig.pose == "resist", "pose de quem resiste (%s)" % n.rig.pose)
+	await _seconds(3.4)
+	_check(police.struggle == s and DialogueManager.is_active(), "a cena espera a disputa acabar")
+	var w := s.width
+	var v := s.speed
+	s.calm()
+	_check(s.width > w and s.speed < v, "falar com calma alarga a faixa e desacelera")
+	w = s.width
+	s.calm()
+	_check(s.width == w, "falar tem intervalo")
+	var got := [0, 0]
+	s.touched.connect(func(hit: bool) -> void: got[0 if hit else 1] += 1)
+	for i in 900:
+		if police.struggle == null:
+			break
+		if s.in_zone():
+			s.attempt()
+		await get_tree().process_frame
+	_check(police.struggle == null and got == [Struggle.NEED, 0], "contida com %d acertos e %d erros" % got)
+	await _until(func() -> bool: return police.custody != null, 6.0)
+	_check(police.custody != null and n.rig.pose == "cuffed", "a algema fecha e a custódia começa (%s)" % n.rig.pose)
+	police.reset()
+	await _seconds(0.5)
+
+
+func _test_struggle_lost() -> void:
+	var n := await _begin_struggle()
+	var s := police.struggle
+	if s == null:
+		return
+	for i in 900:
+		if police.struggle == null:
+			break
+		if not s.in_zone() and s.flash <= 0.0:
+			s.attempt()
+		await get_tree().process_frame
+	_check(police.struggle == null and n.person.broke_free, "dois trancos: a pessoa se solta")
+	await _seconds(0.3)
+	_check(not DialogueManager.is_active() and player.control_enabled, "o jogador volta ao controle")
+	_check(police.pursuit != null and police.custody == null, "e começa a perseguição")
+	if police.pursuit == null:
+		police.reset()
+		return
+	# alcançada: conta o que houve e o motivo da prisão continua valendo
+	_near(n)
+	police.pursuit._catch("segurada")
+	await _until(func() -> bool: return police.encounter != null, 5.0)
+	var e := police.encounter
+	_check(e != null, "alcançada, a abordagem recomeça")
+	if e != null:
+		if e.phase == Encounter.Phase.HELD:
+			e.talk()
+		await _advance_to_choice(12.0)
+		_check(e.has_ground(), "o mandado continua valendo")
+		await _choose("conduzir")
+		await _advance_to_end(12.0)
+		await _seconds(0.3)
+		_check(police.custody != null and police.custody.justified, "e desta vez vai sem resistir")
+	police.reset()
+	await _seconds(0.5)
+
+
 func _test_cancel() -> void:
 	var n := await _someone("nada")
 	await _stop(n)
