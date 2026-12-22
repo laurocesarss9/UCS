@@ -12,6 +12,8 @@ const LOOK_RANGE := 26.0          # alcance do olhar de perto (botão de observa
 const ORDER_RANGE := 20.0         # até onde uma ordem é ouvida
 const NEAR_RANGE := 8.0           # sem observar: só quem está à frente, perto
 const HINTS := 3                  # primeiras abordagens em que a HUD explica o comando
+const SCARE_RANGE := 11.0         # arma na mão sem motivo: quem está a esta distância se assusta
+const SHOTS_ALLOWED := 2          # disparos sem motivo até a arma ser recolhida
 
 var world: World
 var layout: CityLayout
@@ -25,6 +27,8 @@ var calls: CallDirector
 var encounter: Encounter
 var custody: Custody
 var pursuit: Pursuit
+var gunplay: Gunplay
+var confrontation: Confrontation
 var active := false               # partida em andamento
 var target: NPC                   # quem está na mira do olhar
 var aiming := false
@@ -33,6 +37,10 @@ var last_outcome := ""            # último desfecho (testes e HUD)
 var _scan := 0.0
 var _level := 0                   # intensidade do que está acontecendo, para a plateia
 var _watching_call := false       # a plateia está olhando a cena de um chamado
+var _bared := 0.0                 # segundos com a arma na mão, sem motivo, perto dos outros
+var _bared_cd := 0.0
+var _wrong_shots := 0
+var _panic: Panic                 # susto causado fora de um confronto
 
 
 func setup(w: World, p: Player, cam: CameraRig, c: Crowd) -> void:
@@ -52,6 +60,9 @@ func setup(w: World, p: Player, cam: CameraRig, c: Crowd) -> void:
 	calls = CallDirector.new()
 	add_child(calls)
 	calls.setup(self)
+	gunplay = Gunplay.new()
+	add_child(gunplay)
+	gunplay.setup(self)
 	WorldRegistry.world_clock = hour
 	EventBus.player_teleported.connect(func(_p: Vector3) -> void: reset())
 	EventBus.cinematic_started.connect(func(_id: String) -> void: reset())
@@ -69,6 +80,15 @@ func reset() -> void:
 		custody.cancel()
 	if pursuit != null:
 		pursuit.cancel()
+	if confrontation != null:
+		confrontation.cancel()
+	gunplay.holster(true)
+	for a in get_tree().get_nodes_in_group(Aftermath.GROUP):
+		(a as Aftermath).cancel()
+	if _panic != null and is_instance_valid(_panic):
+		_panic.queue_free()
+	_panic = null
+	player.alert = false
 	# viaturas que já tinham se despedido e seguiam sozinhas
 	for u in get_tree().get_nodes_in_group(SupportUnit.GROUP):
 		(u as SupportUnit).remove_now()
@@ -85,7 +105,7 @@ func radio(id: String, lines: Array) -> void:
 
 
 func is_idle() -> bool:
-	return encounter == null and custody == null and pursuit == null
+	return encounter == null and custody == null and pursuit == null and confrontation == null
 
 
 ## O jogador está no controle, na rua, sem conversa nem cinemática.
@@ -104,11 +124,18 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	if not active:
 		return
-	set_aim(can_act() and Input.is_action_pressed("aim"))
+	set_aim(can_act() and not player.downed and (Input.is_action_pressed("aim") or gunplay.wants_aim()))
+	camera_rig.aim_fov = CameraRig.WEAPON_FOV if gunplay.drawn else CameraRig.LOOK_FOV
+	player.alert = gunplay.drawn or in_confrontation()
+	_watch_gun(delta)
 	_scan -= delta
 	if _scan <= 0.0 or aiming:
 		_scan = 0.12
 		target = pick_target() if can_act() else null
+	if confrontation != null:
+		if confrontation.phase == Confrontation.Phase.AFTERMATH:
+			witnesses.watch(confrontation.center, 3)
+		return
 	if encounter != null and is_instance_valid(encounter.npc):
 		witnesses.watch(encounter.npc.global_position, _level)
 	elif custody != null:
@@ -180,6 +207,8 @@ func _visible(n: NPC) -> bool:
 
 ## O verbo do botão de ordem agora ("" = nada a fazer): a HUD mostra, give_order() executa.
 func order_verb() -> String:
+	if confrontation != null:
+		return confrontation.verb()
 	if encounter != null:
 		return "Mandar parar" if encounter.phase in [Encounter.Phase.ORDERED, Encounter.Phase.IGNORED] or encounter.mood == "duvida" \
 			and encounter.phase == Encounter.Phase.HELD else ""
@@ -191,6 +220,9 @@ func order_verb() -> String:
 
 
 func give_order() -> void:
+	if confrontation != null:
+		confrontation.order()
+		return
 	if encounter != null:
 		encounter.order_again()
 		return
@@ -384,11 +416,121 @@ func _resettle(n: NPC, person: PersonFile) -> void:
 		crowd.settle(n)
 
 
+# ------------------------------------------------------------------ arma e confronto
+
+func in_confrontation() -> bool:
+	return confrontation != null and confrontation.phase in [Confrontation.Phase.SNEAK, Confrontation.Phase.STANDOFF, Confrontation.Phase.SHOOTOUT]
+
+
+## Começa um confronto (ver Confrontation.begin). Nulo se já houver outra ocorrência em andamento.
+func start_confrontation(spec: Dictionary) -> Confrontation:
+	if not is_idle():
+		return null
+	witnesses.begin()
+	confrontation = Confrontation.new()
+	confrontation.ended.connect(_on_confrontation_ended)
+	add_child(confrontation)
+	confrontation.begin(self, spec)
+	return confrontation
+
+
+func _on_confrontation_ended(r: Dictionary) -> void:
+	var c := confrontation
+	confrontation = null
+	witnesses.release()
+	last_outcome = String(r.how)
+	if r.how != "":
+		if int(r.shots) == 0 and int(r.cuffed) > 0:
+			GameState.service_count("rendicoes", int(r.cuffed))
+		apply_outcome("confronto/" + String(r.how), null)
+	c.queue_free()
+
+
+## Alguém em quem Ventura pode apontar: armado, de pé, num confronto. Com a Enguia, basta estar
+## envolvido.
+func is_threat(n: Node) -> bool:
+	if confrontation == null:
+		return false
+	return confrontation.is_stunnable(n) if gunplay.weapon().is_stun() else confrontation.is_threat(n)
+
+
+## Por que não apontar para esta pessoa.
+func calm_reason(n: NPC) -> String:
+	return confrontation.calm_reason(n) if confrontation != null else "Não é ameaça"
+
+
+## Motivo de não poder ficar com a arma na mão agora ("" = pode).
+func why_not_draw() -> String:
+	if gunplay.locked != "":
+		return gunplay.locked
+	if encounter != null or custody != null:
+		return "Não há por que sacar a arma agora."
+	if pursuit != null:
+		return "Quem foge está de mãos vazias. A arma fica no coldre."
+	if player.speed_cap < Player.SPRINT or DialogueManager.is_active():
+		return "Agora não."
+	return ""
+
+
+## Ventura disparou.
+func on_shot(from: Vector3, hit: Dictionary, w: Firearm) -> void:
+	if in_confrontation():
+		confrontation.on_player_shot(from, hit, w)
+		return
+	if w.is_stun():
+		return
+	_scare(from, 45.0)
+	_wrong_shots += 1
+	if _wrong_shots <= SHOTS_ALLOWED + 1:
+		witnesses.peak = maxi(witnesses.peak, _panic.count() if _panic != null else 0)
+		apply_outcome("confronto/disparo_sem_motivo", null)
+		DialogueManager.bark("ventura", PoliceText.line("confronto/ventura/erro"))
+	if _wrong_shots > SHOTS_ALLOWED:
+		gunplay.locked = "Sua arma foi recolhida até o fim do plantão."
+		gunplay.holster()
+		EventBus.notify("A Central mandou recolher sua arma até o fim do plantão.", "negative")
+
+
+func _scare(at: Vector3, radius: float) -> void:
+	if _panic != null and is_instance_valid(_panic) and _panic.active:
+		_panic.center = at
+		return
+	_panic = Panic.start(self, crowd, at, radius)
+	get_tree().create_timer(9.0, false).timeout.connect(_panic.calm)
+
+
+## Arma na mão no meio da rua, sem ameaça nenhuma: as pessoas se afastam e isso pesa.
+func _watch_gun(delta: float) -> void:
+	_bared_cd = maxf(0.0, _bared_cd - delta)
+	if not gunplay.drawn or confrontation != null or not active:
+		_bared = 0.0
+		return
+	var near := crowd.people_near(player.global_position, SCARE_RANGE)
+	if near.is_empty():
+		return
+	_bared += delta
+	if _bared < 1.6 or _bared_cd > 0.0:
+		return
+	_bared_cd = 40.0
+	_scare(player.global_position, SCARE_RANGE + 4.0)
+	near[0].comment(PoliceText.line("plateia/arma"))
+	apply_outcome("confronto/arma_em_punho", null)
+
+
+## Novo plantão ou partida: equipamento completo e ficha limpa.
+func begin_duty() -> void:
+	_wrong_shots = 0
+	_bared_cd = 0.0
+	gunplay.resupply()
+
+
 # ------------------------------------------------------------------ consequências
 
-## Consequências do desfecho de uma abordagem ou custódia (abordagem.json/consequencias).
+## Consequências do desfecho de uma abordagem ou custódia (abordagem.json/consequencias) ou, com o
+## prefixo "confronto/", de um confronto (confronto.json/consequencias).
 func apply_outcome(outcome: String, person: PersonFile, note: String = "") -> void:
-	var c: Variant = PoliceText.node("consequencias/" + outcome)
+	var c: Variant = PoliceText.node("confronto/consequencias/" + outcome.trim_prefix("confronto/")
+		if outcome.begins_with("confronto/") else "consequencias/" + outcome)
 	if c is Dictionary:
 		apply(c, person, note)
 	else:

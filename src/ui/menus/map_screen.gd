@@ -70,9 +70,9 @@ func _process(delta: float) -> void:
 	if pan.length() > 0.05:
 		_center += pan * delta * 420.0 / _zoom
 		_canvas.queue_redraw()
-	if Input.is_action_pressed("zoom_in"):
+	if Input.is_action_pressed("map_zoom_in"):
 		_set_zoom(_zoom * (1.0 + delta * 1.5))
-	elif Input.is_action_pressed("zoom_out"):
+	elif Input.is_action_pressed("map_zoom_out"):
 		_set_zoom(_zoom / (1.0 + delta * 1.5))
 
 

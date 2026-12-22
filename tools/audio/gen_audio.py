@@ -727,6 +727,144 @@ def tema_perseguicao():
     return tension(144, 8, line, stabs, 1.0)
 
 
+# ---------------------------------------------------------------- confronto
+def shot(body_hz, crack, tail_s, grit):
+    """Disparo de cinema: estalo, corpo grave que despenca e a rua respondendo em eco."""
+    n = int((tail_s + 0.25) * SR)
+    t = np.arange(n) / SR
+    snap = highpass(noise(n), crack) * env_exp(n, 0.012, 0.0004)
+    blast = bandpass(noise(n), 180, 5200) * env_exp(n, 0.045, 0.0006)
+    sweep = np.cumsum(2 * np.pi * (body_hz * 0.45 + body_hz * np.exp(-t / 0.03))) / SR
+    body = np.sin(sweep) * np.exp(-t / 0.075)
+    out = np.tanh(grit * (snap * 0.6 + blast * 1.0 + body * 0.62))
+    tail = bandpass(noise(n), 220, 2400) * env_exp(n, tail_s * 0.32, 0.02) * 0.2
+    out += tail
+    # fachadas em volta: três respostas, cada vez mais abafadas
+    dry = out.copy()
+    for delay, gain, fc in ((0.071, 0.2, 2600), (0.142, 0.12, 1500), (0.236, 0.07, 900)):
+        d = int(delay * SR)
+        out[d:] += lowpass(dry, fc)[:-d] * gain
+    return normalize(fade(out, 0.0004, 0.12), -1.0)
+
+
+def choque():
+    """Enguia: estalo e o zumbido elétrico, picotado."""
+    n = int(0.75 * SR)
+    t = np.arange(n) / SR
+    buzz = np.sign(np.sin(2 * np.pi * 62 * t)) * 0.35 + np.sin(2 * np.pi * 1240 * t) * 0.2
+    gate = (np.sin(2 * np.pi * 31 * t) > -0.3).astype(float)
+    crackle = highpass(noise(n), 2200) * (RNG.random(n) > 0.965) * 3.0
+    out = (bandpass(buzz, 90, 5000) + crackle) * gate * np.exp(-t / 0.3)
+    pop = bandpass(noise(n), 300, 6000) * env_exp(n, 0.012, 0.0005)
+    return normalize(fade(out + pop * 1.4, 0.0005, 0.08), -3.0)
+
+
+def metal_click(freq, decay):
+    n = int(decay * 6 * SR)
+    t = np.arange(n) / SR
+    ring = sum(a * np.sin(2 * np.pi * freq * h * t) for h, a in ((1, 1.0), (1.53, 0.6), (2.31, 0.45), (3.7, 0.25)))
+    return ring * np.exp(-t / decay) + highpass(noise(n), 2500) * env_exp(n, decay * 0.35, 0.0004) * 0.9
+
+
+def recarga():
+    """Tirar, encaixar e puxar: três gestos de metal e plástico."""
+    out = np.zeros(int(1.45 * SR))
+    for at, f, d, g in ((0.06, 900, 0.016, 0.45), (0.62, 620, 0.024, 0.8), (0.68, 1300, 0.014, 0.4),
+                        (1.06, 1500, 0.02, 0.55), (1.2, 760, 0.028, 0.95)):
+        add_at(out, metal_click(f, d) * g, int(at * SR))
+    slide = bandpass(noise(int(0.12 * SR)), 900, 4200) * np.hanning(int(0.12 * SR)) * 0.5
+    add_at(out, slide, int(1.07 * SR))
+    return normalize(out, -4.0)
+
+
+def clique_seco():
+    return normalize(fade(metal_click(1900, 0.008)), -8.0)
+
+
+def impacto_metal():
+    out = metal_click(1050, 0.06)
+    add_at(out, metal_click(2140, 0.035) * 0.6, 0)
+    return normalize(fade(out), -5.0)
+
+
+def zunido():
+    """Algo passou perto demais: um sopro que desce de tom."""
+    n = int(0.28 * SR)
+    t = np.arange(n) / SR
+    env = np.exp(-((t - 0.07) / 0.05) ** 2)
+    phase = np.cumsum(2 * np.pi * (3100 * np.exp(-t / 0.22) + 500)) / SR
+    return normalize(fade((bandpass(noise(n), 1500, 7000) * 0.8 + np.sin(phase) * 0.5) * env), -6.0)
+
+
+def coldre():
+    """Couro e um estalo de fecho."""
+    n = int(0.32 * SR)
+    rub = bandpass(noise(n), 350, 2600) * np.interp(np.arange(n) / SR, [0, 0.05, 0.14, 0.3], [0, 1, 0.3, 0])
+    add_at(rub, metal_click(1700, 0.01) * 0.9, int(0.17 * SR))
+    return normalize(fade(rub), -8.0)
+
+
+def alerta():
+    """Foi visto: duas notas graves e secas, com surdo."""
+    n = int(1.3 * SR)
+    out = np.zeros(n)
+    add_at(out, surdo(0.6), 0)
+    for at, m in ((0.0, midi("D", 3)), (0.0, midi("G#", 3)), (0.16, midi("D#", 3)), (0.16, midi("A", 3))):
+        s = saw_band(hz(m), 1.0, nh=10)
+        s = s * np.exp(-np.arange(len(s)) / SR / 0.38)
+        add_at(out, fade(s, 0.004, 0.1) * 0.35, int(at * SR))
+    return normalize(fade(out, 0.001, 0.2), -4.0)
+
+
+def coracao():
+    """Batimento abafado (loop de 0,9 s), com pouca vida."""
+    n = int(0.9 * SR)
+    out = np.zeros(n)
+    for at, g in ((0.02, 1.0), (0.24, 0.65)):
+        m = int(0.22 * SR)
+        t = np.arange(m) / SR
+        add_at(out, np.sin(2 * np.pi * (44 + 30 * np.exp(-t / 0.03)) * t) * np.exp(-t / 0.06) * g, int(at * SR))
+    return normalize(lowpass(out, 180), -5.0)
+
+
+def tema_impasse():
+    """Impasse: pedal grave, relógio de tamborim e um acorde que nunca resolve."""
+    beat = 60.0 / 66
+    n = int(8 * 4 * beat * SR)
+    mix = np.zeros((n, 2))
+
+    def put(sig, beats, gain, pan=0.0):
+        idx = (np.arange(len(sig)) + int(round(beats * beat * SR))) % n
+        np.add.at(mix, idx, np.stack([sig * (1 - max(pan, 0)), sig * (1 + min(pan, 0))], axis=1) * gain)
+
+    for bar in range(8):
+        b0 = bar * 4.0
+        put(surdo(0.7), b0, 0.4)
+        put(surdo(0.7), b0 + 2.5, 0.2)
+        for s in range(8):
+            put(block(0.05, 1900.0 if s % 4 else 2300.0), b0 + s * 0.5, 0.07, 0.35 if s % 2 else -0.35)
+        root = [midi("D", 2), midi("D", 2), midi("D#", 2), midi("D", 2)][bar % 4]
+        put(fade(bass_note(root, 3.8 * beat), 0.05, 0.4), b0, 0.42)
+    for b0, notes in ((0.0, ("D", "F", "G#")), (8.0, ("D", "G", "A#")), (16.0, ("D#", "F", "A")), (24.0, ("D", "F", "G#"))):
+        pad = pad_chord([midi(x, 3) for x in notes], 8.0 * beat)
+        idx = (np.arange(len(pad)) + int(b0 * beat * SR)) % n
+        env = np.clip(np.minimum(np.arange(len(pad)) / (1.2 * SR), (len(pad) - np.arange(len(pad))) / (1.2 * SR)), 0, 1)
+        np.add.at(mix, idx, (pad if pad.ndim == 2 else np.stack([pad, pad], axis=1)) * env[:, None] * 0.3)
+    return np.tanh(1.1 * mix / (np.max(np.abs(mix)) + 1e-9)) * 0.75
+
+
+def tema_confronto():
+    """Tiroteio: mais pesado e mais lento que a perseguição, com espaço para ouvir a cena."""
+    D, Eb, F, A, Bb, C = midi("D", 2), midi("D#", 2), midi("F", 2), midi("A", 1), midi("A#", 1), midi("C", 2)
+    line = [[D, None, D, D, None, D, Eb, None], [D, None, D, None, F, None, Eb, D],
+            [Bb, None, Bb, Bb, None, Bb, C, None], [A, None, A, A, None, C, Eb, None]]
+    d3, g3, a3 = midi("D", 3), midi("G#", 3), midi("A", 3)
+    stabs = [(0.0, [d3, a3, midi("D", 4)], 2.0), (7.0, [d3, g3], 1.0), (8.0, [d3, midi("F", 3), a3], 2.0),
+             (15.0, [midi("D#", 3), a3], 1.0), (16.0, [midi("A#", 2), d3, midi("F", 3)], 2.0),
+             (24.0, [midi("A", 2), midi("D#", 3), g3], 3.0), (30.0, [midi("A", 2), midi("C#", 3), midi("G", 3)], 2.0)]
+    return tension(112, 8, line, stabs, 0.7)
+
+
 # ---------------------------------------------------------------- catálogo
 CATALOG = {
     "passo_asfalto": (lambda: footstep("asfalto"), False),
@@ -749,6 +887,16 @@ CATALOG = {
     "roupa": (roupa, False),
     "motor_viatura": (motor_viatura, False),
     "festa": (festa, False),
+    "tiro_arara": (lambda: shot(150, 1800, 0.75, 1.7), False),
+    "tiro_carijo": (lambda: shot(110, 1200, 0.9, 1.9), False),
+    "choque": (choque, False),
+    "recarga": (recarga, False),
+    "clique_seco": (clique_seco, False),
+    "impacto_metal": (impacto_metal, False),
+    "zunido": (zunido, False),
+    "coldre": (coldre, False),
+    "alerta": (alerta, False),
+    "coracao": (coracao, False),
     "amb_cidade": (amb_cidade, False),
     "amb_praia": (amb_praia, False),
     "amb_morro": (amb_morro, False),
@@ -757,6 +905,8 @@ CATALOG = {
     "music_tema_prologo": (tema_prologo, True),
     "music_tema_menu": (tema_menu, True),
     "music_perseguicao": (tema_perseguicao, True),
+    "music_impasse": (tema_impasse, True),
+    "music_confronto": (tema_confronto, True),
 }
 
 

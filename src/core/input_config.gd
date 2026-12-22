@@ -57,8 +57,11 @@ func register_actions() -> void:
 
 	_mouse("zoom_in", MOUSE_BUTTON_WHEEL_UP)
 	_mouse("zoom_out", MOUSE_BUTTON_WHEEL_DOWN)
-	_buttons("zoom_in", [JOY_BUTTON_DPAD_RIGHT])
-	_buttons("zoom_out", [JOY_BUTTON_DPAD_LEFT])
+	_buttons("zoom_cycle", [JOY_BUTTON_RIGHT_STICK])
+	_keys("map_zoom_in", [KEY_EQUAL, KEY_KP_ADD])
+	_axis("map_zoom_in", JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	_keys("map_zoom_out", [KEY_MINUS, KEY_KP_SUBTRACT])
+	_axis("map_zoom_out", JOY_AXIS_TRIGGER_LEFT, 1.0)
 
 	# Trabalho policial: "order" é um verbo só, conforme a situação (pedir para parar, mandar parar
 	# quem corre, mandar largar a arma); "aim" observa de perto (e, armado, mira).
@@ -68,6 +71,18 @@ func register_actions() -> void:
 	_axis("aim", JOY_AXIS_TRIGGER_LEFT, 1.0)
 	_keys("radio", [KEY_T])
 	_buttons("radio", [JOY_BUTTON_DPAD_UP])
+
+	# Equipamento: sacar/guardar, trocar (Arara 9 ↔ Enguia), disparar, recarregar e kit
+	_keys("weapon_toggle", [KEY_X])
+	_buttons("weapon_toggle", [JOY_BUTTON_DPAD_DOWN])
+	_keys("weapon_swap", [KEY_Z])
+	_buttons("weapon_swap", [JOY_BUTTON_DPAD_RIGHT])
+	_mouse("fire", MOUSE_BUTTON_LEFT)
+	_axis("fire", JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	_keys("reload", [KEY_R])
+	_buttons("reload", [JOY_BUTTON_X])      # o mesmo botão de interagir: só vale sem nada por perto
+	_keys("heal", [KEY_H])
+	_buttons("heal", [JOY_BUTTON_DPAD_LEFT])
 
 	_keys("toggle_perf", [KEY_F3])
 	_keys("toggle_hud", [KEY_F1])
@@ -92,6 +107,8 @@ func interact_glyph() -> String:
 const GLYPHS := {
 	"interact": ["E", "X", "TOQUE"], "order": ["Q", "RB", "ABORDAR"], "aim": ["Botão direito", "LT", "OLHAR"],
 	"radio": ["T", "↑", "RÁDIO"], "map": ["M", "BACK", "MAPA"], "mission_log": ["J", "Y", "CADERNO"],
+	"weapon_toggle": ["X", "↓", "ARMA"], "weapon_swap": ["Z", "→", "TROCAR"], "fire": ["Clique", "RT", "FOGO"],
+	"reload": ["R", "X", "RECARGA"], "heal": ["H", "←", "KIT"], "crouch": ["C", "B", "AGACHAR"],
 }
 
 

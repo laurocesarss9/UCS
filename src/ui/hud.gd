@@ -11,6 +11,7 @@ const NOTIFY_COLORS := {
 
 var minimap: Minimap
 var police: PoliceHud
+var combat: CombatHud
 var world: World
 
 var _objective_box: PanelContainer
@@ -64,6 +65,9 @@ func _ready() -> void:
 	police = PoliceHud.new()
 	add_child(police)
 	move_child(police, 1)
+	combat = CombatHud.new()
+	add_child(combat)
+	move_child(combat, 2)
 	EventBus.notification_requested.connect(notify)
 	EventBus.interaction_prompt_changed.connect(_on_prompt)
 	EventBus.subtitle_bark.connect(show_subtitle)
@@ -395,6 +399,7 @@ func _apply_cinematic() -> void:
 	_district_box.visible = not _cinematic
 	_evidence_card.visible = _evidence_timer > 0.0 and not _cinematic
 	police.visible = not _cinematic
+	combat.cinematic = _cinematic
 
 
 func _on_district(_id: String, title: String, subtitle: String) -> void:

@@ -1,0 +1,46 @@
+{
+  "_doc": "Equipamentos fictícios. Todos os números são de jogabilidade (escolhidos no controle, não tirados de equipamento real). classe: tiro | choque | brinquedo. queda: [distância até onde o dano é cheio, distância em que chega ao mínimo, fração mínima]. precisao: abertura do cone em graus.",
+  "equipamentos": {
+    "arara9": {
+      "nome": "Arara 9", "classe": "tiro", "modelo": "pistola",
+      "descricao": "Pistola de serviço do Grupamento Carcará. É o último recurso: cada disparo vai para o relatório.",
+      "carregador": 12, "reserva": 36, "dano": 36, "alcance": 55.0, "queda": [16.0, 50.0, 0.5],
+      "intervalo": 0.26, "recarga": 1.7,
+      "precisao": {"parado": 0.35, "andando": 2.4, "agachado": 0.65, "abre": 0.95, "maximo": 4.6, "fecha": 4.5},
+      "coice": [0.95, 0.4], "som": "tiro_arara", "som_recarga": "recarga"
+    },
+    "enguia": {
+      "nome": "Enguia", "classe": "choque", "modelo": "enguia",
+      "descricao": "Dispositivo de choque. Alcance curto e uma carga por vez: atordoa por alguns segundos, o bastante para chegar e algemar.",
+      "carregador": 1, "reserva": 5, "dano": 0, "alcance": 9.0, "queda": [9.0, 9.0, 1.0], "atordoa": 5.0,
+      "intervalo": 0.4, "recarga": 2.2,
+      "precisao": {"parado": 0.2, "andando": 1.2, "agachado": 0.7, "abre": 0.0, "maximo": 1.6, "fecha": 4.0},
+      "coice": [0.25, 0.1], "som": "choque", "som_recarga": "recarga"
+    },
+    "carijo": {
+      "nome": "Carijó", "classe": "tiro", "modelo": "revolver",
+      "descricao": "Revólver velho, sem número. Do tipo que passa de mão em mão.",
+      "carregador": 5, "reserva": 15, "dano": 13, "alcance": 45.0, "queda": [10.0, 38.0, 0.55],
+      "intervalo": 0.62, "recarga": 2.6,
+      "precisao": {"parado": 2.2, "andando": 5.0, "agachado": 0.9, "abre": 1.3, "maximo": 7.0, "fecha": 2.6},
+      "coice": [0.6, 0.3], "som": "tiro_carijo", "som_recarga": "recarga"
+    },
+    "carcaca": {
+      "nome": "Pistola preta", "classe": "tiro", "modelo": "pistola",
+      "descricao": "Pistola sem marca, com a numeração raspada.",
+      "carregador": 9, "reserva": 27, "dano": 12, "alcance": 50.0, "queda": [12.0, 42.0, 0.55],
+      "intervalo": 0.4, "recarga": 2.1,
+      "precisao": {"parado": 1.8, "andando": 4.4, "agachado": 0.85, "abre": 1.2, "maximo": 6.0, "fecha": 3.0},
+      "coice": [0.6, 0.3], "som": "tiro_carijo", "som_recarga": "recarga"
+    },
+    "brinquedo": {
+      "nome": "Arma de brinquedo", "classe": "brinquedo", "modelo": "pistola",
+      "descricao": "Plástico pintado de preto. A ponta laranja foi raspada.",
+      "carregador": 0, "reserva": 0, "dano": 0, "alcance": 0.0, "queda": [1.0, 1.0, 1.0],
+      "intervalo": 1.0, "recarga": 1.0,
+      "precisao": {"parado": 1.0, "andando": 1.0, "agachado": 1.0, "abre": 0.0, "maximo": 1.0, "fecha": 1.0},
+      "coice": [0.0, 0.0], "som": "", "som_recarga": ""
+    }
+  },
+  "kit": {"nome": "Kit de primeiros socorros", "quantidade": 2, "cura": 45, "tempo": 2.8}
+}

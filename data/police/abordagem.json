@@ -102,7 +102,8 @@
   },
   "plateia": {
     "tensa": ["Olha lá... mais um.", "Filma, filma!", "Não fez nada, eu tava aqui!", "Deixa a pessoa trabalhar!", "Aborda assim lá na orla também?"],
-    "calma": ["Tá tudo bem aí?", "Deixa o policial trabalhar, gente.", "Esse aí pelo menos conversa direito."]
+    "calma": ["Tá tudo bem aí?", "Deixa o policial trabalhar, gente.", "Esse aí pelo menos conversa direito."],
+    "arma": ["Pra que essa arma, moço?", "Guarda isso! Tem criança na rua!", "Ai, meu Deus. Vem, vem pra cá.", "Aconteceu alguma coisa? Guarda isso!"]
   },
   "conducao": [
     "Devagar, o chão tá ruim.", "Dá pra afrouxar um pouco?", "Minha família vai ver isso.", "Quanto tempo demora lá?",

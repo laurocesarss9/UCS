@@ -3,14 +3,16 @@ extends Node3D
 ## Personagem visual: esqueleto + malha compartilhada + animação procedural.
 ## Locomoção (andar, correr, disparar, agachar, pular) é calculada a partir da velocidade;
 ## poses (parado, braços cruzados, sentado, ao celular, mãos para cima, algemado, conversando)
-## são misturadas por cima. A cabeça pode olhar para um alvo.
+## são misturadas por cima; armado, uma camada a mais cuida só dos braços (`arms`), e o passo pode
+## ir para o lado ou para trás sem virar o corpo (`strafe`). A cabeça pode olhar para um alvo.
 
 signal footstep(left: bool)
 
 const BLEND_RATE := 9.0
 const UPPER_POSES := ["arms_crossed", "phone", "hands_up", "cuffed", "talk", "point", "radio", "umbrella",
-	"halt", "hands_head", "palms", "film", "search", "cuffing", "peek", "grab"]
-const FULL_POSES := ["sit", "sit_floor", "kneel", "tend", "dance", "tired"]
+	"halt", "hands_head", "palms", "film", "search", "cuffing", "peek", "grab", "bandage"]
+const FULL_POSES := ["sit", "sit_floor", "kneel", "tend", "dance", "tired", "cower", "wounded", "sit_cuffed", "stunned"]
+const ARM_LAYERS := ["armed", "aim", "aim_one", "ready_high", "reload"]
 const DANCE_TEMPO := 2.1          # batidas por segundo (126 bpm, o tempo da música das festas)
 
 var skeleton: Skeleton3D
@@ -25,6 +27,11 @@ var pose := "idle"
 var look_target: Variant = null   # Vector3 global ou null
 var talking := false
 var update_interval := 1          # 1 = todo quadro; N = a cada N quadros (NPCs distantes)
+var arms := ""                    # braços de quem está armado (ARM_LAYERS), por cima da pose
+var aim_pitch := 0.0              # inclinação da mira em radianos (+ para cima)
+var reload_t := 0.0               # andamento da recarga, 0..1
+var strafe := Vector2(0, 1)       # direção do passo em relação ao corpo: x direita, y frente
+var lean := 0.0                   # tronco inclinado para o lado (espiar por uma quina): − esquerda
 
 var _phase := 0.0
 var _time := 0.0
@@ -40,6 +47,11 @@ var _accum := 0.0
 var _gesture := Vector3.ZERO
 var _gesture_timer := 0.0
 var _props: Dictionary = {}       # objeto na mão → HandProp
+var _arm_blend: Dictionary = {}
+var _strafe := Vector2(0, 1)
+var _lean := 0.0
+var _flinch := Vector2.ZERO       # tranco no tronco (levou um tiro, um esbarrão): x lado, y frente
+var _back_text: Label3D
 
 
 func setup(a: Dictionary) -> void:
@@ -69,7 +81,25 @@ func set_appearance(a: Dictionary) -> void:
 	pose = "idle"
 	look_target = null
 	talking = false
+	disarm()
 	clear_props()
+
+
+## Tira os braços da posição de quem está armado.
+func disarm() -> void:
+	arms = ""
+	aim_pitch = 0.0
+	reload_t = 0.0
+	strafe = Vector2(0, 1)
+	lean = 0.0
+
+
+## Tranco rápido no tronco, na direção dada (mundo), que some sozinho.
+func flinch(world_dir: Vector3, strength: float = 1.0) -> void:
+	var local := global_transform.basis.inverse() * world_dir
+	var flat := Vector2(local.x, -local.z)
+	if flat.length() > 0.01:
+		_flinch = flat.normalized() * strength
 
 
 func _add_back_text(text: String) -> void:
@@ -77,6 +107,7 @@ func _add_back_text(text: String) -> void:
 	att.bone_name = "Chest"
 	skeleton.add_child(att)
 	var l := Label3D.new()
+	_back_text = l
 	l.text = text
 	var f := SignBuilder.font()
 	if f != null:
@@ -94,6 +125,8 @@ func _add_back_text(text: String) -> void:
 
 func set_visible_mesh(v: bool) -> void:
 	mesh_instance.visible = v
+	if _back_text != null:
+		_back_text.visible = v
 	for k: String in _props:
 		(_props[k] as Node3D).visible = v and bool(_props[k].get_meta("on", true))
 
@@ -106,6 +139,10 @@ func set_prop(kind: String, on: bool, left: bool = false) -> void:
 		_props[kind] = HandProp.attach(skeleton, kind, left)
 	_props[kind].set_meta("on", on)
 	_props[kind].visible = on
+
+
+func prop(kind: String) -> HandProp:
+	return _props.get(kind)
 
 
 func has_prop(kind: String) -> bool:
@@ -144,6 +181,7 @@ func _animate(dt: float) -> void:
 	_time += dt
 	var target := _base_pose(dt)
 	_apply_pose_layers(target, dt)
+	_apply_arms(target, dt)
 	_apply_look(target, dt)
 	var k := 1.0 - exp(-BLEND_RATE * dt)
 	for i in target.size():
@@ -169,18 +207,20 @@ func _base_pose(dt: float) -> Array[Quaternion]:
 	var sp := clampf((speed - 5.2) / 1.7, 0.0, 1.0)
 	var stride := lerpf(1.35, 2.5, r) + sp * 0.7
 	var prev := _phase
+	_strafe = _strafe.lerp(strafe, 1.0 - exp(-8.0 * dt))
+	var back := _strafe.y < -0.25         # andando para trás, o ciclo do passo roda ao contrário
 	if speed > 0.05:
-		_phase = fposmod(_phase + dt * speed / stride, 1.0)
+		_phase = fposmod(_phase + dt * speed / stride * (-1.0 if back else 1.0), 1.0)
 	else:
 		_phase = move_toward(_phase, roundf(_phase * 2.0) * 0.5, dt * 0.8)
 	if speed > 0.4 and not airborne:
-		if prev < 0.5 and _phase >= 0.5:
-			footstep.emit(false)
-		elif _phase < prev:
-			footstep.emit(true)
+		if (prev < 0.5) != (_phase < 0.5):
+			footstep.emit((prev < 0.5) == back)
 	var ph := _phase * TAU
 	var c := _crouch_blend
 	var amp_hip := lerpf(0.42, 0.72, r) * g * (1.0 - c * 0.45)
+	var amp_side := amp_hip * 0.62 * _strafe.x
+	amp_hip *= clampf(absf(_strafe.y), 0.18, 1.0)
 	var knee_amp := lerpf(0.75, 1.45, r) * g
 	var arm_amp := lerpf(0.32, 0.85, r) * g * (1.0 - c * 0.5)
 	var breathe := sin(_time * 1.7) * 0.02 * (1.0 - g)
@@ -195,7 +235,7 @@ func _base_pose(dt: float) -> Array[Quaternion]:
 		var ll := HumanoidMesh.LLEG_L if side == 0 else HumanoidMesh.LLEG_R
 		var ft := HumanoidMesh.FOOT_L if side == 0 else HumanoidMesh.FOOT_R
 		var splay := 0.04 if side == 0 else -0.04
-		t[ul] = _q(hip, 0.0, -splay * (1.0 + c * 2.0))
+		t[ul] = _q(hip, 0.0, -splay * (1.0 + c * 2.0 + absf(_strafe.x) * g) + amp_side * s)
 		t[ll] = _q(knee)
 		t[ft] = _q(foot)
 		var ua := HumanoidMesh.UARM_L if side == 0 else HumanoidMesh.UARM_R
@@ -324,6 +364,14 @@ func _pose_target(p: String, breathe: float) -> Dictionary:
 				HumanoidMesh.UARM_R: _q(0.62 - t, 0.0, -0.16), HumanoidMesh.LARM_R: _q(0.75, 0.0, -0.3),
 				HumanoidMesh.SPINE: _q(-0.16), HumanoidMesh.HEAD: _q(-0.28),
 			}
+		"bandage":
+			# enfaixando o próprio braço
+			var turn := sin(_time * 4.2)
+			return {
+				HumanoidMesh.UARM_L: _q(0.55, 0.0, 0.1), HumanoidMesh.LARM_L: _q(1.25, 0.0, 0.5),
+				HumanoidMesh.UARM_R: _q(0.75 + 0.1 * turn, 0.0, -0.2), HumanoidMesh.LARM_R: _q(1.45 - 0.2 * turn, 0.0, -0.6 + 0.15 * turn),
+				HumanoidMesh.SPINE: _q(-0.1), HumanoidMesh.HEAD: _q(-0.35, 0.15),
+			}
 		"peek":
 			# espiando pelo vidro de um carro: tronco para a frente, mão na testa
 			return {
@@ -381,6 +429,50 @@ func _pose_target(p: String, breathe: float) -> Dictionary:
 				HumanoidMesh.UARM_L: _q(1.12 - gasp, 0.0, -0.12), HumanoidMesh.LARM_L: _q(0.12),
 				HumanoidMesh.UARM_R: _q(1.12 - gasp, 0.0, 0.12), HumanoidMesh.LARM_R: _q(0.12),
 			}
+		"cower":
+			# encolhido, protegendo a cabeça
+			var shake := sin(_time * 17.0) * 0.012
+			return {
+				-1: Vector3(0, 0.5, 0.06),
+				HumanoidMesh.HIPS: _q(-0.2),
+				HumanoidMesh.ULEG_L: _q(1.5, 0, 0.12), HumanoidMesh.LLEG_L: _q(-2.05), HumanoidMesh.FOOT_L: _q(0.62),
+				HumanoidMesh.ULEG_R: _q(1.05, 0, -0.1), HumanoidMesh.LLEG_R: _q(-2.1), HumanoidMesh.FOOT_R: _q(0.35),
+				HumanoidMesh.SPINE: _q(-0.5 + shake), HumanoidMesh.CHEST: _q(-0.25), HumanoidMesh.HEAD: _q(-0.4),
+				HumanoidMesh.UARM_L: _q(1.9, 0.0, 0.12), HumanoidMesh.LARM_L: _q(2.0, 0.0, 0.5),
+				HumanoidMesh.UARM_R: _q(1.9, 0.0, -0.12), HumanoidMesh.LARM_R: _q(2.0, 0.0, -0.5),
+			}
+		"wounded":
+			# sentado no chão, encolhido sobre um lado, a mão apertando o braço
+			var ache := sin(_time * 2.6) * 0.035
+			return {
+				-1: Vector3(0, 0.15, 0.1),
+				HumanoidMesh.HIPS: _q(0.16, 0.0, 0.07),
+				HumanoidMesh.ULEG_L: _q(1.28, 0, 0.1), HumanoidMesh.LLEG_L: _q(-0.32), HumanoidMesh.FOOT_L: _q(-0.1),
+				HumanoidMesh.ULEG_R: _q(1.5, 0, -0.16), HumanoidMesh.LLEG_R: _q(-1.45), HumanoidMesh.FOOT_R: _q(0.5),
+				HumanoidMesh.SPINE: _q(0.0 + ache, 0.0, 0.1), HumanoidMesh.CHEST: _q(-0.16 + ache), HumanoidMesh.HEAD: _q(-0.34 - ache, 0.12),
+				HumanoidMesh.UARM_R: _q(0.62, 0.0, -0.42), HumanoidMesh.LARM_R: _q(1.5, 0.0, -0.75),
+				HumanoidMesh.UARM_L: _q(0.12, 0.0, -0.1), HumanoidMesh.LARM_L: _q(0.42),
+			}
+		"sit_cuffed":
+			return {
+				-1: Vector3(0, 0.16, 0.05),
+				HumanoidMesh.ULEG_L: _q(1.3, 0, 0.22), HumanoidMesh.LLEG_L: _q(-1.95), HumanoidMesh.FOOT_L: _q(0.6),
+				HumanoidMesh.ULEG_R: _q(1.3, 0, -0.22), HumanoidMesh.LLEG_R: _q(-1.95), HumanoidMesh.FOOT_R: _q(0.6),
+				HumanoidMesh.UARM_L: _q(-0.5, 0.0, -0.1), HumanoidMesh.LARM_L: _q(0.55, 0.0, 1.05),
+				HumanoidMesh.UARM_R: _q(-0.5, 0.0, 0.1), HumanoidMesh.LARM_R: _q(0.55, 0.0, -1.05),
+				HumanoidMesh.SPINE: _q(-0.2 + breathe), HumanoidMesh.CHEST: _q(-0.08), HumanoidMesh.HEAD: _q(-0.22),
+			}
+		"stunned":
+			# joelhos no chão, o corpo travado aos trancos
+			var jolt := sin(_time * 41.0) * 0.05
+			return {
+				-1: Vector3(0, 0.55, 0.12),
+				HumanoidMesh.ULEG_L: _q(0.05, 0, 0.08), HumanoidMesh.LLEG_L: _q(-1.55), HumanoidMesh.FOOT_L: _q(0.3),
+				HumanoidMesh.ULEG_R: _q(0.05, 0, -0.08), HumanoidMesh.LLEG_R: _q(-1.55), HumanoidMesh.FOOT_R: _q(0.3),
+				HumanoidMesh.SPINE: _q(-0.32 + jolt), HumanoidMesh.CHEST: _q(-0.12, jolt), HumanoidMesh.HEAD: _q(-0.2 - jolt),
+				HumanoidMesh.UARM_L: _q(0.55 + jolt, 0.0, 0.08), HumanoidMesh.LARM_L: _q(1.7, 0.0, 0.4),
+				HumanoidMesh.UARM_R: _q(0.55 - jolt, 0.0, -0.08), HumanoidMesh.LARM_R: _q(1.7, 0.0, -0.4),
+			}
 		"grab":
 			# segura pelo ombro: um braço esticado, o outro meio dobrado
 			return {
@@ -395,6 +487,79 @@ func _pose_target(p: String, breathe: float) -> Dictionary:
 				HumanoidMesh.ULEG_R: _q(0.05, 0, -0.06), HumanoidMesh.LLEG_R: _q(-1.55), HumanoidMesh.FOOT_R: _q(0.3),
 				HumanoidMesh.UARM_L: _q(0.15, 0.0, -2.45), HumanoidMesh.LARM_L: _q(0.0, 0.0, -0.75),
 				HumanoidMesh.UARM_R: _q(0.15, 0.0, 2.45), HumanoidMesh.LARM_R: _q(0.0, 0.0, 0.75),
+			}
+	return {}
+
+
+## Braços de quem está armado: por cima da pose, com a mira acompanhando a câmera ou o alvo.
+func _apply_arms(t: Array[Quaternion], dt: float) -> void:
+	var any := false
+	for k: String in ARM_LAYERS:
+		var w := move_toward(float(_arm_blend.get(k, 0.0)), 1.0 if arms == k else 0.0, dt * 6.5)
+		_arm_blend[k] = w
+		any = any or w > 0.001
+	_lean = move_toward(_lean, lean, dt * 4.5)
+	_flinch = _flinch.lerp(Vector2.ZERO, 1.0 - exp(-7.0 * dt))
+	if any:
+		# mistura em ordem fixa: a soma dos pesos não precisa dar 1, a camada nova sempre termina por cima
+		for k: String in ARM_LAYERS:
+			var w := float(_arm_blend[k])
+			if w <= 0.001:
+				continue
+			var target := _arms_target(k)
+			for bone: int in target:
+				t[bone] = t[bone].slerp(target[bone], w)
+		var up := aim_pitch * (float(_arm_blend.aim) + float(_arm_blend.aim_one) + 0.4 * float(_arm_blend.armed))
+		t[HumanoidMesh.CHEST] = t[HumanoidMesh.CHEST] * _q(up * 0.4)
+		t[HumanoidMesh.HEAD] = t[HumanoidMesh.HEAD] * _q(up * 0.35)
+	if absf(_lean) > 0.001:
+		t[HumanoidMesh.SPINE] = t[HumanoidMesh.SPINE] * _q(0.0, 0.0, -0.3 * _lean)
+		t[HumanoidMesh.CHEST] = t[HumanoidMesh.CHEST] * _q(0.0, 0.0, -0.14 * _lean)
+		t[HumanoidMesh.HEAD] = t[HumanoidMesh.HEAD] * _q(0.0, 0.0, 0.2 * _lean)
+	if _flinch.length() > 0.01:
+		t[HumanoidMesh.SPINE] = t[HumanoidMesh.SPINE] * _q(-0.5 * _flinch.y, 0.0, -0.4 * _flinch.x)
+		t[HumanoidMesh.HEAD] = t[HumanoidMesh.HEAD] * _q(0.35 * _flinch.y, 0.0, 0.3 * _flinch.x)
+
+
+func _arms_target(k: String) -> Dictionary:
+	var up := aim_pitch * 0.6
+	match k:
+		"armed":
+			# arma baixa, nas duas mãos
+			return {
+				HumanoidMesh.UARM_R: _q(0.5, 0.0, -0.22), HumanoidMesh.LARM_R: _q(0.5, 0.0, -0.12),
+				HumanoidMesh.UARM_L: _q(0.62, 0.0, 0.3), HumanoidMesh.LARM_L: _q(0.62, 0.0, 0.34),
+			}
+		"aim":
+			return {
+				HumanoidMesh.UARM_R: _q(1.52 + up, 0.0, -0.2), HumanoidMesh.LARM_R: _q(0.2, 0.0, -0.04), HumanoidMesh.HAND_R: _q(-0.17),
+				HumanoidMesh.UARM_L: _q(1.38 + up, 0.0, 0.49), HumanoidMesh.LARM_L: _q(0.34, 0.0, 0.18), HumanoidMesh.HAND_L: _q(-0.08, 0.0, 0.1),
+				HumanoidMesh.SPINE: _q(-0.06), HumanoidMesh.NECK: _q(-0.04),
+			}
+		"aim_one":
+			# um braço só, de quem nunca aprendeu
+			return {
+				HumanoidMesh.UARM_R: _q(1.5 + up, 0.0, -0.04), HumanoidMesh.LARM_R: _q(0.12, 0.0, 0.0),
+				HumanoidMesh.UARM_L: _q(0.18, 0.0, -0.28), HumanoidMesh.LARM_L: _q(0.5),
+				HumanoidMesh.CHEST: _q(0.0, 0.3),
+			}
+		"ready_high":
+			# encostado, arma junto ao peito
+			return {
+				HumanoidMesh.UARM_R: _q(0.42, 0.0, 0.02), HumanoidMesh.LARM_R: _q(2.05, 0.0, -0.3),
+				HumanoidMesh.UARM_L: _q(0.5, 0.0, 0.12), HumanoidMesh.LARM_L: _q(1.85, 0.0, 0.5),
+			}
+		"reload":
+			# a mão esquerda vai ao cinto e volta; no fim, puxa o ferrolho
+			var to_belt := smoothstep(0.0, 0.28, reload_t) - smoothstep(0.38, 0.62, reload_t)
+			var rack := sin(clampf(inverse_lerp(0.74, 0.96, reload_t), 0.0, 1.0) * PI)
+			var ul := _q(0.72, 0.0, 0.26).slerp(_q(-0.12, 0.0, -0.12), to_belt)
+			var ll := _q(1.12 + 0.16 * rack, 0.0, 0.5).slerp(_q(0.7, 0.0, 0.25), to_belt)
+			return {
+				HumanoidMesh.UARM_R: _q(0.7 + 0.08 * rack, 0.0, -0.12), HumanoidMesh.LARM_R: _q(1.1, 0.0, -0.32),
+				HumanoidMesh.HAND_R: _q(0.0, 0.0, -0.35 * (1.0 - rack)),
+				HumanoidMesh.UARM_L: ul, HumanoidMesh.LARM_L: ll,
+				HumanoidMesh.HEAD: _q(-0.28 * (1.0 - smoothstep(0.7, 1.0, reload_t))),
 			}
 	return {}
 

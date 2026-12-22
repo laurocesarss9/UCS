@@ -40,6 +40,13 @@ func _ready() -> void:
 	_add_button("pause", "II", Vector2(-90, 70), 40.0, UITheme.TEXT, true)
 	_add_button("map", "MAPA", Vector2(-200, 70), 40.0, UITheme.TEXT, true)
 	_add_button("radio", "RÁDIO", Vector2(-310, 70), 40.0, UITheme.ACCENT, true)
+	_add_button("weapon_toggle", "ARMA", Vector2(-320, -430), 40.0, UITheme.TEXT)
+	_add_button("fire", "FOGO", Vector2(-300, -150), 60.0, UITheme.DANGER)
+	_add_button("reload", "RECARGA", Vector2(-440, -110), 42.0, UITheme.TEXT)
+	_add_button("weapon_swap", "TROCAR", Vector2(-450, -230), 42.0, UITheme.TEXT)
+	_add_button("heal", "KIT", Vector2(-440, -340), 40.0, UITheme.TEAL)
+	for a: String in ["fire", "reload", "weapon_swap", "heal"]:
+		set_shown(a, false)
 	EventBus.settings_changed.connect(_update_visibility)
 	EventBus.letterbox_requested.connect(_on_letterbox)
 	_update_visibility()
@@ -87,6 +94,19 @@ func set_label(action: String, text: String) -> void:
 	if b.text != text:
 		b.text = text
 		(b.node as Control).queue_redraw()
+
+
+## Mostra ou esconde um botão (os da arma só aparecem com ela na mão).
+func set_shown(action: String, on: bool) -> void:
+	var b: Dictionary = _buttons[action]
+	var n: Control = b["node"]
+	if n.visible == on:
+		return
+	n.visible = on
+	if not on and bool(b["down"]):
+		b["down"] = false
+		b["index"] = -1
+		Input.action_release(action)
 
 
 func _add_button(action: String, text: String, offset: Vector2, radius: float, col: Color, top: bool = false) -> void:
@@ -157,6 +177,8 @@ func _press_button(pos: Vector2, index: int) -> bool:
 	for action: String in _buttons:
 		var b: Dictionary = _buttons[action]
 		var n: Control = b["node"]
+		if not n.visible:
+			continue
 		var r := float(b["radius"])
 		if pos.distance_to(n.global_position + Vector2(r, r)) <= r * 1.15:
 			b["down"] = true

@@ -85,6 +85,8 @@ func setup(w: World, u: UIRoot) -> void:
 	ui.hud.setup(world, player)
 	ui.hud.police.setup(police)
 	ui.hud.police.touch = ui.touch
+	ui.hud.combat.setup(police)
+	ui.hud.combat.touch = ui.touch
 	ui.map_screen.setup(world)
 	ui.perf.crowd = crowd
 	ui.perf.streamer = world.streamer
@@ -175,6 +177,7 @@ func _prepare() -> void:
 func _begin() -> void:
 	playing = true
 	police.active = true
+	police.begin_duty()
 	_district = ""
 	_respawning = false
 	player.revive()

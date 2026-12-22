@@ -17,6 +17,8 @@ const HIDE_TARGET_BELOW := 0.6   # braço curto demais: esconde o personagem par
 const AIM_ARM := 1.75
 const AIM_SHOULDER := 0.6
 const AIM_SENS := 0.55           # observando, a câmera gira mais devagar
+const LOOK_FOV := 44.0           # observando de longe
+const WEAPON_FOV := 54.0         # mirando
 
 var target: Node3D
 var yaw := 0.0
@@ -24,7 +26,8 @@ var pitch := -0.2
 var distance := 3.2
 var mode := "follow"        # follow | shot
 var aim := false            # observar/mirar por cima do ombro
-var aim_fov := 44.0
+var aim_fov := LOOK_FOV
+var shoulder_side := 1.0    # ombro por onde a câmera olha (−1 = esquerdo, para espiar por uma quina)
 var chase := false          # perseguição: campo mais aberto, câmera na mão
 var camera: Camera3D
 var _exclude: Array[RID] = []
@@ -47,6 +50,8 @@ var _target_hidden := false
 var _aim_blend := 0.0
 var _chase_blend := 0.0
 var _time := 0.0
+var _side_cur := 1.0
+var _recoil := Vector2.ZERO        # coice do disparo: x inclinação, y giro (some sozinho)
 
 
 func _ready() -> void:
@@ -98,6 +103,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		distance = clampf(distance - 0.35, 1.6, 5.5)
 	elif event.is_action_pressed("zoom_out"):
 		distance = clampf(distance + 0.35, 1.6, 5.5)
+	elif event.is_action_pressed("zoom_cycle"):
+		distance = 2.4 if distance > 4.0 else (3.2 if distance < 3.0 else 4.6)
 
 
 ## Toque: arrastar no lado direito da tela gira a câmera.
@@ -107,6 +114,12 @@ func add_look_delta(d: Vector2) -> void:
 
 func _aim_sens() -> float:
 	return lerpf(1.0, AIM_SENS, _aim_blend)
+
+
+## Coice: sobe a mira de uma vez; parte volta sozinha, parte fica para o jogador corrigir. Em graus.
+func kick(up: float, turn: float) -> void:
+	_recoil += Vector2(deg_to_rad(up), deg_to_rad(turn))
+	pitch = clampf(pitch + deg_to_rad(up) * 0.35, PITCH_MIN, PITCH_MAX)
 
 
 ## Para onde a câmera olha (ponto de partida e direção), para escolher quem está na mira do olhar.
@@ -145,6 +158,8 @@ func _process(delta: float) -> void:
 		tv = (target as CharacterBody3D).velocity
 	var moving := Vector2(tv.x, tv.z).length() > 1.0
 	_aim_blend = move_toward(_aim_blend, 1.0 if aim else 0.0, delta * 5.0)
+	_side_cur = move_toward(_side_cur, shoulder_side if aim else 1.0, delta * 6.0)
+	_recoil = _recoil.lerp(Vector2.ZERO, 1.0 - exp(-9.0 * delta))
 	if moving and _idle_look > 1.6 and not aim:
 		var behind := atan2(-tv.x, -tv.z)
 		yaw = Util.damp_angle(yaw, behind, 0.9, delta)
@@ -158,7 +173,7 @@ func _process(delta: float) -> void:
 	var crouch := 0.0
 	var sprint := 0.0
 	if target is Player:
-		crouch = 1.0 if (target as Player).crouching else 0.0
+		crouch = 1.0 if (target as Player).is_low() else 0.0
 		sprint = 1.0 if (target as Player).sprinting and moving else 0.0
 	var want := tpos + Vector3(0, FOLLOW_HEIGHT - crouch * 0.45, 0)
 	if _follow_pos.distance_squared_to(want) > 36.0:
@@ -186,16 +201,16 @@ func _process(delta: float) -> void:
 ## Posiciona a câmera atrás do ombro com as varreduras de colisão.
 func _update_follow_camera(delta: float, instant: bool) -> void:
 	global_position = _follow_pos
-	var basis := Basis.from_euler(Vector3(pitch, yaw, 0.0))
+	var basis := Basis.from_euler(Vector3(pitch + _recoil.x, yaw + _recoil.y, 0.0))
 	var pivot := _follow_pos
 	var space := get_world_3d().direct_space_state if is_inside_tree() else null
 	# 1) cabeça → ombro
-	var side := lerpf(SHOULDER, AIM_SHOULDER, _aim_blend)
+	var side := lerpf(SHOULDER, AIM_SHOULDER, _aim_blend) * _side_cur
 	var shoulder_frac := 1.0
 	if space != null:
 		shoulder_frac = _sweep(space, pivot, basis.x * side)
 	var want_shoulder := side * shoulder_frac
-	_shoulder_cur = want_shoulder if instant or want_shoulder < _shoulder_cur else \
+	_shoulder_cur = want_shoulder if instant or absf(want_shoulder) < absf(_shoulder_cur) or want_shoulder * _shoulder_cur < 0.0 else \
 		Util.damp(_shoulder_cur, want_shoulder, 6.0, delta)
 	var shoulder := pivot + basis.x * _shoulder_cur
 	# 2) ombro → para trás

@@ -3,6 +3,10 @@ extends Node
 ## Encena os diálogos: trava o controle do jogador, vira os personagens um para o outro e
 ## escolhe planos de câmera (plano geral na abertura, contraplano sobre o ombro de quem ouve).
 ## Diálogos com "mode": "radio" não mexem na câmera nem no controle.
+## Quem conversa de longe (um impasse) ganha planos próprios: por cima do ombro de Ventura, com
+## lente longa, e depois um de cada vez, de perto.
+
+const FAR := 4.2                     # além disso, os dois não cabem juntos num plano de conversa
 
 var player: Player
 var camera_rig: CameraRig
@@ -70,7 +74,28 @@ func _on_line(line: Dictionary) -> void:
 	var exclude: Array[RID] = []
 	var must_see: Array[Vector3] = []
 	var wide := str(line.get("shot", "")) == "wide"
-	if wide:
+	var fov := 0.0
+	if dist > FAR and not wide:
+		exclude.append(player.get_rid())
+		if _partner is CollisionObject3D:
+			exclude.append((_partner as CollisionObject3D).get_rid())
+		if _shot_count == 0:
+			look = p_head.lerp(n_head, 0.8) - Vector3(0, 0.25, 0)
+			fov = clampf(rad_to_deg(atan(3.4 / (dist + 3.0))) * 2.0, 20.0, 44.0)
+			for s: float in [0.62, -0.62, 0.95, -0.95]:
+				candidates.append(p_head - dir * 2.9 + right * s + Vector3(0, 0.12, 0))
+			must_see.append(n_head)
+		else:
+			# de frente para quem fala; com escolhas na tela, a cabeça sobe para não ficar atrás delas
+			var ventura := speaker == "ventura"
+			var subject := p_head if ventura else n_head
+			var fwd := -dir if ventura else dir
+			var r := fwd.cross(Vector3.UP).normalized()
+			look = subject - Vector3(0, 0.62 if line.has("choices") else 0.16, 0)
+			fov = 46.0
+			for s: float in [0.75, -0.75, 1.3, -1.3]:
+				candidates.append(subject - fwd * (2.5 if absf(s) < 1.0 else 2.0) + r * s + Vector3(0, -0.12, 0))
+	elif wide:
 		# Plano aberto de ação (revista, algemas, socorro): os dois de corpo inteiro, juntos de quem
 		# recebe a ação, do ângulo em que nada (poste, árvore, carro) fica na frente
 		mid = n_head - dir * minf(dist * 0.5, 0.4)
@@ -120,6 +145,8 @@ func _on_line(line: Dictionary) -> void:
 	var from := _choose_shot(look, candidates, exclude, must_see)
 	if wide:
 		camera_rig.set_shot(from, look, 2.0, _shot_count > 0, 50.0)
+	elif fov > 0.0:
+		camera_rig.set_shot(from, look, 1.6, true, fov)
 	else:
 		camera_rig.set_shot(from, look, 4.5 if _shot_count > 0 else 3.0, _shot_count > 0)
 	_shot_count += 1

@@ -4,6 +4,8 @@ extends Control
 ## (roupa, distância e o verbo do botão), a perseguição (distância, fôlego de quem foge, tempo de
 ## busca), a plateia em volta e quem está sob custódia. Só lê o PoliceDirector; não decide nada.
 
+const ORDER_LABELS := {"Segurar": "SEGURAR", "Mandar parar": "PARAR", "Conversar": "CONVERSAR", "Larga a arma!": "LARGA!"}
+
 var director: PoliceDirector
 var touch: TouchControls               # o rótulo do botão de ordem acompanha a situação
 
@@ -193,7 +195,7 @@ func _process(delta: float) -> void:
 	_update_chase()
 	if touch != null:
 		var verb := director.order_verb()
-		touch.set_label("order", "SEGURAR" if verb == "Segurar" else ("PARAR" if verb == "Mandar parar" else "ABORDAR"))
+		touch.set_label("order", ORDER_LABELS.get(verb, "ABORDAR"))
 
 
 ## Perseguição: quanto falta alcançar e quanto fôlego a pessoa ainda tem; na busca, quem procurar
@@ -252,6 +254,8 @@ func _update_card() -> void:
 	var novice := GameState.service_total("abordagens") < PoliceDirector.HINTS
 	var verb := director.order_verb()
 	var on := t != null and is_instance_valid(t) and director.can_act() and (director.aiming or (novice and verb != ""))
+	if director.gunplay.drawn or director.confrontation != null:
+		on = false
 	if director.encounter != null and verb == "" or director.pursuit != null and not director.aiming:
 		on = false
 	_card.visible = on
@@ -296,7 +300,7 @@ func _update_status() -> void:
 
 ## Observando: ponto no centro e cantoneiras em volta de quem está na mira do olhar.
 func _draw_reticle() -> void:
-	if not director.aiming:
+	if not director.aiming or director.gunplay.drawn:
 		return
 	var c := _reticle.size * 0.5
 	var col := UITheme.ACCENT if director.target != null else Color(1, 1, 1, 0.75)

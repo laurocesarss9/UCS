@@ -67,6 +67,8 @@ var _base_y_offset := 0.0
 var _casting := true
 var _driven := false            # andou neste tique por drive()
 var _seat := {}                 # de onde levantou (volta a sentar quando for liberada)
+var _capsule: CapsuleShape3D
+var _shape: CollisionShape3D
 
 
 # ------------------------------------------------------------------ criação
@@ -101,13 +103,13 @@ func setup_ambient(a: Dictionary, bark_lines: Array[String], district_id: String
 func _init_body(a: Dictionary) -> void:
 	collision_layer = 4
 	collision_mask = 0
-	var cs := CollisionShape3D.new()
-	var cap := CapsuleShape3D.new()
-	cap.radius = 0.28
-	cap.height = 1.7
-	cs.shape = cap
-	cs.position = Vector3(0, 0.85, 0)
-	add_child(cs)
+	_shape = CollisionShape3D.new()
+	_capsule = CapsuleShape3D.new()
+	_capsule.radius = 0.28
+	_capsule.height = 1.7
+	_shape.shape = _capsule
+	_shape.position = Vector3(0, 0.85, 0)
+	add_child(_shape)
 	rig = HumanoidRig.new()
 	rig.name = "Visual"
 	add_child(rig)
@@ -199,6 +201,7 @@ func new_identity(p_seed: int) -> void:
 	_seat = {}
 	_talk_timer = 0.0
 	_notice_timer = 0.0
+	set_low(false)
 
 
 ## Um sistema assume esta pessoa. Falso se outro já estiver com ela.
@@ -240,6 +243,19 @@ func hold(face: Variant = null) -> void:
 
 func is_seated() -> bool:
 	return rig.pose.begins_with("sit")
+
+
+## Abaixa atrás de alguma coisa (o corpo físico encolhe junto) ou volta a ficar de pé.
+func set_low(on: bool) -> void:
+	if _capsule == null or on == is_low():
+		return
+	_capsule.height = 1.1 if on else 1.7
+	_shape.position.y = _capsule.height * 0.5
+	rig.crouch = 1.0 if on else 0.0
+
+
+func is_low() -> bool:
+	return _capsule != null and _capsule.height < 1.4
 
 
 ## Levanta do banco ou da mesa para um ponto livre ao lado (volta a sentar em hand_back).

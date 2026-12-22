@@ -1,7 +1,8 @@
 class_name Player
 extends CharacterBody3D
 ## Soldado Ventura: controle em terceira pessoa relativo à câmera. Andar, correr, disparar
-## (com fôlego), agachar, pular, subir meios-fios e degraus, dano por queda e interação.
+## (com fôlego), agachar, pular, subir meios-fios e degraus, dano por queda e interação. No
+## confronto, encosta em cobertura (PlayerCover) e anda de lado e de costas enquanto mira.
 
 signal health_changed(health: float, max_health: float)
 signal stamina_changed(stamina: float)
@@ -37,7 +38,12 @@ var use_input_override := false
 var district_id := ""
 var speed_cap := INF                 # escoltando alguém: não dá para correr
 var effort := 1.0                    # quanto o disparo cansa (menor na adrenalina de uma perseguição)
-var aiming := false                  # observando de perto: anda devagar, corpo virado para a câmera
+var aiming := false                  # observando ou mirando: anda devagar, corpo virado para a câmera
+var alert := false                   # confronto ou arma na mão: "agachar" encosta na cobertura
+var slowed := false                  # usando o kit: só anda
+var downed := false                  # caído, esperando ajuda (Confrontation)
+var cover := PlayerCover.new()
+var catch_fall: Callable             # () -> bool: alguém segura Ventura quando a vida acaba? (Confrontation)
 var _stamina_delay := 0.0
 var _was_on_floor := true
 var _max_fall_speed := 0.0
@@ -92,6 +98,8 @@ func teleport(pos: Vector3, yaw: float) -> void:
 	speed_cap = INF
 	effort = 1.0
 	aiming = false
+	slowed = false
+	cover.leave()
 	if camera_rig != null:
 		camera_rig.snap_behind(yaw)
 
@@ -132,6 +140,28 @@ func is_gliding() -> bool:
 	return _glide != null
 
 
+## Abaixado agora, por agachar ou por estar atrás de uma cobertura baixa.
+func is_low() -> bool:
+	return cover.is_low() if cover.active else crouching
+
+
+## Encosta na cobertura mais próxima. Falso se não houver nenhuma ao alcance.
+func take_cover() -> bool:
+	var found := cover_near()
+	if found.is_empty():
+		return false
+	cover.enter(found)
+	crouching = false
+	sprinting = false
+	return true
+
+
+## Obstáculo em que daria para encostar agora (HUD), ou vazio.
+func cover_near() -> Dictionary:
+	var look := Basis(Vector3.UP, camera_rig.yaw if camera_rig != null else rotation.y) * Vector3.FORWARD
+	return PlayerCover.find(get_world_3d().direct_space_state, global_position, look)
+
+
 func head_position() -> Vector3:
 	return rig.head_position() if rig != null else global_position + Vector3(0, 1.62, 0)
 
@@ -143,9 +173,13 @@ func _physics_process(delta: float) -> void:
 	elif control_enabled:
 		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
 		if Input.is_action_just_pressed("crouch"):
-			crouching = not crouching
-			if not crouching and not _can_stand():
-				crouching = true
+			if cover.active:
+				crouching = not cover.high
+				cover.leave()
+			elif not alert or not take_cover():
+				crouching = not crouching
+				if not crouching and not _can_stand():
+					crouching = true
 		if Input.is_action_just_pressed("walk"):
 			walking = not walking
 	var cam_yaw := camera_rig.yaw if camera_rig != null else rotation.y
@@ -154,7 +188,9 @@ func _physics_process(delta: float) -> void:
 	if amount > 0.001:
 		wish = wish / maxf(wish.length(), 1.0)
 	var want_sprint := control_enabled and Input.is_action_pressed("sprint") and amount > 0.5 and not crouching \
-		and not aiming and speed_cap > SPRINT
+		and not aiming and not slowed and speed_cap > SPRINT
+	if cover.active and (want_sprint or _glide != null or not is_on_floor()):
+		cover.leave()
 	if want_sprint and stamina > 1.0:
 		sprinting = true
 	elif not want_sprint or stamina <= 0.0:
@@ -164,16 +200,24 @@ func _physics_process(delta: float) -> void:
 		top_speed = CROUCH
 	elif sprinting:
 		top_speed = SPRINT
-	elif walking or aiming:
+	elif walking or aiming or slowed:
 		top_speed = WALK
 	top_speed = minf(top_speed, speed_cap)
 	var target := wish.normalized() * top_speed * amount if amount > 0.001 else Vector3.ZERO
 	if _glide != null:
 		target = _glide_velocity(delta)
+	elif cover.active:
+		var look := Basis(Vector3.UP, cam_yaw) * Vector3.FORWARD
+		target = cover.velocity(get_world_3d().direct_space_state, global_position, wish * amount, look, aiming, delta)
+		if camera_rig != null:
+			# espiando, a câmera passa para o ombro do lado da quina
+			camera_rig.shoulder_side = signf((cover.tangent() * cover.side).dot(look.cross(Vector3.UP))) if cover.high and cover.peeking else 1.0
+	elif camera_rig != null:
+		camera_rig.shoulder_side = 1.0
 	var on_floor := is_on_floor()
 	var hv := Vector3(velocity.x, 0.0, velocity.z)
 	var rate := (ACCEL if target.length() > hv.length() else DECEL) if on_floor else AIR_ACCEL
-	hv = hv.move_toward(target, rate * delta * maxf(top_speed, 1.0) * 0.6)
+	hv = target if cover.active and _glide == null else hv.move_toward(target, rate * delta * maxf(top_speed, 1.0) * 0.6)
 	velocity.x = hv.x
 	velocity.z = hv.z
 	# Gravidade e pulo
@@ -190,7 +234,10 @@ func _physics_process(delta: float) -> void:
 	_land_check()
 	# Orientação do corpo segue o movimento (ou um alvo pedido por diálogo/cinemática)
 	if aiming and control_enabled:
-		rotation.y = Util.damp_angle(rotation.y, cam_yaw, TURN_RATE, delta)
+		rotation.y = Util.damp_angle(rotation.y, cam_yaw, TURN_RATE * 1.4, delta)
+		_face_yaw = NAN
+	elif cover.active:
+		rotation.y = Util.damp_angle(rotation.y, cover.facing_yaw(), TURN_RATE, delta)
 		_face_yaw = NAN
 	elif hv.length() > 0.25 and _glide == null:
 		var want_yaw := atan2(-hv.x, -hv.z)
@@ -207,8 +254,15 @@ func _physics_process(delta: float) -> void:
 	_update_stamina(delta)
 	_update_capsule(delta)
 	# Animação
-	rig.speed = Vector3(velocity.x, 0.0, velocity.z).length()
-	rig.crouch = 1.0 if crouching else 0.0
+	var flat := Vector3(velocity.x, 0.0, velocity.z)
+	rig.speed = flat.length()
+	rig.crouch = 1.0 if is_low() else 0.0
+	if (aiming or cover.active) and flat.length() > 0.2:
+		var local := global_transform.basis.inverse() * flat.normalized()
+		rig.strafe = Vector2(local.x, -local.z)
+	else:
+		rig.strafe = Vector2(0, 1)
+	rig.lean = signf(cover.tangent().dot(global_transform.basis.x)) * cover.side if cover.active and cover.high and cover.peeking else 0.0
 	rig.airborne = not is_on_floor() and _max_fall_speed > 1.5
 	_visual_offset = move_toward(_visual_offset, 0.0, delta * 2.2)
 	rig.position.y = -_visual_offset
@@ -276,7 +330,7 @@ func _update_stamina(delta: float) -> void:
 
 
 func _update_capsule(delta: float) -> void:
-	var want := 1.15 if crouching else 1.76
+	var want := 1.15 if is_low() else 1.76
 	_capsule.height = move_toward(_capsule.height, want, delta * 3.0)
 	_shape.position.y = _capsule.height * 0.5
 
@@ -294,12 +348,15 @@ func _can_stand() -> bool:
 
 
 func damage(amount: float, _source: String = "") -> void:
-	if health <= 0.0:
+	if health <= 0.0 or downed:
 		return
 	health = maxf(0.0, health - amount)
 	_regen_delay = 6.0
 	health_changed.emit(health, MAX_HEALTH)
 	EventBus.player_damaged.emit(amount, health)
+	if health <= 0.0 and catch_fall.is_valid() and catch_fall.call():
+		health = 1.0         # caiu, mas alguém vem levantar
+		return
 	if health <= 0.0:
 		set_control(false)
 		died.emit()
@@ -309,6 +366,7 @@ func damage(amount: float, _source: String = "") -> void:
 func revive() -> void:
 	health = MAX_HEALTH
 	stamina = MAX_STAMINA
+	downed = false
 	health_changed.emit(health, MAX_HEALTH)
 	set_control(true)
 

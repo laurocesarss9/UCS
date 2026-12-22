@@ -1,0 +1,129 @@
+{
+  "_doc": "Confrontos: quem ameaça (perfis), o que se diz no calor da hora (falas), a conversa do impasse e as consequências. Os números são de jogabilidade. perfil: arma (sorteio; vazio = desarmado), postura (aim = duas mãos, aim_one = um braço só), coragem 0..1, vida, pontaria (multiplica a abertura da arma: maior = pior), rajada [mín, máx] disparos por vez, pausa [mín, máx] segundos na cobertura, reacao segundos apontando antes de disparar. impasse/jeitos/efeito: por temperamento, [quanto a pessoa cede, quanto a tensão muda].",
+  "perfis": {
+    "olheiro": {"nome": "Olheiro", "arma": [], "coragem": 0.22, "vida": 70, "pontaria": 1.0, "rajada": [0, 0], "pausa": [1.0, 2.0], "reacao": 1.0},
+    "seguranca": {"nome": "Segurança", "arma": ["carcaca", "carijo"], "postura": "aim", "coragem": 0.6, "vida": 90, "pontaria": 1.0, "rajada": [1, 3], "pausa": [1.3, 2.7], "reacao": 0.75},
+    "encarregado": {"nome": "Encarregado", "arma": ["carcaca"], "postura": "aim", "coragem": 0.78, "vida": 110, "pontaria": 0.9, "rajada": [2, 3], "pausa": [1.2, 2.3], "reacao": 0.65},
+    "assaltante": {"nome": "Assaltante", "arma": ["carijo", "carcaca"], "postura": "aim_one", "coragem": 0.45, "vida": 85, "pontaria": 1.35, "rajada": [1, 2], "pausa": [1.6, 3.0], "reacao": 0.85},
+    "nervoso": {"nome": "Assaltante", "arma": ["brinquedo"], "postura": "aim_one", "coragem": 0.3, "vida": 75, "pontaria": 1.0, "rajada": [0, 0], "pausa": [1.5, 2.5], "reacao": 1.0}
+  },
+  "falas": {
+    "desconfia": ["Quem tá aí?", "Ouvi alguma coisa.", "Tem gente aí?", "Ô! Quem é?"],
+    "alarme": ["É a polícia!", "Sujou! Polícia!", "Olha a farda! Corre!"],
+    "alto": ["Não chega perto!", "Fica aí! Nem mais um passo!", "Para aí mesmo!"],
+    "recarrega": ["Pera aí, pera aí...", "Acabou, segura aí!", "Tô recarregando!"],
+    "sem_municao": ["Acabou... acabou tudo.", "Não tenho mais nada aqui!"],
+    "muda": ["Sai daí, sai daí!", "Vão cercar a gente!", "Muda de lado!"],
+    "atingido": ["Ai! Meu braço!", "Tá pegando em mim!", "Ah! Pegou!"],
+    "sozinho": ["Cadê todo mundo?", "Fiquei sozinh{o} aqui...", "Me largaram aqui!"],
+    "resiste": ["Vem tirar, então!", "Não largo nada!", "Sai fora!"],
+    "rende": ["Tá bom! Larguei, larguei!", "Parei! Não atira!", "Acabou, eu me entrego!", "Tô sem nada na mão, ó!"],
+    "ferido": ["Me ajuda, pelo amor de Deus...", "Tá doendo muito...", "Não me deixa aqui, não..."],
+    "foge": ["Eu tô fora!", "Não ganho pra isso, não!", "Vou-me embora daqui!"],
+    "choque": ["Aaagh!", "Ah—!"],
+    "algemado": ["Devagar aí, por favor.", "Tá, tá. Não vou fazer nada.", "Minha mãe vai me matar."],
+    "socorrido": ["Obrigad{o}... obrigad{o}, viu?", "Achei que ia ficar aqui sozinh{o}.", "Fica comigo até a ambulância chegar?"],
+    "render_quieto": ["Tá... tá. Quieto, quietinho.", "Ó, tô parad{o}.", "Não precisa apertar."]
+  },
+  "parceiro": {
+    "segue": ["Tô contigo.", "Vai na frente, eu olho o resto.", "Devagar. Sem pressa."],
+    "abriram": ["Tiro! Abaixa, abaixa!", "Protege, Ventura!", "Cobertura! Cobertura!"],
+    "cobre": ["Te cubro!", "Vai que eu seguro!", "Anda, tô olhando!"],
+    "recarrega": ["Recarregando!", "Um segundo!"],
+    "rendido": ["Mais um no chão. Deixa que eu algemo.", "Largou. Eu cuido dele.", "Esse já era. Olho nos outros."],
+    "ferido": ["Tem gente ferida ali. Assim que der, a gente socorre.", "Caiu um. Não esquece dele, Ventura."],
+    "levanta": ["Ventura! Olha pra mim. Olha pra mim!", "Fica comigo. Já passou de raspão pior que isso.", "Levanta, soldado. Hoje não."],
+    "levantou": ["Isso. De pé. Devagar.", "Pronto. Agora fica atrás de alguma coisa."],
+    "fim": ["Acabou. Respira. Todo mundo respira.", "Limpo aqui. Confere quem tá machucado.", "Fim. Baixa a arma, Ventura."],
+    "fim_conversa": ["Nem um tiro. É assim que se faz.", "Resolveu na conversa. Guarda isso contigo."]
+  },
+  "ventura": {
+    "larga": ["Larga a arma! Agora!", "Polícia! Solta e levanta as mãos!", "Acabou! Joga no chão!"],
+    "larga_cercado": ["Você tá cercad{o}. Larga isso e vai pra casa inteir{o}.", "Olha em volta. Acabou. Larga."],
+    "larga_ferido": ["Você precisa de médico, não de arma. Larga!", "Deixa eu te ajudar! Solta isso!"],
+    "algema": ["Mão pra trás. Devagar.", "Calma. Acabou pra todo mundo.", "Isso. Ninguém vai te machucar."],
+    "socorro": ["Olha pra mim. A ambulância já tá vindo.", "Respira comigo. Você vai ficar bem.", "Fica quieto. Eu seguro aqui."],
+    "silencio": ["Polícia. Nem um pio.", "Quietinh{o}. Mão onde eu veja."],
+    "erro": ["Que que eu tô fazendo...", "Respira, Davi. Respira."]
+  },
+  "impasse": {
+    "abertura": ["Polícia! Ninguém precisa se machucar aqui. Vamos conversar?", "Calma! Sou o Ventura. Vamos resolver isso falando.", "Opa! Todo mundo respira. Me escuta um minuto."],
+    "sinais": {
+      "medo": ["A mão {dele} treme. {Ele} olha para a saída, depois para você, depois para a saída.", "{Ele} engole em seco e troca o peso de uma perna para a outra. Isso é medo.", "O dedo {dele} nem está no lugar certo. {Ele} parece prestes a chorar."],
+      "orgulho": ["{Ele} levanta o queixo e fala alto, para os outros ouvirem.", "{Ele} não quer parecer frac{o} na frente de ninguém. Dá para ver.", "{Ele} ri sem achar graça e fica exatamente onde está."],
+      "calmo": ["{Ele} respira devagar e não tira os olhos das suas mãos. Está fazendo conta.", "{Ele} mede a distância até a saída. Cabeça fria.", "{Ele} espera você falar. Sabe que o tempo corre."]
+    },
+    "jeitos": {
+      "acalmar": {
+        "escolha": "Baixar a voz e pedir calma",
+        "fala": ["Ó, tô falando baixo. Ninguém vai fazer nada de repente. Nem eu, nem você.", "Respira comigo. Tem saída pra todo mundo aqui."],
+        "efeito": {"medo": [0.36, -0.24], "orgulho": [0.12, -0.12], "calmo": [0.2, -0.16]}
+      },
+      "saida": {
+        "escolha": "Mostrar que não há por onde sair",
+        "fala": ["Olha em volta. A rua tá fechada dos dois lados. Quanto mais demora, pior fica.", "Faz a conta comigo: ninguém passa por aquele portão. Só tem um jeito bom disso acabar."],
+        "efeito": {"medo": [0.14, 0.22], "orgulho": [0.1, 0.2], "calmo": [0.42, -0.02]}
+      },
+      "respeito": {
+        "escolha": "Deixar que saia de cabeça erguida",
+        "fala": ["Você larga no chão porque decidiu, não porque eu mandei. E eu digo isso no papel.", "Ninguém vai te humilhar. Você sai andando, de cabeça erguida."],
+        "efeito": {"medo": [0.16, -0.08], "orgulho": [0.42, -0.14], "calmo": [0.18, -0.06]}
+      },
+      "pessoal": {
+        "escolha": "Perguntar o nome e quem espera em casa",
+        "fala": ["Como é teu nome? Quem é que tá te esperando pra jantar hoje?", "Eu sou o Davi. E você? Tem alguém que você devia ligar agora?"],
+        "efeito": {"medo": [0.32, -0.14], "orgulho": [0.2, -0.02], "calmo": [0.14, -0.08]}
+      },
+      "endurecer": {
+        "escolha": "Endurecer: último aviso",
+        "fala": ["Último aviso. Larga isso agora ou vai ser do pior jeito.", "Chega. Conto até três."],
+        "efeito": {"medo": [0.2, 0.32], "orgulho": [-0.1, 0.42], "calmo": [0.06, 0.26]}
+      },
+      "mentir": {
+        "escolha": "Prometer que ninguém vai preso (é mentira)",
+        "fala": ["Larga isso e todo mundo vai pra casa. Ninguém vai preso. Te dou minha palavra."],
+        "efeito": {"medo": [0.55, -0.26], "orgulho": [0.3, -0.12], "calmo": [-0.14, 0.12]},
+        "marca": "mentiu"
+      },
+      "baixar": {
+        "escolha": "Guardar a arma, com a outra mão aberta",
+        "fala": ["Tá vendo? Guardei a minha. Agora é a sua vez.", "Ó. Mão vazia. Vamos de igual pra igual."],
+        "efeito": {"medo": [0.26, -0.34], "orgulho": [0.26, -0.24], "calmo": [0.16, -0.2]},
+        "so_armado": true
+      }
+    },
+    "cede": {
+      "medo": ["Eu... eu não queria isso, não. Só não quero ficar aqui.", "Você jura que não vão me machucar?", "Minha mão não para de tremer, moço..."],
+      "orgulho": ["...Fala direito comigo que eu escuto.", "Pelo menos você não veio gritando.", "Hm. Tá. Continua."],
+      "calmo": ["Tá. Vamos dizer que eu acredite. E aí?", "Tô ouvindo.", "Isso é o que você oferece?"]
+    },
+    "resiste": {
+      "medo": ["Não sei! Não sei! Para de falar!", "Vocês vão me matar que eu sei!"],
+      "orgulho": ["Tá achando que eu sou moleque?", "Bonito. Fala mais um pouco, vai."],
+      "calmo": ["Não é bem assim, e você sabe.", "Conversa. Já ouvi essa."]
+    },
+    "piora": {
+      "medo": ["Não grita comigo! NÃO GRITA!", "Eu tô nervoso, eu tô nervoso, sai!"],
+      "orgulho": ["Vem, então! Vem você!", "Quem é você pra me dar ordem?"],
+      "calmo": ["Errou a mão, policial.", "Pronto. Agora complicou."]
+    },
+    "aceita": {
+      "medo": ["Tá bom. Tá bom! Ó, tô largando. Não atira.", "Eu largo. Eu largo. Só não me deixa sozinh{o}."],
+      "orgulho": ["Largo. Mas é porque eu quis.", "Tá. Você foi direito comigo. Eu sou direito contigo."],
+      "calmo": ["Fiz a conta. Você tem razão. Tá no chão.", "Acabou, então. Sem espetáculo."]
+    },
+    "explode": ["Chega de conversa!", "Já falei demais!", "Não dá mais, não dá!"]
+  },
+  "consequencias": {
+    "_doc": "Reputação e XP por desfecho (mesmo formato de abordagem.json).",
+    "conversa": {"rep": {"comunidade": 5, "corporacao": 4}, "xp": 60, "plateia": {"comunidade": 2}, "registro": "Confronto resolvido na conversa, sem um disparo"},
+    "rendicao": {"rep": {"comunidade": 2, "corporacao": 3}, "xp": 45, "registro": "Confronto encerrado com rendição, sem feridos"},
+    "feridos": {"rep": {"corporacao": 2}, "xp": 30, "plateia": {"comunidade": -1}, "registro": "Confronto com feridos, todos socorridos"},
+    "grave": {"rep": {"comunidade": -6, "corporacao": -2}, "xp": 0, "registro": "Ferido em estado grave por demora no socorro"},
+    "fugiram": {"rep": {"corporacao": -1}, "xp": 10, "registro": "Confronto: parte dos envolvidos fugiu"},
+    "derrota": {"rep": {}, "xp": 0, "registro": "Ventura ferido em confronto"},
+    "brinquedo": {"rep": {"comunidade": 3, "corporacao": 2}, "xp": 40, "registro": "Arma de brinquedo apreendida, ninguém ferido"},
+    "arma_em_punho": {"rep": {"comunidade": -2}, "xp": 0, "plateia": {"comunidade": -1}, "filmado": {"imprensa": -1}, "registro": "Arma em punho sem necessidade, no meio da rua"},
+    "disparo_sem_motivo": {"rep": {"comunidade": -8, "corporacao": -5}, "xp": 0, "filmado": {"imprensa": -4}, "registro": "Disparo sem motivo em via pública"}
+  }
+}
