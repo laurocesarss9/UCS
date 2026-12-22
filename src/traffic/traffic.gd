@@ -1,0 +1,643 @@
+class_name Traffic
+extends Node3D
+## O trânsito em volta do jogador: quantos carros há e por onde entram e somem, quem está em cada faixa, de
+## quem é a vez nos cruzamentos e o que os motoristas precisam saber do que não é do trânsito (gente na pista,
+## viaturas, sirenes, carros batidos). Cada motorista é um TrafficCar; quem desenha é a Fleet.
+##
+## Cruzamento: a conversão é reservada antes da linha de retenção (`claim`) e só por quem não cruza o caminho
+## de outra reserva. Com sinal, só no verde; sem sinal, passa quem chegou antes.
+
+const Lane := RoadNetwork.Lane
+const Turn := RoadNetwork.Turn
+const DATA := "res://data/world/transito.json"
+
+const THINK := 6                         # cada motorista pensa uma vez a cada tantos passos de física
+const LOOK := 0.1                        # de quanto em quanto tempo se olha quem está na pista (s)
+const TICK := 0.5                        # e se completa a lotação
+const NEAR_SPAWN := 70.0                 # não surge mais perto que isto, nem escondido
+const FAR_SPAWN := 235.0
+const OPEN_SPAWN := 265.0                # à vista, só tão longe que mal se percebe
+const GONE := 300.0
+const AVENUE_WEIGHT := 2.6               # as avenidas levam mais carros por metro
+const SIGHT := 320.0
+const LANES_EVERY := 25.0                # refaz a lista de faixas em volta quando o centro anda isto
+const WARM := 1.5                        # depois de um corte de imagem, pode surgir em qualquer lugar (s)
+const MEDIAN := 2.3                      # meia largura do canteiro das avenidas largas
+
+static var current: Traffic
+
+
+## O que está reservado num cruzamento e quem espera a vez.
+class Box:
+	var claims: Dictionary = {}           # TrafficCar → conversão reservada
+	var queue: Array[TrafficCar] = []
+
+
+## Alguém a pé na pista, ou a um passo dela.
+class Walker:
+	var who: Node3D
+	var pos := Vector3.ZERO
+	var vel := Vector3.ZERO
+	var seen := 0.0
+
+
+var layout: CityLayout
+var net: RoadNetwork
+var fleet: Fleet
+var crowd: Crowd
+var clock: TimeOfDay
+var plan := SignalPlan.new()
+var crosswalks: Crosswalks
+var lights: TrafficLights
+var cars: Array[TrafficCar] = []
+var others: Array[RoadMover] = []        # veículos de fora do trânsito, por perto
+var sirens: Array[RoadMover] = []
+var walkers: Array[Walker] = []
+var rng := RandomNumberGenerator.new()
+var now := 0.0
+var dark := false                        # hora de acender os faróis
+var enabled := true
+var closed: Array[Rect2] = []            # áreas onde ninguém entra (cena de missão, confronto)
+var stats := {"surgiram": 0, "sumiram": 0, "batidas": 0}
+
+var _on: Array[Array] = []               # por faixa: os carros nela, do mais atrás ao mais à frente
+var _boxes: Array[Box] = []
+var _known: Dictionary = {}              # id de quem está a pé → Walker
+var _blocked: Dictionary = {}            # id da faixa → até quando evitá-la
+var _data: Dictionary = {}
+var _tick := 0
+var _look_t := 0.0
+var _fill_t := 0.0
+var _warm := WARM
+var _lanes: Array[Lane] = []             # faixas onde pode surgir alguém, em volta do centro
+var _weights := PackedFloat32Array()
+var _lanes_at := Vector3.INF
+
+
+# ------------------------------------------------------------------ montagem
+
+func setup(l: CityLayout, f: Fleet, c: Crowd, tod: TimeOfDay) -> void:
+	name = "Transito"
+	layout = l
+	net = l.streets
+	fleet = f
+	crowd = c
+	clock = tod
+	rng.seed = l.seed_value + 4242
+	crosswalks = Crosswalks.build(l)
+	lights = TrafficLights.new()
+	add_child(lights)
+	lights.setup(l, plan)
+	_data = Util.load_json(DATA)
+	for i in net.lanes.size():
+		_on.append([])
+	for i in net.junctions.size():
+		_boxes.append(Box.new())
+	EventBus.player_teleported.connect(func(_p: Vector3) -> void: restart())
+
+
+func _enter_tree() -> void:
+	current = self
+
+
+func _exit_tree() -> void:
+	if current == self:
+		current = null
+	for c in cars:
+		c.mover.hide()
+
+
+## Tira todo mundo e enche de novo em volta do jogador (teletransporte, novo jogo).
+func restart() -> void:
+	for i in range(cars.size() - 1, -1, -1):
+		drop(cars[i])
+	_known.clear()
+	walkers.clear()
+	_blocked.clear()
+	_warm = WARM
+	_lanes_at = Vector3.INF
+
+
+# ------------------------------------------------------------------ ciclo
+
+func _physics_process(delta: float) -> void:
+	var hour := clock.hour if clock != null else 12.0
+	advance(delta, hour)
+
+
+## Um passo do trânsito (o teste chama direto, para simular minutos em segundos).
+func advance(delta: float, hour: float) -> void:
+	now += delta
+	_tick += 1
+	plan.tick(delta, hour)
+	dark = TimeOfDay.night > 0.3 or Weather.ground_wet > 0.55
+	_look_t -= delta
+	if _look_t <= 0.0:
+		_look_t = LOOK
+		_look()
+	_fill_t -= delta
+	if _fill_t <= 0.0 or _warm > 0.0:
+		_fill_t = TICK
+		_fill(_warm > 0.0)
+	_warm = maxf(0.0, _warm - delta)
+	for i in range(cars.size() - 1, -1, -1):
+		var c := cars[i]
+		if (_tick + c.number) % THINK == 0:
+			_free_boxes(c)
+			c.think(THINK * delta)
+			_reconsider(c)
+		c.step(delta)
+		if c.lane.edge == 1 and c.s > c.lane.length - 1.0:
+			drop(c)
+
+
+## Quem está preso há muito tempo tenta outro caminho; fora da vista, some.
+func _reconsider(c: TrafficCar) -> void:
+	if c.waiting < 6.0:
+		return
+	if c.held_by is Vehicle and c.waiting > 8.0:
+		_blocked[c.lane.id] = now + 20.0
+	if not c.has_right() and c.why == "vez" and c.waiting > 9.0 and fmod(c.waiting, 6.0) < THINK * 0.02 \
+			and not _signed_red(c):
+		c.route.clear()
+		extend(c)
+	if c.waiting > 40.0 and not _signed_red(c) and not _seen(c.position()):
+		drop(c)
+
+
+func _signed_red(c: TrafficCar) -> bool:
+	var t := c.next_turn()
+	return t != null and t.junction.lights and not plan.asleep and plan.aspect(t.junction, t.group) != SignalPlan.Aspect.GREEN
+
+
+# ------------------------------------------------------------------ quem está em cada faixa
+
+func on_lane(l: Lane) -> Array:
+	return _on[l.id]
+
+
+func _join(c: TrafficCar, l: Lane) -> void:
+	var list := _on[l.id]
+	var i := 0
+	while i < list.size() and (list[i] as TrafficCar).s < c.s:
+		i += 1
+	list.insert(i, c)
+
+
+## Passou do fim da faixa: entra na próxima do caminho.
+func next_lane(c: TrafficCar) -> void:
+	_on[c.lane.id].erase(c)
+	if c.also != null:
+		left_lane(c)
+	c.prev = c.lane
+	c.s -= c.lane.length
+	c.lane = c.route.pop_front()
+	_join(c, c.lane)
+	extend(c)
+
+
+## Muda para a faixa ao lado (as duas começam e acabam juntas). Ocupa as duas até sair da antiga.
+func switch_lane(c: TrafficCar, to: Lane) -> void:
+	c.also = c.lane
+	c.prev = null
+	c.lane = to
+	_join(c, to)
+	c.route.clear()
+	extend(c)
+
+
+func left_lane(c: TrafficCar) -> void:
+	_on[c.also.id].erase(c)
+	c.also = null
+
+
+# ------------------------------------------------------------------ caminhos
+
+## Esta conversão serve para este carro?
+func _may_take(t: Lane, c: TrafficCar) -> bool:
+	var to := t.next[0]
+	return t.open and to.open and not (c.long and to.count < 2) and not _is_closed(to)
+
+
+## Há saída no fim desta faixa?
+func leads_on(l: Lane, c: TrafficCar) -> bool:
+	if l.edge == 1:
+		return true
+	for t in l.next:
+		if _may_take(t, c):
+			return true
+	return false
+
+
+func _is_closed(l: Lane) -> bool:
+	for r in closed:
+		if r.has_point(Vector2(l.pts[0].x, l.pts[0].z)) or r.has_point(Vector2(l.pts[1].x, l.pts[1].z)) \
+				or r.has_point(Vector2((l.pts[0].x + l.pts[1].x) * 0.5, (l.pts[0].z + l.pts[1].z) * 0.5)):
+			return true
+	return false
+
+
+## Escolhe por onde seguir até ter algumas faixas pela frente.
+func extend(c: TrafficCar) -> void:
+	var last := c.lane if c.route.is_empty() else c.route[c.route.size() - 1]
+	var ahead := 0
+	for l in c.route:
+		ahead += int(l.junction == null)
+	while ahead < TrafficCar.PLAN:
+		if last.junction != null:
+			last = last.next[0]
+			c.route.append(last)
+			ahead += 1
+			continue
+		var t := _pick_turn(last, c)
+		if t == null:
+			return
+		c.route.append(t)
+		last = t
+
+
+func _pick_turn(l: Lane, c: TrafficCar) -> Lane:
+	var ways: Array[Lane] = []
+	var weights := PackedFloat32Array()
+	for t in l.next:
+		if not _may_take(t, c):
+			continue
+		var w: float = [1.0, 3.0, 1.1, 0.25][t.turn + 1]
+		if float(_blocked.get(t.next[0].id, 0.0)) > now:
+			w *= 0.02
+		if not leads_on(t.next[0], c) and t.next[0].left == null and t.next[0].right == null:
+			w *= 0.01
+		ways.append(t)
+		weights.append(w)
+	if ways.is_empty():
+		return null
+	return ways[rng.rand_weighted(weights)]
+
+
+# ------------------------------------------------------------------ cruzamentos
+
+## Reserva a conversão `t`, cuja linha de retenção está a `d` metros. Verdadeiro se já é a vez deste carro.
+func claim(c: TrafficCar, t: Lane, d: float) -> bool:
+	var j := t.junction
+	var box := _boxes[j.id]
+	var signed := j.lights and not plan.asleep
+	if c.claims.has(t):
+		if not signed or plan.aspect(j, t.group) == SignalPlan.Aspect.GREEN or d < 0.2 or not c.can_stop(d, 3.0):
+			return true
+		_unclaim(c, t)                        # demorou demais e o sinal fechou
+	if signed:
+		match plan.aspect(j, t.group):
+			SignalPlan.Aspect.RED:
+				return false
+			SignalPlan.Aspect.YELLOW:
+				if c.can_stop(d):
+					return false
+			SignalPlan.Aspect.GREEN:
+				if c.v < 1.0 and plan.since(j, t.group) < c.react + 0.4:
+					return false
+	if not box.queue.has(c):
+		box.queue.append(c)
+	if j.lights and plan.asleep and t.group == 1 and (c.line_t < 0.5 or _avenue_coming(t)) and c.line_t < 15.0:
+		return false                          # sinal piscando: quem vem da rua para e espera a avenida
+	if not _room_beyond(c, t, box):
+		return false
+	for o: TrafficCar in box.claims:
+		if o != c and t.conflicts.has(box.claims[o]):
+			return false
+	for o in box.queue:
+		if o == c:
+			break
+		var way := o.next_turn()
+		if way != null and way.junction == j and o.line_t > (10.0 if signed else 0.3) and t.conflicts.has(way) and _room_beyond(o, way, box):
+			return false                      # chegou antes
+	box.queue.erase(c)
+	box.claims[c] = t
+	c.claims.append(t)
+	return true
+
+
+func _unclaim(c: TrafficCar, t: Lane) -> void:
+	var box := _boxes[t.junction.id]
+	if box.claims.get(c) == t:
+		box.claims.erase(c)
+	box.queue.erase(c)
+	c.claims.erase(t)
+
+
+## Solta os cruzamentos de que a traseira já saiu, e o que reservou mas não consegue alcançar.
+func _free_boxes(c: TrafficCar) -> void:
+	for i in range(c.claims.size() - 1, -1, -1):
+		var t := c.claims[i]
+		if t == c.lane or c.route.has(t):
+			if t != c.lane and c.waiting > 2.5 and c.to_line() > 1.5:
+				_unclaim(c, t)
+		elif c.lane.junction != null or c.s > c.half.y + 0.5:
+			_unclaim(c, t)
+
+
+## Cabe do outro lado? Ninguém para no meio do cruzamento.
+func _room_beyond(c: TrafficCar, t: Lane, box: Box) -> bool:
+	var need := c.half.y * 2.0 + 2.0
+	for o: TrafficCar in box.claims:
+		if o != c and (box.claims[o] as Lane).next[0] == t.next[0]:
+			need += o.half.y * 2.0 + 2.0
+	var list := _on[t.next[0].id]
+	if list.is_empty():
+		return true
+	var first: TrafficCar = list[0]
+	return first.s - first.half.y + (first.v * 1.6 if first.a > -1.0 else 0.0) > need
+
+
+## Alguém da avenida chega a este cruzamento nos próximos segundos?
+func _avenue_coming(t: Lane) -> bool:
+	for l in t.junction.into:
+		if l.group != 0:
+			continue
+		var list := _on[l.id]
+		if list.is_empty():
+			continue
+		var c: TrafficCar = list[list.size() - 1]
+		if c.v > 2.0 and c.to_line() / c.v < 3.6:
+			return true
+	return false
+
+
+# ------------------------------------------------------------------ pedestres
+
+func obeys_signal(w: Crosswalks.Walk) -> bool:
+	return w.junction != null and w.junction.lights and not plan.asleep
+
+
+## Quem está na calçada pode atravessar agora? `pace`: a que velocidade; `waited`: há quanto tempo espera.
+func may_cross(w: Crosswalks.Walk, who: Node3D, pace: float, waited: float) -> bool:
+	w.asking[who.get_instance_id()] = now
+	var need := w.length / pace
+	if obeys_signal(w):
+		return plan.red_left(w.junction, w.group) > need * 0.92 and not _coming(w, 1.6, who)
+	# sem sinal, quem espera demais aceita uma brecha menor
+	return not _coming(w, need * (1.0 if waited < 20.0 else 0.65) + 0.6, who)
+
+
+## Algum carro passa por esta faixa nos próximos `seconds`?
+func _coming(w: Crosswalks.Walk, seconds: float, who: Node3D) -> bool:
+	for i in w.lanes.size():
+		var l := w.lanes[i]
+		var span := w.spans[i]
+		for c: TrafficCar in _on[l.id]:
+			if _reaches(c, span.x - c.s, span.y - c.s, seconds, w):
+				return true
+		if l.junction == null:
+			continue
+		for up in l.prev:
+			for c: TrafficCar in _on[up.id]:
+				if c.next_turn() == l and (c.claims.has(l) or not obeys_signal(w)):
+					var d := up.length - c.s
+					if _reaches(c, d + span.x, d + span.y, seconds, w):
+						return true
+	var mid := Vector3(w.rect.get_center().x, 0.0, w.rect.get_center().y)
+	for m in others:
+		if absf(m.speed) < 1.0:
+			continue
+		var at := m.local(mid) * signf(m.speed)
+		var reach := absf(m.speed) * clampf(seconds, 1.5, 4.0) + m.half.y
+		if at.y > -3.0 and at.y < reach and absf(at.x) < w.length * 0.5 + 2.0:
+			return true
+		if m.loud and m.pos.distance_to(who.global_position) < 55.0 and at.y > 0.0:
+			return true                       # sirene chegando: espera passar
+	return false
+
+
+## Onde está o carro mais perto que vem para esta faixa (para onde olha quem espera), ou INF.
+func nearest_coming(w: Crosswalks.Walk) -> Vector3:
+	var best := 45.0
+	var out := Vector3.INF
+	for i in w.lanes.size():
+		var l := w.lanes[i]
+		for up: Lane in [l] + l.prev:
+			for c: TrafficCar in _on[up.id]:
+				var d := w.spans[i].x - c.s + (0.0 if up == l else up.length)
+				if d > 0.0 and d < best:
+					best = d
+					out = c.position()
+	return out
+
+
+func _reaches(c: TrafficCar, enter: float, leave: float, seconds: float, w: Crosswalks.Walk) -> bool:
+	if leave < -c.half.y - 0.3:
+		return false                          # já passou
+	var d := enter - c.half.y
+	if d < 0.0:
+		return true                           # está em cima dela
+	if c.v < 0.4:
+		return c.why == "" and d < 3.0 and c.a > 0.2
+	if c.why == "travessia" and c._gave.has(w.id) and c.can_stop(d, 3.0):
+		return false                          # vai dar passagem
+	return d / c.v < seconds
+
+
+# ------------------------------------------------------------------ o que está fora da malha
+
+func center() -> Vector3:
+	return crowd.focus() if crowd != null and WorldRegistry.player != null else Vector3.ZERO
+
+
+func _look() -> void:
+	var c := center()
+	others.clear()
+	sirens.clear()
+	for m in RoadMover.all:
+		if m.owner is TrafficCar or m.pos.distance_squared_to(c) > GONE * GONE:
+			continue
+		others.append(m)
+		var car := m.owner as Vehicle
+		if car != null and car.siren_on:
+			sirens.append(m)
+	walkers.clear()
+	if crowd == null:
+		return
+	for n in crowd.people_near(c, 160.0):
+		_note(n)
+	for id: String in WorldRegistry.entities:
+		var n := WorldRegistry.entities[id] as NPC
+		if n != null and n.visible:
+			_note(n)
+	var p := WorldRegistry.player as Player
+	if p != null and p.ride == null:
+		_note(p)
+	for id: int in _known.keys():
+		if now - (_known[id] as Walker).seen > 1.0:
+			_known.erase(id)
+
+
+## Guarda onde está e para onde vai quem pisa na pista, ou vai pisar no próximo segundo.
+func _note(n: Node3D) -> void:
+	var p := n.global_position
+	if p.y > 0.9 or p.y < -0.5:
+		return
+	var id := n.get_instance_id()
+	var w: Walker = _known.get(id)
+	if w == null:
+		w = Walker.new()
+		w.who = n
+		w.pos = p
+		_known[id] = w
+	elif now > w.seen:
+		var moved := (p - w.pos) / (now - w.seen)
+		w.vel = moved if moved.length_squared() < 100.0 else Vector3.ZERO
+		w.pos = p
+	w.seen = now
+	var soon := p + w.vel
+	if p.y < 0.11 and layout.is_carriageway(p.x, p.z) or w.vel.length_squared() > 1.0 and layout.is_carriageway(soon.x, soon.z):
+		walkers.append(w)
+
+
+# ------------------------------------------------------------------ espaço dos lados
+
+## Metros livres à esquerda e à direita do meio da faixa.
+func room_of(l: Lane) -> Vector2:
+	if l.junction != null:
+		return Vector2(1.5, 1.5)
+	var offs := RoadNetwork.lane_offsets(l.road)
+	var side := (offs[1] - offs[0]) * 0.5 if offs.size() > 1 else 0.0
+	var right := side if l.right != null else l.free_side
+	var left := side
+	if l.left == null:
+		if l.count == 1:
+			left = l.free_side
+		elif l.road.has("avenue"):
+			left = RoadNetwork.width_of(l.road) * 0.5 + offs[0]
+		else:
+			left = offs[0] - (MEDIAN if RoadNetwork.width_of(l.road) >= 20.0 else 0.15)
+	return Vector2(left, right)
+
+
+# ------------------------------------------------------------------ lotação
+
+func target() -> int:
+	if not enabled:
+		return 0
+	var full := float((_data.lotacao as Dictionary).get(Settings.quality_name, 26))
+	var h := clock.hour if clock != null else 12.0
+	var by_hour: Array = _data.movimento
+	var i := int(h) % 24
+	return roundi(full * lerpf(float(by_hour[i]), float(by_hour[(i + 1) % 24]), h - floorf(h)))
+
+
+func _fill(warm: bool) -> void:
+	var c := center()
+	var want := target()
+	for i in range(cars.size() - 1, -1, -1):
+		var car := cars[i]
+		var d := car.position().distance_to(c)
+		if d > GONE and (d > SIGHT or not _seen(car.position())):
+			drop(car)
+		elif cars.size() > want + 3 and d > NEAR_SPAWN and not _seen(car.position()):
+			drop(car)
+	if cars.size() >= want:
+		return
+	_find_lanes(c)
+	if _lanes.is_empty():
+		return
+	var tries := (want - cars.size()) * 6 if warm else 8
+	while tries > 0 and cars.size() < want:
+		tries -= 1
+		var l := _lanes[rng.rand_weighted(_weights)]
+		var at := rng.randf_range(3.0, maxf(l.length - 6.0, 4.0))
+		var p := l.at(at)
+		var d := p.distance_to(c)
+		if warm:
+			if d < 16.0 or d > FAR_SPAWN:
+				continue
+		elif d > OPEN_SPAWN + 20.0 or d < NEAR_SPAWN or d < OPEN_SPAWN and _seen(p):
+			continue
+		spawn(_pick_kind(l), l, at)
+
+
+func _find_lanes(c: Vector3) -> void:
+	if _lanes_at.distance_to(c) < LANES_EVERY:
+		return
+	_lanes_at = c
+	_lanes.clear()
+	_weights.clear()
+	for l in net.lanes_near(c, FAR_SPAWN + 30.0):
+		if l.length < 12.0 or _is_closed(l):
+			continue
+		_lanes.append(l)
+		_weights.append(l.length * (AVENUE_WEIGHT if l.count > 1 else 1.0))
+
+
+func _pick_kind(_l: Lane) -> String:
+	var mix: Dictionary = _data.mistura.noite if dark else _data.mistura.dia
+	var kinds: Array = mix.keys()
+	var weights := PackedFloat32Array(mix.values())
+	return kinds[rng.rand_weighted(weights)]
+
+
+## Põe um carro na faixa. Nulo se não houver espaço para ele ali.
+func spawn(kind: String, l: Lane, at: float) -> TrafficCar:
+	var c := TrafficCar.new(self, kind, rng.randf())
+	if at < c.half.y or at > l.length - c.half.y:
+		at = clampf(at, c.half.y, maxf(l.length - c.half.y - 0.5, c.half.y))
+	for list: Array in [_on[l.id]] + l.next.map(func(t: Lane) -> Array: return _on[t.id]) + l.prev.map(func(t: Lane) -> Array: return _on[t.id]):
+		for o: TrafficCar in list:
+			if o.position().distance_to(l.at(at)) < o.half.y + c.half.y + 5.0 + maxf(o.v, l.speed) * 0.9:
+				return null
+	for m in others:
+		if m.pos.distance_to(l.at(at)) < m.half.y + c.half.y + 8.0 + absf(m.speed):
+			return null
+	c.lane = l
+	c.s = at
+	c.v = minf(l.speed * 0.7, sqrt(2.0 * 2.0 * maxf(c.to_line(), 0.0)))
+	var m := VehicleCatalog.model(kind)
+	var paint := VehicleCatalog.paint_index(Color(String(m.color))) if m.has("color") else rng.randi() % VehicleCatalog.PAINTS.size()
+	c.body = fleet.add_moving(kind, paint, rng.randi() % VehicleCatalog.PLATES, Transform3D(Basis.IDENTITY, l.at(at)))
+	c.body.owner = c
+	stats.surgiram += 1
+	c.number = stats.surgiram
+	_join(c, l)
+	extend(c)
+	cars.append(c)
+	c.settle()
+	c.mover.show()
+	return c
+
+
+func drop(c: TrafficCar) -> void:
+	cars.erase(c)
+	_on[c.lane.id].erase(c)
+	if c.also != null:
+		_on[c.also.id].erase(c)
+	for b in _boxes:
+		b.claims.erase(c)
+		b.queue.erase(c)
+	c.mover.hide()
+	c.body.owner = null
+	fleet.remove(c.body)
+	stats.sumiram += 1
+
+
+## Está na imagem agora? (dentro do quadro e sem prédio na frente)
+func _seen(p: Vector3) -> bool:
+	var cam := get_viewport().get_camera_3d()
+	if cam == null:
+		return false
+	var at := p + Vector3(0, 1.0, 0)
+	if not cam.is_position_in_frustum(at) or cam.global_position.distance_to(at) > SIGHT:
+		return false
+	var q := PhysicsRayQueryParameters3D.create(cam.global_position, at, 1)
+	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+
+
+# ------------------------------------------------------------------ sons
+
+func horn(c: TrafficCar) -> void:
+	AudioManager.play_sfx_3d("buzina", c.position() + Vector3(0, 0.8, 0), -6.0, rng.randf_range(0.9, 1.12), 70.0)
+
+
+func summary() -> String:
+	var v := 0.0
+	var still := 0
+	for c in cars:
+		v += c.v
+		still += int(c.v < 0.3)
+	return "Trânsito: %d de %d carros · média %.0f km/h · %d parados" % [cars.size(), target(), v / maxf(cars.size(), 1.0) * 3.6, still]

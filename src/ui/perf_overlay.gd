@@ -6,6 +6,7 @@ extends PanelContainer
 var crowd: Crowd
 var streamer: CellStreamer
 var fleet: Fleet
+var traffic: Traffic
 var _label: Label
 var _accum := 0.0
 
@@ -52,4 +53,6 @@ func _process(delta: float) -> void:
 		lines.append(streamer.summary())
 	if fleet != null and is_instance_valid(fleet):
 		lines.append(fleet.summary())
+	if traffic != null and is_instance_valid(traffic):
+		lines.append(traffic.summary())
 	_label.text = "\n".join(lines)

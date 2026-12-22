@@ -41,6 +41,7 @@ class Lane:
 	var turn := Turn.STRAIGHT
 	var group := 0                           # faixa: a que fase do sinal obedece
 	var conflicts: Array[Lane] = []
+	var forks: Dictionary = {}               # conversões que saem da mesma faixa → metros até se separarem
 	var walks: Array[Vector3] = []           # faixas de pedestres no caminho: (entra, sai, índice em `crossings`)
 	var dir := Vector3.FORWARD               # sentido (nas conversões, o de quem entra)
 	var left: Lane = null                    # vizinhas de mesmo sentido, para onde se pode mudar
@@ -316,7 +317,11 @@ func _turns(j: Junction) -> void:
 			_turn(j, a, w[1], w[0])
 	for i in j.turns.size():
 		for k in range(i + 1, j.turns.size()):
-			if _cross(j.turns[i], j.turns[k]):
+			if j.turns[i].prev[0] == j.turns[k].prev[0]:
+				var apart := _fork(j.turns[i], j.turns[k])
+				j.turns[i].forks[j.turns[k]] = apart
+				j.turns[k].forks[j.turns[i]] = apart
+			elif _cross(j.turns[i], j.turns[k]):
 				j.turns[i].conflicts.append(j.turns[k])
 				j.turns[k].conflicts.append(j.turns[i])
 
@@ -374,9 +379,15 @@ static func _path(p0: Vector3, d0: Vector3, p1: Vector3, d1: Vector3, turn: int)
 	return out
 
 
+## Metros que dois caminhos saídos da mesma faixa correm juntos: até ali, um vai atrás do outro.
+static func _fork(a: Lane, b: Lane) -> float:
+	var s := 0.0
+	while s < minf(a.length, b.length) and a.at(s).distance_to(b.at(s)) < CROSS_GAP:
+		s += 0.5
+	return s
+
+
 static func _cross(a: Lane, b: Lane) -> bool:
-	if a.prev[0] == b.prev[0]:
-		return false                                  # saem da mesma faixa: um vai atrás do outro
 	if a.next[0] == b.next[0]:
 		return true
 	var n := int(ceilf(a.length / 1.5))

@@ -15,6 +15,7 @@ signal arrived()
 enum Mode { STORY, AMBIENT }
 
 const TURN_RATE := 6.0
+const CROSS_PACE := 1.45           # passo mínimo de quem atravessa a rua (m/s)
 const COMPANY_RANGE := 5.0         # quem está a esta distância entra na mesma conversa
 const STANDING_POSES := ["idle", "arms_crossed", "phone", "talk", "radio", "point", "umbrella", "hands_up", "cuffed", "tired"]
 
@@ -69,6 +70,10 @@ var _casting := true
 var _driven := false            # andou neste tique por drive()
 var _dodge := {}                # saindo da frente de um carro: {to, pace, from}
 var _cars: Array[RoadMover] = []  # veículos por perto (para contornar os parados)
+var _curb: Crosswalks.Walk = null  # esperando a vez de atravessar esta faixa de pedestres
+var _curb_t := 0.0
+var _curb_ask := 0.0
+var _crossing := false          # na pista: anda mais depressa e não para no meio
 var _seat := {}                 # de onde levantou (volta a sentar quando for liberada)
 var _capsule: CapsuleShape3D
 var _shape: CollisionShape3D
@@ -162,12 +167,15 @@ func walk_path(points: PackedVector3Array, closed: bool = false, speed: float = 
 	_path_i = 0
 	_path_dir = 1
 	_route_mode = false
+	_curb = null
 	walk_speed = speed
 	_arrive_pose = arrive_pose
 	_arrive_yaw = arrive_yaw
 	_moving = points.size() > 0
 	if _moving:
 		rig.pose = "umbrella" if _umbrella != null and _umbrella.visible else "idle"
+		if is_inside_tree():
+			_reach_curb()
 
 
 func walk_to(target: Vector3, speed: float = 1.3, arrive_pose: String = "", arrive_yaw: float = NAN) -> void:
@@ -181,6 +189,7 @@ func follow_route(points: PackedVector3Array, closed: bool, start_index: int, di
 	_path_i = clampi(start_index, 0, points.size() - 1)
 	_path_dir = 1 if direction >= 0 else -1
 	_route_mode = true
+	_curb = null
 	walk_speed = speed
 	_arrive_pose = ""
 	_arrive_yaw = NAN
@@ -244,6 +253,8 @@ func new_identity(p_seed: int) -> void:
 	held = false
 	_seat = {}
 	_dodge = {}
+	_curb = null
+	_crossing = false
 	rig.strafe = Vector2(0, 1)
 	_talk_timer = 0.0
 	_notice_timer = 0.0
@@ -389,7 +400,7 @@ func walk_phase() -> float:
 func notice(point: Vector3, seconds: float) -> void:
 	_notice_timer = seconds
 	_notice_point = point
-	if _moving:
+	if _moving and not _crossing:
 		_wait = maxf(_wait, seconds)
 	if rig.pose in STANDING_POSES or rig.pose == "stand":
 		face_point(point)
@@ -619,7 +630,12 @@ func _step_path(delta: float, player: Node3D) -> void:
 	if dist < 0.25:
 		_advance_point()
 		return
-	_speed = move_toward(_speed, walk_speed, delta * 2.5)
+	if _curb != null and not _may_cross(delta):
+		_speed = move_toward(_speed, 0.0, delta * 6.0)
+		return
+	if _crossing and pos.y > 0.12 and target.y > 0.1:
+		_crossing = false
+	_speed = move_toward(_speed, maxf(walk_speed, CROSS_PACE) if _crossing else walk_speed, delta * 2.5)
 	if not _cars.is_empty() and _pass_car(delta, target, dist):
 		return
 	var step := minf(_speed * delta, dist)
@@ -635,6 +651,46 @@ func _step_path(delta: float, player: Node3D) -> void:
 		next.y = pos.y + (target.y - pos.y) * step / dist
 	global_position = next
 	_face_yaw = CityLayout.yaw_from_dir(dir)
+
+
+## O próximo passo é descer para a pista numa faixa de pedestres? Então espera a vez na calçada.
+func _reach_curb() -> void:
+	_curb = null
+	if mode != Mode.AMBIENT or busy_by != null or Traffic.current == null or not _moving or _path.is_empty():
+		return
+	var to := _path[_path_i]
+	if to.y > 0.08 or global_position.y < 0.08 or absf(global_position.y) > 0.6:
+		return
+	_curb = Traffic.current.crosswalks.at(to)
+	_curb_t = 0.0
+	_curb_ask = randf_range(0.0, 0.5)
+
+
+## Na beira da calçada: olha o sinal e os carros de tempos em tempos. Verdadeiro quando já dá para ir.
+func _may_cross(delta: float) -> bool:
+	_curb_t += delta
+	_curb_ask -= delta
+	if _curb_ask > 0.0:
+		return false
+	_curb_ask = randf_range(0.18, 0.4)
+	var t := Traffic.current
+	if t != null and not t.may_cross(_curb, self, maxf(walk_speed, CROSS_PACE), _curb_t):
+		var car := t.nearest_coming(_curb)
+		_face_yaw = CityLayout.yaw_from_dir(Vector3(_path[_path_i].x - global_position.x, 0.0, _path[_path_i].z - global_position.z))
+		if car.is_finite() and _notice_timer <= 0.0:
+			rig.look_target = car + Vector3(0, 1.0, 0)
+		return false
+	_curb = null
+	_crossing = true
+	return true
+
+
+func is_waiting_to_cross() -> bool:
+	return _curb != null
+
+
+func is_crossing() -> bool:
+	return _crossing
 
 
 ## Carro parado no caminho: dá a volta por ele. Falso se o caminho está livre.
@@ -708,6 +764,8 @@ func _advance_point() -> void:
 		if not is_nan(_arrive_yaw):
 			_face_yaw = _arrive_yaw
 		arrived.emit()
+	else:
+		_reach_curb()
 
 
 func _ambient_look(player: Node3D) -> Variant:

@@ -1,0 +1,577 @@
+class_name TrafficCar
+extends RefCounted
+## Um motorista do trânsito e o carro dele. Anda pela malha das ruas (RoadNetwork): o meio do carro está a `s`
+## metros do começo de `lane` e `side` metros à direita do meio dela; `route` diz por onde segue. Dez vezes por
+## segundo ele olha em volta e decide quanto acelerar (`think`); a cada passo de física, só anda (`step`).
+##
+## O espaço que ele quer do carro da frente cresce com a velocidade e com a pressa com que se aproxima (modelo
+## de motorista inteligente, IDM). Linha de retenção, gente, faixa de pedestres e carro parado entram na mesma
+## conta, como se fossem um carro à frente.
+
+const Lane := RoadNetwork.Lane
+const Turn := RoadNetwork.Turn
+
+const BRAKE := 2.3                       # freada tranquila (m/s²)
+const HARD := 7.5                        # a mais forte
+const GAP := 2.0                         # espaço parado atrás de alguém (m)
+const LINE := 0.5                        # e atrás da linha de retenção
+const SLIDE := 1.7                       # velocidade máxima para o lado, ao mudar de faixa (m/s)
+const PLAN := 3                          # quantas faixas à frente o caminho já está escolhido
+const SAMPLES := [0.0, 0.5, 1.0, 1.6, 2.3]  # instantes em que prevê onde os outros vão estar (s)
+const ROOM_BESIDE := 0.32                # folga ao passar rente a alguma coisa
+
+enum State { DRIVING, STOPPED_BY_CRASH, GONE }
+
+var traffic: Traffic
+var body: FleetCar
+var mover: RoadMover
+var kind := "sedan"
+var half := Vector2(0.9, 2.2)            # meia largura e meio comprimento
+var base := 2.6                          # entre-eixos
+var wheel_r := 0.31
+var long := false                        # ônibus: só avenida, sem pressa
+
+var lane: Lane
+var s := 0.0
+var prev: Lane                           # de onde veio: a traseira ainda pode estar lá
+var also: Lane                           # faixa vizinha que ainda ocupa enquanto muda
+var route: Array[Lane] = []              # conversões e faixas seguintes
+var claims: Array[Lane] = []             # conversões reservadas (Traffic.claim), até a traseira sair delas
+var v := 0.0
+var a := 0.0
+var side := 0.0
+var side_to := 0.0
+var side_v := 0.0
+
+var pace := 1.0                          # quanto do limite da rua ele usa
+var accel := 1.7
+var headway := 1.35                      # segundos atrás do da frente
+var react := 0.5                         # demora para sair no verde
+var patience := 5.0                      # segundos esperando até buzinar
+var polite := true                       # para na faixa sem sinal
+var number := 0
+
+var waiting := 0.0                       # segundos parado
+var line_t := 0.0                        # segundos parado na linha de um cruzamento
+var why := ""                            # o que está segurando o carro (testes, depuração)
+var held_by: Object = null               # quem está na frente e não é do trânsito
+var blinker := 0
+var alarm := 0.0                         # assustado: foge ou para, por tantos segundos
+var alarm_at := Vector3.ZERO
+
+var _lead: TrafficCar
+var _lead_gap := INF
+var _change_t := 0.0
+var _slow_t := 0.0                       # há quanto tempo o da frente atrapalha
+var _gave := {}                          # faixa de pedestres → segundos que já esperou nela
+var _horn_t := 0.0
+var _place := Vector3.ZERO               # resultado de _locate: (à frente, à direita, 0)
+var _way := Vector3.FORWARD              # e o rumo do caminho ali
+var _xf := Transform3D.IDENTITY
+var _steer := 0.0
+
+
+func _init(t: Traffic, p_kind: String, temper: float) -> void:
+	traffic = t
+	kind = p_kind
+	var m := VehicleCatalog.model(kind)
+	var h := VehicleCatalog.half_size(kind)
+	half = Vector2(h.x, h.z)
+	var axles: Array = m.form.axles
+	base = absf(float(axles[1]) - float(axles[0]))
+	wheel_r = float(m.form.wheel[0])
+	long = half.y > 4.0
+	pace = lerpf(0.84, 1.14, temper)
+	accel = lerpf(1.35, 2.3, temper) * (0.6 if long else 1.0)
+	headway = lerpf(1.75, 0.95, temper)
+	react = lerpf(0.95, 0.25, temper)
+	patience = lerpf(8.0, 2.6, temper)
+	polite = temper < 0.68
+	mover = RoadMover.new(self, half)
+
+
+# ------------------------------------------------------------------ lugar
+
+## O ponto do caminho a `d` metros do meio do carro (negativo: atrás).
+func path_at(d: float) -> Vector3:
+	var x := s + d
+	if x < 0.0:
+		if prev != null:
+			return prev.at(maxf(prev.length + x, 0.0))
+		return lane.pts[0] + lane.heading(0.0) * x
+	if x <= lane.length:
+		return lane.at(x)
+	x -= lane.length
+	for l in route:
+		if x <= l.length:
+			return l.at(x)
+		x -= l.length
+	var last := lane if route.is_empty() else route[route.size() - 1]
+	return last.at(last.length) + last.heading(last.length) * x
+
+
+func position() -> Vector3:
+	return _xf.origin
+
+
+func transform() -> Transform3D:
+	return _xf
+
+
+func forward() -> Vector3:
+	return -_xf.basis.z
+
+
+## Distância do para-choque da frente até o fim da faixa.
+func to_line() -> float:
+	return lane.length - s - half.y
+
+
+## Conversão em que vai entrar (ou já está).
+func next_turn() -> Lane:
+	if lane.junction != null:
+		return lane
+	return route[0] if not route.is_empty() else null
+
+
+## Já tem a vez no próximo cruzamento, ou está nele?
+func has_right() -> bool:
+	return lane.junction != null or not route.is_empty() and claims.has(route[0])
+
+
+func can_stop(dist: float, how: float = 3.2) -> bool:
+	return v * v / (2.0 * maxf(dist, 0.1)) < how
+
+
+# ------------------------------------------------------------------ olhar em volta
+
+func think(dt: float) -> void:
+	why = ""
+	held_by = null
+	alarm = maxf(0.0, alarm - dt)
+	_horn_t = maxf(0.0, _horn_t - dt)
+	_change_t = maxf(0.0, _change_t - dt)
+	side_to = 0.0
+	var top := _top_speed()
+	var press := 0.0                       # quanto os obstáculos mandam frear (m/s²)
+	press = maxf(press, _mind_leader())
+	press = maxf(press, _mind_junctions(dt))
+	press = maxf(press, _mind_crossings(dt))
+	press = maxf(press, _mind_others())
+	press = maxf(press, _mind_people())
+	top = _mind_siren(top)
+	if alarm > 0.0:
+		top = _mind_alarm(top)
+	var x := v / maxf(top, 0.2)
+	a = clampf(accel * (1.0 - x * x * x * x) - press, -HARD, accel)
+	if top <= 0.0:
+		a = -BRAKE
+	if v < 0.05 and a < 0.05:
+		a = 0.0
+		v = 0.0
+	waiting = waiting + dt if v < 0.25 else 0.0
+	_consider_lanes(dt)
+	_honk_at_blocker()
+	_signal()
+
+
+## Limite da rua, do temperamento e das curvas que vêm.
+func _top_speed() -> float:
+	var top := lane.speed * (pace if lane.junction == null else minf(pace, 1.05))
+	var d := lane.length - s
+	var reach := v * v / (2.0 * 1.6) + 6.0
+	for l in route:
+		if d > reach:
+			break
+		var most := l.speed * minf(pace, 1.05)
+		if most < top:
+			top = minf(top, sqrt(most * most + 2.0 * 1.6 * maxf(d - 1.0, 0.0)))
+		d += l.length
+	return top
+
+
+## Freada pedida por algo a `gap` metros, do qual se aproxima a `closing` m/s.
+func _press(gap: float, closing: float, room: float = GAP, time: float = -1.0) -> float:
+	var t := headway if time < 0.0 else time
+	var want := room + maxf(0.0, v * t + v * closing / (2.0 * sqrt(accel * BRAKE)))
+	var k := want / maxf(gap, 0.05)
+	return minf(accel * k * k, HARD * 1.5)
+
+
+## O carro do trânsito logo à frente, nesta faixa ou nas seguintes.
+func _mind_leader() -> float:
+	_lead = null
+	_lead_gap = INF
+	var look := 12.0 + v * 3.0 + v * v / (2.0 * BRAKE)
+	var out := 0.0
+	for l: Lane in [lane, also]:
+		if l == null:
+			continue
+		var list: Array = traffic.on_lane(l)
+		var i := list.find(self)
+		if i >= 0 and i + 1 < list.size():
+			var c: TrafficCar = list[i + 1]
+			var gap := c.s - s - c.half.y - half.y
+			if gap < _lead_gap:
+				_lead_gap = gap
+				_lead = c
+	_mind_forks(lane, 0.0)
+	if _lead == null:
+		var d := lane.length - s
+		for k in route.size():
+			if d > look:
+				break
+			var l := route[k]
+			var list: Array = traffic.on_lane(l)
+			if not list.is_empty():
+				_lead = list[0]
+				_lead_gap = d + _lead.s - _lead.half.y - half.y
+			_mind_forks(l, d + s)
+			if _lead != null:
+				break
+			d += l.length
+	if _lead != null and _lead_gap < look:
+		out = _press(_lead_gap, v - _lead.v)
+		if out > accel * 0.8:
+			why = "carro"
+	return out
+
+
+## Quem saiu da mesma faixa para outro lado: enquanto os caminhos correm juntos, também está à frente.
+## `d`: metros do começo da conversão `l`, contados do começo da nossa faixa.
+func _mind_forks(l: Lane, d: float) -> void:
+	for other: Lane in l.forks:
+		var apart: float = l.forks[other]
+		for c: TrafficCar in traffic.on_lane(other):
+			var gap := d + c.s - s - c.half.y - half.y
+			if c.s - c.half.y < apart and d + c.s > s and gap < _lead_gap:
+				_lead = c
+				_lead_gap = gap
+
+
+## Linhas de retenção dentro da distância de freada: reserva cada cruzamento ou para antes dele. Dois podem
+## estar tão perto que, ao entrar no primeiro, já é preciso saber se o segundo está aberto.
+func _mind_junctions(dt: float) -> float:
+	var reach := v * v / (2.0 * BRAKE) + v * 0.6 + 4.0
+	var d := to_line()
+	var first := lane.junction == null
+	if not first or d > 3.0 or v > 0.5:
+		line_t = 0.0
+	for l in route:
+		if d > reach:
+			break
+		if l.junction != null:
+			if first and d < 3.0 and v < 0.5:
+				line_t += dt
+			# com o bico já além da linha não há mais o que esperar
+			if not (first and d < -0.8) and not traffic.claim(self, l, d):
+				why = "vez"
+				return _press(d + LINE, v, LINE, 0.55)
+			first = false
+		d += l.length
+	return 0.0
+
+
+## Faixas de pedestres sem sinal (ou na saída de uma conversão): dá passagem a quem espera na calçada.
+func _mind_crossings(dt: float) -> float:
+	var out := 0.0
+	var reach := v * v / (2.0 * BRAKE) + v * 0.5 + 3.0
+	var d := -s
+	for k in range(-1, route.size()):
+		var l := lane if k < 0 else route[k]
+		if d > reach + half.y:
+			break
+		for w3 in l.walks:
+			var ahead := d + w3.x - half.y
+			if ahead < -0.4 or ahead > reach:
+				continue
+			var w := traffic.crosswalks.walks[int(w3.z)]
+			if not polite or traffic.obeys_signal(w) or not w.waiting(traffic.now):
+				continue
+			var spent := float(_gave.get(w.id, 0.0))
+			if spent > 5.0 or (v > 1.0 and not can_stop(ahead, 2.8)):
+				continue
+			_gave[w.id] = spent + (dt if v < 0.4 else 0.0)
+			var p := _press(ahead + 0.2, v, LINE, 0.5)
+			if p > out:
+				out = p
+				why = "travessia"
+		d += l.length
+	if _gave.size() > 6:
+		_gave.clear()
+	return out
+
+
+## Veículos fora da malha (a viatura do jogador, o apoio, um carro batido): cede, segue ou passa ao lado.
+func _mind_others() -> float:
+	var out := 0.0
+	var reach := v * v / (2.0 * BRAKE) + v * 1.2 + 16.0
+	for m in traffic.others:
+		var d := m.pos - _xf.origin
+		if d.length_squared() > (reach + m.half.y) ** 2 or absf(d.y) > 3.0:
+			continue
+		var vel := m.velocity()
+		for t: float in SAMPLES:
+			if t > 0.0 and absf(m.speed) < 0.6:
+				break
+			if not _locate(m.pos + vel * t, reach):
+				continue
+			var right := Vector3(-_way.z, 0.0, _way.x)
+			var wide := absf(right.dot(m.right)) * m.half.x + absf(right.dot(m.fwd)) * m.half.y
+			var deep := absf(_way.dot(m.right)) * m.half.x + absf(_way.dot(m.fwd)) * m.half.y
+			var gap := _place.x - deep - half.y
+			if gap < -half.y * 1.6 or absf(_place.y - side) > wide + half.x + ROOM_BESIDE:
+				continue
+			if t > 0.0 and absf(gap / maxf(v, 1.5) - t) > 1.1:
+				continue                     # passa antes ou depois dele
+			var along := vel.dot(_way)
+			if absf(m.speed) < 0.6:
+				var pass_at := _pass_beside(_place.y, wide)
+				if not is_nan(pass_at) and gap > -1.0:
+					side_to = pass_at
+					# só freia se ainda não abriu o bastante
+					if absf(pass_at - side) < 0.35:
+						continue
+					out = maxf(out, _press(maxf(gap, 0.6), v - 1.6, 0.6, 0.4))
+					break
+			var p := _press(maxf(gap, 0.1), v - along)
+			if p > out:
+				out = p
+				why = "veículo"
+				held_by = m.owner
+			break
+	return out
+
+
+## Quanto se afastar do meio da faixa para passar ao lado de algo parado, ou NAN se não couber.
+func _pass_beside(at: float, wide: float) -> float:
+	var room := traffic.room_of(lane)
+	var need := wide + half.x + ROOM_BESIDE + 0.08
+	var best := NAN
+	for to: float in [at - need, at + need]:
+		if to < 0.0 and -to > room.x - half.x or to > 0.0 and to > room.y - half.x:
+			continue
+		if is_nan(best) or absf(to) < absf(best):
+			best = to
+	return best
+
+
+## Gente na pista: freia para não chegar lá junto com ela.
+func _mind_people() -> float:
+	var out := 0.0
+	var reach := v * v / (2.0 * 3.0) + v * 1.0 + 7.0
+	for w in traffic.walkers:
+		var d := w.pos - _xf.origin
+		if d.length_squared() > (reach + half.y) ** 2:
+			continue
+		for t: float in SAMPLES:
+			if t > 0.0 and w.vel.length_squared() < 0.05:
+				break
+			if not _locate(w.pos + w.vel * t, reach):
+				continue
+			var gap := _place.x - half.y - 0.3
+			if gap < -half.y * 1.5 or absf(_place.y - side) > half.x + 0.75:
+				continue
+			if gap < 0.0 and absf(_place.y - side) > half.x + 0.1:
+				continue                    # já está ao lado da porta
+			if t > 0.0 and absf(gap / maxf(v, 1.4) - t) > 1.0:
+				continue
+			var p := _press(maxf(gap, 0.05), v, 1.3, 0.5)
+			if p > out:
+				out = p
+				why = "gente"
+				held_by = w.who
+			break
+	return out
+
+
+## Sirene por perto: abre um corredor no meio (faixa da esquerda encosta à esquerda; a da direita, à direita).
+func _mind_siren(top: float) -> float:
+	for m in traffic.sirens:
+		var l := m.local(_xf.origin)
+		if absf(m.speed) < 2.0 or absf(l.x) > 9.0 or l.y < -m.half.y - 3.0 or l.y > 55.0:
+			continue
+		var room := traffic.room_of(lane)
+		var left := lane.left == null and lane.right != null
+		side_to = -maxf(0.0, room.x - half.x - 0.15) if left else maxf(0.0, room.y - half.x - 0.15)
+		if lane.junction != null:
+			return minf(top, 5.0)            # não para no meio do cruzamento
+		why = "sirene"
+		return minf(top, 1.6 if absf(side_to - side) > 0.3 else 0.0)
+	return top
+
+
+## Tiro ou batida feia perto: para longe do que está à frente, foge do que ficou para trás.
+func _mind_alarm(top: float) -> float:
+	var d := alarm_at - _xf.origin
+	if d.dot(forward()) > 0.0:
+		return 0.0 if d.length() < 45.0 and lane.junction == null else top
+	return top * 1.3
+
+
+## Onde o ponto cai no caminho do carro: `_place` = (metros à frente do meio, metros à direita da faixa).
+func _locate(p: Vector3, reach: float) -> bool:
+	var d := -s
+	var best := INF
+	for k in range(-1, route.size()):
+		var l := lane if k < 0 else route[k]
+		if d > reach + half.y:
+			break
+		var at := RoadNetwork.project(l, p)
+		var q := l.at(at)
+		var off := Vector3(p.x - q.x, 0.0, p.z - q.z)
+		var gap := off.length_squared()
+		if gap < best - 0.01:
+			best = gap
+			_way = l.heading(at)
+			_place = Vector3(d + at, off.dot(Vector3(-_way.z, 0.0, _way.x)), 0.0)
+			if gap > 0.01 and (at <= 0.0 and k < 0 or at >= l.length and k == route.size() - 1):
+				# antes do começo ou depois do fim: conta também o que sobra ao comprido
+				_place.x += off.dot(_way)
+		d += l.length
+	return best < 64.0 and _place.x > -half.y - 1.0 and _place.x < reach + half.y
+
+
+# ------------------------------------------------------------------ mudar de faixa
+
+func _consider_lanes(dt: float) -> void:
+	if lane.junction != null or lane.left == null and lane.right == null or also != null:
+		return
+	var left_m := lane.length - s
+	var must := not traffic.leads_on(lane, self)
+	if must:
+		why = why if why != "" else "sem saída"
+	# o da frente atrapalha há algum tempo
+	var slow := _lead != null and _lead_gap < 9.0 + v * 1.8 and _lead.v < lane.speed * pace - 3.5 and _lead.why != "vez" and _lead.lane == lane
+	_slow_t = _slow_t + dt if slow or held_by is Vehicle or alarm > 0.0 else 0.0
+	if _change_t > 0.0 or v < 1.2 or left_m < half.y + 12.0 + v * 2.2 or s < half.y or has_right():
+		return
+	if not must and _slow_t < (0.8 if held_by is Vehicle else 1.6 + patience * 0.2):
+		return
+	for to: Lane in [lane.left, lane.right]:
+		if to == null or not to.open or not traffic.leads_on(to, self):
+			continue
+		if _fits(to, must):
+			_move_to(to)
+			return
+
+
+## Cabe na faixa ao lado sem fechar ninguém, e vale a pena?
+func _fits(to: Lane, must: bool) -> bool:
+	var ahead := INF
+	for c: TrafficCar in traffic.on_lane(to):
+		var d := c.s - s
+		var gap := absf(d) - c.half.y - half.y
+		if d >= 0.0:
+			ahead = minf(ahead, gap)
+			if gap < 2.0 + maxf(0.0, v - c.v) * 1.6:
+				return false
+		elif gap < 3.0 + maxf(0.0, c.v - v) * 1.8:
+			return false
+	for m in traffic.others:
+		var at := RoadNetwork.project(to, m.pos)
+		if m.pos.distance_to(to.at(at)) < m.half.x + 1.6 and at > s - 12.0 - maxf(0.0, m.speed - v) * 2.0 and at < s + 16.0 + v * 1.5:
+			return false
+	return must or ahead > _lead_gap + 8.0 or held_by is Vehicle
+
+
+func _move_to(to: Lane) -> void:
+	var gap := (to.pts[0] - lane.pts[0]).dot(Vector3(-lane.dir.z, 0.0, lane.dir.x))
+	traffic.switch_lane(self, to)
+	side -= gap
+	_change_t = 5.0
+	_slow_t = 0.0
+
+
+# ------------------------------------------------------------------ buzina e luzes
+
+func _honk_at_blocker() -> void:
+	if _horn_t > 0.0 or waiting < patience:
+		return
+	var blocked := held_by != null and why in ["veículo", "gente"]
+	# o da frente dormiu no verde
+	if not blocked and _lead != null and _lead_gap < 5.0 and _lead.waiting > 3.0 and _lead.why == "" and _lead.lane == lane:
+		blocked = true
+	if not blocked:
+		return
+	_horn_t = traffic.rng.randf_range(4.5, 10.0)
+	traffic.horn(self)
+
+
+func _signal() -> void:
+	blinker = 0
+	if also != null or absf(side) > 1.0:
+		blinker = 1 if side < 0.0 else -1
+	elif absf(side_to) > 0.4 and v < 3.0:
+		blinker = signi(int(signf(side_to)))
+	else:
+		var t := next_turn()
+		if t != null and t.turn != Turn.STRAIGHT and (lane.junction != null or lane.length - s < 38.0):
+			blinker = 1 if t.turn == Turn.RIGHT else -1
+	var on := FleetCar.DRIVER | Vehicle.Light.ON
+	if traffic.dark:
+		on |= Vehicle.Light.HEAD
+	if a < -0.7 or v < 0.15:
+		on |= Vehicle.Light.STOP
+	if blinker != 0:
+		on |= Vehicle.Light.LEFT if blinker < 0 else Vehicle.Light.RIGHT
+	body.lights = on
+
+
+# ------------------------------------------------------------------ andar
+
+func step(delta: float) -> void:
+	v = maxf(v + a * delta, 0.0)
+	var go := v * delta
+	s += go
+	while s > lane.length:
+		if route.is_empty():
+			s = lane.length
+			v = 0.0
+			break
+		traffic.next_lane(self)
+	_slide(delta)
+	_put(go, delta)
+
+
+## Vai para o lado que quer, tão mais devagar quanto menor a velocidade.
+func _slide(delta: float) -> void:
+	var gap := side_to - side
+	var most := minf(SLIDE, v * 0.34)
+	var want := clampf(gap * 1.5, -most, most)
+	side_v = move_toward(side_v, want, delta * 3.2)
+	if v < 0.05:
+		side_v = 0.0
+	side += side_v * delta
+	if also != null and absf(side) < 1.35:
+		traffic.left_lane(self)
+
+
+func _put(go: float, delta: float) -> void:
+	var front := path_at(base * 0.5)
+	var back := path_at(-base * 0.5)
+	var dir := (front - back)
+	dir.y = 0.0
+	dir = dir.normalized() if dir.length_squared() > 0.001 else lane.heading(s)
+	var right := Vector3(-dir.z, 0.0, dir.x)
+	var at := (front + back) * 0.5 + right * side
+	var yaw := atan2(-dir.x, -dir.z)
+	if v > 0.1:
+		yaw -= atan2(side_v, maxf(v, 2.0))
+	var before := _xf
+	_xf = Transform3D(Basis(Vector3.UP, yaw), Vector3(at.x, 0.0, at.z))
+	var turned := angle_difference(atan2(before.basis.z.x, before.basis.z.z), yaw) if go > 0.004 else 0.0
+	var curve := clampf(-turned / go, -0.35, 0.35) if go > 0.004 else 0.0
+	if go > 0.004:
+		_steer = Util.damp(_steer, clampf(-atan(curve * base), -0.6, 0.6), 9.0, delta)
+	body.steer = _steer
+	body.spin = fposmod(body.spin - go / wheel_r, TAU)
+	traffic.fleet.carry(body, _xf)
+	mover.put(_xf, v, curve)
+
+
+## Põe o carro na malha sem vir de lugar nenhum (acabou de surgir, ou voltou de uma batida).
+func settle() -> void:
+	_put(0.0, 0.016)
+	body.before = _xf
+	mover.put(_xf, v, 0.0)

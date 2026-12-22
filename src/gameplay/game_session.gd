@@ -25,6 +25,7 @@ var player: Player
 var camera_rig: CameraRig
 var entities: WorldEntities
 var crowd: Crowd
+var traffic: Traffic
 var cinematics: CinematicPlayer
 var mission_director: MissionDirector
 var dialogue_director: DialogueDirector
@@ -68,6 +69,9 @@ func setup(w: World, u: UIRoot) -> void:
 	crowd.name = "Multidao"
 	world.entities_root.add_child(crowd)
 	crowd.setup(world.layout, world.time_of_day, world.weather)
+	traffic = Traffic.new()
+	world.entities_root.add_child(traffic)
+	traffic.setup(world.layout, world.fleet, crowd, world.time_of_day)
 
 	cinematics = CinematicPlayer.new()
 	cinematics.name = "Cinematicas"
@@ -109,6 +113,7 @@ func setup(w: World, u: UIRoot) -> void:
 	ui.perf.crowd = crowd
 	ui.perf.streamer = world.streamer
 	ui.perf.fleet = world.fleet
+	ui.perf.traffic = traffic
 	ui.touch.camera_rig = camera_rig
 	ui.touch.interactor = player.interactor
 
@@ -228,6 +233,7 @@ func _prepare() -> void:
 	driving.abandon()
 	mission_director.reset()
 	police.reset()
+	traffic.restart()
 	world.fleet.reset()
 	crowd.clear()
 	crowd.enabled = true

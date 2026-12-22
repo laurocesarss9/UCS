@@ -25,6 +25,8 @@ func _ready() -> void:
 		return
 	driving = session.driving
 	car = session.entities.vehicle(GameSession.SHIFT_CAR)
+	session.traffic.enabled = false            # o trânsito tem teste próprio (traffic_test); aqui a rua é só da viatura
+	session.traffic.restart()
 	for k in times:
 		for test: String in CASES:
 			if not only.is_empty() and not only.has(test):
