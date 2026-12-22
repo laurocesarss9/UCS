@@ -10,6 +10,8 @@ var camera_rig: CameraRig
 var entities: WorldEntities
 var crowd: Crowd
 var cinematics: CinematicPlayer
+var police: PoliceDirector
+var operation: StoryFight = null     # operação em andamento (objetivo "confront")
 
 
 func setup(w: World, p: Player, cam: CameraRig, ents: WorldEntities, c: Crowd, cin: CinematicPlayer) -> void:
@@ -56,6 +58,12 @@ func run_action(a: Dictionary) -> void:
 			var v := entities.vehicle(str(a.get("id", "")))
 			if v != null:
 				v.set_siren(bool(a.get("on", true)))
+		"vehicle":
+			var car := entities.vehicle(str(a.get("id", "")))
+			if car != null:
+				car.set_present(bool(a.get("visible", true)))
+		"confront":
+			_start_operation(str(a.get("id", "")))
 		"music":
 			AudioManager.play_music(str(a.get("name", "")), float(a.get("fade", 2.0)))
 		"stop_music":
@@ -96,6 +104,19 @@ func run_action(a: Dictionary) -> void:
 			push_warning("[MissionDirector] Ação desconhecida: %s" % kind)
 
 
+func _start_operation(id: String) -> void:
+	if operation != null and is_instance_valid(operation):
+		operation.cancel()
+	operation = StoryFight.start(self, id)
+
+
+## Encerra a operação em andamento, sem consequências (fim da partida, novo jogo).
+func reset() -> void:
+	if operation != null and is_instance_valid(operation):
+		operation.cancel()
+	operation = null
+
+
 func _teleport(a: Dictionary) -> void:
 	var pos: Variant = null
 	if a.has("target"):
@@ -126,8 +147,7 @@ func _npc(a: Dictionary) -> void:
 		push_warning("[MissionDirector] NPC inexistente: %s" % str(a.get("id", "")))
 		return
 	if a.has("visible"):
-		n.visible = bool(a["visible"])
-		n.collision_layer = 4 if n.visible else 0
+		n.set_present(bool(a["visible"]))
 	if a.has("talk"):
 		n.talk_enabled = bool(a["talk"])
 	var target: Variant = null

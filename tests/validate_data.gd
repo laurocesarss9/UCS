@@ -6,12 +6,13 @@ extends Node
 ## Uso: godot --headless --path . res://tests/validate_data.tscn
 ## Sai com código 0 se tudo estiver certo e 1 se houver erro (avisos não reprovam).
 
-const OBJECTIVE_TYPES := ["cinematic", "talk", "goto", "interact", "collect", "wait"]
+const OBJECTIVE_TYPES := ["cinematic", "talk", "goto", "interact", "collect", "wait", "confront"]
 ## Ações tratadas pelo MissionManager (estado) e pelo MissionDirector (mundo/câmera/áudio).
 const STATE_ACTIONS := ["set_flag", "rep", "xp", "item", "evidence", "notify", "set_chapter"]
 const WORLD_ACTIONS := ["play_cinematic", "set_weather", "set_time", "teleport_player", "fade", "door",
 	"npc", "siren", "music", "stop_music", "sfx", "crowd", "radio", "dialogue", "title_card",
-	"player_pose", "player_control", "save", "alerta"]
+	"player_pose", "player_control", "save", "alerta", "vehicle", "confront"]
+const CIVIL_POSES := ["idle", "arms_crossed", "phone", "radio", "talk", "sit", "search", "cower", "tired", "point"]
 const CINEMATIC_DIR := "res://data/cinematics"
 const AUDIO_DIR := "res://assets/audio"
 const MAX_LINE := 240                     # acima disso a fala pode não caber na caixa
@@ -45,6 +46,8 @@ func _ready() -> void:
 	_check_layout(world.layout)
 	_check_missions()
 	_check_cinematics()
+	_check_confronts()
+	_check_operations(world.layout)
 	for w in warnings:
 		print("  aviso: " + w)
 	for e in errors:
@@ -93,9 +96,30 @@ func _collect_flags() -> void:
 				_add_flags(c)
 	var all_actions: Array = []
 	for mid: String in MissionManager.missions.keys():
-		for obj: Dictionary in MissionManager.missions[mid].get("objectives", []):
+		var m: Dictionary = MissionManager.missions[mid]
+		for f: String in (m.get("assume", {}) as Dictionary):
+			flags_set[f] = true
+		for s: String in (m.get("setups", {}) as Dictionary):
+			all_actions.append_array(m.setups[s].get("enter", []))
+			all_actions.append_array(m.setups[s].get("leave", []))
+		for obj: Dictionary in m.get("objectives", []):
 			all_actions.append_array(obj.get("on_start", []))
 			all_actions.append_array(obj.get("on_complete", []))
+			all_actions.append_array(obj.get("on_retry", []))
+			if obj.has("lost_flag"):
+				flags_set[str(obj.lost_flag)] = true
+			for n: String in (obj.get("npc_dialogues", {}) as Dictionary):
+				if obj.npc_dialogues[n] is Dictionary:
+					all_actions.append_array(obj.npc_dialogues[n].get("then", []))
+	for op: String in _operations():
+		var o: Dictionary = StoryFight.data()[op]
+		flags_set[str(o.flag)] = true
+		flags_set[str(o.flag) + "_mentiu"] = true
+		for e: Dictionary in o.envolvidos:
+			flags_set["%s_%s" % [o.flag, e.chave]] = true
+		for w: String in (o.get("jeitos", {}) as Dictionary):
+			if o.jeitos[w].has("flag"):
+				flags_set[str(o.jeitos[w].flag)] = true
 	for cid: String in cinematics.keys():
 		all_actions.append_array(cinematics[cid].get("on_start", []))
 		all_actions.append_array(cinematics[cid].get("on_end", []))
@@ -104,6 +128,10 @@ func _collect_flags() -> void:
 	for a: Dictionary in all_actions:
 		if str(a.get("action", "")) == "set_flag":
 			flags_set[str(a.get("flag", a.get("id", "")))] = true
+
+
+func _operations() -> Array:
+	return StoryFight.data().keys().filter(func(k: String) -> bool: return not k.begins_with("_"))
 
 
 func _add_flags(src: Variant) -> void:
@@ -312,6 +340,8 @@ func _check_chapters() -> void:
 		_expect(str(ch.get("title", "")) != "", "capítulo '%s' sem título" % ch.get("id", "?"))
 		if m != "":
 			_expect(MissionManager.missions.has(m), "capítulo '%s' aponta para missão inexistente '%s'" % [ch.get("id", "?"), m])
+		if ch.has("requires"):
+			_expect(MissionManager.missions.has(str(ch.requires)), "capítulo '%s' exige missão inexistente '%s'" % [ch.get("id", "?"), ch.requires])
 
 
 # ------------------------------------------------------------------ mapa
@@ -340,6 +370,17 @@ func _check_missions() -> void:
 	for mid: String in MissionManager.missions.keys():
 		var m: Dictionary = MissionManager.missions[mid]
 		_expect(str(m.get("title", "")) != "", "%s: missão sem título" % mid)
+		for link: String in ["after", "next_mission"]:
+			if m.has(link):
+				_expect(MissionManager.missions.has(str(m[link])), "%s: '%s' cita missão inexistente '%s'" % [mid, link, m[link]])
+		if m.has("offer"):
+			_expect(WorldRegistry.has_target(str(m.offer.get("target", ""))) and str(m.offer.get("text", "")) != "", "%s: 'offer' sem lugar ou texto" % mid)
+			_expect(m.offer.has("if"), "%s: 'offer' sem condição apareceria para sempre" % mid)
+			_check_condition_flags(m.offer.get("if"), "%s/offer" % mid)
+			_expect(str(m.objectives[0].get("type", "")) == "cinematic", "%s: missão oferecida na rua precisa abrir com uma cinemática" % mid)
+		for s: String in (m.get("setups", {}) as Dictionary):
+			for part: String in ["enter", "leave"]:
+				_check_actions(m.setups[s].get(part, []), "%s/cenário %s.%s" % [mid, s, part])
 		var obj_ids := {}
 		for obj: Dictionary in m.get("objectives", []):
 			var oid := str(obj.get("id", ""))
@@ -365,15 +406,24 @@ func _check_missions() -> void:
 							"%s: evidência '%s' não está no mapa nem é dada por um diálogo" % [where, t])
 					if obj.has("area"):
 						_expect(WorldRegistry.has_target(str(obj["area"])), "%s: área '%s' não existe no mapa" % [where, obj["area"]])
+				"confront":
+					_expect(str(obj.get("operation", "")) in _operations(), "%s: operação inexistente '%s'" % [where, obj.get("operation", "")])
+					_expect(obj_ids.has(str(obj.get("retry", ""))), "%s: 'retry' precisa ser um objetivo anterior ('%s')" % [where, obj.get("retry", "")])
+					_check_actions([obj.get("retry_at", {})], where + ".retry_at")
+			if obj.has("setup"):
+				_expect((m.get("setups", {}) as Dictionary).has(str(obj.setup)), "%s: cenário inexistente '%s'" % [where, obj.setup])
 			if obj.has("requires"):
 				_check_condition_flags(obj["requires"], where)
-			for key: String in ["on_start", "on_complete"]:
+			for key: String in ["on_start", "on_complete", "on_retry"]:
 				_check_actions(obj.get(key, []), "%s.%s" % [where, key])
 			for npc_id: String in (obj.get("npc_dialogues", {}) as Dictionary).keys():
 				_expect(WorldRegistry.get_entity(npc_id) != null, "%s: npc_dialogues cita NPC inexistente '%s'" % [where, npc_id])
 				var nd: Variant = obj["npc_dialogues"][npc_id]
 				var did := str(nd.get("dialogue", "")) if nd is Dictionary else str(nd)
 				_expect(DialogueManager.has_dialogue(did), "%s: npc_dialogues cita diálogo inexistente '%s'" % [where, did])
+				if nd is Dictionary:
+					_check_condition_flags(nd.get("if"), where)
+					_check_actions(nd.get("then", []), "%s.npc_dialogues.%s" % [where, npc_id])
 				if nd is Dictionary and (nd as Dictionary).has("evidence"):
 					_expect(GameState.items_db.has(str(nd["evidence"])), "%s: npc_dialogues cita evidência inexistente '%s'" % [where, nd["evidence"]])
 		for entry: Variant in m.get("summary_flags", []):
@@ -402,7 +452,11 @@ func _check_actions(actions: Array, where: String) -> void:
 		if a.has("if"):
 			_check_condition_flags(a["if"], where)
 		match kind:
-			"npc", "door", "siren":
+			"confront":
+				_expect(str(a.get("id", "")) in _operations(), "%s: operação inexistente '%s'" % [where, a.get("id", "")])
+			"teleport_player":
+				_expect(a.has("pos") or WorldRegistry.has_target(str(a.get("target", ""))), "%s: teletransporte para lugar inexistente '%s'" % [where, a.get("target", "")])
+			"npc", "door", "siren", "vehicle":
 				_expect(WorldRegistry.get_entity(str(a.get("id", ""))) != null, "%s: '%s' cita entidade inexistente '%s'" % [where, kind, a.get("id", "")])
 			"play_cinematic":
 				_expect(cinematics.has(str(a.get("id", ""))), "%s: cinemática inexistente '%s'" % [where, a.get("id", "")])
@@ -448,3 +502,127 @@ func _check_point(v: Variant, where: String) -> void:
 		_expect(id == "player" or WorldRegistry.get_entity(id) != null, "%s: entidade inexistente '%s'" % [where, id])
 	else:
 		_expect(false, "%s: posição em formato desconhecido" % where)
+
+
+# ------------------------------------------------------------------ confrontos e operações
+## Confrontos (data/police/confronto.json e equipamentos.json): perfis com arma que existe e números
+## completos, falas dentro do tamanho, jeitos de conversar com efeito para cada temperamento.
+func _check_confronts() -> void:
+	var c: Dictionary = PoliceText.node("confronto")
+	var guns: Dictionary = Arsenal.data().equipamentos
+	for role: String in (c.perfis as Dictionary):
+		var p: Dictionary = c.perfis[role]
+		for g: String in p.arma:
+			_expect(guns.has(g), "confronto.json: perfil '%s' usa equipamento inexistente '%s'" % [role, g])
+		for k: String in ["coragem", "vida", "pontaria", "rajada", "pausa", "reacao"]:
+			_expect(p.has(k), "confronto.json: perfil '%s' sem '%s'" % [role, k])
+	for id: String in guns:
+		var g: Dictionary = guns[id]
+		for k: String in ["som", "som_recarga"]:
+			_expect(str(g[k]) == "" or _audio_exists(str(g[k])), "equipamentos.json: '%s' usa som inexistente '%s'" % [id, g[k]])
+	for group: String in ["falas", "parceiro", "ventura"]:
+		for key: String in (c[group] as Dictionary):
+			_check_lines(c[group][key], "confronto.json: %s/%s" % [group, key], 90)
+	var talk: Dictionary = c.impasse
+	_check_lines(talk.abertura, "confronto.json: impasse/abertura")
+	_check_lines(talk.explode, "confronto.json: impasse/explode")
+	for part: String in ["sinais", "cede", "resiste", "piora", "aceita"]:
+		for temper: String in ["medo", "orgulho", "calmo"]:
+			_check_lines((talk[part] as Dictionary).get(temper, []), "confronto.json: impasse/%s/%s" % [part, temper])
+	for way: String in (talk.jeitos as Dictionary):
+		_check_way(talk.jeitos[way], "confronto.json: jeito '%s'" % way)
+	for temper: String in ["medo", "orgulho", "calmo"]:
+		var best := (talk.jeitos as Dictionary).values().reduce(func(m: float, w: Dictionary) -> float: return maxf(m, float(w.efeito[temper][0])), 0.0) as float
+		_expect(best >= 0.36, "confronto.json: nenhum jeito funciona bem com temperamento '%s'" % temper)
+	for key: String in (c.consequencias as Dictionary):
+		if key != "_doc":
+			_check_outcome(c.consequencias[key], "confronto.json: consequência '%s'" % key)
+
+
+func _check_lines(list: Variant, where: String, limit: int = MAX_LINE) -> void:
+	if not _expect(list is Array and not (list as Array).is_empty(), "%s: sem falas" % where):
+		return
+	for t: Variant in list:
+		_expect(str(t) != "" and str(t).length() <= limit, "%s: fala vazia ou longa demais (%d)" % [where, str(t).length()])
+
+
+func _check_way(w: Dictionary, where: String) -> void:
+	_expect(str(w.get("escolha", "")) != "" and str(w.get("escolha", "")).length() <= 60, "%s: escolha vazia ou longa demais" % where)
+	_check_lines(w.get("fala", []), where)
+	for temper: String in ["medo", "orgulho", "calmo"]:
+		_expect((w.get("efeito", {}) as Dictionary).get(temper, []).size() == 2, "%s: sem efeito para '%s'" % [where, temper])
+
+
+func _check_outcome(c: Dictionary, where: String) -> void:
+	_expect(c.has("rep") and c.has("xp") and str(c.get("registro", "")) != "", "%s incompleta" % where)
+	for part: String in ["rep", "plateia", "filmado"]:
+		for f: String in (c.get(part, {}) as Dictionary):
+			_expect(GameState.FACTIONS.has(f), "%s: facção desconhecida '%s'" % [where, f])
+
+
+## Operações de missão: lugar, gente, planos e conversas existem; ninguém começa dentro de uma parede.
+func _check_operations(layout: CityLayout) -> void:
+	for id: String in _operations():
+		var o: Dictionary = StoryFight.data()[id]
+		var where := "operação '%s'" % id
+		var yard: YardLayout = null
+		for y in layout.yards:
+			if y.id == str(o.patio):
+				yard = y
+		if not _expect(yard != null, "%s: pátio inexistente '%s'" % [where, o.patio]):
+			continue
+		for a: String in [o.acesso] + o.saidas:
+			_expect(layout.anchors.get(a) is Transform3D, "%s: âncora inexistente '%s'" % [where, a])
+		for d: String in o.portas:
+			_expect(WorldRegistry.get_entity(d) is Door, "%s: porta inexistente '%s'" % [where, d])
+		for n: String in [o.parceiro.npc] + o.civis.keys() + o.depois.keys():
+			_expect(WorldRegistry.get_entity(n) is NPC, "%s: personagem inexistente '%s'" % [where, n])
+		var keys: Array = o.envolvidos.map(func(e: Dictionary) -> String: return e.chave)
+		_expect(str(o.lider) in keys, "%s: líder '%s' não está entre os envolvidos" % [where, o.lider])
+		for e: Dictionary in o.envolvidos:
+			_expect(PoliceText.node("confronto/perfis/" + str(e.papel)) is Dictionary, "%s: papel inexistente '%s'" % [where, e.papel])
+			_expect(DialogueManager.characters.has(str(e.personagem)), "%s: personagem inexistente '%s'" % [where, e.personagem])
+			_expect(int(e.idade) >= 18, "%s: '%s' precisa ser adulto" % [where, e.chave])
+			_check_spot(yard, e, "%s, %s" % [where, e.chave])
+		for n: String in o.depois:
+			_check_spot(yard, o.depois[n], "%s, depois de %s" % [where, n])
+			_expect(str(o.depois[n].get("pose", "idle")) in CIVIL_POSES, "%s: pose estranha para %s" % [where, n])
+		for w: String in o.jeitos:
+			_check_way(o.jeitos[w], "%s, jeito '%s'" % [where, w])
+			_check_condition_flags(o.jeitos[w].get("se"), where)
+		for k: String in o.conversas:
+			_expect(k in keys and DialogueManager.has_dialogue(str(o.conversas[k].dialogo)), "%s: conversa de '%s' sem pessoa ou diálogo" % [where, k])
+		for k: String in ["espreita", "impasse", "tiros", "depois"]:
+			_expect(str(o.avisos.get(k, "")) != "", "%s: sem aviso '%s'" % [where, k])
+		_expect(flags_set.has(str(o.variante)), "%s: nenhum dado define o plano ('%s')" % [where, o.variante])
+		for v: String in o.variantes:
+			var plan: Dictionary = o.variantes[v]
+			_expect(str(plan.get("aviso", "")) != "" and WorldRegistry.has_target(str(plan.get("alvo", ""))), "%s/%s: sem aviso ou alvo" % [where, v])
+			_expect(bool(plan.get("junto", false)) or plan.has("espera") and plan.has("espera_olhar"), "%s/%s: o parceiro não tem onde esperar" % [where, v])
+			for k: String in (plan.get("lugares", {}) as Dictionary):
+				_expect(k in keys, "%s/%s: lugar para '%s', que não participa" % [where, v, k])
+				_check_spot(yard, plan.lugares[k], "%s/%s, %s" % [where, v, k])
+
+
+## Um lugar [u, v] do pátio onde cabe uma pessoa em pé (e a ronda, se houver, sem nada no caminho).
+func _check_spot(yard: YardLayout, d: Dictionary, where: String) -> void:
+	if not d.has("posto"):
+		return
+	var pts: Array = [d.posto] + d.get("ronda", [])
+	var space := get_viewport().get_world_3d().direct_space_state
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.3
+	cap.height = 1.6
+	for uv: Array in pts:
+		var p := yard.to_world(float(uv[0]), float(uv[1]))
+		_expect(yard.inner.has_point(Vector2(p.x, p.z)), "%s: ponto %s fora do pátio" % [where, uv])
+		var q := PhysicsShapeQueryParameters3D.new()
+		q.shape = cap
+		q.transform = Transform3D(Basis.IDENTITY, p + Vector3(0, 0.95, 0))
+		q.collision_mask = 1 | 8 | 32
+		_expect(space.intersect_shape(q, 1).is_empty(), "%s: ponto %s ocupado por um objeto" % [where, uv])
+	var beat: Array = d.get("ronda", [])
+	for i in range(1, beat.size()):
+		var a := yard.to_world(float(beat[i - 1][0]), float(beat[i - 1][1])) + Vector3(0, 0.6, 0)
+		var b := yard.to_world(float(beat[i][0]), float(beat[i][1])) + Vector3(0, 0.6, 0)
+		_expect(space.intersect_ray(PhysicsRayQueryParameters3D.create(a, b, 1 | 8 | 32)).is_empty(), "%s: a ronda passa por dentro de um objeto" % where)

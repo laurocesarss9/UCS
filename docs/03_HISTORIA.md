@@ -19,12 +19,17 @@ Sgt. Pacheco é *"Tático é quem resolve sem precisar dar um tiro."*
 |---|---|
 | **Davi Ventura** | protagonista, soldado recém-chegado ao Carcará; cria do Morro do Sabiá |
 | **Sgt. Pacheco** | veterano, parceiro e mentor informal; cético, irônico, decente |
-| **Major Duarte** | comandante do Grupamento; cobra resultado e procedimento (aparece a partir do Capítulo 1) |
+| **Major Helena Duarte** | comandante do Grupamento; cobra resultado e procedimento, e guarda para si o que ainda não entende |
 | **Dona Rosa** | dona da loja Conecta Cell há 22 anos, na Rua das Amendoeiras |
 | **Seu Nonato** | jornaleiro da Rua das Amendoeiras há 38 anos; conhece todo mundo |
 | **Dona Conceição** | presidente da Associação de Moradores do Sabiá, professora aposentada |
 | **Diego Santos** | 19 anos, ex-aluno do Projeto Sabiá Social; a mãe, Dona Lúcia, tem diabetes |
 | **Galego** | dono de um ferro-velho no Porto Novo; só um nome por enquanto |
+| **Bira** (Ubirajara Monteiro) | encarregado do pátio da Boa Maré; orgulhoso, cansado, pai de uma menina que ele busca na escola |
+| **Nando, Tito e Léo** | seguranças contratados e o olheiro do pátio; ninguém ali é chefe de nada |
+| **Wesley** | diarista da Boa Maré, estuda à noite e tem prova no dia da operação |
+| **Jô** | diarista da Boa Maré; viu os caminhões e lembra de tudo |
+| **Dona Cida** | vende café na esquina do pátio há onze anos; sabe quem entra, quem sai e por quê |
 | **Central** | a voz do rádio que despacha as ocorrências |
 
 ## 3. Sistemas narrativos
@@ -35,7 +40,10 @@ Sgt. Pacheco é *"Tático é quem resolve sem precisar dar um tiro."*
   jogo nos capítulos seguintes). Nenhuma escolha agrada a todos.
 - **Carreira**: XP e patente (Soldado no início).
 - **Resumo da missão**: ao final, o jogo lista as decisões tomadas e a variação de reputação.
-- **Dublagem**: as 73 falas do Prólogo têm chave de voz (`vo`), prontas para gravação em PT-BR.
+- **Caminho da campanha**: ao fim de cada missão o jogo guarda como tudo estava. Rejogar um capítulo
+  parte do fim do anterior, sem o que foi decidido depois.
+- **Dublagem**: as 73 falas do Prólogo e as 102 do Capítulo 1 têm chave de voz (`vo`), prontas para
+  gravação em PT-BR.
 
 ## 4. Prólogo — Primeiro Plantão (jogável)
 
@@ -82,20 +90,62 @@ Nos dois primeiros caminhos, Dona Rosa liga: o seguro rastreou um aparelho igual
 ferro-velho do Porto Novo — alguém está encomendando. No terceiro, Ventura já sabe onde procurar.
 Os três terminam com a Central chamando o Carcará 14 de volta à base: a Major Duarte quer o relatório.
 
-## 5. Capítulos planejados
+## 5. Capítulo 1 — Ferro-Velho, parte 1: Boa Maré (jogável)
+
+Duração estimada: 15 a 25 minutos. Dois dias depois do Prólogo, no fim da tarde. O nome que Diego deixou
+leva a um pátio de reciclagem no Centro Velho, a **Boa Maré**. Duas equipes já passaram por lá e acharam
+tudo varrido: alguém avisa. Desta vez só três pessoas sabem o endereço: a Major, Pacheco e Ventura.
+
+| # | Objetivo | O que acontece |
+|---|---|---|
+| 1 | Abertura | O pátio visto de cima, o portão aberto, e a voz de Ventura; a Major o chama na base |
+| 2 | Fale com a Major Duarte | A conversa muda com o desfecho do Prólogo; quem soltou Diego decide se conta. O plano é escolhido aqui |
+| 3 | Combine com o Sgt. Pacheco, na esquina | Dá para mudar de plano. Dona Cida, do café, conta (se alguém perguntar) quem é Bira |
+| 4 | Entre no pátio | A operação, por um de três caminhos (abaixo) |
+| 5 | Recolha as provas (5) | Aparelhos lacrados, caderno de entregas, rádio, recibo com um carimbo e o depoimento de Jô. Bira, algemado, espera a viatura e ainda tem o que dizer |
+| 6 | Mostre a Pacheco o que achou | O carimbo é do depósito de apreensões da própria polícia. O que fazer com ele? |
+| 7 | Preste contas à Major | Ela veio sozinha, dirigindo, e não avisou ninguém pelo rádio |
+
+### Os três planos
+
+O plano muda onde cada um está, o que Pacheco faz e com quanta tensão a polícia se anuncia; o caminho
+continua livre. Dá para combinar um e entrar por outro lado.
+
+| Plano | Como começa | O que muda |
+|---|---|---|
+| **Pelo portão, me anunciando** | Ventura se apresenta no portão, com Pacheco ao lado | impasse com pouca tensão; o jogador conversa com Bira lendo os sinais dele |
+| **Pela porta lateral, sem ninguém notar** | Pacheco espera no portão; Ventura entra sozinho | quem é surpreendido pelas costas se rende em silêncio; se alguém nota, vira impasse |
+| **Rápido, pelo portão** | os dois entram correndo | a tensão já começa alta; os trabalhadores se assustam e pode haver tiros |
+
+Num tiroteio, Pacheco levanta Ventura uma vez. Se ele cair de novo, a dupla recomeça da esquina, e a Major
+fica sabendo. Quem se afasta antes de ser notado desiste sem consequência.
+
+### Escolhas e consequências
+
+| Momento | Opções | Efeito |
+|---|---|---|
+| A Major pergunta por Diego (só quem o liberou) | contar / esconder | `contou_major`; volta na prestação de contas |
+| Dona Cida | perguntar por Bira / por ela / só o café | `sabe_bira`: um jeito a mais de falar com ele |
+| Falar da filha com Bira | prometer a primeira ligação | `prometeu_ligacao`; na conversa com ele preso, cumprir ou não |
+| Prometer que ninguém vai preso | mentir para acalmar | resolve na hora e fecha a boca de Bira depois |
+| Wesley e a prova da noite | liberar já / pedir que fique | `wesley_prova` |
+| **O carimbo do depósito** | pôr no relatório / contar só à Major / guardar | define com quem o segredo fica para a parte 2 |
+
+O que cada um faz depois do fim (preso, ferido, fugiu) fica gravado por pessoa (`patio_como_bira`…).
+
+## 6. Capítulos planejados
 
 | Capítulo | Título | Resumo |
 |---|---|---|
-| 1 | **Ferro-Velho** | Uma pista deixada por Diego leva a um desmanche no Porto Novo e a nomes que não deveriam estar lá. |
+| 1 | **Ferro-Velho** (parte 2) | A trilha da Boa Maré chega ao desmanche do Galego, no Porto Novo, e a nomes que não deveriam estar lá. |
 | 2 | **A Firma** | Uma milícia fictícia oferece "segurança" ao comércio da Zona Oeste. Alguém de dentro da corporação está do lado errado. |
 | 3 | **Maré Cheia** | Uma operação mal planejada coloca civis em risco. Ventura precisa escolher entre a ordem e a própria consciência. |
 | 4 | **Asfalto e Morro** | A imprensa expõe a unidade. Reputação, lealdade e a vida de quem Ventura ama entram em jogo. |
 
-A intenção é que as decisões do Prólogo continuem valendo (as flags já ficam no salvamento): quem
-conduziu Diego sem algema teria a comunidade do lado no Capítulo 1; quem o liberou chegaria ao Porto
-Novo com uma pista a mais e um segredo a esconder da Major.
+As decisões continuam valendo de um capítulo para o outro: quem liberou Diego chega à Major com um
+segredo, e o destino do carimbo decide quem está do lado de Ventura na parte 2.
 
-## 6. Regras de escrita
+## 7. Regras de escrita
 
 1. **Original sempre.** Nada de personagens, falas, bordões, cenas ou símbolos de obras existentes, nem
    de pessoas, facções, milícias ou unidades reais.
@@ -107,3 +157,5 @@ Novo com uma pista a mais e um segredo a esconder da Major.
 5. **Português do Rio, sem caricatura.** Falas curtas, naturais, com gíria na medida do personagem.
    Cada fala cabe na caixa de diálogo (o validador avisa acima de 240 caracteres) e tem uma chave `vo`
    única no formato `m00_<personagem>_<número>`.
+6. **Ninguém morre em cena.** Quem é atingido cai, é socorrido e vai para a ambulância. Quem trabalha
+   nos lugares da história não é alvo: a arma de Ventura abaixa sozinha diante de quem não ameaça ninguém.

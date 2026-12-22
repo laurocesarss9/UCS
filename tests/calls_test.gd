@@ -20,7 +20,6 @@ const CASES := {
 	"central": ["_director"],
 }
 
-const FightBot := preload("res://tools/fight_bot.gd")
 
 var calls: CallDirector
 

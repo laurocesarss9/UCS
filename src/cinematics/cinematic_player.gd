@@ -3,7 +3,7 @@ extends Node
 ## Reproduz cinemáticas definidas em data/cinematics/*.json.
 ##
 ## Uma cinemática é uma lista de planos: {duration, from, to, look, look_to, fov, cut,
-## fade_in, fade_out, subtitle {speaker, text}, title {title, subtitle}, actions [...]}.
+## fade_in, fade_out, subtitle {speaker, text}, title {title, subtitle}, actions [...], if (condição)}.
 ## Posições: [x, y, z] no mundo ou {"entity": id, "offset": [x, y, z], "head": bool}
 ## (offset no referencial da entidade). Segurar "skip" pula, aplicando as ações restantes.
 
@@ -49,6 +49,13 @@ func is_playing() -> bool:
 	return playing_id != ""
 
 
+## Plano em cena: {i, de, k (0 a 1 dentro do plano)}. Para fotos e testes.
+func progress() -> Dictionary:
+	if playing_id == "" or _index < 0 or _index >= _shots.size():
+		return {}
+	return {"i": _index, "de": _shots.size(), "k": _t / maxf(0.01, float((_shots[_index] as Dictionary).get("duration", 1.0)))}
+
+
 func play(id: String) -> bool:
 	if not cinematics.has(id):
 		push_warning("[Cinematic] Inexistente: %s — pulando." % id)
@@ -76,15 +83,23 @@ func skip() -> void:
 		return
 	# aplica as ações de todos os planos restantes para não perder estado
 	for i in range(_index + 1, _shots.size()):
-		_run_actions((_shots[i] as Dictionary).get("actions", []))
+		if _applies(_shots[i]):
+			_run_actions((_shots[i] as Dictionary).get("actions", []))
 	EventBus.fade_requested.emit(false, 0.4)
 	EventBus.title_card_requested.emit("", "", 0.0)
 	EventBus.subtitle_bark.emit("", "", 0.0)
 	_finish()
 
 
+## O plano vale para as escolhas feitas até aqui?
+static func _applies(shot: Dictionary) -> bool:
+	return Util.check_condition(shot.get("if"), GameState.flags)
+
+
 func _next_shot() -> void:
 	_index += 1
+	while _index < _shots.size() and not _applies(_shots[_index]):
+		_index += 1
 	_t = 0.0
 	if _index >= _shots.size():
 		_finish()

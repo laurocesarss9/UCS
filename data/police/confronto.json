@@ -109,6 +109,7 @@
     "fim_conversa": ["Nem um tiro. É assim que se faz.", "Resolveu na conversa. Guarda isso contigo."]
   },
   "ventura": {
+    "anuncia": ["Aqui é o Ventura, do Carcará! Tô me mostrando, e só quero conversar.", "Polícia! Tô aqui na frente de vocês, sem pressa nenhuma.", "Ó, tô à vista! Ninguém precisa se assustar."],
     "larga": ["Larga a arma! Agora!", "Polícia! Solta e levanta as mãos!", "Acabou! Joga no chão!"],
     "larga_cercado": ["Você tá cercad{o}. Larga isso e vai pra casa inteir{o}.", "Olha em volta. Acabou. Larga."],
     "larga_ferido": ["Você precisa de médico, não de arma. Larga!", "Deixa eu te ajudar! Solta isso!"],

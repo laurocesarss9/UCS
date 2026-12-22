@@ -4,7 +4,8 @@ extends Control
 ## (roupa, distância e o verbo do botão), a perseguição (distância, fôlego de quem foge, tempo de
 ## busca), a plateia em volta e quem está sob custódia. Só lê o PoliceDirector; não decide nada.
 
-const ORDER_LABELS := {"Segurar": "SEGURAR", "Mandar parar": "PARAR", "Conversar": "CONVERSAR", "Larga a arma!": "LARGA!"}
+const ORDER_LABELS := {"Segurar": "SEGURAR", "Mandar parar": "PARAR", "Conversar": "CONVERSAR", "Se anunciar": "ANUNCIAR",
+	"Larga a arma!": "LARGA!"}
 
 var director: PoliceDirector
 var touch: TouchControls               # o rótulo do botão de ordem acompanha a situação

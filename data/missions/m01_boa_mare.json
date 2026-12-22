@@ -1,0 +1,130 @@
+{
+  "_doc": "Capítulo 1, parte 1. A operação no pátio é o objetivo 'confront' (data/police/operacoes.json). 'setups' prepara e desfaz o cenário de um trecho da missão; 'retry' é o objetivo para onde se volta quando Ventura cai ou se afasta.",
+  "id": "m01_boa_mare",
+  "title": "Capítulo 1 — Ferro-Velho",
+  "chapter": 1,
+  "after": "m00_primeiro_plantao",
+  "assume": {"desfecho": "conduzido", "abordagem": "associacao", "prologo_concluido": true},
+  "description": "O nome que Diego deixou leva a um pátio de reciclagem no Centro. Duas equipes já passaram por lá e acharam tudo varrido. Desta vez, só três pessoas sabem o endereço.",
+  "start": {"hour": 16.2, "weather": "limpo"},
+  "offer": {
+    "target": "base_patio", "radius": 13.0, "label": "Major Duarte", "text": "A Major Duarte espera você na base do Carcará.",
+    "if": [{"flag": "prologo_concluido"}, {"not_flag": "cap1_parte1"}]
+  },
+  "setups": {
+    "base": {
+      "enter": [
+        {"action": "npc", "id": "npc_duarte", "visible": true, "place": [-258.8, -204.6], "face": [-252, -205], "pose": "idle"},
+        {"action": "npc", "id": "npc_pacheco", "place": [-260.6, -203.0], "face": [-252, -205], "pose": "arms_crossed"}
+      ],
+      "leave": []
+    },
+    "boa_mare": {
+      "enter": [
+        {"action": "set_time", "paused": true},
+        {"action": "door", "id": "portao_patio", "locked": false, "open": true, "instant": true},
+        {"action": "door", "id": "porta_lateral_patio", "locked": false},
+        {"action": "vehicle", "id": "viatura_boa_mare", "visible": true},
+        {"action": "npc", "id": "npc_wesley", "visible": true, "place": [-540.0, -524.6], "face": [-540.0, -527], "pose": "search", "if": {"not_flag": "patio_como"}},
+        {"action": "npc", "id": "npc_jo", "visible": true, "place": [-532.0, -524.6], "face": [-532.0, -527], "pose": "search", "if": {"not_flag": "patio_como"}}
+      ],
+      "leave": [
+        {"action": "set_time", "paused": false},
+        {"action": "door", "id": "portao_patio", "open": false, "instant": true, "locked": true},
+        {"action": "door", "id": "porta_lateral_patio", "open": false, "instant": true, "locked": true},
+        {"action": "vehicle", "id": "viatura_boa_mare", "visible": false},
+        {"action": "vehicle", "id": "viatura_major", "visible": false},
+        {"action": "siren", "id": "viatura_major", "on": false},
+        {"action": "npc", "id": "npc_wesley", "visible": false},
+        {"action": "npc", "id": "npc_jo", "visible": false},
+        {"action": "npc", "id": "npc_duarte", "visible": false},
+        {"action": "npc", "id": "npc_cida", "place": [-485.9, -486.2], "face": [-485.9, -480], "pose": "idle", "when_hidden": true},
+        {"action": "npc", "id": "npc_pacheco", "place": [-246, -213], "face": [-252, -205], "pose": "idle", "when_hidden": true}
+      ]
+    }
+  },
+  "objectives": [
+    {"id": "intro", "type": "cinematic", "cinematic": "cin_m01_intro", "setup": "base", "checkpoint": false},
+
+    {"id": "briefing", "type": "talk", "target": "npc_duarte", "dialogue": "dlg_m01_duarte", "setup": "base",
+      "text": "Fale com a Major Duarte no pátio da base"},
+
+    {"id": "chegada", "type": "cinematic", "cinematic": "cin_m01_chegada", "setup": "boa_mare", "checkpoint": false},
+
+    {"id": "esquina", "type": "talk", "target": "npc_pacheco", "dialogue": "dlg_m01_esquina", "setup": "boa_mare",
+      "text": "Combine a entrada com o Sgt. Pacheco, na esquina",
+      "on_start": [{"action": "npc", "id": "npc_pacheco", "place": [-475.9, -486.2], "face": [-480, -484.6], "pose": "arms_crossed"}],
+      "npc_dialogues": {"npc_cida": {"dialogue": "dlg_m01_cida", "if": {"not_flag": "falou_cida"},
+        "then": [{"action": "npc", "id": "npc_cida", "walk": [[-479.4, -485.0], [-475.4, -484.8], [-475.4, -474.6], [-474.6, -448.0]], "speed": 1.5}]}}},
+
+    {"id": "operacao", "type": "confront", "operation": "boa_mare", "setup": "boa_mare",
+      "text": "Entre no pátio da Boa Maré",
+      "npc_dialogues": {"npc_cida": {"dialogue": "dlg_m01_cida", "if": {"not_flag": "falou_cida"},
+        "then": [{"action": "npc", "id": "npc_cida", "walk": [[-479.4, -485.0], [-475.4, -484.8], [-475.4, -474.6], [-474.6, -448.0]], "speed": 1.5}]}},
+      "retry": "esquina", "lost_flag": "patio_caiu",
+      "retry_at": {"action": "teleport_player", "target": "patio_esquina", "face": [-475.9, -486.2]},
+      "on_retry": [
+        {"action": "set_flag", "flag": "prometeu_ligacao", "value": false},
+        {"action": "door", "id": "porta_lateral_patio", "open": false, "instant": true},
+        {"action": "npc", "id": "npc_wesley", "place": [-540.0, -524.6], "face": [-540.0, -527], "pose": "search"},
+        {"action": "npc", "id": "npc_jo", "place": [-532.0, -524.6], "face": [-532.0, -527], "pose": "search"}
+      ]},
+
+    {"id": "recolher", "type": "collect", "setup": "boa_mare",
+      "targets": ["ev_lote_celulares", "ev_caderno_entregas", "ev_radio_base", "ev_papel_carimbo", "ev_depoimento_patio"],
+      "area": "patio_boa_mare", "area_radius": 44.0,
+      "text": "Recolha as provas: bancada, escritório e quem trabalhava ali ({count}/{total})",
+      "npc_dialogues": {
+        "npc_jo": {"dialogue": "dlg_m01_jo", "evidence": "ev_depoimento_patio"},
+        "npc_wesley": {"dialogue": "dlg_m01_wesley", "if": {"not_flag": "falou_wesley"},
+          "then": [{"action": "npc", "id": "npc_wesley", "if": {"flag": "wesley_prova"}, "speed": 2.4,
+            "walk": [[-527.4, -512.0], [-523.6, -498.0], [-522.4, -486.0], [-545.0, -485.4]]}]}
+      }},
+
+    {"id": "carimbo", "type": "talk", "target": "npc_pacheco", "dialogue": "dlg_m01_carimbo", "setup": "boa_mare",
+      "text": "Mostre ao Sgt. Pacheco o que você achou"},
+
+    {"id": "major", "type": "cinematic", "cinematic": "cin_m01_major", "setup": "boa_mare", "checkpoint": false},
+
+    {"id": "relatorio", "type": "talk", "target": "npc_duarte", "dialogue": "dlg_m01_relatorio", "setup": "boa_mare", "announce": false,
+      "text": "Preste contas à Major Duarte",
+      "on_start": [
+        {"action": "npc", "id": "npc_duarte", "visible": true, "place": [-519.6, -501.4], "face": [-516.9, -502.9]},
+        {"action": "npc", "id": "npc_pacheco", "place": [-516.6, -500.9], "face": [-519.0, -502.0], "when_hidden": true, "pose": "idle"}
+      ]},
+
+    {"id": "fim", "type": "cinematic", "cinematic": "cin_m01_fim", "setup": "boa_mare",
+      "on_complete": [
+        {"action": "xp", "amount": 120},
+        {"action": "set_flag", "flag": "cap1_parte1", "value": true},
+        {"action": "set_weather", "id": "nublado", "transition": 60.0}
+      ]}
+  ],
+  "summary_flags": [
+    {"flag": "contou_major", "labels": {
+      "true": "Você contou à Major a verdade sobre Diego.",
+      "false": "Você escondeu da Major o que fez com Diego."}},
+    {"flag": "plano", "labels": {
+      "cerco": "Você se anunciou no portão antes de entrar.",
+      "silencio": "Você entrou pela porta lateral, sem ser anunciado.",
+      "frente": "Você entrou rápido, pelo portão."}},
+    {"flag": "patio_como", "labels": {
+      "conversa": "Os homens do Galego largaram as armas na conversa.",
+      "silencio": "Todos foram rendidos em silêncio.",
+      "rendicao": "Houve tiros, e ninguém se feriu.",
+      "feridos": "Houve feridos, todos socorridos.",
+      "grave": "Um ferido ficou em estado grave por demora no socorro.",
+      "fugiram": "Os homens do Galego fugiram."}},
+    {"flag": "ligou_filha", "labels": {
+      "true": "Bira avisou a filha, como você prometeu.",
+      "false": "Bira não pôde avisar a filha."}},
+    {"flag": "wesley_prova", "labels": {
+      "true": "Wesley foi liberado a tempo da prova.",
+      "false": "Wesley perdeu a prova para prestar depoimento."}},
+    {"flag": "carimbo", "labels": {
+      "relatorio": "O carimbo do depósito entrou no relatório.",
+      "major": "O carimbo do depósito ficou só entre você e a Major.",
+      "guardado": "Você guardou o recibo e não contou à Major."}}
+  ],
+  "next_text": "A trilha segue para o ferro-velho do Galego, no Porto Novo, um bairro em construção. Até lá, a Central continua chamando."
+}

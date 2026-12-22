@@ -77,6 +77,76 @@
         "face": {"width": 0.96, "jaw": 0.98, "nose_w": 1.1, "nose_len": 0.95, "lips": 1.1, "cheek": 0.95,
           "eyes": "#22140B", "age": 0.0}}
     },
+    "bira": {
+      "name": "Bira",
+      "full_name": "Ubirajara Monteiro",
+      "role": "Encarregado do pátio Boa Maré, pai da Lívia",
+      "color": "#E0905A",
+      "appearance": {"skin": "#C99A74", "hair": "short", "hair_color": "#6E675F", "outfit": "casual",
+        "top": "#3D5A4C", "bottom": "#2F3036", "shoes": "#2A211B", "height": 1.0, "build": 1.16,
+        "facial_hair": "beard", "extras": ["belt"],
+        "face": {"width": 1.05, "jaw": 1.08, "nose_w": 1.04, "nose_len": 1.06, "lips": 0.95, "brow": 1.12, "eyes": "#3A2A1C", "age": 0.5}}
+    },
+    "nando": {
+      "name": "Nando",
+      "full_name": "Fernando Paiva",
+      "role": "Segurança do pátio Boa Maré",
+      "color": "#C7B08A",
+      "appearance": {"skin": "#E8BE98", "hair": "buzz", "hair_color": "#4A3020", "outfit": "casual",
+        "top": "#1F2226", "bottom": "#4A4E57", "shoes": "#1A1A1A", "height": 1.04, "build": 1.12,
+        "face": {"jaw": 1.08, "chin": 1.05, "nose_len": 1.05, "brow": 1.05, "eyes": "#4E5A3A", "age": 0.25}}
+    },
+    "tito": {
+      "name": "Tito",
+      "full_name": "Cristiano Lemos, o Tito",
+      "role": "Segurança do pátio Boa Maré",
+      "color": "#A9B28C",
+      "appearance": {"skin": "#8D5A3B", "hair": "bald", "hair_color": "#120C08", "outfit": "casual",
+        "top": "#1F2226", "bottom": "#5C5446", "shoes": "#3A2A1E", "height": 0.98, "build": 1.08,
+        "facial_hair": "mustache", "extras": ["belt"],
+        "face": {"width": 1.03, "jaw": 1.04, "nose_w": 1.08, "cheek": 1.05, "eyes": "#2A1A10", "age": 0.45}}
+    },
+    "leo": {
+      "name": "Léo",
+      "full_name": "Leonardo Pires",
+      "role": "Olheiro do pátio Boa Maré, 23 anos",
+      "color": "#E6C65A",
+      "appearance": {"skin": "#F1C9A5", "hair": "curly", "hair_color": "#6B4022", "outfit": "casual",
+        "top": "#C9A23B", "bottom": "#4A5C7A", "shoes": "#D9D9D9", "height": 1.02, "build": 0.88,
+        "face": {"width": 0.95, "jaw": 0.94, "chin": 0.96, "nose_len": 1.04, "eyes": "#4A5B6B", "age": 0.05}}
+    },
+    "wesley": {
+      "name": "Wesley",
+      "full_name": "Wesley Andrade",
+      "role": "Desmonta aparelhos por diária, estuda técnico à noite, 24 anos",
+      "color": "#8EC5F0",
+      "appearance": {"skin": "#6B4229", "hair": "short", "hair_color": "#17110C", "outfit": "casual",
+        "top": "#4F7FA8", "bottom": "#3A3F47", "shoes": "#5A4636", "height": 0.98, "build": 0.9,
+        "extras": ["glasses"],
+        "face": {"width": 0.97, "jaw": 0.96, "nose_w": 1.06, "lips": 1.08, "eyes": "#22140B", "age": 0.05}}
+    },
+    "jo": {
+      "name": "Jô",
+      "full_name": "Joana Batista",
+      "role": "Desmonta aparelhos por diária, mãe de três",
+      "color": "#F0A58E",
+      "appearance": {"skin": "#D9A97F", "hair": "bun", "hair_color": "#2A1B12", "outfit": "casual",
+        "top": "#B5533C", "bottom": "#3B4760", "shoes": "#6E4B2E", "height": 0.94, "build": 1.04,
+        "extras": ["earrings"],
+        "face": {"fem": 1.0, "width": 1.0, "jaw": 0.96, "chin": 0.95, "nose_w": 1.0, "lips": 1.02, "cheek": 1.06, "brow": 0.88,
+          "eyes": "#3B2416", "age": 0.45}}
+    },
+    "cida": {
+      "name": "Dona Cida",
+      "full_name": "Aparecida Moreira",
+      "role": "Vende café na esquina da Boa Maré há onze anos",
+      "color": "#E9B872",
+      "appearance": {"skin": "#4E2E1C", "hair": "bun", "hair_color": "#9C978F", "outfit": "dress",
+        "top": "#2F7F86", "bottom": "#2F7F86", "shoes": "#5A4636", "height": 0.92, "build": 1.1,
+        "extras": ["earrings"],
+        "face": {"fem": 1.0, "width": 1.03, "jaw": 0.98, "chin": 0.95, "nose_w": 1.12, "lips": 1.1, "cheek": 1.12, "brow": 0.85,
+          "eyes": "#22140B", "age": 0.65}}
+    },
     "central": {
       "name": "Central (rádio)",
       "full_name": "Central de Operações",

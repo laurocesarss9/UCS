@@ -16,7 +16,7 @@ const RANKS := [
 	{"name": "1º Sargento", "xp": 3500},
 	{"name": "Subtenente", "xp": 5500},
 ]
-const STARTING_ITEMS: Array[String] = ["radio", "algemas", "lanterna", "caderno"]
+const STARTING_ITEMS: Array[String] = ["radio", "algemas", "lanterna", "caderno", "arara9", "enguia", "kit"]
 
 var flags: Dictionary = {}
 var reputation: Dictionary = {}
@@ -29,6 +29,8 @@ var counting_time := false
 var items_db: Dictionary = {}
 ## Folha de serviço: contadores do trabalho policial, últimos registros e quem já foi abordado.
 var service: Dictionary = {}
+## Missão concluída → como tudo estava ao fim dela. Quem rejoga um capítulo parte do fim do anterior.
+var milestones: Dictionary = {}
 
 const SERVICE_COUNTERS := {
 	"abordagens": "Abordagens", "sem_motivo": "Abordagens sem motivo", "revistas": "Revistas",
@@ -62,6 +64,14 @@ func reset() -> void:
 	chapter = 0
 	play_time = 0.0
 	service = {"contadores": {}, "registros": [], "pessoas": {}, "promessas": []}
+	milestones = {}
+
+
+# --- Marcos da campanha ---
+func keep_milestone(mission_id: String) -> void:
+	var d := to_dict().duplicate(true)      # uma cópia: o que for decidido depois não muda o marco
+	d.erase("milestones")
+	milestones[mission_id] = d
 
 
 # --- Folha de serviço ---
@@ -188,6 +198,7 @@ func to_dict() -> Dictionary:
 		"chapter": chapter,
 		"play_time": play_time,
 		"service": service.duplicate(true),
+		"milestones": milestones.duplicate(true),
 	}
 
 
@@ -196,15 +207,18 @@ func from_dict(d: Dictionary) -> void:
 	flags = d.get("flags", {})
 	for k: String in d.get("reputation", {}).keys():
 		reputation[k] = int(d["reputation"][k])
-	inventory.clear()
-	for i: Variant in d.get("inventory", STARTING_ITEMS):
-		inventory.append(str(i))
+	inventory = STARTING_ITEMS.duplicate()      # o equipamento de serviço nunca falta (salvamentos antigos)
+	for i: Variant in d.get("inventory", []):
+		if not inventory.has(str(i)):
+			inventory.append(str(i))
 	evidence.clear()
 	for e: Variant in d.get("evidence", []):
 		evidence.append(str(e))
 	xp = int(d.get("xp", 0))
 	chapter = int(d.get("chapter", 0))
 	play_time = float(d.get("play_time", 0.0))
+	if d.get("milestones") is Dictionary:
+		milestones = (d["milestones"] as Dictionary).duplicate(true)
 	# salvamentos anteriores à 0.3.0 não têm folha de serviço
 	var s: Variant = d.get("service", {})
 	if s is Dictionary:

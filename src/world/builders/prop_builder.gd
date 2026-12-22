@@ -331,6 +331,12 @@ static func _prop(layout: CityLayout, batcher: CellBatcher, pr: Dictionary, rng:
 			if pr.get("name", "") != "":
 				batcher.add_sign({"text": pr.name, "pos": xf * Vector3(0, 3.0, -2.52), "yaw": yaw, "width": 5.0, "height": 0.28,
 					"color": Color(1, 1, 1), "bg": Color(0, 0, 0, 0), "kind": "shop"})
+		"coffee_cart":
+			_coffee_cart(p)
+			batcher.box_shape(xf * Vector3(0, 0.5, 0), Vector3(1.2, 1.0, 0.62), xf.basis)
+			if pr.get("name", "") != "":
+				batcher.add_sign({"text": pr.name, "pos": xf * Vector3(0, 0.62, -0.315), "yaw": yaw, "width": 0.92, "height": 0.2,
+					"color": Color(0.99, 0.95, 0.84), "bg": Color(0, 0, 0, 0), "kind": "shop"})
 		"lifeguard":
 			for k in 4:
 				var lx := -1.2 if k % 2 == 0 else 1.2
@@ -426,6 +432,34 @@ static func _prop(layout: CityLayout, batcher: CellBatcher, pr: Dictionary, rng:
 			pass  # LandmarkBuilder
 		"viatura":
 			pass
+
+
+## Carrinho de café: caixa pintada, tampo, garrafas térmicas, copos, bolo e guarda-sol.
+static func _coffee_cart(p: P) -> void:
+	var paint := Color(0.42, 0.2, 0.13, Materials.K_PAINT)
+	var steel := Color(0.72, 0.73, 0.74, Materials.K_METAL)
+	p.box(Vector3(0, 0.56, 0), Vector3(1.16, 0.56, 0.58), paint)
+	p.box(Vector3(0, 0.86, 0), Vector3(1.24, 0.04, 0.66), steel)
+	for sx: float in [-0.44, 0.44]:
+		p.tube(Vector3(sx - 0.03, 0.2, 0.31), Vector3(sx + 0.03, 0.2, 0.31), 0.2, 0.2, 14, Color(0.08, 0.08, 0.09, Materials.K_MATTE))
+		p.disc(Vector3(sx + (0.032 if sx > 0.0 else -0.032), 0.2, 0.31), Vector3(signf(sx), 0, 0), 0.12, 10, steel)
+	p.box(Vector3(0, 0.14, -0.22), Vector3(0.9, 0.28, 0.06), Color(0.2, 0.2, 0.21, Materials.K_METAL))
+	p.tube(Vector3(-0.5, 0.86, 0.36), Vector3(0.5, 0.86, 0.36), 0.02, 0.02, 6, steel)
+	for k in 3:
+		var c := Color([0.75, 0.14, 0.2][k], [0.16, 0.32, 0.5][k], [0.13, 0.55, 0.36][k], Materials.K_PLASTIC)
+		p.cyl(Vector3(-0.42 + k * 0.2, 0.88, 0.1), 0.07, 0.066, 0.26, 10, c)
+		p.cyl(Vector3(-0.42 + k * 0.2, 1.14, 0.1), 0.05, 0.04, 0.05, 8, Color(0.12, 0.12, 0.13, Materials.K_PLASTIC))
+	for k in 3:
+		p.cyl(Vector3(0.24 + k * 0.1, 0.88, -0.17), 0.032, 0.036, 0.16 + 0.03 * (k % 2), 8, Color(0.95, 0.95, 0.93, Materials.K_PLASTIC))
+	p.box(Vector3(0.36, 0.94, 0.12), Vector3(0.36, 0.12, 0.24), Color(0.8, 0.88, 0.9, Materials.K_GLASS))
+	p.box(Vector3(0.36, 0.905, 0.12), Vector3(0.3, 0.05, 0.18), Color(0.72, 0.46, 0.2, Materials.K_MATTE))
+	p.cyl(Vector3(-0.54, 0.86, 0.26), 0.022, 0.022, 1.36, 6, steel)
+	for k in 8:
+		var a0 := TAU * k / 8.0
+		var a1 := TAU * (k + 1) / 8.0
+		var c := Color(0.88, 0.36, 0.16, Materials.K_MATTE) if k % 2 == 0 else Color(0.97, 0.94, 0.86, Materials.K_MATTE)
+		var tip := Vector3(-0.54, 2.32, 0.26)
+		p.quad2(tip, tip + Vector3(cos(a0) * 0.95, -0.3, sin(a0) * 0.95), tip + Vector3(cos(a1) * 0.95, -0.3, sin(a1) * 0.95), tip, c)
 
 
 # --- Veículos -----------------------------------------------------------------------------------

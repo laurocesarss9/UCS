@@ -277,6 +277,8 @@ func _glide_velocity(delta: float) -> Vector3:
 	return d.normalized() * minf(_glide_speed, d.length() / maxf(delta, 0.001))
 
 
+## Sobe meios-fios e degraus. Com um carro ou uma parede ao lado do degrau, sobe deslizando por ele, em
+## vez de ficar preso no canto entre os dois.
 func _try_step_up(motion: Vector3) -> void:
 	var xf := global_transform
 	var probe := motion.normalized() * maxf(motion.length(), 0.12)
@@ -286,9 +288,15 @@ func _try_step_up(motion: Vector3) -> void:
 	if test_move(xf, up):
 		return
 	var raised := xf.translated(up)
-	if test_move(raised, probe):
-		return
 	var col := KinematicCollision3D.new()
+	if test_move(raised, probe, col):
+		var wall := Vector3(col.get_normal().x, 0.0, col.get_normal().z)
+		var along := probe.slide(wall.normalized()) if wall.length() > 0.1 else Vector3.ZERO
+		if along.length() < probe.length() * 0.05:
+			return
+		probe = along.normalized() * probe.length() + wall.normalized() * 0.01
+		if test_move(raised, probe):
+			return
 	if test_move(raised.translated(probe), Vector3(0, -STEP_HEIGHT - 0.05, 0), col):
 		if col.get_normal().y > 0.75:
 			var new_pos := raised.origin + probe + col.get_travel()

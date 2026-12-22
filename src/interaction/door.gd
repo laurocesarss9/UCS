@@ -5,6 +5,8 @@ extends Node3D
 ## Trancada: o jogador só pode bater — o EventBus.interacted(door_id) avisa a missão.
 ## Destrancada: abre para dentro e fecha com animação; a folha tem colisão própria.
 
+signal moved(open: bool)      # terminou de abrir ou de fechar
+
 const OPEN_ANGLE := 1.72   # rad (~98°)
 const SPEED := 1.8         # fração da abertura por segundo
 const SLIDE_SPEED := 2.2   # m/s do portão de correr
@@ -19,7 +21,7 @@ var height := 2.1
 var interactable: Interactable
 
 var _pivot: Node3D
-var _body: AnimatableBody3D
+var _body: StaticBody3D
 var _amount := 0.0
 var _sign := 1.0
 var _article := "a"
@@ -106,7 +108,9 @@ func _build_gate(col: Color) -> void:
 func _add_leaf(mb: MeshBuilder, thick: float) -> void:
 	var mi := mb.to_instance(Materials.get_material("prop"), "Folha")
 	_pivot.add_child(mi)
-	_body = AnimatableBody3D.new()
+	# Estático de propósito: um corpo animado sincronizado à física não segue a dobradiça (a colisão ficaria
+	# no vão, com a porta aberta) e, sem sincronizar, arrastaria quem está encostado na folha.
+	_body = StaticBody3D.new()
 	_body.name = "Colisao"
 	_body.collision_layer = 1
 	_body.collision_mask = 0
@@ -149,6 +153,7 @@ func set_open(v: bool, instant: bool = false) -> void:
 	if instant:
 		_amount = 1.0 if v else 0.0
 		_apply()
+		_settle()
 
 
 func _physics_process(delta: float) -> void:
@@ -157,6 +162,15 @@ func _physics_process(delta: float) -> void:
 		return
 	_amount = move_toward(_amount, want, (SLIDE_SPEED / width if sliding else SPEED) * delta)
 	_apply()
+	if is_equal_approx(_amount, want):
+		_settle()
+	elif not sliding:
+		_body.collision_layer = 0       # girando, a folha não espreme ninguém contra a parede
+
+
+func _settle() -> void:
+	_body.collision_layer = 1
+	moved.emit(is_open)
 
 
 func _apply() -> void:

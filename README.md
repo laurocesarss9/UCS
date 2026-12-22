@@ -111,13 +111,22 @@ uma chave de assinatura configurados no editor; ainda não foi gerado nem testad
 | Agachar | C / Ctrl | B | botão AGACHAR |
 | Pular | Espaço | A | botão PULAR |
 | Interagir | E / F | X | botão AGIR |
+| Dar uma ordem (pedir para parar, mandar parar, segurar, se anunciar, largar a arma) | Q | RB | botão ABORDAR |
+| Observar de longe / mirar | botão direito do mouse | LT | botão OLHAR |
+| Rádio: atender ou pedir um chamado (segurar desiste) | T | direcional ↑ | botão RÁDIO |
+| Sacar e guardar o equipamento | X | direcional ↓ | botão ARMA |
+| Trocar de equipamento | Z | direcional → | botão TROCAR |
+| Disparar | botão esquerdo do mouse | RT | botão FOGO |
+| Recarregar | R | X | botão RECARGA |
+| Usar um curativo | H | direcional ← | botão KIT |
 | Avançar fala | Espaço / Enter / E / clique | A | tocar na tela |
 | Escolhas | 1, 2, 3 ou clique | direcional + A | tocar na opção |
 | Pular cinemática | segurar Esc / Espaço / Enter | segurar Start / A | segurar o dedo na tela |
 | Mapa | M | Back | botão MAPA |
 | Caderno de ocorrências | J / Tab | Y | pela pausa |
 | Pausa | Esc / P | Start | botão II |
-| Zoom da câmera e do mapa | roda do mouse | gatilhos | movimento de pinça (só no mapa) |
+| Zoom da câmera | roda do mouse | R3 | — |
+| Zoom do mapa | roda do mouse, + e − | gatilhos | movimento de pinça |
 | Painel de desempenho | F3 | — | — |
 | Esconder a interface | F1 | — | — |
 

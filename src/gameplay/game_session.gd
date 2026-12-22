@@ -29,6 +29,7 @@ var mission_director: MissionDirector
 var dialogue_director: DialogueDirector
 var police: PoliceDirector
 var ambience: Ambience
+var next_chapter: StoryOffer
 var playing := false
 
 var _district := ""
@@ -78,9 +79,13 @@ func setup(w: World, u: UIRoot) -> void:
 	police = PoliceDirector.new()
 	add_child(police)
 	police.setup(world, player, camera_rig, crowd)
+	mission_director.police = police
 	ambience = Ambience.new()
 	add_child(ambience)
 	ambience.setup(world)
+	next_chapter = StoryOffer.new()
+	add_child(next_chapter)
+	next_chapter.setup(self)
 
 	ui.hud.setup(world, player)
 	ui.hud.police.setup(police)
@@ -107,19 +112,55 @@ func setup(w: World, u: UIRoot) -> void:
 
 
 # ------------------------------------------------------------------ início de partida
-func new_game(mission_id: String = MAIN_MISSION) -> void:
+## Campanha do começo, sem nada do que foi jogado antes.
+func new_game() -> void:
+	_play(MAIN_MISSION, {})
+
+
+## Joga, ou rejoga, um capítulo a partir de como a campanha estava antes dele.
+func play_chapter(mission_id: String) -> void:
+	_play(mission_id, Campaign.before(mission_id))
+
+
+func _play(mission_id: String, from: Dictionary) -> void:
 	_prepare()
 	SaveSystem.current_slot = SaveSystem.CAMPAIGN
-	GameState.reset()
+	GameState.from_dict(from.get("state", {}))
+	GameState.milestones = (from.get("milestones", {}) as Dictionary).duplicate(true)
 	MissionManager.reset()
+	MissionManager.load_completed(from)
 	entities.reset_to_layout(world.layout)
-	world.time_of_day.set_hour(7.0)
+	_assume(mission_id)
+	var start: Dictionary = MissionManager.missions.get(mission_id, {}).get("start", {})
+	world.time_of_day.set_hour(float(start.get("hour", 7.0)))
 	world.time_of_day.paused = false
-	world.weather.set_weather("limpo", 0.0)
+	world.weather.set_weather(str(start.get("weather", "limpo")), 0.0)
 	_teleport_to_spawn()
 	_begin()
 	MissionManager.start_mission(mission_id)
 	EventBus.player_spawned.emit()
+
+
+## Escolhas de quem não jogou o capítulo anterior (ou jogou numa versão antiga).
+func _assume(mission_id: String) -> void:
+	var known: Dictionary = MissionManager.missions.get(mission_id, {}).get("assume", {})
+	for k: String in known:
+		if not GameState.flags.has(k):
+			GameState.set_flag(k, known[k])
+
+
+## Começa, com a partida em andamento, o capítulo que esperava por Ventura (StoryOffer). A missão abre com
+## uma cinemática, que acerta hora, clima e lugar; aqui só se cobre o corte.
+func take_offer(mission_id: String) -> void:
+	player.set_control(false)
+	police.reset()
+	EventBus.fade_requested.emit(true, 0.5)
+	await get_tree().create_timer(0.6, false).timeout
+	if not playing or MissionManager.is_active():
+		return
+	_assume(mission_id)
+	police.begin_duty()
+	MissionManager.start_mission(mission_id)
 
 
 ## Plantão livre: patrulha a pé, sem missão. A carreira (patente, reputação e folha de serviço)
@@ -170,6 +211,7 @@ func _prepare() -> void:
 	_menu_shot = -1
 	camera_rig.release_shot()
 	EventBus.letterbox_requested.emit(false)
+	mission_director.reset()
 	police.reset()
 	crowd.clear()
 	crowd.enabled = true
@@ -201,6 +243,7 @@ func _load_entities(d: Variant) -> void:
 ## Volta ao estado de "menu": para a missão em andamento e a contagem de tempo.
 func end_session() -> void:
 	playing = false
+	mission_director.reset()
 	police.reset()
 	police.active = false
 	ambience.listener = null
@@ -291,12 +334,17 @@ func _on_player_died() -> void:
 	if _respawning:
 		return
 	_respawning = true
-	EventBus.notify("Ventura foi socorrido e levado à UPA.", "negative")
+	var again := MissionManager.can_regroup()
+	EventBus.notify("Ventura caiu. Pacheco conseguiu tirar você de lá." if again else "Ventura foi socorrido e levado à UPA.", "negative")
 	EventBus.fade_requested.emit(true, 1.2)
 	await get_tree().create_timer(1.6).timeout
-	var target: Variant = WorldRegistry.get_target_position(str(world.layout.data.get("respawn", "upa")))
-	var pos: Vector3 = target if target is Vector3 else world.layout.player_spawn
-	player.teleport(pos + Vector3(0, 0.1, 2.0), PI)
+	if again and MissionManager.can_regroup():
+		police.apply_outcome("confronto/derrota", null)
+		MissionManager.regroup(true)
+	else:
+		var target: Variant = WorldRegistry.get_target_position(str(world.layout.data.get("respawn", "upa")))
+		var pos: Vector3 = target if target is Vector3 else world.layout.player_spawn
+		player.teleport(pos + Vector3(0, 0.1, 2.0), PI)
 	player.revive()
 	EventBus.fade_requested.emit(false, 1.2)
 	_respawning = false

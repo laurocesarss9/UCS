@@ -75,6 +75,10 @@ func is_dry() -> bool:
 	return loaded <= 0 and reserve <= 0
 
 
+func is_full() -> bool:
+	return loaded >= int(def.get("carregador", 0)) and reserve >= int(def.get("reserva", 0))
+
+
 func fire() -> void:
 	loaded -= 1
 	_cool = float(def.intervalo)

@@ -145,7 +145,11 @@
     {"id": "delegacia", "name": "Delegacia Distrital", "pos": [-447, -159.5], "icon": "police"},
     {"id": "praca_rosario", "name": "Largo do Rosário", "pos": [-335, -270], "icon": "plaza"},
     {"id": "posto5", "name": "Posto 5", "pos": [-40, 252], "icon": "beach"},
-    {"id": "arcos", "name": "Arcos", "pos": [-150, -400], "icon": "landmark"}
+    {"id": "arcos", "name": "Arcos", "pos": [-150, -400], "icon": "landmark"},
+    {"id": "patio_boa_mare", "name": "Pátio da Boa Maré", "pos": [-515, -510], "icon": "", "map": false},
+    {"id": "patio_esquina", "name": "Esquina da Rua do Rosário", "pos": [-477.6, -484.9], "icon": "", "map": false},
+    {"id": "portao_boa_mare", "name": "Portão da Boa Maré", "pos": [-523, -485.6], "icon": "", "map": false},
+    {"id": "porta_boa_mare", "name": "Porta lateral da Boa Maré", "pos": [-475.7, -523], "icon": "", "map": false}
   ],
 
   "player_spawn": {"pos": [-252, -205], "face": [-246, -213]},
@@ -157,22 +161,38 @@
     {"id": "npc_rosa", "character": "rosa", "pos": [-176.0, 19.8], "yaw": 180, "pose": "arms_crossed",
       "barks": ["Seis aparelhos, policial. Seis!", "Minha loja tem vinte e dois anos nessa rua."]},
     {"id": "npc_nonato", "character": "nonato", "pos": [-128.7, 20.3], "yaw": 200, "pose": "sit", "seat": "stool",
-      "barks": ["Jornal de hoje, chefia? O Fluminense ganhou.", "Trinta e oito anos nessa esquina. Já vi de tudo."]},
+      "barks": ["Jornal de hoje, chefia? O Sabiá FC empatou de novo.", "Trinta e oito anos nessa esquina. Já vi de tudo."]},
     {"id": "npc_conceicao", "character": "conceicao", "pos": [103.8, -81.5], "yaw": 135, "pose": "idle",
       "barks": ["Aqui todo mundo se conhece, meu filho.", "A creche abre às sete. As crianças não podem esperar."]},
     {"id": "npc_diego", "character": "diego", "pos": [141.6, -155.2], "yaw": 90, "pose": "sit_floor",
-      "barks": ["Eu sei o que eu fiz."]}
+      "barks": ["Eu sei o que eu fiz."]},
+    {"id": "npc_duarte", "character": "duarte", "pos": [-258.8, -204.6], "face": [-252, -205], "pose": "idle", "hidden": true,
+      "barks": ["O relatório não se escreve sozinho, soldado.", "Procedimento é o que sobra quando a sorte acaba."]},
+    {"id": "npc_cida", "character": "cida", "pos": [-485.9, -486.2], "face": [-485.9, -480], "pose": "idle",
+      "barks": ["Café coado agora, ó!", "Bolo de fubá, moço? É o último pedaço.", "Nessa esquina eu conheço até o passo do povo."]},
+    {"id": "npc_wesley", "character": "wesley", "pos": [-540.0, -524.6], "face": [-540.0, -527], "pose": "search", "hidden": true,
+      "barks": ["Eu faço técnico de noite, moço. Isso aqui era só pra passagem.", "Posso ir embora já?"]},
+    {"id": "npc_jo", "character": "jo", "pos": [-532.0, -524.6], "face": [-532.0, -527], "pose": "search", "hidden": true,
+      "barks": ["Eu só quero saber se vão me pagar a semana.", "Cuidado com o chão, tem caco de vidro."]}
   ],
 
   "evidence": [
     {"id": "ev_gravacao", "label": "Examinar o DVR da câmera", "model": "dvr", "anchor": "loja_conecta:dvr"},
     {"id": "ev_mochila", "label": "Examinar a mochila", "model": "backpack", "pos": [-112.3, 20.4], "yaw": 30},
-    {"id": "celulares", "label": "Pegar os celulares roubados", "model": "phone_box", "anchor": "casa_diego:box", "kind": "item"}
+    {"id": "celulares", "label": "Pegar os celulares roubados", "model": "phone_box", "anchor": "casa_diego:box", "kind": "item"},
+    {"id": "ev_lote_celulares", "label": "Examinar os celulares da bancada", "model": "phone_tray", "take": false,
+      "anchor": "patio_alfandega:bancada_celulares", "offset": [0.7, 0.885, 0.24], "marker_height": 0.5},
+    {"id": "ev_caderno_entregas", "label": "Ler o caderno de entregas", "model": "notebook", "anchor": "escritorio_patio:mesa", "marker_height": 0.45},
+    {"id": "ev_radio_base", "label": "Escutar o rádio da estante", "model": "desk_radio", "take": false, "anchor": "escritorio_patio:radio", "marker_height": 0.75},
+    {"id": "ev_papel_carimbo", "label": "Examinar o recibo do mural", "model": "receipt", "anchor": "escritorio_patio:mural", "marker_height": 0.4}
   ],
 
   "props_fixed": [
     {"type": "banca", "pos": [-126.3, 19.7], "yaw": 0, "name": "BANCA DO NONATO"},
     {"type": "bin", "pos": [-113.1, 20.9], "yaw": 0},
-    {"type": "viatura", "pos": [97.4, -44], "yaw": 0, "id": "viatura_sabia"}
+    {"type": "viatura", "pos": [97.4, -44], "yaw": 0, "id": "viatura_sabia"},
+    {"type": "coffee_cart", "pos": [-487.5, -486.35], "yaw": 180, "name": "CAFÉ DA CIDA"},
+    {"type": "viatura", "pos": [-473.0, -494.4], "yaw": 0, "id": "viatura_boa_mare", "hidden": true},
+    {"type": "viatura", "pos": [-522.8, -504.2], "yaw": 0, "id": "viatura_major", "hidden": true}
   ]
 }

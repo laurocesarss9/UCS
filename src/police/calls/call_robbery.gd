@@ -194,10 +194,7 @@ func _send_officer() -> void:
 
 
 func _plan_to(to: Vector3) -> void:
-	var g := layout.ped
-	_path = g.find_path(g.nearest(_officer.global_position, 30.0), g.nearest(to, 30.0))
-	while _path.size() > 1 and _path[1].distance_to(_officer.global_position) < _path[0].distance_to(_path[1]):
-		_path.remove_at(0)
+	_path = layout.ped.route(_officer.global_position, to)
 	_i = 0
 
 

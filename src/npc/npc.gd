@@ -15,6 +15,7 @@ signal arrived()
 enum Mode { STORY, AMBIENT }
 
 const TURN_RATE := 6.0
+const COMPANY_RANGE := 5.0         # quem está a esta distância entra na mesma conversa
 const STANDING_POSES := ["idle", "arms_crossed", "phone", "talk", "radio", "point", "umbrella", "hands_up", "cuffed", "tired"]
 
 var npc_id := ""
@@ -143,6 +144,12 @@ func place_when_hidden(pos: Vector3, yaw: float, pose: String = "") -> void:
 func set_pose(p: String) -> void:
 	home_pose = p
 	rig.pose = p
+
+
+## Em cena ou fora dela (sem corpo, sem colisão, sem conversa).
+func set_present(on: bool) -> void:
+	visible = on
+	collision_layer = 4 if on else 0
 
 
 ## Caminha pelos pontos; ao chegar adota a pose/direção dadas.
@@ -408,9 +415,22 @@ func _on_interacted(by: Node) -> void:
 			var parts := {character_key: self}
 			if by is Node3D:
 				parts["ventura"] = by
+			_add_company(dlg, parts)
 			DialogueManager.start(dlg, parts)
 			return
 	say_bark(by as Node3D)
+
+
+## Quem mais da história fala nesta conversa e está ao lado participa dela: a câmera acompanha.
+func _add_company(dialogue: String, parts: Dictionary) -> void:
+	var lines: Dictionary = DialogueManager.dialogues[dialogue].get("lines", {})
+	for id: String in WorldRegistry.entities:
+		var n := WorldRegistry.entities[id] as NPC
+		if n == null or not n.visible or n.busy_by != null or parts.has(n.character_key) \
+				or n.global_position.distance_to(global_position) > COMPANY_RANGE:
+			continue
+		if lines.values().any(func(l: Dictionary) -> bool: return l.get("speaker", "") == n.character_key):
+			parts[n.character_key] = n
 
 
 func say_bark(listener: Node3D = null) -> void:
@@ -666,6 +686,6 @@ func from_dict(d: Dictionary) -> void:
 		stop_walking()
 		place(Vector3(p[0], p[1], p[2]), float(d.get("yaw", rotation.y)), false)
 	set_pose(str(d.get("pose", home_pose)))
-	visible = bool(d.get("visible", true))
+	set_present(bool(d.get("visible", true)))
 	talk_enabled = bool(d.get("talk", true))
 	_pending_place = {}

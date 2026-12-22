@@ -5,6 +5,7 @@ extends Node
 ##
 ## Argumentos de linha de comando (depois de `--`):
 ##   --novo-jogo      começa um jogo novo direto, sem passar pelo menu
+##   --missao=ID      começa direto numa missão da campanha (capítulo)
 ##   --plantao        começa um plantão livre (patrulha a pé, sem missão)
 ##   --continuar      carrega o salvamento automático
 ##   --pular-intro    pula a cinemática de abertura
@@ -60,9 +61,18 @@ func _ready() -> void:
 		_start(false)
 	elif _args.has("--plantao"):
 		_start(false, SHIFT)
+	elif _arg("missao") != "":
+		_start(false, _arg("missao"))
 	else:
 		_enter_menu()
 		ui.overlay.fade(false, 1.4)
+
+
+func _arg(key: String) -> String:
+	for a in _args:
+		if a.begins_with("--%s=" % key):
+			return a.get_slice("=", 1)
+	return ""
 
 
 # ------------------------------------------------------------------ estados
@@ -93,8 +103,11 @@ func _start(load_save: bool, mission_id: String = "") -> void:
 	elif mission_id == SHIFT:
 		session.new_shift()
 		ok = true
+	elif mission_id != "":
+		session.play_chapter(mission_id)
+		ok = true
 	if not ok:
-		session.new_game(mission_id if mission_id != "" else GameSession.MAIN_MISSION)
+		session.new_game()
 	state = State.PLAYING
 	ui.overlay.fade(false, 0.9)
 	_transition = false

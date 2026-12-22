@@ -5,7 +5,6 @@ extends "res://tools/shot_stage.gd"
 ##   rua:    xvfb-run godot --fixed-fps 20 --path . res://tools/combat_shots.tscn -- <pasta> rua [hora]
 ##           um confronto no meio da rua: impasse, conversa, tiroteio, rendição, algema e socorro
 
-const FightBot := preload("res://tools/fight_bot.gd")
 const CELL := Vector2i(230, 420)
 ## [nome, aparência, pose, braços, peça, agachado, andando de lado]
 const POSES := [

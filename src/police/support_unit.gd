@@ -22,11 +22,13 @@ const MAX_RUN := 95.0
 const MIN_RUN := 24.0
 const RECEIVE_RANGE := 5.0
 const DELAY := 5.0
+const UNSEEN := 90.0                   # a esta distância e fora da vista, o embarque termina na hora
 const FAR_WALK := 14.0                 # além disso, a pé vai pela calçada em vez de reto
 
 var kind := "viatura"
 var delay := DELAY                     # segundos entre o pedido e a viatura aparecer na rua
 var attend: Variant = null             # NPC ou ponto até onde vai quem desce (senão, espera na calçada)
+var walk: WalkGrid = null              # malha do lugar (um pátio murado): caminho a pé até a pessoa
 var layout: CityLayout
 var crowd: Crowd
 var phase := Phase.WAITING
@@ -248,8 +250,13 @@ func _attend_point() -> Vector3:
 ## Caminho a pé entre dois pontos: reto quando é perto; senão, pela calçada.
 func _on_foot(from: Vector3, to: Vector3) -> PackedVector3Array:
 	var out := PackedVector3Array()
+	if walk != null and walk.contains(from) and walk.contains(to):
+		out = walk.path(from, to)
+		if not out.is_empty():
+			out.append(to)
+			return out
 	if layout.ped != null and from.distance_to(to) > FAR_WALK:
-		out = layout.ped.find_path(layout.ped.nearest(from, 40.0), layout.ped.nearest(to, 40.0))
+		return layout.ped.route(from, to)
 	out.append(to)
 	return out
 
@@ -321,6 +328,12 @@ func _go_back(walk: float = 0.0) -> void:
 	_walk_i = 0
 
 
+## Ainda não saiu: sai em no máximo `seconds`.
+func hurry(seconds: float) -> void:
+	if phase == Phase.WAITING:
+		_timer = minf(_timer, seconds)
+
+
 ## Ninguém para levar: vai embora vazia.
 func dismiss() -> void:
 	if phase == Phase.WAITING:
@@ -335,6 +348,9 @@ func dismiss() -> void:
 
 func _board(delta: float) -> void:
 	_timer -= delta
+	if WorldRegistry.player != null and WorldRegistry.player.global_position.distance_to(stop_point) > UNSEEN \
+			and not crowd._in_view(vehicle.global_position):
+		_timer = minf(_timer, 0.0)      # ninguém para ver: não segura a rua à toa
 	for k in range(_passengers.size() - 1, -1, -1):
 		var p := _passengers[k]
 		p.wait = float(p.wait) - delta

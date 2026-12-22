@@ -7,7 +7,7 @@ extends "res://tests/game_test.gd"
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/pursuit_test.tscn [-- _sabia _hide ...]
 ## ("vezes=N" repete, com pessoas e caminhos diferentes; "detalhes" conta a corrida passo a passo)
 
-const CASES := ["_princesa", "_centro", "_praia", "_sabia", "_surrender", "_hide", "_escape", "_warrant", "_theft", "_interrupted"]
+const CASES := ["_princesa", "_centro", "_praia", "_sabia", "_surrender", "_hide", "_escape", "_warrant", "_theft", "_interrupted", "_curb"]
 const PLACES := {
 	"princesa": Vector3(-20, 0, 110), "centro": Vector3(-60, 0, -150), "praia": Vector3(60, 0, 205), "sabia": Vector3(238, 0, -20),
 }
@@ -56,6 +56,49 @@ func _praia() -> void:
 
 func _sabia() -> void:
 	await _run_in("sabia")
+
+
+## Correndo entre um carro encostado e o meio-fio, Ventura sobe na calçada em vez de prender no canto.
+func _curb() -> void:
+	player.teleport(_ground(Vector3(-20, 0, 25)), 0.0)
+	await _seconds(1.5)
+	var space := player.get_world_3d().direct_space_state
+	var z := INF
+	for i in 160:
+		var p := Vector3(-20, 0, 27.0 + i * 0.05)
+		var y: Variant = WalkProbe.ground_y(space, p)
+		if y != null and float(y) > 0.1:
+			z = p.z
+			break
+	_check(is_finite(z), "há um meio-fio na rua do teste")
+	if not is_finite(z):
+		return
+	var car := StaticBody3D.new()
+	var shape := CollisionShape3D.new()
+	var box := BoxShape3D.new()
+	box.size = Vector3(4.2, 1.42, 1.8)
+	shape.shape = box
+	car.add_child(shape)
+	world.add_child(car)
+	car.global_position = Vector3(-22.6, 0.71, z - 1.05)
+	player.use_input_override = true
+	var stuck := PackedStringArray()
+	for deg in range(200, 272, 12):
+		var from := Vector3(-20.19, 0.03, z - 0.27)
+		player.input_override = Vector2.ZERO
+		player.global_position = from
+		player.velocity = Vector3.ZERO
+		await _seconds(0.15)
+		player.input_override = Vector2(sin(deg_to_rad(deg)), -cos(deg_to_rad(deg)))
+		for k in 60:
+			player.camera_rig.yaw = 0.0
+			await get_tree().physics_frame
+		if player.global_position.distance_to(from) < 1.0:
+			stuck.append("%d°" % deg)
+	player.input_override = Vector2.ZERO
+	player.use_input_override = false
+	car.queue_free()
+	_check(stuck.is_empty(), "sai do canto entre o carro e o meio-fio em qualquer direção para a calçada (preso em %s)" % ", ".join(stuck))
 
 
 ## Uma fuga inteira num bairro: o robô alcança, conversa e libera.
@@ -134,7 +177,8 @@ func _surrender() -> void:
 		return
 	p.forced_answer = 0
 	_check(p.verb() in ["Mandar parar", "Segurar"], "de perto há um verbo para a ordem (%s)" % p.verb())
-	await _until(func() -> bool: return p.can_shout(), 3.0)
+	await _until(func() -> bool: return p.can_shout() and p.verb() == "Mandar parar", 6.0)
+	_check(p.verb() == "Mandar parar", "dá para gritar daqui (%s, %.1f m)" % [p.verb(), p.distance()])
 	police.give_order()
 	await get_tree().physics_frame
 	_check(p.phase == Pursuit.Phase.RUN, "a primeira ordem não é atendida")

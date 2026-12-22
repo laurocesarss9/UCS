@@ -1,4 +1,4 @@
-# UCS: Rio Underworld — O mapa (Fase 1)
+# UCS: Rio Underworld — O mapa
 
 O Rio de Janeiro do jogo é **fictício e comprimido**: nomes inventados, geografia rearranjada para caber
 em distâncias de jogo, mas com a identidade que qualquer carioca reconhece — o morro colado no asfalto,
@@ -54,8 +54,23 @@ partir dele de forma determinística (mesma semente, mesma cidade). Como o arqui
 | Largo do Rosário | Centro Velho | praça com igreja |
 | Posto 5 | Praia | marco da orla |
 | Arcos | Arcos | marco histórico |
+| Pátio da Boa Maré | Centro Velho | a operação do Capítulo 1 (só aparece no mapa pela missão) |
 
 O mapa da cidade (tecla M) mostra todos com ícones e legenda; o minimapa gira com a câmera.
+
+### Pátio da Alfândega (a Boa Maré)
+
+Um quarteirão murado do Centro Velho, entre a Rua do Senado Velho e a Rua do Rosário, com 76 × 46 m por
+dentro. Feito para três jeitos de entrar e para não haver um caminho só:
+
+- **portão de correr** ao sul, na Rua do Senado Velho, largo o bastante para um caminhão;
+- **porta lateral** a leste, na Rua do Rosário, atrás das filas de contêineres;
+- **galpão** aberto de um lado, com as bancadas de desmonte, e o **escritório** (com interior) no meio;
+- contêineres, paletes, tambores e uma empilhadeira na altura certa para servir de proteção.
+
+Fora da história, o portão e a porta lateral ficam trancados. O arquivo do mapa descreve o pátio em
+`yards`; `YardLayout` dá as coordenadas próprias dele (u para leste, v para o sul, a partir do centro), que
+as operações usam.
 
 ## 4. Comércio e letreiros
 

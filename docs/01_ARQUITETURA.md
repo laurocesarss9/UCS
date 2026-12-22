@@ -63,6 +63,7 @@ Arquivo: `data/missions/<id>.json`. Uma missão é uma lista de objetivos execut
 | `collect` | todas as evidências de `targets` foram coletadas (com área de investigação opcional) |
 | `cinematic` | a cinemática termina ou é pulada |
 | `wait` | passam `seconds` segundos |
+| `confront` | a operação indicada em `operation` termina (ver [Operações de missão](#operações-de-missão)) |
 
 Cada objetivo pode ter `requires` (condição sobre flags; se falsa, o objetivo é pulado), `on_start` e
 `on_complete` (listas de ações), `npc_dialogues` (falas extras liberadas durante o objetivo) e
@@ -86,6 +87,17 @@ A ação `{"action": "alerta", "district": "princesa", "active": true}` marca um
 bairro (`EventBus.district_alert`): os moradores de lá vão para casa, ninguém novo aparece por lá e as
 lojas baixam as portas, até a mesma ação com `"active": false`. Uma viatura com a sirene ligada faz
 quem está a até 32 m parar e olhar.
+
+Um trecho de missão pode ter **cenário**: `setups` descreve o que vale enquanto se está nele (portões
+abertos, quem está em cena, relógio parado) em `enter`, e como desfazer em `leave`. O objetivo aponta com
+`setup`. O cenário é montado ao entrar no trecho, refeito ao continuar um jogo salvo e desfeito na saída,
+mesmo se a missão for abandonada.
+
+A campanha (`Campaign`, `data/narrative/chapters.json`) sabe o que já foi concluído e guarda, ao fim de
+cada missão, um **marco**: uma cópia do estado inteiro. Rejogar um capítulo pelo menu parte do marco do
+anterior (ou de `assume`, quando não há marco). Quem segue na rua depois de concluir uma missão recebe o
+próximo capítulo no mapa: a missão com `offer` (`StoryOffer`) começa quando Ventura chega ao lugar, com
+o que ele tem e o que já fez, e nunca interrompe um chamado, uma abordagem ou uma conversa.
 
 Ao concluir a missão, o `MissionManager` monta o resumo (tempo, evidências, XP, variação de reputação e
 as decisões listadas em `summary_flags`) e a UI mostra a tela de missão concluída.
@@ -307,7 +319,86 @@ troca                  sempre NPC │ vira NPC se houver vaga  │ NPC andando v
   em `docs/PROGRESSO.md`.
 - O painel de desempenho (F3) mostra também quantos figurantes estão na rua.
 
-## 8. Interação
+## 8. Trabalho policial
+
+Princípios que valem para o módulo inteiro, cobrados pelos testes:
+
+- **Ninguém é suspeito pela aparência ou pelo endereço.** Temperamento, pendência com a Justiça, o que a
+  pessoa leva no bolso e como ela reage saem só da semente dela ou do caso escrito. Bairro, roupa e cor da
+  pele não são parâmetros (`police_test` troca a aparência e o bairro da mesma semente e compara).
+- **Correr não prova nada.** Gente inocente e assustada também corre.
+- **Nada de procedimento real.** Revista, algema, socorro e confronto são encenados com poses e câmera.
+
+```
+PoliceDirector ── quem está na mira do olhar, a ordem de parada, uma ocorrência por vez, folha de serviço
+  ├─ Encounter     abordagem: ORDEM → PARADA → CONVERSA → FIM     (PoliceReaction, PersonFile)
+  │    └─ Struggle   disputa de ritmo quando alguém resiste à algema
+  ├─ Pursuit       perseguição: CORRIDA ⇄ BUSCA → CAPTURA         (Runner, CrowdParter)
+  ├─ Custody       condução a pé, viatura de apoio e entrega       (TrailFollower, SupportUnit)
+  ├─ Witnesses     a plateia: para, comenta, filma; muda a reputação do que foi feito
+  ├─ CallDirector  chamados da Central                             (CallScene e um tipo por arquivo)
+  ├─ Promises      o que Ventura prometeu a comerciantes, com hora marcada
+  ├─ Gunplay       o equipamento na mão de Ventura                 (Firearm, Ballistics, CombatFx)
+  └─ Confrontation um confronto armado (chamado de assalto ou operação de missão)
+```
+
+- **Um botão de ordem** (`order`), com o verbo conforme a situação: "Pedir para parar", "Mandar parar",
+  "Segurar", "Se anunciar", "Conversar", "Larga a arma!". O `aim` aproxima a câmera para observar alguém de longe.
+- **Quem é a pessoa** (`PersonFile`, `data/police/pessoas.json`): nome, idade, ocupação, de onde vem e para
+  onde vai. Para o morador com agenda, as respostas saem da agenda dele de verdade.
+- **A conversa** é um diálogo ao vivo (`DialogueManager.start_inline`): as opções são refeitas conforme o
+  que já foi feito e o que apareceu. Os textos ficam em `data/police/abordagem.json`, `chamados.json` e
+  `confronto.json`, com marcadores de gênero e de nome (`{o}`, `{ele}`, `{nome_curto}`).
+- **Fugitivo** (`Runner`): compara destinos da rede de pedestres pelo tempo (um trecho em que o
+  perseguidor chegaria antes conta como perigo), corta esquinas, dá arranques e cansa. Sem fôlego, perde o
+  passo aos poucos. Fora da vista, diminui e se mistura: aí valem a descrição da roupa e as testemunhas.
+- **Descrição é de roupa e de direção**, nunca de cor da pele (`Descriptor`).
+- **Viatura de apoio** (`SupportUnit`): vem em linha reta pela via, de fora da vista; no morro espera na
+  boca da comunidade. A mesma classe faz a ambulância.
+
+### Chamados da Central
+
+`CallDirector` oferece, de tempos em tempos, um tipo que faça sentido na hora e a alguns quarteirões. Cada
+tipo herda de `CallScene` (`prepare` → `accept` → `enter` → `step` → `finish`) e diz o que acontece em cena:
+som alto, discussão, furto, pessoa perdida, mal súbito, ronda a pé, denúncia vaga e assalto. As pessoas
+são da multidão (`Crowd.borrow`) e voltam para ela no fim. Para criar um tipo novo: um arquivo em
+`src/police/calls/`, os textos em `chamados.json` e o caso em `tests/calls_test`.
+
+### Confronto
+
+`Confrontation` conduz a situação em quatro fases:
+
+```
+ESPREITA  ninguém percebeu Ventura: dá para chegar pelas costas e render em silêncio
+IMPASSE   armas apontadas, ninguém disparou: a tensão sobe sozinha e a conversa (Parley) baixa
+TIROS     cada lado procura proteção (Opponent, Ally); a rua corre (Panic)
+DEPOIS    algemar quem se rendeu, socorrer quem caiu; viatura e ambulância vêm (Aftermath)
+```
+
+- **Quem ameaça só é ameaça enquanto está armado e de pé.** Ventura não aponta para quem não ameaça
+  ninguém: com um morador, um rendido ou um ferido na mira, a arma abaixa sozinha. Balas só acertam quem
+  faz parte do confronto. Ninguém morre: quem cai fica ferido e, sem socorro, piora.
+- **Nervo** (`Opponent.nerve`): cai com susto, perda de companhia, falta de munição e cerco. Sem nervo, a
+  pessoa larga a arma. Dá para vencer um tiroteio sem acertar ninguém.
+- **Conversa** (`Parley`): cada um tem um temperamento (medo, orgulho ou cabeça fria) que aparece nos
+  gestos, e cada jeito de falar funciona de um jeito com cada um. A graça é olhar antes de escolher.
+- **Lugar**: `WalkGrid` monta, da própria física, uma malha local de caminhada; `CoverFinder` procura
+  proteção nela para suspeitos e parceiros, e `PlayerCover` cuida da cobertura do jogador.
+- **Equipamentos** (`data/police/equipamentos.json`): fictícios, com números de jogabilidade. A pistola
+  **Arara 9**, a arma de choque **Enguia** e o kit de curativos. A munição é reposta na base, quando a
+  viatura de apoio chega e no começo de cada tentativa de uma operação.
+
+### Operações de missão
+
+O objetivo `confront` entrega o controle a uma operação de `data/police/operacoes.json`, conduzida por
+`StoryFight`: onde é (em coordenadas do pátio), quem está lá e com que temperamento, quem só trabalha ali,
+o que muda com o plano escolhido (`variantes`: tensão inicial, quem está onde, o que o parceiro faz), os
+argumentos que só aquela história tem (`jeitos`, com condição) e para onde vai cada um quando acaba. O
+jogador pode chegar por qualquer lado, qualquer que seja o plano. No fim, a operação grava como terminou
+(`patio_como`) e como cada pessoa saiu (`patio_como_<chave>`), e a missão segue. Se Ventura cair, a missão
+roda `on_retry`, volta a `retry_at` e ao objetivo `retry`.
+
+## 9. Interação
 
 - `Interactable` (Area3D na camada de interação) descreve o que pode ser feito: "Conversar com Dona
   Rosa", "Examinar o DVR", "Bater na porta".
@@ -316,7 +407,7 @@ troca                  sempre NPC │ vira NPC se houver vaga  │ NPC andando v
 - `Door` (porta articulada), `EvidencePickup` (evidência com cartão de "nova pista"), `ObjectiveMarker`
   (losango âmbar sobre o alvo atual).
 
-## 9. Interface
+## 10. Interface
 
 - `UIRoot` mantém uma pilha de menus e decide quando o HUD e os controles de toque aparecem.
 - `UITheme` centraliza paleta, fontes e o `anchor()`, que prende cada painel a um canto ou borda: a
@@ -328,7 +419,7 @@ troca                  sempre NPC │ vira NPC se houver vaga  │ NPC andando v
 - Controles de toque: joystick virtual à esquerda, arrastar à direita para a câmera, botões AGIR,
   PULAR, AGACHAR, CORRER, MAPA e pausa. O toque também funciona como clique nos menus e nas falas.
 
-## 10. Configurações, qualidade e plataformas
+## 11. Configurações, qualidade e plataformas
 
 - Perfis `baixo` (celular), `medio`, `alto` e `ultra` em `QualityProfiles`: escala de renderização,
   sombras, distância de visão, densidade de pedestres, figuração de fundo (quantidade, alcance e
@@ -337,7 +428,7 @@ troca                  sempre NPC │ vira NPC se houver vaga  │ NPC andando v
 - Escala da interface via `content_scale_factor` (só a camada 2D).
 - No celular: orientação paisagem, controles de toque automáticos, salvamento ao ir para segundo plano.
 
-## 11. Salvamento
+## 12. Salvamento
 
 `user://saves/slot_0.json`:
 
@@ -351,14 +442,14 @@ Os sistemas registram provedores (`SaveSystem.register_provider(chave, ler, apli
 novo entra no salvamento sem mexer no `SaveSystem`. Há salvamento automático ao concluir objetivos com
 `checkpoint`, salvamento manual na pausa e salvamento quando o app vai para segundo plano no celular.
 
-## 12. Áudio
+## 13. Áudio
 
 Barramentos `Music`, `SFX`, `Ambience`, `Voice` e `UI`, cada um com volume próprio nas configurações.
 `Ambience` mistura cinco camadas em loop (cidade, praia, morro, noite e chuva) conforme o lugar, a hora e
 o clima. Todos os sons foram sintetizados por `tools/audio/gen_audio.py` e podem ser trocados por
 gravações com o mesmo nome de arquivo.
 
-## 13. Convenções
+## 14. Convenções
 
 - Unidade: metro. Eixos: **x para leste, z para o sul** (o mar fica ao sul), y para cima.
 - Frente de qualquer objeto é o **−Z local**; `yaw = atan2(−dir.x, −dir.z)`.
@@ -375,7 +466,7 @@ gravações com o mesmo nome de arquivo.
 
 - Interpolação de física ligada para corpos que se movem e desligada para o cenário estático.
 
-## 14. Como criar conteúdo
+## 15. Como criar conteúdo
 
 1. **Personagem**: acrescente em `data/narrative/characters.json` (nome, cor, aparência).
 2. **NPC no mapa**: em `data/world/rio_fase1.json` → `npcs` (`id`, `character`, `pos`, `face`, `pose`, `barks`).
@@ -387,7 +478,7 @@ gravações com o mesmo nome de arquivo.
 6. Rode `tests/run_all.sh`: o validador acusa alvo inexistente, fala inalcançável, chave de dublagem
    repetida, flag nunca definida, cinemática citando entidade que não existe e outros erros.
 
-## 15. Testes e ferramentas
+## 16. Testes e ferramentas
 
 Ver a seção "Testes" do [`README.md`](../README.md). Resumo: compilação de todos os scripts, validação
 de dados com o mundo montado, testes do streaming (`tests/streaming_test`), do comércio

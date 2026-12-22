@@ -5,10 +5,9 @@ extends "res://tests/game_test.gd"
 ##
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/combat_test.tscn [-- _shootout ... vezes=N detalhes]
 
-const FightBot := preload("res://tools/fight_bot.gd")
 const CASES := ["_equipment", "_grid_and_cover", "_player_cover", "_gunplay", "_sneak", "_seen", "_parley", "_blowup",
 	"_shootout", "_with_partner", "_player_falls", "_stun", "_breaks_free", "_worsen", "_pickup", "_walk_away", "_street", "_no_reason"]
-const ARENA := Vector3(60, 0, 238)
+const ARENA := Vector3(60, 0, 252)      # longe do meio-fio do calçadão, que apertaria a passagem
 
 var arena: Node3D
 var base := Vector3.ZERO
@@ -670,10 +669,11 @@ func _street() -> void:
 			return
 		var got: Array = []
 		c.ended.connect(func(r: Dictionary) -> void: got.append(r))
+		police.gunplay.restock()
 		await _seconds(1.0)
 		c.open_fire(false)
 		var bot := FightBot.new(c, randi())
-		var t := await _run_bot(c, bot, 120.0)
+		var t := await _run_bot(c, bot, 180.0)
 		if not got.is_empty():
 			print("  na rua (%.0f, %.0f): %.0f s, %s, coberturas %d (falhas %d), vida mínima %.0f" % [here.x, here.z, t, str(got[0]), bot.covers, bot.fails, bot.lowest])
 		police.reset()

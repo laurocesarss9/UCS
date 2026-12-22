@@ -1,15 +1,23 @@
 extends Node
-## Bot de testes de jogabilidade: joga o Prólogo do começo ao fim usando os sistemas reais
+## Bot de testes de jogabilidade: joga um capítulo do começo ao fim usando os sistemas reais
 ## (Interactor, NPCs, DialogueManager, cinemáticas, HUD e menus). Para chegar aos alvos ele se
 ## teletransporta para um ponto livre e com linha de visada; depois interage pelo mesmo caminho
-## do botão "E". Ao final testa salvamento/continuação e os menus, e sai com código 0 (sucesso)
-## ou 1 (falhas). Erros de script/engine capturados durante a execução também reprovam.
+## do botão "E". As operações ele joga a pé, sem atalho (OperationBot). Ao final testa
+## salvamento/continuação e os menus, e sai com código 0 (sucesso) ou 1 (falhas). Erros de
+## script/engine capturados durante a execução também reprovam.
 ##
-## Uso: godot --headless --path . -- --bot [--desfecho=algemado|conduzido|liberado]
-##        [--carona=sim|nao] [--conceicao=sim|nao] [--abordagem=associacao|direta]
-##        [--capturas=/caminho/absoluto]   (capturas só com renderização real, ex.: xvfb-run)
+## Uso: godot --headless --path . -- --bot [--capturas=/caminho/absoluto]
+##   Prólogo:    [--desfecho=algemado|conduzido|liberado] [--carona=sim|nao] [--conceicao=sim|nao]
+##               [--abordagem=associacao|direta]
+##   Capítulo 1: --missao=m01_boa_mare [--plano=cerco|silencio|frente] [--carimbo=relatorio|major|guardado]
+##               [--cida=sim|nao]
+## Capturas só com renderização real, ex.: xvfb-run; com --planos=sim, uma de cada plano das cinemáticas
+## e de cada fala, para conferir enquadramentos.
 
+const PROLOGUE := "m00_primeiro_plantao"
 const DESFECHOS := {"algemado": 0, "conduzido": 1, "liberado": 2}
+const PLANOS := {"cerco": 0, "silencio": 1, "frente": 2}
+const CARIMBOS := {"relatorio": 0, "major": 1, "guardado": 2}
 
 
 class ErrorCounter extends Logger:
@@ -39,10 +47,12 @@ var failures: Array[String] = []
 var notes: Array[String] = []
 var shots_dir := ""
 var plan: Dictionary = {}
-var opts := {"desfecho": "conduzido", "carona": "sim", "conceicao": "sim", "abordagem": "associacao"}
+var opts := {"desfecho": "conduzido", "carona": "sim", "conceicao": "sim", "abordagem": "associacao",
+	"missao": PROLOGUE, "plano": "cerco", "carimbo": "relatorio", "cida": "sim", "planos": "nao"}
 var _logger := ErrorCounter.new()
 var _t0 := 0
 var _shots_taken: Dictionary = {}
+var _on_foot := false         # sem teletransporte, que desfaria a operação e o que vem depois dela
 
 
 func run(m: Node) -> void:
@@ -69,6 +79,8 @@ func run(m: Node) -> void:
 		"dlg_pacheco_pistas:q8": 0 if opts.carona == "sim" else 1,
 		"dlg_conceicao:c6": 0 if opts.conceicao == "sim" else 1,
 		"dlg_diego:d6": int(DESFECHOS.get(opts.desfecho, 1)),
+		"dlg_m01_duarte:m6": int(PLANOS.get(opts.plano, 0)),
+		"dlg_m01_carimbo:k6": int(CARIMBOS.get(opts.carimbo, 0)),
 	}
 	_play.call_deferred()
 
@@ -95,7 +107,10 @@ func _play() -> void:
 	await _shot("01_menu_principal")
 	if not ui.main_menu.visible:
 		_fail("menu principal não apareceu")
-	main.call("_on_ui_action", "new_game", null)
+	if opts.missao == PROLOGUE:
+		main.call("_on_ui_action", "new_game", null)
+	else:
+		main.call("_on_ui_action", "play_chapter", opts.missao)
 	await _wait(1.4)
 	if int(main.get("state")) != 2:
 		_fail("o jogo não entrou no estado JOGANDO")
@@ -156,6 +171,8 @@ func _mission_loop() -> void:
 				await _do_collect(obj)
 			"wait":
 				await _wait(float(obj.get("seconds", 1.0)) + 0.4)
+			"confront":
+				await _do_confront(obj)
 			_:
 				_fail("tipo de objetivo desconhecido: " + kind)
 				return
@@ -166,7 +183,7 @@ func _mission_loop() -> void:
 			return
 	if MissionManager.is_active():
 		_fail("missão não terminou")
-	elif not MissionManager.completed_missions.has("m00_primeiro_plantao"):
+	elif not MissionManager.completed_missions.has(opts.missao):
 		_fail("missão não registrada como concluída")
 	else:
 		_log("missão concluída. flags: %s" % JSON.stringify(GameState.flags))
@@ -178,13 +195,33 @@ func _do_cinematic(obj: Dictionary) -> void:
 	if not ok:
 		_fail("cinemática '%s' não começou" % cid)
 		return
+	if opts.planos == "sim" and shots_dir != "":
+		await _every_shot(cid)
+		return
 	await _wait(2.2)
 	await _shot("cin_" + cid)
 	session.cinematics.skip()
 
 
+## Uma foto no meio de cada plano; entre uma e outra, o tempo corre.
+func _every_shot(cid: String) -> void:
+	for i in 40:
+		var there := func() -> bool:
+			var p := session.cinematics.progress()
+			return session.cinematics.playing_id != cid or (not p.is_empty() and (int(p.i) > i or (int(p.i) == i and float(p.k) > 0.55)))
+		Engine.time_scale = 5.0
+		await _wait_until(there, 40.0)
+		Engine.time_scale = 1.0
+		if session.cinematics.playing_id != cid:
+			return
+		if int(session.cinematics.progress().i) == i:
+			await _shot("cin_%s_%d" % [cid, i])
+
+
 func _do_talk(obj: Dictionary) -> void:
 	var dlg := str(obj.get("dialogue", ""))
+	if opts.cida == "sim":
+		await _do_extras(obj)
 	if DialogueManager.active_id != dlg:
 		await _wait_until(func() -> bool: return DialogueManager.active_id == dlg or _can_act(), 6.0)
 	if DialogueManager.active_id != dlg:
@@ -195,6 +232,37 @@ func _do_talk(obj: Dictionary) -> void:
 		if not await _interact_with(npc.interactable, npc.global_position.y, _npc_front(npc)):
 			return
 	await _run_dialogue(dlg)
+
+
+## Conversas opcionais do objetivo, com quem está por perto.
+func _do_extras(obj: Dictionary) -> void:
+	var extra: Dictionary = obj.get("npc_dialogues", {})
+	for id: String in extra:
+		await _wait_until(_can_act, 6.0)
+		var dlg := MissionManager.get_dialogue_for(id)
+		var npc := WorldRegistry.get_entity(id) as NPC
+		if dlg != "" and npc != null and await _interact_with(npc.interactable, npc.global_position.y, _npc_front(npc)):
+			await _run_dialogue(dlg)
+
+
+## A operação inteira, a pé; depois, a conversa com quem foi preso e ainda tem o que dizer.
+func _do_confront(obj: Dictionary) -> void:
+	_on_foot = true
+	var op := OperationBot.new(session)
+	op.moment.connect(func(m: String) -> void: _shot("operacao_" + m))
+	var t0 := Time.get_ticks_msec()
+	var ended := await op.play()
+	var flag := str((StoryFight.data()[str(obj.operation)] as Dictionary).flag)
+	_log("  operação: %.0f s, plano '%s', fim '%s', %d rendidos em silêncio, %d conversas, vida %.0f" % [
+		(Time.get_ticks_msec() - t0) / 1000.0, GameState.get_flag("plano", ""), GameState.get_flag(flag, ""), op.taken, op.spoke, player.health])
+	if not ended:
+		_fail("a operação não acabou")
+		return
+	await _wait(1.0)
+	for a: Aftermath in get_tree().get_nodes_in_group(Aftermath.GROUP):
+		for n in a._waiting.duplicate():
+			if a.npc_prompt(n) != "" and await _interact_with(n.interactable, n.global_position.y, _npc_front(n)):
+				await _run_dialogue("")
 
 
 func _do_goto(obj: Dictionary) -> void:
@@ -286,6 +354,8 @@ func _run_dialogue(expected: String) -> void:
 		else:
 			lines += 1
 			await _wait(0.28)
+			if opts.planos == "sim":
+				await _shot("fala_%s_%s" % [did, str(DialogueManager.current_line.get("id", ""))])
 			DialogueManager.advance()
 		await get_tree().process_frame
 	_log("  diálogo %s: %d falas" % [did, lines])
@@ -336,7 +406,7 @@ func _interact_with(it: Interactable, base_y: float, prefer: Vector3) -> bool:
 			break
 		var dir := p - s
 		dir.y = 0.0
-		player.teleport(s, CityLayout.yaw_from_dir(dir))
+		_place(s, CityLayout.yaw_from_dir(dir))
 		await _wait(0.3)
 		player.interactor.refresh()
 		if player.interactor.current == it:
@@ -347,6 +417,16 @@ func _interact_with(it: Interactable, base_y: float, prefer: Vector3) -> bool:
 		it.interact(player)
 		return true
 	return false
+
+
+func _place(p: Vector3, yaw: float) -> void:
+	if not _on_foot:
+		player.teleport(p, yaw)
+		return
+	player.global_position = p
+	player.rotation.y = yaw
+	player.velocity = Vector3.ZERO
+	player.camera_rig.snap_behind(yaw)
 
 
 func _floor_below(p: Vector3, fallback: float) -> float:
@@ -430,6 +510,7 @@ func _menus_test() -> void:
 
 
 func _save_load_test() -> void:
+	_on_foot = false
 	player.teleport(Vector3(-40, 0.3, 240), 0.0)
 	await _wait(0.6)
 	var pos := player.global_position
@@ -437,7 +518,7 @@ func _save_load_test() -> void:
 		_fail("falha ao salvar")
 		return
 	var data := SaveSystem.read_save()
-	if not (data.get("mission", {}).get("completed", []) as Array).has("m00_primeiro_plantao"):
+	if not (data.get("mission", {}).get("completed", []) as Array).has(opts.missao):
 		_fail("salvamento sem a missão concluída")
 	var flags := GameState.flags.duplicate()
 	var evidence := GameState.evidence.size()
@@ -454,7 +535,7 @@ func _save_load_test() -> void:
 		_fail("posição não restaurada (%.2f m)" % d)
 	if GameState.evidence.size() != evidence or GameState.flags != flags:
 		_fail("estado do jogo não restaurado")
-	if not MissionManager.completed_missions.has("m00_primeiro_plantao"):
+	if not MissionManager.completed_missions.has(opts.missao):
 		_fail("missões concluídas não restauradas")
 	await _shot("continuar_orla")
 
@@ -475,7 +556,7 @@ func _finish() -> void:
 	if not errs.is_empty():
 		failures.append("%d erros de engine/script durante o teste" % errs.size())
 	if failures.is_empty():
-		_log("RESULTADO: SUCESSO (%s)" % opts.desfecho)
+		_log("RESULTADO: SUCESSO (%s)" % (opts.desfecho if opts.missao == PROLOGUE else "%s, %s" % [opts.missao, opts.plano]))
 	else:
 		_log("RESULTADO: %d FALHA(S)" % failures.size())
 		for f in failures:

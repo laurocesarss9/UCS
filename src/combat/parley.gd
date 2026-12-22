@@ -17,6 +17,7 @@ var will := 1.0                    # quanto ainda falta para largar a arma
 var rounds := 0
 var used: Array[String] = []
 
+var _ways: Dictionary = {}
 var _lines: Dictionary = {}
 var _how := ""
 var _rng := RandomNumberGenerator.new()
@@ -34,14 +35,25 @@ func setup(p_fight: Confrontation, p_foe: Opponent) -> void:
 	DialogueManager.stopped.connect(_on_stopped)
 
 
+## Quem falava saiu de cena: a conversa segue com outra pessoa, que ouviu tudo.
+func turn_to(p_foe: Opponent) -> void:
+	foe = p_foe
+	temper = temper_of(foe.person)
+	will = minf(clampf(0.55 + foe.nerve * 0.5, 0.45, 1.0), will + 0.2)
+
+
 static func temper_of(p: PersonFile) -> String:
 	if p.pride > 0.58 and p.pride >= p.fear:
 		return "orgulho"
 	return "medo" if p.fear > 0.5 else "calmo"
 
 
-static func ways() -> Dictionary:
-	return PoliceText.node("confronto/impasse/jeitos")
+## Jeitos de falar desta conversa: os de sempre e os que só esta história tem (spec.ways).
+func ways() -> Dictionary:
+	if _ways.is_empty():
+		_ways = (PoliceText.node("confronto/impasse/jeitos") as Dictionary).duplicate()
+		_ways.merge(fight.extra_ways, true)
+	return _ways
 
 
 func is_talking() -> bool:
@@ -68,12 +80,18 @@ func _text(path: String) -> String:
 func options() -> Array[String]:
 	var all := ways()
 	var ids: Array[String] = []
+	var out: Array[String] = []
 	for k: String in all:
 		if bool((all[k] as Dictionary).get("so_armado", false)) and not fight.gunplay.drawn:
 			continue
+		if fight.extra_ways.has(k):
+			# o que Ventura descobriu sobre esta pessoa está sempre à mão
+			if not k in used and String((all[k] as Dictionary).get("com", foe.key)) == foe.key:
+				out.append(k)
+			continue
 		ids.append(k)
 	ids.sort_custom(func(a: String, b: String) -> bool: return _gain(a) > _gain(b))
-	var out: Array[String] = [ids[0]]
+	out.append(ids[0])
 	var rest := ids.slice(1)
 	for i in range(rest.size() - 1, 0, -1):
 		var j := _rng.randi_range(0, i)
@@ -143,6 +161,8 @@ func apply(way: String) -> void:
 		used.append(way)
 	if String(ways()[way].get("marca", "")) == "mentiu":
 		fight.lied = true
+	if ways()[way].has("flag"):
+		GameState.set_flag(String(ways()[way].flag))      # uma promessa que a história cobra depois
 	if way == "baixar":
 		fight.gunplay.holster()
 	if will <= 0.02:

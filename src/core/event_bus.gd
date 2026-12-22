@@ -29,6 +29,9 @@ signal time_changed(hour: float)
 signal weather_changed(weather_id: String)
 ## Operação policial num bairro: moradores vão para casa, o comércio de lá baixa as portas.
 signal district_alert(district: String, active: bool)
+## Operação de missão (StoryFight) encerrada: `how` é o desfecho do confronto, ou "" se ela foi desfeita
+## sem chegar ao fim.
+signal operation_finished(operation_id: String, how: String)
 
 # --- Estado do jogo ---
 signal game_state_changed(state: String)

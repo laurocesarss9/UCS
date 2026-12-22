@@ -10,7 +10,9 @@ extends Node
 ## Quem ameaça só é ameaça enquanto está armado e de pé. Nada aqui é morte: quem cai fica ferido e,
 ## sem socorro, piora. O começo vem de uma cena (missão) ou de um chamado, pela `spec`:
 ##   id, center, half (área da malha), phase, tension, foes [{role, person, npc, ...}],
-##   allies [{npc, name}], civilians [NPC], exits [Vector3] (por onde se foge), leader (papel)
+##   allies [{npc, name}], civilians [NPC], exits [Vector3] (por onde se foge), leader (papel),
+##   ways (jeitos de falar só desta história, ver Parley), aftermath (ver Aftermath.start),
+##   waits (a cena decide o que fazer se Ventura se afastar antes de ser notado)
 ## Um envolvido com "ameaca" (Node3D) já começa apontando a arma para essa pessoa.
 
 signal alarmed(by: Opponent)
@@ -24,6 +26,7 @@ const ORDER_RANGE := 26.0
 const TALK_RANGE := 24.0
 const LEFT_RANGE := 75.0            # Ventura foi embora
 const NEAR_MISS := 1.4
+const ANNOUNCED := 0.3              # tensão de quando Ventura se mostra por conta própria
 const STAGE_TIME := {"algemar": 2.0, "socorrer": 2.8, "render": 1.7}
 const SHOUT_EVERY := 3.6
 const LIFTED_HEALTH := 50.0
@@ -54,6 +57,10 @@ var fell := 0                       # vezes em que Ventura caiu
 var fought := false                 # chegou a haver tiroteio
 var time := 0.0
 var note := ""                      # recado da cena para a HUD ("Apoio chega em 20 s")
+var extra_ways: Dictionary = {}     # jeitos de falar que só esta história tem (Parley)
+var aftermath: Dictionary = {}      # como a viatura e a ambulância chegam (Aftermath.start)
+var after: Aftermath = null         # quem está esperando viatura ou ambulância, quando acaba
+var waits := false
 
 var _by_npc: Dictionary = {}        # id da instância → Opponent
 var _leader_role := ""
@@ -64,6 +71,8 @@ var _assign_t := 0.0
 var _calm_t := 0.0                  # segundos desde que ninguém mais ameaça
 var _lift_t := 0.0
 var _whizz := 0.0
+var _heard := false                 # alguém ouviria Ventura se ele se anunciasse agora
+var _heard_t := 0.0
 
 
 func begin(p_director: PoliceDirector, spec: Dictionary) -> void:
@@ -79,6 +88,9 @@ func begin(p_director: PoliceDirector, spec: Dictionary) -> void:
 	tension = float(spec.get("tension", 0.35))
 	_leader_role = String(spec.get("leader", ""))
 	exits.assign(spec.get("exits", []))
+	extra_ways = spec.get("ways", {})
+	aftermath = (spec.get("aftermath", {}) as Dictionary).duplicate()
+	waits = bool(spec.get("waits", false))
 	civilians.assign(spec.get("civilians", []))
 	for n in civilians:
 		n.busy_by = self
@@ -275,6 +287,11 @@ func _physics_process(delta: float) -> void:
 		a.tick(delta)
 	_step_stage(delta)
 	match phase:
+		Phase.SNEAK:
+			_heard_t -= delta
+			if _heard_t <= 0.0:
+				_heard_t = 0.25
+				_heard = _within_earshot()
 		Phase.STANDOFF:
 			_hold_off(delta)
 		Phase.SHOOTOUT:
@@ -291,8 +308,13 @@ func _physics_process(delta: float) -> void:
 			_assign_help()
 	if phase == Phase.AFTERMATH and _stage.is_empty() and _nobody_waiting():
 		_finish()
-	elif phase != Phase.OVER and player.global_position.distance_to(center) > LEFT_RANGE + maxf(grid.size.x, grid.size.y) * WalkGrid.CELL * 0.5:
+	elif phase != Phase.OVER and is_far() and not (waits and phase == Phase.SNEAK):
 		_abandon()
+
+
+## Ventura saiu de perto?
+func is_far() -> bool:
+	return player.global_position.distance_to(center) > LEFT_RANGE + maxf(grid.size.x, grid.size.y) * WalkGrid.CELL * 0.5
 
 
 func needs_someone() -> bool:
@@ -322,6 +344,28 @@ func alarm(by: Opponent) -> void:
 	_set_phase(Phase.STANDOFF)
 	alarmed.emit(by)
 	_face_everyone()
+
+
+## A polícia se anuncia, antes que alguém perceba: a cena decide com quanta tensão começa.
+func announce(p_tension: float) -> void:
+	if phase != Phase.SNEAK:
+		return
+	tension = clampf(p_tension + (0.15 if gunplay.drawn else 0.0), 0.0, 0.95)
+	_set_phase(Phase.STANDOFF)
+	alarmed.emit(null)
+	_face_everyone()
+
+
+## Há alguém dos envolvidos à vista e ao alcance da voz?
+func _within_earshot() -> bool:
+	for o in active_foes():
+		if o.position().distance_to(player.global_position) < TALK_RANGE and Ballistics.open(space(), player.head_position(), o.eye()):
+			return true
+	return false
+
+
+func can_announce() -> bool:
+	return phase == Phase.SNEAK and _heard and not DialogueManager.is_active()
 
 
 func _face_everyone() -> void:
@@ -389,7 +433,7 @@ func can_talk() -> bool:
 
 func talk() -> void:
 	if leader() != parley.foe:
-		parley.foe = leader()
+		parley.turn_to(leader())
 	parley.talk()
 
 
@@ -544,6 +588,8 @@ func _noise(at: Vector3, reach: float) -> void:
 func verb() -> String:
 	if not _stage.is_empty() or player.downed:
 		return ""
+	if phase == Phase.SNEAK:
+		return "Se anunciar" if can_announce() else ""
 	if phase == Phase.STANDOFF:
 		return "Conversar" if can_talk() else ""
 	if phase == Phase.SHOOTOUT and aimed_foe() != null:
@@ -552,7 +598,10 @@ func verb() -> String:
 
 
 func order() -> void:
-	if phase == Phase.STANDOFF and can_talk():
+	if can_announce() and _stage.is_empty():
+		DialogueManager.bark("ventura", PoliceText.line("confronto/ventura/anuncia"))
+		announce(ANNOUNCED)
+	elif phase == Phase.STANDOFF and can_talk():
 		talk()
 	elif phase == Phase.SHOOTOUT and _shout_cd <= 0.0:
 		var o := aimed_foe()
@@ -938,7 +987,9 @@ func _finish() -> void:
 		elif o.state == Opponent.State.FLEE:
 			director.crowd.run_off(o.npc, player.global_position)
 	if not cuffed.is_empty() or not hurt.is_empty():
-		Aftermath.start(director, cuffed, hurt)
+		if bool(aftermath.get("inside", false)):
+			aftermath["walk"] = grid
+		after = Aftermath.start(director, cuffed, hurt, aftermath)
 	ended.emit(r)
 
 

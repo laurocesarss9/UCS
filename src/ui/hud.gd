@@ -294,9 +294,11 @@ func _draw_waypoint() -> void:
 		var w := MissionManager.get_waypoints()
 		if not w.is_empty():
 			_draw_marker(cam, w[0], UITheme.ACCENT)
+	var player := WorldRegistry.player
 	for id: String in WorldRegistry.markers:
 		var m: Dictionary = WorldRegistry.markers[id]
-		_draw_marker(cam, m, m.color, str(m.get("label", "")))
+		if player == null or player.global_position.distance_to(m.position) < float(m.get("near", INF)):
+			_draw_marker(cam, m, m.color, str(m.get("label", "")))
 
 
 ## Marcador no mundo (preso à borda da tela quando está fora dela), com a distância e o rótulo.

@@ -6,6 +6,7 @@ extends RefCounted
 ## candidatos a cobertura (CoverFinder).
 
 const CELL := 0.75
+const WAIST := 1.0                   # altura em que se procura obstáculo fino entre duas células
 const NONE := Vector2i(-1, -1)
 
 var size := Vector2i.ZERO
@@ -36,45 +37,108 @@ func begin(center: Vector3, half: Vector2) -> void:
 
 
 func is_ready() -> bool:
-	return size.x > 0 and _next >= size.x * size.y
+	return size.x > 0 and _next >= size.x * size.y * 2
 
 
-## Testa mais `budget` células. Verdadeiro quando a malha está pronta.
+## Testa mais `budget` células: primeiro o que ocupa cada uma, depois o que passa entre elas. Verdadeiro
+## quando a malha está pronta.
 func build(space: PhysicsDirectSpaceState3D, budget: int = 260) -> bool:
 	var total := size.x * size.y
-	if _next >= total:
+	if is_ready():
 		return true
+	var q := _query()
+	var ray := _ray()
+	var last := mini(_next + budget, total * 2)
+	while _next < last:
+		var i := _next % total
+		var c := Vector2i(i % size.x, i / size.x)
+		if _next < total:
+			_test(space, q, c)
+		else:
+			_test_gaps(space, ray, c)
+		_next += 1
+	if not is_ready():
+		return false
+	for i in total:
+		_note_edge(Vector2i(i % size.x, i / size.x))
+	return true
+
+
+## Refaz um trecho da malha: uma porta que abriu, um portão que fechou.
+func refresh(space: PhysicsDirectSpaceState3D, center: Vector3, reach: float) -> void:
+	if not is_ready():
+		return
+	var a := (cell_of(center - Vector3(reach, 0, reach))).clamp(Vector2i.ZERO, size - Vector2i.ONE)
+	var b := (cell_of(center + Vector3(reach, 0, reach))).clamp(Vector2i.ZERO, size - Vector2i.ONE)
+	var q := _query()
+	var ray := _ray()
+	for z in range(a.y, b.y + 1):
+		for x in range(a.x, b.x + 1):
+			_test(space, q, Vector2i(x, z))
+	for z in range(a.y, b.y + 1):
+		for x in range(a.x, b.x + 1):
+			_test_gaps(space, ray, Vector2i(x, z))
+	var zone := Rect2i(a - Vector2i.ONE, b - a + Vector2i(3, 3))
+	edges = edges.filter(func(c: Vector2i) -> bool: return not zone.has_point(c))
+	for z in range(zone.position.y, zone.end.y):
+		for x in range(zone.position.x, zone.end.x):
+			if _inside(Vector2i(x, z)):
+				_note_edge(Vector2i(x, z))
+
+
+func _query() -> PhysicsShapeQueryParameters3D:
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = WalkProbe.shape()
 	q.collision_mask = WalkProbe.MASK
-	var last := mini(_next + budget, total)
-	while _next < last:
-		var c := Vector2i(_next % size.x, _next / size.x)
-		var p := _flat(c)
-		p.y = _base_y
-		var y: Variant = WalkProbe.ground_y(space, p)
-		var free := y != null
-		if free:
-			p.y = float(y)
-			q.transform = Transform3D(Basis.IDENTITY, p + Vector3(0, (WalkProbe.LOW + WalkProbe.HIGH) * 0.5, 0))
-			free = space.intersect_shape(q, 1).is_empty()
-		_y[_next] = p.y
-		_free[_next] = 1 if free else 0
-		if not free:
-			_astar.set_point_solid(c, true)
-		_next += 1
-	if _next < total:
-		return false
-	for i in total:
-		var c := Vector2i(i % size.x, i / size.x)
-		if _free[i] == 0:
+	return q
+
+
+## Há chão e cabe uma pessoa nesta célula?
+func _test(space: PhysicsDirectSpaceState3D, q: PhysicsShapeQueryParameters3D, c: Vector2i) -> void:
+	var p := _flat(c)
+	p.y = _base_y
+	var y: Variant = WalkProbe.ground_y(space, p)
+	var free := y != null
+	if free:
+		p.y = float(y)
+		q.transform = Transform3D(Basis.IDENTITY, p + Vector3(0, (WalkProbe.LOW + WalkProbe.HIGH) * 0.5, 0))
+		free = space.intersect_shape(q, 1).is_empty()
+	_y[c.y * size.x + c.x] = p.y
+	_mark(c, free)
+
+
+func _mark(c: Vector2i, free: bool) -> void:
+	_free[c.y * size.x + c.x] = 1 if free else 0
+	_astar.set_point_solid(c, not free)
+
+
+func _ray() -> PhysicsRayQueryParameters3D:
+	var r := PhysicsRayQueryParameters3D.new()
+	r.collision_mask = WalkProbe.MASK
+	return r
+
+
+## Um obstáculo fino (folha de porta, grade) cabe entre duas células livres: fecha a mais perto dele.
+func _test_gaps(space: PhysicsDirectSpaceState3D, ray: PhysicsRayQueryParameters3D, c: Vector2i) -> void:
+	for d: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
+		var n := c + d
+		if not is_free(c) or not is_free(n):
 			continue
-		for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
-			var n := c + d
-			if _inside(n) and _free[n.y * size.x + n.x] == 0:
-				edges.append(c)
-				break
-	return true
+		ray.from = point_of(c) + Vector3(0, WAIST, 0)
+		ray.to = point_of(n) + Vector3(0, WAIST, 0)
+		var hit := space.intersect_ray(ray)
+		if not hit.is_empty():
+			_mark(c if ray.from.distance_to(hit.position) < CELL * 0.5 else n, false)
+
+
+func _note_edge(c: Vector2i) -> void:
+	if _free[c.y * size.x + c.x] == 0:
+		return
+	for d: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+		var n := c + d
+		if _inside(n) and _free[n.y * size.x + n.x] == 0:
+			edges.append(c)
+			return
 
 
 func _inside(c: Vector2i) -> bool:
@@ -138,13 +202,11 @@ func path(a: Vector3, b: Vector3, avoid: Array[Vector3] = []) -> PackedVector3Ar
 				var n := c + Vector2i(dx, dz)
 				if n != ca and n != cb and is_free(n) and Vector2(_flat(n).x - p.x, _flat(n).z - p.z).length() < 0.72:
 					shut.append(n)
-					_free[n.y * size.x + n.x] = 0
-					_astar.set_point_solid(n, true)
+					_mark(n, false)
 	var ids := _astar.get_id_path(ca, cb)
 	out = _simplify(ids, cb)
 	for n in shut:
-		_free[n.y * size.x + n.x] = 1
-		_astar.set_point_solid(n, false)
+		_mark(n, true)
 	return out
 
 

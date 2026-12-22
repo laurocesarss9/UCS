@@ -151,6 +151,17 @@ func find_path(a: int, b: int) -> PackedVector3Array:
 	return astar.get_point_path(a, b)
 
 
+## Caminho de um ponto qualquer a outro, pela rede, sem voltar atrás para pegar o primeiro nó.
+func route(from: Vector3, to: Vector3) -> PackedVector3Array:
+	var out := find_path(nearest(from, 40.0), nearest(to, 40.0))
+	while out.size() > 1 and out[1].distance_to(from) < out[0].distance_to(out[1]) + 0.5:
+		out.remove_at(0)
+	while out.size() > 1 and out[out.size() - 2].distance_to(to) < out[out.size() - 1].distance_to(out[out.size() - 2]) + 0.5:
+		out.remove_at(out.size() - 1)
+	out.append(to)
+	return out
+
+
 func position(id: int) -> Vector3:
 	return astar.get_point_position(id)
 

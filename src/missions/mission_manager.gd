@@ -1,10 +1,18 @@
 extends Node
 ## Máquina de objetivos das missões (data/missions/*.json).
 ##
-## Tipos de objetivo: goto, talk, interact, collect, cinematic, wait.
+## Tipos de objetivo: goto, talk, interact, collect, cinematic, wait, confront.
 ## Cada objetivo pode ter: "requires" (condição por flags), "on_start"/"on_complete"
-## (listas de ações), "npc_dialogues" (falas extras liberadas), "checkpoint" (autosave).
+## (listas de ações), "npc_dialogues" (conversas opcionais: {dialogue, evidence, if, then: [ações]}),
+## "checkpoint" (autosave).
 ## Ações de estado são resolvidas aqui; ações de mundo vão para EventBus.mission_action.
+##
+## "confront" entrega o objetivo a uma operação (StoryFight, data/police/operacoes.json): ela diz o que
+## a HUD pede a cada momento (set_hint) e avisa o fim. Se Ventura cair, a missão roda "on_retry", leva o
+## jogador a "retry_at" e volta ao objetivo "retry"; um jogo salvo no meio da operação também recomeça dali.
+##
+## "setup" liga objetivos a um cenário de "setups" ({enter, leave}: portões, quem está em cena,
+## operação no bairro). Vale para o trecho todo, é refeito ao continuar um jogo salvo e desfeito na saída.
 
 signal mission_started(mission_id: String)
 signal objective_started(objective: Dictionary)
@@ -22,6 +30,8 @@ var collected: Array[String] = []
 var completed_missions: Array[String] = []
 var elapsed := 0.0
 
+var _setup := ""                    # cenário em vigor
+var _hint := {}                     # {text, target}: o que a operação em andamento pede agora
 var _wait_timer := 0.0
 var _poll_accum := 0.0
 var _start_reputation: Dictionary = {}
@@ -35,6 +45,7 @@ func _ready() -> void:
 	EventBus.interacted.connect(_on_interacted)
 	EventBus.evidence_collected.connect(_on_evidence_collected)
 	EventBus.cinematic_finished.connect(_on_cinematic_finished)
+	EventBus.operation_finished.connect(_on_operation_finished)
 
 
 func reload_data() -> void:
@@ -51,6 +62,8 @@ func reset() -> void:
 	collected.clear()
 	elapsed = 0.0
 	_wait_timer = 0.0
+	_setup = ""
+	_hint = {}
 
 
 func is_active() -> bool:
@@ -97,6 +110,8 @@ func get_dialogue_for(npc_id: String) -> String:
 		if entry is Dictionary:
 			if entry.has("evidence") and GameState.has_evidence(str(entry["evidence"])):
 				return ""
+			if not Util.check_condition(entry.get("if"), GameState.flags):
+				return ""
 			return str(entry.get("dialogue", ""))
 		return str(entry)
 	return ""
@@ -111,6 +126,8 @@ func is_target_active(target_id: String) -> bool:
 			return obj.get("target") == target_id
 		"collect":
 			return (obj.get("targets", []) as Array).has(target_id) and not collected.has(target_id)
+		"confront":
+			return target_id != "" and str(_hint.get("target", "")) == target_id
 	return false
 
 
@@ -119,6 +136,8 @@ func objective_text(obj: Dictionary = {}) -> String:
 	if obj.is_empty():
 		obj = current_objective()
 	var text := str(obj.get("text", ""))
+	if obj.get("type") == "confront" and str(_hint.get("text", "")) != "" and obj.get("id") == current_objective().get("id"):
+		return str(_hint["text"])
 	if obj.get("type") == "collect":
 		var total := (obj.get("targets", []) as Array).size()
 		text = text.replace("{count}", str(_collected_count(obj))).replace("{total}", str(total))
@@ -140,7 +159,61 @@ func get_waypoints() -> Array[Dictionary]:
 			var area: Variant = WorldRegistry.get_target_position(str(obj.get("area", "")))
 			if area != null:
 				out.append({"position": area, "kind": "area", "radius": float(obj.get("area_radius", 25.0))})
+		"confront":
+			var target := str(_hint.get("target", ""))
+			var at: Variant = WorldRegistry.get_target_position(target) if target != "" else null
+			if at != null:
+				out.append({"position": at, "kind": "point", "radius": 3.0})
 	return out
+
+
+## O que a operação em andamento pede agora (texto da HUD e, se houver, para onde ir).
+func set_hint(text: String, target: String = "") -> void:
+	if str(_hint.get("text", "")) == text and str(_hint.get("target", "")) == target:
+		return
+	_hint = {"text": text, "target": target}
+	objective_updated.emit(current_objective())
+
+
+# ---------------------------------------------------------------- operação que deu errado
+## A operação em andamento tem um ponto de onde recomeçar?
+func can_regroup() -> bool:
+	var obj := current_objective()
+	return obj.get("type") == "confront" and _index_of(str(obj.get("retry", ""))) >= 0
+
+
+## Volta ao ponto de reagrupar. `lost`: porque Ventura caiu (a história pode lembrar: "lost_flag").
+func regroup(lost: bool = false) -> void:
+	var obj := current_objective()
+	var to := _index_of(str(obj.get("retry", "")))
+	if to < 0:
+		return
+	if lost and str(obj.get("lost_flag", "")) != "":
+		GameState.set_flag(str(obj["lost_flag"]))
+	_run_actions(obj.get("on_retry", []))
+	if lost or _loading:
+		_run_actions([obj.get("retry_at", {})])
+	_enter_objective(to)
+
+
+func _index_of(objective_id: String) -> int:
+	var objs: Array = active_mission().get("objectives", [])
+	for i in objs.size():
+		if str(objs[i].get("id", "")) == objective_id:
+			return i
+	return -1
+
+
+# ---------------------------------------------------------------- cenário
+func _apply_setup(setup_id: String) -> void:
+	if setup_id == _setup and not _loading:
+		return
+	var all: Dictionary = active_mission().get("setups", {})
+	if _setup != "" and setup_id != _setup:
+		_run_actions((all.get(_setup, {}) as Dictionary).get("leave", []))
+	_setup = setup_id
+	if setup_id != "":
+		_run_actions((all.get(setup_id, {}) as Dictionary).get("enter", []))
 
 
 # ---------------------------------------------------------------- ciclo
@@ -188,12 +261,16 @@ func _enter_objective(index: int) -> void:
 	var obj: Dictionary = objs[objective_index]
 	_wait_timer = float(obj.get("seconds", 0.0))
 	_poll_accum = 0.0
+	_hint = {}
+	_apply_setup(str(obj.get("setup", "")))
 	_run_actions(obj.get("on_start", []))
 	objective_started.emit(obj)
 	if obj.get("announce", true) and not _loading and obj.get("type") != "cinematic":
 		EventBus.notify(objective_text(obj), "objective")
 	if obj.get("type") == "cinematic":
 		EventBus.mission_action.emit({"action": "play_cinematic", "id": str(obj.get("cinematic", "")), "blocking": true})
+	elif obj.get("type") == "confront":
+		EventBus.mission_action.emit({"action": "confront", "id": str(obj.get("operation", ""))})
 	elif obj.get("type") == "collect" and _collected_count(obj) >= (obj.get("targets", []) as Array).size():
 		_complete_objective.call_deferred()
 
@@ -213,6 +290,7 @@ func _complete_objective() -> void:
 func _complete_mission() -> void:
 	var m := active_mission()
 	var id := active_id
+	_apply_setup("")
 	if not completed_missions.has(id):
 		completed_missions.append(id)
 	var rep_delta := {}
@@ -233,7 +311,9 @@ func _complete_mission() -> void:
 		"xp": GameState.xp - _start_xp,
 		"rank": GameState.rank_name(),
 		"next": str(m.get("next_text", "")),
+		"next_mission": str(m.get("next_mission", "")),
 	}
+	GameState.keep_milestone(id)
 	active_id = ""
 	objective_index = -1
 	mission_completed.emit(id, summary)
@@ -251,6 +331,10 @@ func _collected_count(obj: Dictionary) -> int:
 # ---------------------------------------------------------------- eventos
 func _on_dialogue_finished(dialogue_id: String) -> void:
 	var obj := current_objective()
+	for npc_id: String in obj.get("npc_dialogues", {}):
+		var entry: Variant = obj.npc_dialogues[npc_id]
+		if entry is Dictionary and str(entry.get("dialogue", "")) == dialogue_id:
+			_run_actions(entry.get("then", []))
 	if obj.get("type") == "talk" and str(obj.get("dialogue", "")) == dialogue_id:
 		_complete_objective()
 
@@ -280,6 +364,12 @@ func _on_evidence_collected(item_id: String) -> void:
 func _on_cinematic_finished(cinematic_id: String) -> void:
 	var obj := current_objective()
 	if obj.get("type") == "cinematic" and str(obj.get("cinematic", "")) == cinematic_id:
+		_complete_objective()
+
+
+func _on_operation_finished(operation_id: String, how: String) -> void:
+	var obj := current_objective()
+	if how != "" and obj.get("type") == "confront" and str(obj.get("operation", "")) == operation_id:
 		_complete_objective()
 
 
@@ -323,11 +413,16 @@ func to_dict() -> Dictionary:
 	}
 
 
-func from_dict(d: Dictionary) -> void:
-	reset()
+## Missões concluídas que constam num salvamento (lista de capítulos).
+func load_completed(d: Dictionary) -> void:
 	completed_missions.clear()
 	for c: Variant in d.get("completed", []):
 		completed_missions.append(str(c))
+
+
+func from_dict(d: Dictionary) -> void:
+	reset()
+	load_completed(d)
 	var id := str(d.get("active_id", ""))
 	if id == "" or not missions.has(id):
 		return
@@ -344,5 +439,10 @@ func from_dict(d: Dictionary) -> void:
 	var objs: Array = active_mission().get("objectives", [])
 	while idx < objs.size() and str(objs[idx].get("type", "")) == "cinematic":
 		idx += 1
-	_enter_objective(idx)
+	# No meio de uma operação, recomeça do ponto de reagrupar.
+	objective_index = idx
+	if can_regroup():
+		regroup()
+	else:
+		_enter_objective(idx)
 	_loading = false

@@ -14,6 +14,8 @@ const NEAR_RANGE := 8.0           # sem observar: só quem está à frente, pert
 const HINTS := 3                  # primeiras abordagens em que a HUD explica o comando
 const SCARE_RANGE := 11.0         # arma na mão sem motivo: quem está a esta distância se assusta
 const SHOTS_ALLOWED := 2          # disparos sem motivo até a arma ser recolhida
+const BASE := "base_patio"        # passar por aqui repõe munição e curativos
+const BASE_RANGE := 14.0
 
 var world: World
 var layout: CityLayout
@@ -139,6 +141,8 @@ func _process(delta: float) -> void:
 	if _scan <= 0.0 or aiming:
 		_scan = 0.12
 		target = pick_target() if can_act() else null
+		if can_act() and is_idle():
+			_visit_base()
 	if confrontation != null:
 		if confrontation.phase == Confrontation.Phase.AFTERMATH:
 			witnesses.watch(confrontation.center, 3)
@@ -540,6 +544,12 @@ func _watch_gun(delta: float) -> void:
 	_scare(player.global_position, SCARE_RANGE + 4.0)
 	near[0].comment(PoliceText.line("plateia/arma"))
 	apply_outcome("confronto/arma_em_punho", null)
+
+
+func _visit_base() -> void:
+	var at: Variant = WorldRegistry.get_target_position(BASE)
+	if at != null and player.global_position.distance_to(at) < BASE_RANGE and gunplay.restock():
+		EventBus.notify("Munição e curativos repostos na base.", "info")
 
 
 ## Novo plantão ou partida: equipamento completo e ficha limpa.

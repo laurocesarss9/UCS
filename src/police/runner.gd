@@ -9,6 +9,8 @@ extends RefCounted
 
 const FAST := 6.2                        # m/s com fôlego
 const SLOW := 4.1                        # m/s sem fôlego
+const WORN := 2.8                        # m/s de quem insiste muito tempo sem fôlego
+const WEAR_TIME := 24.0                  # segundos sem fôlego até chegar a isso
 const STROLL := 1.35                     # andando no meio dos outros, depois de despistar
 const BREATH_TIME := [16.0, 29.0]        # segundos correndo até esgotar (varia com idade e pessoa)
 const RECOVER_TIME := 26.0               # andando, para recuperar tudo
@@ -40,6 +42,7 @@ var _best_score := -INF
 var _best_danger := 0.0
 var _check_t := 0.0
 var _climb := 0.0
+var _worn := 0.0                         # segundos correndo já sem fôlego
 var _burst := 1.0                        # sai em disparada
 var _bursts := 0
 var _stumble := 0.0
@@ -106,13 +109,16 @@ func _pace(delta: float, gap: float) -> float:
 	if strolling:
 		_jog = maxf(0.0, _jog - delta)
 		breath = minf(1.0, breath + delta / RECOVER_TIME)
+		_worn = maxf(0.0, _worn - delta)
 		return 3.0 if _jog > 0.0 else STROLL
 	breath = maxf(0.0, breath - delta / _breath_time * (1.2 if _climb > 0.15 else 1.0))
 	if gap < 3.2 and _burst <= 0.0 and _bursts < BURSTS and breath > 0.15:
 		_burst = 1.3
 		_bursts += 1
 		breath -= 0.1
-	var s := lerpf(SLOW, FAST, smoothstep(0.0, 0.55, breath))
+	if breath <= 0.0:
+		_worn = minf(WEAR_TIME, _worn + delta)
+	var s := lerpf(lerpf(SLOW, FAST, smoothstep(0.0, 0.55, breath)), WORN, _worn / WEAR_TIME)
 	if _burst > 0.0:
 		s += 1.2
 	s *= clampf(1.0 - _climb * 0.45, 0.82, 1.05)

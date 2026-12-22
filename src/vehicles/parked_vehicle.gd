@@ -52,6 +52,14 @@ func _rebuild_mesh(lights: bool) -> void:
 	add_child(_mesh)
 
 
+## Em cena ou fora dela (uma viatura que só existe durante a missão).
+func set_present(on: bool) -> void:
+	visible = on
+	collision_layer = 8 if on else 0
+	if not on:
+		set_siren(false)
+
+
 func set_siren(on: bool) -> void:
 	if on == siren_on:
 		return
@@ -82,8 +90,9 @@ func get_interaction_point() -> Vector3:
 
 
 func to_dict() -> Dictionary:
-	return {"siren": siren_on}
+	return {"siren": siren_on, "visible": visible}
 
 
 func from_dict(d: Dictionary) -> void:
+	set_present(bool(d.get("visible", visible)))
 	set_siren(bool(d.get("siren", false)))

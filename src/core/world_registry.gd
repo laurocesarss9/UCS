@@ -8,7 +8,8 @@ var layout: RefCounted = null   # CityLayout do mundo carregado
 var player: Node3D = null
 var camera: Camera3D = null
 ## Marcadores fora das missões (viatura de apoio, chamado, última posição vista):
-## id → {position, kind ("point"|"area"), radius, color, label}. HUD e minimapa desenham.
+## id → {position, kind ("point"|"area"), radius, color, label, near}. HUD e minimapa desenham; com
+## "near", na tela o marcador só aparece a menos dessa distância (no mapa, sempre).
 var markers: Dictionary = {}
 var world_clock: Callable           # () -> float: hora do mundo (falas que dizem "bom dia")
 

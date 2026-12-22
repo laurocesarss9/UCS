@@ -468,7 +468,8 @@ static func _fixed_props(layout: CityLayout) -> void:
 			var road := layout.road_at(v.x, v.y)
 			h = 0.0 if not road.is_empty() else h
 			layout.cars.append({"pos": Vector3(v.x, h, v.y), "yaw": deg_to_rad(float(pd.get("yaw", 0.0))),
-				"kind": "viatura", "color": Color(0.95, 0.95, 0.95), "seed": 3.0, "id": pd.get("id", "")})
+				"kind": "viatura", "color": Color(0.95, 0.95, 0.95), "seed": 3.0, "id": pd.get("id", ""),
+				"hidden": bool(pd.get("hidden", false))})
 			continue
 		p.pos = Vector3(v.x, h, v.y)
 		p.yaw = deg_to_rad(float(pd.get("yaw", 0.0)))

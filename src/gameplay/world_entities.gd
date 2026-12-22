@@ -20,6 +20,7 @@ func spawn(layout: CityLayout) -> void:
 		n.setup_story(def)
 		add_child(n)
 		n.place(def["position"], float(def.get("yaw_rad", 0.0)))
+		n.set_present(not bool(def.get("hidden", false)))
 		if str(def.get("seat", "")) != "":
 			n.add_child(_seat(str(def["seat"])))
 		npcs[n.npc_id] = n
@@ -51,6 +52,7 @@ func spawn(layout: CityLayout) -> void:
 				xf = layout.anchors[anchor]
 			else:
 				push_warning("[WorldEntities] Âncora inexistente para %s: %s" % [p.item_id, anchor])
+			xf.origin += xf.basis * Util.vec3(ev.get("offset", [0, 0, 0]))
 		p.global_transform = xf
 		evidence[p.item_id] = p
 		WorldRegistry.register_entity(p.item_id, p)
@@ -60,6 +62,7 @@ func spawn(layout: CityLayout) -> void:
 		var v := ParkedVehicle.new()
 		v.setup(car)
 		add_child(v)
+		v.set_present(not bool(car.get("hidden", false)))
 		vehicles[v.vehicle_id] = v
 		WorldRegistry.register_entity(v.vehicle_id, v)
 
@@ -145,8 +148,8 @@ func reset_to_layout(layout: CityLayout) -> void:
 		if n == null:
 			continue
 		n.stop_walking()
-		n.visible = true
-		n.collision_layer = 4
+		n.busy_by = null
+		n.set_present(not bool(def.get("hidden", false)))
 		n.talk_enabled = true
 		n.place(def["position"], float(def.get("yaw_rad", 0.0)))
 		n.set_pose(str(def.get("pose", "idle")))
@@ -157,6 +160,9 @@ func reset_to_layout(layout: CityLayout) -> void:
 				var dd: Door = doors[str(info["id"])]
 				dd.locked = bool(info.get("locked", false))
 				dd.set_open(false, true)
-	for id: String in vehicles:
-		(vehicles[id] as ParkedVehicle).set_siren(false)
+	for car: Dictionary in layout.cars:
+		var v := vehicle(str(car.get("id", "")))
+		if v != null:
+			v.set_siren(false)
+			v.set_present(not bool(car.get("hidden", false)))
 	sync_collected()

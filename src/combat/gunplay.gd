@@ -58,12 +58,24 @@ func setup(p: PoliceDirector) -> void:
 	resupply()
 
 
-## Munição e kits de volta ao começo do plantão.
+## Começo de plantão: equipamento completo e a arma principal no coldre.
 func resupply() -> void:
-	for id in SLOTS:
-		(weapons[id] as Firearm).refill()
-	kits = int(Arsenal.kit().quantidade)
+	restock()
 	locked = ""
+	if not drawn:
+		slot = SLOTS[0]
+
+
+## Repõe munição e kits (na base, com a viatura de apoio). Verdadeiro se faltava alguma coisa.
+func restock() -> bool:
+	var missing := kits < int(Arsenal.kit().quantidade)
+	kits = int(Arsenal.kit().quantidade)
+	for id in SLOTS:
+		var w: Firearm = weapons[id]
+		if not w.is_full():
+			missing = true
+			w.refill()
+	return missing
 
 
 func weapon() -> Firearm:

@@ -1,0 +1,69 @@
+{
+  "_doc": "Operações de missão (objetivo 'confront'), lidas por src/gameplay/story_fight.gd. Pontos [u, v] em metros a partir do centro do pátio (u = leste, v = sul). envolvidos: papel (perfil de confronto.json), ficha escrita e onde cada um fica; variantes: o que muda com o plano escolhido (tensão de quando a polícia se anuncia, o que o parceiro faz, quem está onde); jeitos: argumentos que só esta história tem, com a condição em 'se'; conversas: quem foi preso e ainda tem o que dizer; depois: para onde vai cada pessoa da história quando acaba.",
+  "boa_mare": {
+    "patio": "patio_alfandega", "bairro": "centro", "centro": [0, 0], "meia": [46, 32],
+    "acesso": "portao_patio:front", "saidas": ["portao_patio:front", "porta_lateral_patio:front"],
+    "lider": "bira", "flag": "patio_como", "variante": "plano", "espera_viatura": 34,
+    "parceiro": {"npc": "npc_pacheco", "nome": "Sgt. Pacheco"},
+    "portas": ["portao_patio", "porta_lateral_patio", "porta_escritorio_patio"],
+    "civis": {
+      "npc_wesley": "Moço, eu só desmonto. São quatro. O do telefone fica lá pro lado dos contêineres.",
+      "npc_jo": "Eu não vi o senhor. Vai, continua andando."
+    },
+    "envolvidos": [
+      {"chave": "bira", "papel": "encarregado", "personagem": "bira", "nome": "Bira", "sobrenome": "Monteiro", "idade": 44,
+        "medo": 0.25, "orgulho": 0.72, "conhecido": true, "posto": [5.6, -13.8], "olhar": [-6, -4], "pose": "phone"},
+      {"chave": "nando", "papel": "seguranca", "personagem": "nando", "nome": "Fernando", "sobrenome": "Paiva", "idade": 31,
+        "medo": 0.62, "orgulho": 0.4, "posto": [-19, -7.6], "olhar": [-10, 6], "pose": "arms_crossed", "ronda": [[-19, -7.6], [-2, -7.2]]},
+      {"chave": "tito", "papel": "seguranca", "personagem": "tito", "nome": "Cristiano", "sobrenome": "Lemos", "idade": 38,
+        "medo": 0.3, "orgulho": 0.45, "posto": [-2.4, 19.6], "olhar": [-8, 23], "pose": "arms_crossed", "ronda": [[-2.4, 19.6], [-13.6, 19.6]]},
+      {"chave": "leo", "papel": "olheiro", "personagem": "leo", "nome": "Leonardo", "sobrenome": "Pires", "idade": 23,
+        "medo": 0.8, "orgulho": 0.2, "posto": [20.2, -8.4], "olhar": [8, 0], "pose": "phone"}
+    ],
+    "jeitos": {
+      "filha": {
+        "se": {"flag": "sabe_bira"}, "com": "bira", "flag": "prometeu_ligacao",
+        "escolha": "Falar da filha, que espera na escola",
+        "fala": ["Bira, já são quase cinco e meia. Tem uma menina te esperando na escola. Larga isso, e a primeira ligação é sua: é você quem avisa quem vai buscar ela."],
+        "efeito": {"medo": [0.5, -0.24], "orgulho": [0.56, -0.2], "calmo": [0.46, -0.18]}
+      },
+      "diaria": {
+        "escolha": "Lembrar de quem só está ali trabalhando",
+        "fala": ["Olha pra trás de você. Tem gente ali que só veio ganhar a diária. Ninguém aqui quer que sobre pra eles."],
+        "efeito": {"medo": [0.24, -0.1], "orgulho": [0.3, -0.1], "calmo": [0.28, -0.08]}
+      }
+    },
+    "avisos": {
+      "espreita": "Chegue pelas costas e renda em silêncio, ou se anuncie ({count}/{total})",
+      "impasse": "Converse com Bira antes que alguém perca a cabeça",
+      "tiros": "Proteja-se e faça com que larguem as armas ({count}/{total})",
+      "depois": "Algeme quem se rendeu e socorra quem se feriu"
+    },
+    "conversas": {"bira": {"aviso": "Falar com Bira", "dialogo": "dlg_m01_bira", "personagem": "bira"}},
+    "depois": {
+      "npc_pacheco": {"posto": [1.6, -12.4], "olhar": [4, -15], "pose": "radio"},
+      "npc_jo": {"posto": [-15.6, -7.4], "olhar": [-8, -2], "pose": "arms_crossed"},
+      "npc_wesley": {"posto": [-14.0, -8.0], "olhar": [-15.6, -7.4], "pose": "idle"}
+    },
+    "variantes": {
+      "cerco": {
+        "tensao": 0.25, "nervo": 0.0, "junto": true,
+        "aviso": "Vá até o portão da Rua do Senado Velho e se anuncie", "alvo": "portao_boa_mare",
+        "anuncio": {"em": [-8, 24.4], "raio": 5.4,
+          "fala": "Boa Maré! Aqui é o Ventura, do Carcará. Tenho uma ordem de busca e não tenho pressa nenhuma.",
+          "resposta": "Ordem? Quem dá ordem aqui dentro sou eu!"},
+        "lugares": {"bira": {"posto": [-5, 2.4], "olhar": [-8, 23], "pose": "arms_crossed"}}
+      },
+      "silencio": {
+        "tensao": 0.45, "nervo": 0.0, "junto": false, "entra": 3.5, "espera": [-2.6, 24.4], "espera_olhar": [-8, 24.6],
+        "aviso": "Entre pela porta lateral, na Rua do Rosário, sem chamar atenção", "alvo": "porta_boa_mare"
+      },
+      "frente": {
+        "tensao": 0.68, "nervo": -0.15, "junto": true,
+        "aviso": "Entre rápido pelo portão da Rua do Senado Velho", "alvo": "portao_boa_mare",
+        "anuncio": {"em": [-8, 19.4], "raio": 4.6, "fala": "Polícia! Todo mundo parado!", "resposta": "Que isso?! Fecha! Fecha o portão!"},
+        "lugares": {"bira": {"posto": [-2.4, -3.0], "olhar": [-8, 20], "pose": "phone"}}
+      }
+    }
+  }
+}

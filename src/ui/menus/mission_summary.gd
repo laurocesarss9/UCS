@@ -1,14 +1,16 @@
 class_name MissionSummary
 extends MenuScreen
 ## Resumo ao concluir uma missão: tempo, evidências, decisões tomadas, variação de
-## reputação, XP e patente, e o que vem a seguir.
+## reputação, XP e patente, e o que vem a seguir (com atalho para o próximo capítulo, se houver).
 
 var _title: Label
 var _stats: Label
 var _decisions: VBoxContainer
 var _rep: VBoxContainer
 var _next: Label
+var _next_chapter: Button
 var _continue: Button
+var _next_mission := ""
 
 
 func _init() -> void:
@@ -33,8 +35,12 @@ func build() -> void:
 	_next.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_next.custom_minimum_size.x = 1000
 	col.add_child(_next)
-	_continue = UITheme.button("CONTINUAR EXPLORANDO", func() -> void: ui.request("resume"), 460)
-	col.add_child(_continue)
+	var row := UITheme.hbox(16)
+	col.add_child(row)
+	_next_chapter = UITheme.button("", func() -> void: ui.request("play_chapter", _next_mission), 560)
+	row.add_child(_next_chapter)
+	_continue = UITheme.button("CONTINUAR EXPLORANDO", func() -> void: ui.request("resume"), 420)
+	row.add_child(_continue)
 	set_first_focus(_continue)
 
 
@@ -57,6 +63,11 @@ func show_summary(s: Dictionary) -> void:
 		var col := UITheme.POSITIVE if dv > 0 else (UITheme.DANGER if dv < 0 else UITheme.MUTED)
 		_rep.add_child(UITheme.label("%s  %+d" % [str(GameState.FACTIONS[f]), dv], 21, col, UITheme.FONT_SEMIBOLD))
 	_next.text = str(s.get("next", ""))
+	_next_mission = str(s.get("next_mission", ""))
+	var ch := Campaign.chapter_of(_next_mission)
+	_next_chapter.visible = not ch.is_empty() and Campaign.is_playable(ch)
+	_next_chapter.text = str(ch.get("title", "")).to_upper()
+	set_first_focus(_next_chapter if _next_chapter.visible else _continue)
 
 
 func back() -> void:
