@@ -179,8 +179,11 @@ func _update_panel() -> void:
 		and (not cinematic or f.parley != null and f.parley.is_talking())
 	if not _panel.visible:
 		return
-	# durante a conversa, a tensão continua à vista, abaixo da faixa de cinema
-	_panel.position.y = size.y * CinematicOverlay.BAR_FRACTION + 14.0 if cinematic else 34.0
+	# durante a conversa, a tensão continua à vista: no canto, abaixo da faixa de cinema, sem tapar
+	# o rosto de ninguém
+	_panel.reset_size()
+	_panel.position = Vector2(36.0, size.y * CinematicOverlay.BAR_FRACTION + 14.0) if cinematic \
+		else Vector2((size.x - _panel.size.x) * 0.5, 34.0)
 	var verb := "" if cinematic else f.verb()
 	_hint.visible = verb != ""
 	_hint_key.text = InputConfig.glyph("order")
