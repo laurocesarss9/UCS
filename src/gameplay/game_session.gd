@@ -1,7 +1,7 @@
 class_name GameSession
 extends Node
 ## Uma partida no mundo carregado: cria o jogador, a câmera, as entidades da história, a
-## multidão e os diretores (missão, cinemática, diálogo); liga HUD, salvamento, morte/renascimento
+## multidão e os diretores (missão, cinemática, diálogo, polícia); liga HUD, salvamento, morte/renascimento
 ## e o rastreio de bairros. O Main controla os estados (menu, jogo, pausa) por cima disto.
 
 const MAIN_MISSION := "m00_primeiro_plantao"
@@ -12,6 +12,9 @@ const MENU_SHOTS := [
 	[Vector3(-215, 22, -335), Vector3(-160, 20, -345), Vector3(-160, 11, -400), Vector3(-100, 11, -400), 24.0],
 	[Vector3(-20, 9, 262), Vector3(60, 11, 250), Vector3(40, 3, 215), Vector3(120, 4, 210), 24.0],
 ]
+
+const SHIFT_START := Vector3(-178.0, 0.0, 20.2)      # plantão livre: calçada da Rua da Conecta Cell
+const SHIFT_HOUR := 9.0
 
 signal mission_summary(summary: Dictionary)
 
@@ -24,6 +27,7 @@ var crowd: Crowd
 var cinematics: CinematicPlayer
 var mission_director: MissionDirector
 var dialogue_director: DialogueDirector
+var police: PoliceDirector
 var ambience: Ambience
 var playing := false
 
@@ -71,11 +75,15 @@ func setup(w: World, u: UIRoot) -> void:
 	dialogue_director = DialogueDirector.new()
 	add_child(dialogue_director)
 	dialogue_director.setup(player, camera_rig, cinematics)
+	police = PoliceDirector.new()
+	add_child(police)
+	police.setup(world, player, camera_rig, crowd)
 	ambience = Ambience.new()
 	add_child(ambience)
 	ambience.setup(world)
 
 	ui.hud.setup(world, player)
+	ui.hud.police.setup(police)
 	ui.map_screen.setup(world)
 	ui.perf.crowd = crowd
 	ui.perf.streamer = world.streamer
@@ -97,6 +105,7 @@ func setup(w: World, u: UIRoot) -> void:
 # ------------------------------------------------------------------ início de partida
 func new_game(mission_id: String = MAIN_MISSION) -> void:
 	_prepare()
+	SaveSystem.current_slot = SaveSystem.CAMPAIGN
 	GameState.reset()
 	MissionManager.reset()
 	entities.reset_to_layout(world.layout)
@@ -109,11 +118,36 @@ func new_game(mission_id: String = MAIN_MISSION) -> void:
 	EventBus.player_spawned.emit()
 
 
+## Plantão livre: patrulha a pé, sem missão. A carreira (patente, reputação e folha de serviço)
+## continua de um plantão para o outro, separada da campanha.
+func new_shift() -> void:
+	_prepare()
+	SaveSystem.current_slot = SaveSystem.SHIFT
+	GameState.reset()
+	var career := SaveSystem.read_save(SaveSystem.SHIFT)
+	if not career.is_empty():
+		GameState.from_dict(career.get("game_state", {}))
+	MissionManager.reset()
+	entities.reset_to_layout(world.layout)
+	world.time_of_day.set_hour(SHIFT_HOUR)
+	world.time_of_day.paused = false
+	world.weather.set_weather("limpo", 0.0)
+	var start := SHIFT_START
+	if world.layout.ped != null:
+		start = world.layout.ped.position(world.layout.ped.nearest(SHIFT_START, 60.0))
+	start.y = world.layout.surface_height(start.x, start.z)
+	player.teleport(start, PI)
+	_begin()
+	EventBus.player_spawned.emit()
+	EventBus.notify("Plantão livre: %s, patrulha a pé." % GameState.rank_name(), "objective")
+
+
 func continue_game() -> bool:
 	var data := SaveSystem.read_save()
 	if data.is_empty():
 		return false
 	_prepare()
+	SaveSystem.current_slot = SaveSystem.CAMPAIGN
 	MissionManager.reset()
 	entities.reset_to_layout(world.layout)
 	SaveSystem.apply_loaded(data)
@@ -131,12 +165,14 @@ func _prepare() -> void:
 	_menu_shot = -1
 	camera_rig.release_shot()
 	EventBus.letterbox_requested.emit(false)
+	police.reset()
 	crowd.clear()
 	crowd.enabled = true
 
 
 func _begin() -> void:
 	playing = true
+	police.active = true
 	_district = ""
 	_respawning = false
 	player.revive()
@@ -159,6 +195,8 @@ func _load_entities(d: Variant) -> void:
 ## Volta ao estado de "menu": para a missão em andamento e a contagem de tempo.
 func end_session() -> void:
 	playing = false
+	police.reset()
+	police.active = false
 	ambience.listener = null
 	GameState.counting_time = false
 	DialogueManager.stop()

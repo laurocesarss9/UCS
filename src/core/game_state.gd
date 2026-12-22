@@ -27,6 +27,16 @@ var chapter := 0
 var play_time := 0.0
 var counting_time := false
 var items_db: Dictionary = {}
+## Folha de serviço: contadores do trabalho policial, últimos registros e quem já foi abordado.
+var service: Dictionary = {}
+
+const SERVICE_COUNTERS := {
+	"abordagens": "Abordagens", "sem_motivo": "Abordagens sem motivo", "revistas": "Revistas",
+	"conducoes": "Conduções", "apreensoes": "Apreensões", "chamados": "Chamados atendidos",
+	"chamados_perdidos": "Chamados sem resposta", "perseguicoes": "Perseguições", "socorros": "Socorros prestados",
+	"rendicoes": "Rendições sem disparo", "disparos": "Disparos efetuados",
+}
+const SERVICE_LOG_MAX := 40
 
 
 func _ready() -> void:
@@ -51,6 +61,38 @@ func reset() -> void:
 	xp = 0
 	chapter = 0
 	play_time = 0.0
+	service = {"contadores": {}, "registros": [], "pessoas": {}}
+
+
+# --- Folha de serviço ---
+func service_count(counter: String, amount: int = 1) -> void:
+	var c: Dictionary = service.contadores
+	c[counter] = int(c.get(counter, 0)) + amount
+
+
+func service_total(counter: String) -> int:
+	return int((service.contadores as Dictionary).get(counter, 0))
+
+
+## Anota um registro no caderno: {hora, lugar, texto, tom (positivo|neutro|negativo)}.
+func service_note(text: String, place: String, hour: float, tone: String = "neutro") -> void:
+	var log: Array = service.registros
+	log.push_front({"hora": Util.format_clock(hour), "lugar": place, "texto": text, "tom": tone})
+	if log.size() > SERVICE_LOG_MAX:
+		log.resize(SERVICE_LOG_MAX)
+
+
+## Memória de quem já foi abordado (só moradores com agenda): {vezes, gentil}.
+func remember_person(cid: int, polite: bool) -> void:
+	if cid < 0:
+		return
+	var people: Dictionary = service.pessoas
+	var m: Dictionary = people.get(str(cid), {"vezes": 0})
+	people[str(cid)] = {"vezes": int(m.get("vezes", 0)) + 1, "gentil": polite}
+
+
+func person_memory(cid: int) -> Dictionary:
+	return (service.pessoas as Dictionary).get(str(cid), {})
 
 
 # --- Flags ---
@@ -145,6 +187,7 @@ func to_dict() -> Dictionary:
 		"xp": xp,
 		"chapter": chapter,
 		"play_time": play_time,
+		"service": service.duplicate(true),
 	}
 
 
@@ -162,3 +205,9 @@ func from_dict(d: Dictionary) -> void:
 	xp = int(d.get("xp", 0))
 	chapter = int(d.get("chapter", 0))
 	play_time = float(d.get("play_time", 0.0))
+	# salvamentos anteriores à 0.3.0 não têm folha de serviço
+	var s: Variant = d.get("service", {})
+	if s is Dictionary:
+		for k: String in ["contadores", "registros", "pessoas"]:
+			if typeof((s as Dictionary).get(k)) == typeof(service[k]):
+				service[k] = s[k]

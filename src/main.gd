@@ -5,11 +5,14 @@ extends Node
 ##
 ## Argumentos de linha de comando (depois de `--`):
 ##   --novo-jogo      começa um jogo novo direto, sem passar pelo menu
+##   --plantao        começa um plantão livre (patrulha a pé, sem missão)
 ##   --continuar      carrega o salvamento automático
 ##   --pular-intro    pula a cinemática de abertura
 ##   --bot            roda o teste de jogabilidade automatizado (ver src/debug/playthrough_bot.gd)
 
 enum State { LOADING, MENU, PLAYING, PAUSED }
+
+const SHIFT := "plantao"         # "missão" de _start() que abre o plantão livre
 
 var state := State.LOADING
 var world: World
@@ -55,6 +58,8 @@ func _ready() -> void:
 		_start(true)
 	elif _args.has("--novo-jogo"):
 		_start(false)
+	elif _args.has("--plantao"):
+		_start(false, SHIFT)
 	else:
 		_enter_menu()
 		ui.overlay.fade(false, 1.4)
@@ -85,6 +90,9 @@ func _start(load_save: bool, mission_id: String = "") -> void:
 	var ok := false
 	if load_save:
 		ok = session.continue_game()
+	elif mission_id == SHIFT:
+		session.new_shift()
+		ok = true
 	if not ok:
 		session.new_game(mission_id if mission_id != "" else GameSession.MAIN_MISSION)
 	state = State.PLAYING
@@ -137,6 +145,8 @@ func _on_ui_action(action_name: String, data: Variant) -> void:
 			_start(false)
 		"continue":
 			_start(true)
+		"free_shift":
+			_start(false, SHIFT)
 		"play_chapter":
 			_start(false, str(data))
 		"resume", "menus_closed":

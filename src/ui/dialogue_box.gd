@@ -1,10 +1,14 @@
 class_name DialogueBox
 extends Control
 ## Caixa de diálogo: nome de quem fala (na cor do personagem), texto com efeito de digitação
-## e escolhas numeradas (teclas 1–3, controle ou clique/toque). Avança com a ação
+## e escolhas numeradas (teclas 1–5, controle ou clique/toque). Sem orador, o texto é narração (em
+## itálico, sem a faixa do nome); nas cenas sem fala ("hold") a caixa some. Avança com a ação
 ## "dialogue_advance". Chamadas de rádio aparecem em uma faixa compacta.
 
+const MAX_CHOICES := 5
+
 var _panel: PanelContainer
+var _head: HBoxContainer
 var _speaker: Label
 var _text: RichTextLabel
 var _choices: VBoxContainer
@@ -22,11 +26,11 @@ func _ready() -> void:
 	_relayout()
 	var v := UITheme.vbox(10)
 	_panel.add_child(v)
-	var head := UITheme.hbox(10)
-	head.add_child(UITheme.accent_bar(5, 26))
+	_head = UITheme.hbox(10)
+	_head.add_child(UITheme.accent_bar(5, 26))
 	_speaker = UITheme.title("", 30, UITheme.ACCENT)
-	head.add_child(_speaker)
-	v.add_child(head)
+	_head.add_child(_speaker)
+	v.add_child(_head)
 	_text = RichTextLabel.new()
 	_text.bbcode_enabled = false
 	_text.fit_content = true
@@ -47,7 +51,10 @@ func _ready() -> void:
 
 
 func _on_line(line: Dictionary) -> void:
-	_panel.visible = true
+	_panel.visible = float(line.get("hold", 0.0)) <= 0.0 or str(line.get("text", "")) != ""
+	var narration := str(line.get("speaker", "")) == ""
+	_head.visible = not narration
+	_text.add_theme_color_override("default_color", UITheme.MUTED if narration else UITheme.TEXT)
 	_speaker.text = str(line.get("speaker_name", "")).to_upper()
 	_speaker.add_theme_color_override("font_color", Util.color(line.get("color", "#F5B70A"), UITheme.ACCENT))
 	var scale := float(Settings.get_value("game/subtitle_size"))
@@ -125,7 +132,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not DialogueManager.is_active() or get_tree().paused:
 		return
 	if DialogueManager.is_awaiting_choice():
-		for i in 3:
+		for i in MAX_CHOICES:
 			if event.is_action_pressed("choice_%d" % (i + 1)) and i < _choice_buttons.size():
 				_pick(i)
 				get_viewport().set_input_as_handled()

@@ -55,6 +55,7 @@ var _filler := 0                         # lotação da multidão de passagem no
 var _warm := WARM_TIME                   # segundos de recomeço restantes (a imagem está trocando)
 var _warm_now := false                   # este tique é de recomeço
 var _mesh_warm := 0                      # aparências com malha já montada (uma por quadro)
+var _next_person := 0                    # numera quem passa (semente da ficha de cada um)
 
 
 func setup(l: CityLayout, tod: TimeOfDay, w: Weather) -> void:
@@ -173,7 +174,7 @@ func _process(delta: float) -> void:
 	# uma rota e se afastou continua como figurante (de longe a troca não aparece).
 	for i in range(active.size() - 1, -1, -1):
 		var n := active[i]
-		if n.is_in_dialogue():
+		if n.is_busy():
 			continue
 		var d := n.global_position.distance_to(center)
 		var seen := _in_view(n.global_position)
@@ -418,12 +419,88 @@ func _acquire(a: Dictionary, district: String) -> NPC:
 	npc.spot_index = -1
 	npc.appearance_row = -1
 	npc.route_loop = -1
+	_next_person += 1
+	npc.new_identity(hash([layout.seed_value, "passagem", _next_person]))
 	return npc
 
 
 func _recycle(npc: NPC) -> void:
 	active.erase(npc)
 	_park(npc)
+
+
+# ------------------------------------------------------------------ quem está por perto e custódia
+
+## Pessoas à vista a até `radius` m de um ponto (multidão de passagem e moradores da rotina), sem os
+## figurantes de fundo.
+func people_near(center: Vector3, radius: float) -> Array[NPC]:
+	var out: Array[NPC] = []
+	var r2 := radius * radius
+	for n in active:
+		if n.visible and n.global_position.distance_squared_to(center) <= r2:
+			out.append(n)
+	if routine != null:
+		for a: Dictionary in routine.agents.values():
+			var n: NPC = a.npc
+			if n.visible and n.global_position.distance_squared_to(center) <= r2:
+				out.append(n)
+	return out
+
+
+## Tira a pessoa da multidão (foi conduzida, está numa cena): quem chamou cuida dela até devolver
+## com reattach() ou dispensar com dismiss(). O morador da agenda não reaparece enquanto isso.
+func detach(npc: NPC) -> void:
+	release_spot(npc)
+	active.erase(npc)
+	if npc.citizen_id >= 0 and routine != null:
+		routine.set_away(npc.citizen_id, true)
+
+
+## A pessoa volta a andar pela cidade a partir de onde está.
+func reattach(npc: NPC) -> void:
+	npc.busy_by = null
+	npc.held = false
+	if npc.citizen_id >= 0 and routine != null:
+		routine.take_back(npc)
+		return
+	if not active.has(npc):
+		active.append(npc)
+	send_walking(npc)
+
+
+## Dispensa a pessoa destacada (entrou na viatura, no hospital). `gone`: o morador da agenda fica
+## fora o resto do dia.
+func dismiss(npc: NPC, gone: bool = true) -> void:
+	active.erase(npc)
+	if npc.citizen_id >= 0 and routine != null:
+		routine.set_away(npc.citizen_id, gone)
+	npc.busy_by = null
+	npc.held = false
+	if not _pool.has(npc):
+		_park(npc)
+
+
+## Pessoa criada para uma cena (chamado, apoio), fora da lotação da rua. Devolver com dismiss().
+func borrow(appearance: Dictionary, district: String) -> NPC:
+	return _acquire(appearance, district)
+
+
+## Manda andar pela calçada mais próxima (sem rota por perto, fica onde está).
+func send_walking(npc: NPC, speed: float = 1.35) -> void:
+	var best := -1
+	var best_d := INF
+	for i in route_samples_near(npc.global_position, 60.0):
+		var d := (_routes[i]["pos"] as Vector3).distance_squared_to(npc.global_position)
+		if d < best_d:
+			best_d = d
+			best = i
+	npc.set_pose("idle")
+	if best < 0:
+		return
+	var r: Dictionary = _routes[best]
+	var loop: Dictionary = layout.walk_loops[int(r["loop"])]
+	npc.follow_route(loop["points"], bool(loop.get("closed", false)), int(r["next"]), 1, speed)
+	npc.route_loop = int(r["loop"])
 
 
 ## Devolve o NPC ao pool (escondido, sem física).
@@ -480,7 +557,7 @@ func _react_to_sirens() -> void:
 			continue
 		var sp := (s as Node3D).global_position
 		for n in people:
-			if n.is_in_dialogue() or n.is_noticing():
+			if n.is_busy() or n.is_noticing():
 				continue
 			if n.global_position.distance_to(sp) > SIREN_RANGE:
 				continue

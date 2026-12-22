@@ -256,6 +256,97 @@ def ui_objetivo():
 
 
 # ---------------------------------------------------------------- ambientes (loops)
+# ---------------------------------------------------------------- trabalho policial
+def radio_chiado():
+    """Abertura de canal do rádio: estalo, chiado estreito e o estalo de fechar."""
+    n = int(0.34 * SR)
+    x = bandpass(noise(n), 700, 3000, 3) * 0.5
+    env = np.ones(n) * 0.35
+    env[:int(0.05 * SR)] = 1.0
+    env[int(0.27 * SR):] = 0.8
+    x = x * env
+    for at, f0 in ((0.0, 1400.0), (0.27, 900.0)):
+        add_at(x, tone(f0, 0.03, ((1, 1.0), (2.7, 0.5)), 0.006) * 0.8, int(at * SR))
+    return normalize(fade(x, 0.001, 0.03), -7.0)
+
+
+def radio_chamado():
+    """Aviso de chamado: dois bipes curtos com timbre de alto-falante pequeno."""
+    x = np.zeros(int(0.62 * SR))
+    for i, (at, f0) in enumerate(((0.0, 1046.5), (0.14, 1396.9), (0.34, 1396.9))):
+        add_at(x, fade(tone(f0, 0.11, ((1, 1.0), (3, 0.28), (5, 0.12))), 0.004, 0.03) * (0.9 if i < 2 else 0.6), int(at * SR))
+    return normalize(bandpass(x, 500, 4200, 2), -8.0)
+
+
+def algema():
+    """Catraca curta e dois fechos de metal."""
+    x = np.zeros(int(0.85 * SR))
+
+    def click(f0, gain, decay):
+        c = tone(f0, 0.16, ((1, 1.0), (1.51, 0.7), (2.23, 0.5), (3.4, 0.3)), decay)
+        c[:200] += noise(200) * 0.7
+        return c * gain
+
+    for k in range(6):
+        add_at(x, click(2900 + 60 * k, 0.35, 0.010), int((0.02 + 0.026 * k) * SR))
+    add_at(x, click(2300, 1.0, 0.035), int(0.19 * SR))
+    for k in range(5):
+        add_at(x, click(3000 + 50 * k, 0.32, 0.010), int((0.44 + 0.025 * k) * SR))
+    add_at(x, click(2150, 0.9, 0.04), int(0.59 * SR))
+    return normalize(highpass(x, 900), -5.0)
+
+
+def sirene_curta():
+    """Toque curto de sirene (dois uivos), para anunciar a chegada."""
+    t = t_axis(1.9)
+    cyc = np.clip((t % 0.8) / 0.8, 0, 1)
+    freq = 560 + 760 * np.sin(np.pi * cyc) ** 0.8
+    ph = 2 * np.pi * np.cumsum(freq) / SR
+    x = np.sin(ph) + 0.35 * np.sin(2 * ph) + 0.22 * np.sin(3 * ph)
+    x *= np.clip(t / 0.05, 0, 1) * np.clip((1.62 - t) / 0.12, 0, 1)
+    d = int(0.11 * SR)
+    y = x.copy()
+    y[d:] += x[:-d] * 0.22      # rebate nos prédios
+    return normalize(lowpass(y, 3600), -4.0)
+
+
+def carro_porta():
+    x = tone(78, 0.4, ((1, 1.0), (2.1, 0.5), (3.7, 0.2)), 0.07)
+    x[:int(0.05 * SR)] += bandpass(noise(int(0.05 * SR)), 300, 2600) * 1.1 * env_exp(int(0.05 * SR), 0.012)
+    add_at(x, bandpass(noise(int(0.04 * SR)), 1200, 4200) * 0.35 * env_exp(int(0.04 * SR), 0.01), int(0.055 * SR))
+    return normalize(fade(x, 0.001, 0.05), -3.0)
+
+
+def papel():
+    x = np.zeros(int(0.5 * SR))
+    for at, d, g in ((0.0, 0.12, 0.7), (0.13, 0.09, 1.0), (0.27, 0.16, 0.6)):
+        n = int(d * SR)
+        grain = np.repeat(np.abs(RNG.standard_normal(n // 90 + 1)), 90)[:n]
+        add_at(x, highpass(noise(n), 2600) * grain * np.hanning(n) * g, int(at * SR))
+    return normalize(x, -12.0)
+
+
+def roupa():
+    x = np.zeros(int(0.75 * SR))
+    for at, d, g in ((0.0, 0.22, 0.8), (0.2, 0.2, 1.0), (0.43, 0.28, 0.7)):
+        n = int(d * SR)
+        add_at(x, bandpass(noise(n), 350, 2400) * np.hanning(n) * g, int(at * SR))
+    return normalize(x, -11.0)
+
+
+def motor_viatura():
+    """Motor em marcha constante (loop de 2 s): a altura muda com a velocidade no jogo."""
+    n = int(2.0 * SR)
+    t = np.arange(n) / SR
+    x = np.zeros(n)
+    for h, a in ((1, 0.7), (2, 1.0), (3, 0.45), (4, 0.6), (6, 0.35), (8, 0.18), (11, 0.1)):
+        x += a * np.sin(2 * np.pi * 32 * h * t + RNG.uniform(0, 6.28))
+    x *= 1.0 + 0.18 * np.sin(2 * np.pi * 16 * t)
+    rumble = lowpass(noise(n), 420, 2)
+    x = x / np.max(np.abs(x)) + rumble / np.max(np.abs(rumble)) * 0.45
+    return rms_normalize(lowpass(x, 1500), -18.0)
+
+
 def periodic_env(n, cycles, depth, phase=0.0):
     t = np.arange(n) / n
     return 1.0 - depth * 0.5 * (1 - np.cos(2 * np.pi * cycles * t + phase))
@@ -509,6 +600,14 @@ CATALOG = {
     "ui_confirm": (ui_confirm, False),
     "ui_evidencia": (ui_evidencia, False),
     "ui_objetivo": (ui_objetivo, False),
+    "radio_chiado": (radio_chiado, False),
+    "radio_chamado": (radio_chamado, False),
+    "algema": (algema, False),
+    "sirene_curta": (sirene_curta, False),
+    "carro_porta": (carro_porta, False),
+    "papel": (papel, False),
+    "roupa": (roupa, False),
+    "motor_viatura": (motor_viatura, False),
     "amb_cidade": (amb_cidade, False),
     "amb_praia": (amb_praia, False),
     "amb_morro": (amb_morro, False),

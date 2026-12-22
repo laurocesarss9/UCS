@@ -1,0 +1,50 @@
+class_name PoliceRadio
+extends Node
+## Rádio do Grupamento: falas curtas em sequência, na legenda, com chiado. Não prende o jogador
+## (ao contrário de um diálogo); se uma conversa começa no meio, a fila espera ela acabar.
+
+signal finished(id: String)
+
+const GAP := 0.35
+
+var player: Player
+var _queue: Array[Dictionary] = []      # {id, who, text, last}
+var _timer := 0.0
+
+
+func setup(p: Player) -> void:
+	name = "Radio"
+	player = p
+
+
+## `lines`: [[orador, texto], ...]; oradores do characters.json ("ventura", "central").
+func say(id: String, lines: Array) -> void:
+	for i in lines.size():
+		var text := String(lines[i][1])
+		if text != "":
+			_queue.append({"id": id, "who": String(lines[i][0]), "text": text, "last": i == lines.size() - 1})
+
+
+func is_busy() -> bool:
+	return not _queue.is_empty() or _timer > 0.0
+
+
+func clear() -> void:
+	_queue.clear()
+	_timer = 0.0
+
+
+func _process(delta: float) -> void:
+	_timer = maxf(0.0, _timer - delta)
+	if _timer > 0.0 or _queue.is_empty() or DialogueManager.is_active():
+		return
+	var l: Dictionary = _queue.pop_front()
+	var t := DialogueManager.reading_time(l.text)
+	DialogueManager.bark(l.who, l.text)
+	_timer = t + GAP
+	if l.who == "ventura":
+		player.gesture("radio", t)
+	else:
+		AudioManager.play_sfx("radio_chiado", -9.0)
+	if l.last:
+		finished.emit(l.id)

@@ -25,6 +25,7 @@ var ped: PedGraph
 ## id do morador → {npc, goal (lugar), arrived, stay (h até quando fica), hurry}
 var agents: Dictionary = {}
 var stats := {"agentes": 0, "candidatos": 0, "caminhos": 0}
+var away: Dictionary = {}       # moradores fora da rua por algum acontecimento (conduzidos, em cena)
 
 var _grid: Dictionary = {}      # Vector2i → PackedInt32Array (moradores cuja área toca a célula)
 var _paths: Dictionary = {}     # Vector2i(nó menor, nó maior) → PackedVector3Array
@@ -65,6 +66,30 @@ func clear() -> void:
 		_release(cid)
 
 
+## Tira o morador da rua por um acontecimento (ou libera). O NPC dele, se houver, sai da rotina.
+func set_away(cid: int, on: bool) -> void:
+	if on:
+		away[cid] = true
+		agents.erase(cid)
+	else:
+		away.erase(cid)
+
+
+## O morador volta à rotina a partir de onde está: segue para onde deveria estar agora.
+func take_back(npc: NPC) -> void:
+	var cid := npc.citizen_id
+	away.erase(cid)
+	var p: Dictionary = citizens.people[cid]
+	agents[cid] = {"npc": npc, "goal": int(p.home), "arrived": false, "stay": 0.0, "hurry": false}
+	npc.set_pose("idle")
+	_go(cid, citizens.target_place(p, _hour), false)
+
+
+## Lugar para onde o morador está indo ou onde está (−1 se não estiver na rua).
+func goal_of(cid: int) -> int:
+	return int(agents[cid].goal) if agents.has(cid) else -1
+
+
 func agent_npc(cid: int) -> NPC:
 	return agents[cid].npc if agents.has(cid) else null
 
@@ -83,7 +108,7 @@ func _update_agents(center: Vector3, h: float, rain: bool, alerts: Dictionary, b
 	for cid: int in agents.keys():
 		var a: Dictionary = agents[cid]
 		var npc: NPC = a.npc
-		if npc.is_in_dialogue():
+		if npc.is_busy():
 			continue
 		var pos := npc.global_position
 		var d := pos.distance_to(center)
@@ -189,7 +214,7 @@ func _spawn(center: Vector3, h: float, rain: bool, alerts: Dictionary, budget: i
 	var cands: Array = []
 	var c2 := Vector2(center.x, center.z)
 	for cid in ids:
-		if agents.has(cid):
+		if agents.has(cid) or away.has(cid):
 			continue
 		var p: Dictionary = citizens.people[cid]
 		var st := citizens.state_at(p, h, rain, alerts)
@@ -251,6 +276,8 @@ func _try_spawn(cid: int, st: Dictionary, center: Vector3) -> bool:
 	if int(place.spot) >= 0 and int(st.kind) == Citizens.EM and not crowd.free_spot(int(place.spot)):
 		return false
 	var npc := crowd._acquire(_appearance(p), String(p.group))
+	npc.citizen_id = cid
+	npc.person_seed = int(p.seed)
 	npc.place(pos, yaw, false)
 	var a := {"npc": npc, "goal": dest, "arrived": int(st.kind) == Citizens.EM, "stay": 0.0, "hurry": false}
 	agents[cid] = a

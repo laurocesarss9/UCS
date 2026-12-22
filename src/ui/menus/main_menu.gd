@@ -30,12 +30,13 @@ func build() -> void:
 	_save_info = UITheme.label("", 18, UITheme.MUTED)
 	_buttons.add_child(_save_info)
 	_buttons.add_child(UITheme.button("NOVO JOGO", _new_game, 420))
+	_buttons.add_child(UITheme.button("PLANTÃO LIVRE", func() -> void: ui.request("free_shift"), 420))
 	_buttons.add_child(UITheme.button("CAPÍTULOS", func() -> void: ui.push(ui.chapters), 420))
 	_buttons.add_child(UITheme.button("CONFIGURAÇÕES", func() -> void: ui.push(ui.settings), 420))
 	_buttons.add_child(UITheme.button("CRÉDITOS", func() -> void: ui.push(ui.credits), 420))
 	if not OS.has_feature("web") and not OS.has_feature("mobile"):
 		_buttons.add_child(UITheme.button("SAIR", func() -> void: ui.request("quit_game"), 420))
-	var foot := UITheme.label("v%s · Fase 1 — Fundação · Obra de ficção: personagens, empresas e fatos são inventados." %
+	var foot := UITheme.label("v%s · Obra de ficção: personagens, empresas e fatos são inventados." %
 		str(ProjectSettings.get_setting("application/config/version", "0.1")), 16, UITheme.MUTED)
 	UITheme.anchor(foot, Control.PRESET_BOTTOM_LEFT, Vector2(120, -40))
 	add_child(foot)

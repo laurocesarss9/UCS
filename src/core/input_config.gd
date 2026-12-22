@@ -50,13 +50,24 @@ func register_actions() -> void:
 	_keys("choice_1", [KEY_1, KEY_KP_1])
 	_keys("choice_2", [KEY_2, KEY_KP_2])
 	_keys("choice_3", [KEY_3, KEY_KP_3])
+	_keys("choice_4", [KEY_4, KEY_KP_4])
+	_keys("choice_5", [KEY_5, KEY_KP_5])
 	_keys("skip", [KEY_ESCAPE, KEY_SPACE, KEY_ENTER])
 	_buttons("skip", [JOY_BUTTON_START, JOY_BUTTON_A])
 
 	_mouse("zoom_in", MOUSE_BUTTON_WHEEL_UP)
 	_mouse("zoom_out", MOUSE_BUTTON_WHEEL_DOWN)
-	_axis("zoom_in", JOY_AXIS_TRIGGER_RIGHT, 1.0)
-	_axis("zoom_out", JOY_AXIS_TRIGGER_LEFT, 1.0)
+	_buttons("zoom_in", [JOY_BUTTON_DPAD_RIGHT])
+	_buttons("zoom_out", [JOY_BUTTON_DPAD_LEFT])
+
+	# Trabalho policial: "order" é um verbo só, conforme a situação (pedir para parar, mandar parar
+	# quem corre, mandar largar a arma); "aim" observa de perto (e, armado, mira).
+	_keys("order", [KEY_Q])
+	_buttons("order", [JOY_BUTTON_RIGHT_SHOULDER])
+	_mouse("aim", MOUSE_BUTTON_RIGHT)
+	_axis("aim", JOY_AXIS_TRIGGER_LEFT, 1.0)
+	_keys("radio", [KEY_T])
+	_buttons("radio", [JOY_BUTTON_DPAD_UP])
 
 	_keys("toggle_perf", [KEY_F3])
 	_keys("toggle_hud", [KEY_F1])
@@ -75,12 +86,19 @@ func _input(event: InputEvent) -> void:
 
 ## Texto do botão de interação conforme o dispositivo em uso.
 func interact_glyph() -> String:
-	match last_device:
-		"gamepad":
-			return "X"
-		"touch":
-			return "TOQUE"
-	return "E"
+	return glyph("interact")
+
+
+const GLYPHS := {
+	"interact": ["E", "X", "TOQUE"], "order": ["Q", "RB", "ABORDAR"], "aim": ["Botão direito", "LT", "OLHAR"],
+	"radio": ["T", "↑", "RÁDIO"], "map": ["M", "BACK", "MAPA"], "mission_log": ["J", "Y", "CADERNO"],
+}
+
+
+## Texto do botão de uma ação: [teclado, controle, toque].
+func glyph(action: String) -> String:
+	var g: Array = GLYPHS.get(action, ["?", "?", "?"])
+	return g[1] if last_device == "gamepad" else (g[2] if last_device == "touch" else g[0])
 
 
 func _ensure(action: String) -> void:

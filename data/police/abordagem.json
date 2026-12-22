@@ -1,0 +1,172 @@
+{
+  "_doc": "Falas e consequências das abordagens (src/police/encounter.gd). Marcadores: {periodo} Bom dia/Boa tarde/Boa noite; {senhor} senhor/senhora; {os} o senhor/a senhora; {aos}, {dos}; {o} o/a; {um} um/uma; {ele} ele/ela; {nome}, {nome_completo}, {idade}, {ocupacao}, {casa}, {vindo}, {indo}, {vindo_onde}, {Vindo_frase}, {parado}, {pertences}, {Pertences}, {pendencia}, {rua}, {motivo}. As falas não ensinam procedimento real: revista e algemas são só encenadas.",
+  "ordem": {
+    "calma": [
+      "{periodo}! Polícia. Pode parar um instante, por favor?", "Opa, {periodo_min}. {Senhor}, um minutinho, por favor.",
+      "Com licença, {senhor}. Pode parar aí um instante?"
+    ],
+    "firme": ["Parad{o} aí! Polícia!", "Polícia! Pode parar, por favor!", "Ei! É com {os} mesmo. Polícia!"]
+  },
+  "reacao": {
+    "coopera": ["{periodo}, policial. Pois não?", "Claro. Aconteceu alguma coisa?", "Pode falar. Só tô com um pouco de pressa.", "Opa. Tudo certo?"],
+    "duvida": ["É comigo?", "Hã? Eu? Fiz alguma coisa?", "Oi? Desculpa, tava distraíd{o}."],
+    "reclama": [
+      "De novo isso? Toda semana é a mesma coisa.", "Com tanta coisa acontecendo na cidade, o problema sou eu?",
+      "Tá. Mas eu quero saber o motivo.", "Policial, eu tenho hora. Vai me atrasar por quê?"
+    ],
+    "congela": ["Calma, calma! Eu não fiz nada!", "Tá bom! Tá bom! Olha as minhas mãos.", "Pelo amor de Deus, eu tô quiet{o}, eu tô quiet{o}."],
+    "ignora": ["Agora não posso, tô atrasad{o}!", "Não tenho nada pra falar, não.", "Hoje não, chefe."],
+    "foge": ["Eu não volto pra lá, não!", "Me deixa em paz!", "Não, não, não..."],
+    "memoria": ["O senhor já me parou outro dia. Lembra?", "Outra vez o senhor? Da outra vez não achou nada."],
+    "memoria_boa": ["Opa, o senhor da outra vez. Aquele dia o senhor foi educado. Pode falar."],
+    "cansou": ["Vai falar ou não vai? Então, com licença.", "Eu vou indo, então."]
+  },
+  "gestos": {
+    "coopera": ["{Ele} espera, com a mão no bolso.", "{Ele} olha pra você e aguarda.", "{Ele} confere a hora e espera."],
+    "duvida": ["{Ele} olha pros lados, sem entender por que foi parad{o}.", "{Ele} franze a testa e espera."],
+    "reclama": ["{Ele} cruza os braços e bufa.", "{Ele} balança a cabeça, olhando quem passa.", "{Ele} encara você, sem disfarçar a irritação."],
+    "congela": ["{Ele} respira rápido e não tira os olhos da sua cintura.", "As mãos {dele} tremem um pouco.", "{Ele} engole em seco."],
+    "revista": ["{Ele} ajeita a roupa sem olhar pra você.", "{Ele} guarda as coisas de volta no bolso, uma por uma."]
+  },
+  "ventura": {
+    "abertura": {
+      "": ["{periodo}. Soldado Ventura, Grupamento Carcará. É rápido, tá?", "{periodo}. Ventura, da polícia. Só umas perguntas."],
+      "chamado": [
+        "{periodo}. Recebemos um chamado aqui perto, e a descrição bate com {os}: {motivo}.",
+        "{periodo}. A Central passou uma descrição, {motivo}. Por isso eu parei {os}."
+      ],
+      "flagrante": ["Eu vi o que aconteceu ali: {motivo}. Vamos conversar.", "Acabei de ver: {motivo}. Me explica."],
+      "atitude": ["{periodo}. Eu reparei n{os}: {motivo}. Pode me explicar?"],
+      "fuga": ["Respira. Por que {os} correu?", "Calma. Já parou. Agora me conta por que saiu correndo."]
+    },
+    "vir": ["{Os} tá vindo de onde? E indo pra onde?"],
+    "documento": ["Posso ver um documento, por favor?"],
+    "consulta": ["Central, Carcará 14. Consulta em nome de {nome_completo}, por favor."],
+    "revistar": {
+      "": ["Vou precisar fazer uma revista. Mãos na cabeça, por favor."],
+      "motivo": ["Por causa do que eu falei, vou fazer uma revista. Mãos na cabeça, por favor. É rápido."]
+    },
+    "algemar": {
+      "": ["{Os} vai comigo pra delegacia. Vira de costas."],
+      "motivo": ["{Senhor}, eu vou ter que levar {os} até a delegacia. {motivo_conducao}. Vou explicar tudo no caminho."]
+    },
+    "liberar_gentil": [
+      "Era isso. Desculpa o incômodo e obrigado pela paciência. Pode seguir, {senhor}.",
+      "Tudo certo. Parei {os} porque é o meu trabalho perguntar, mas o seu tempo vale. Desculpa e obrigado."
+    ],
+    "liberar_gentil_motivo": ["Não era {os}. A descrição batia, por isso a revista. Desculpa o susto e obrigado."],
+    "liberar_seco": ["Tá liberad{o}. Pode ir.", "Circulando."],
+    "apreender": [
+      "O aparelho fica comigo e volta pro dono. {Os} vai como testemunha, não vou levar ninguém pres{o} por isso. Da próxima vez, pede a nota."
+    ],
+    "vista_grossa": ["Não vi nada. Some daqui."],
+    "soltar": ["Vou tirar as algemas. {Os} pode ir."]
+  },
+  "resposta": {
+    "vir": ["Tô vindo {vindo} e indo {indo}.", "Eu? {Vindo_frase} Agora tô indo {indo}.", "Tava {vindo_onde}. Daqui eu vou {indo}."],
+    "vir_parado": ["Eu tô aqui {parado}, só isso. Depois vou {indo}.", "Tô {parado}. Não posso?", "{Vindo_frase} Parei aqui, tô {parado}."],
+    "vir_medo": ["Eu... {vindo}. Eu tava vindo {vindo}. Tô indo {indo}, juro."],
+    "documento": [
+      "Tá aqui. {nome_completo}, {idade} anos. Sou {ocupacao} e moro {casa}.",
+      "Pode olhar: {nome_completo}, {idade} anos, {ocupacao}. Moro {casa}."
+    ],
+    "revista": {
+      "coopera": ["Pode revistar. Não devo nada pra ninguém."],
+      "duvida": ["Aqui, na frente de todo mundo?"],
+      "reclama": ["Olha o que vocês fazem a gente passar. Na frente dos vizinhos."],
+      "congela": ["Tá... Só vai com calma, por favor."]
+    },
+    "revista_nada": ["Achou {pertences}. É crime agora?", "{Pertences}. Satisfeito?", "{Pertences}. Viu? É só isso que eu carrego."],
+    "revista_nada_calmo": ["Só tem {pertences}. Pode conferir.", "É o que eu falei: {pertences}."],
+    "liberado_gentil": ["Tudo bem. Bom trabalho, policial.", "Tranquilo. Pelo menos o senhor foi educado.", "Obrigad{o}. Fica com Deus."],
+    "liberado_gentil_revistado": ["Desculpa aceita. Mas não é fácil passar por isso na rua.", "Tá. Obrigad{o} por explicar. Nem todos explicam."],
+    "liberado_seco": ["Nem um pedido de desculpa. Tá certo.", "Hum. {periodo} pro senhor também.", "É isso? Pode ir e pronto?"],
+    "conduzir_justo": ["Tá. Eu vou. Só não aperta, por favor.", "Posso avisar em casa? Tem gente me esperando."],
+    "conduzir_abuso": ["Vai me levar por quê? Qual é o crime? Alguém filma isso!", "Isso tá errado, e o senhor sabe que tá errado!"],
+    "apreendido": ["Meu dinheiro foi embora, então. Tá, fica com ele. Eu não sabia.", "Vou voltar naquela feira... Obrigad{o} por não me levar pres{o}."],
+    "vista_grossa": ["Hã? Tá... tá bom. Valeu."],
+    "soltura": ["Agora solta? Depois de todo mundo ver?", "Isso não vai ficar assim. Eu vou na Corregedoria."],
+    "fuga_inocente": [
+      "Eu vi a farda e corri. Meu primo apanhou numa blitz ano passado. Foi medo, só medo.",
+      "Sei lá, eu travei e corri. Eu não devo nada, pode olhar."
+    ]
+  },
+  "central": {
+    "limpo": ["Carcará 14, {nome_completo}: nada consta.", "Central pra Carcará 14. Nome limpo, nada consta."],
+    "mandado": ["Carcará 14, atenção: em nome de {nome_completo}, {pendencia}."]
+  },
+  "plateia": {
+    "tensa": ["Olha lá... mais um.", "Filma, filma!", "Não fez nada, eu tava aqui!", "Deixa a pessoa trabalhar!", "Aborda assim lá na orla também?"],
+    "calma": ["Tá tudo bem aí?", "Deixa o policial trabalhar, gente.", "Esse aí pelo menos conversa direito."]
+  },
+  "conducao": [
+    "Devagar, o chão tá ruim.", "Dá pra afrouxar um pouco?", "Minha família vai ver isso.", "Quanto tempo demora lá?",
+    "O senhor é daqui? Tem cara de quem é daqui."
+  ],
+  "apoio": {
+    "oficiais": [
+      {"nome": "Cb. Lígia", "genero": "f"},
+      {"nome": "Sd. Amaral", "genero": "m"},
+      {"nome": "Sgt. Neide", "genero": "f"},
+      {"nome": "Cb. Teles", "genero": "m"}
+    ],
+    "chamado": ["Central, Carcará 14. Preciso de uma viatura pra uma condução.", "Central, manda apoio pra uma condução, por favor."],
+    "a_caminho": ["Copiado, Carcará 14. Viatura a caminho, {rua}.", "Carcará 14, apoio na {rua}. Aguarde."],
+    "chegada": ["Chegamos, Ventura. Quem é?", "Tô aqui, parceiro. Conta pra mim."],
+    "relato_justo": ["{nome_completo}. {motivo_conducao}. Foi tranquil{o}."],
+    "relato_abuso": ["{Senhor}... não quis colaborar."],
+    "entrega_justa": ["Deixa com a gente. A delegacia assume daqui.", "Certo. Vou explicando tudo pra {ele} no caminho."],
+    "entrega_abuso": [
+      "Ventura... qual é a acusação? Isso não passa na delegacia. Vão soltar {ele} em uma hora.",
+      "Sem motivo nenhum? Amanhã a Major vai querer falar com você."
+    ]
+  },
+  "consequencias": {
+    "_doc": "Reputação e XP por desfecho. 'plateia' soma quando há 3 ou mais pessoas olhando; 'filmado', quando alguém filmou.",
+    "conversa_gentil": {"rep": {}, "xp": 3, "registro": "Conversa e liberação com educação"},
+    "conversa_seca": {"rep": {"comunidade": -1}, "xp": 0, "registro": "Abordagem sem motivo, liberação seca"},
+    "conversa_motivo": {"rep": {}, "xp": 5, "registro": "Abordagem com motivo, nada encontrado"},
+    "revista_gentil": {
+      "rep": {"comunidade": -2},
+      "xp": 0,
+      "plateia": {"comunidade": -1},
+      "registro": "Revista sem motivo, com pedido de desculpa"
+    },
+    "revista_seca": {
+      "rep": {"comunidade": -3},
+      "xp": 0,
+      "plateia": {"comunidade": -1},
+      "filmado": {"imprensa": -1},
+      "registro": "Revista sem motivo"
+    },
+    "revista_motivo_gentil": {"rep": {"comunidade": 1}, "xp": 8, "registro": "Revista com motivo, explicada"},
+    "revista_motivo_seca": {"rep": {}, "xp": 5, "registro": "Revista com motivo"},
+    "apreensao": {
+      "rep": {"comunidade": 3, "corporacao": -1},
+      "xp": 25,
+      "registro": "Objeto apreendido, pessoa liberada"
+    },
+    "pendencia_ignorada": {"rep": {"corporacao": -4, "comunidade": 1}, "xp": 0, "registro": "Pendência ignorada"},
+    "conducao_justa": {"rep": {"corporacao": 4}, "xp": 40, "registro": "Condução com motivo"},
+    "conducao_achado_fraco": {
+      "rep": {"corporacao": 1, "comunidade": -2},
+      "xp": 10,
+      "registro": "Condução por achado em revista sem motivo: a defensoria vai pedir a anulação"
+    },
+    "conducao_abusiva": {
+      "rep": {"comunidade": -8, "corporacao": -6},
+      "xp": 0,
+      "plateia": {"comunidade": -2},
+      "filmado": {"imprensa": -5},
+      "registro": "Condução sem motivo"
+    },
+    "soltura": {
+      "rep": {"comunidade": -4, "corporacao": -2},
+      "xp": 0,
+      "filmado": {"imprensa": -2},
+      "registro": "Algemas sem motivo, soltura no local"
+    },
+    "abandono": {"rep": {"comunidade": -1}, "xp": 0, "registro": "Pessoa parada e deixada esperando"},
+    "fuga_custodia": {"rep": {"corporacao": -5}, "xp": 0, "registro": "Pessoa sob custódia foi embora"}
+  }
+}

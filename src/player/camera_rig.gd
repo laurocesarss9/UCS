@@ -4,7 +4,8 @@ extends Node3D
 ## de esfera: primeiro da cabeça até o ombro, depois do ombro para trás — assim a câmera nunca
 ## atravessa paredes nem começa dentro delas (becos estreitos, escadarias). Encurta na hora ao
 ## encostar em algo e volta suavemente. Também tem FOV dinâmico na corrida, recentralização
-## automática e o modo "shot" (enquadramento fixo) usado por diálogos e cinemáticas.
+## automática, o modo "observar" (aim: aproxima e fecha o campo de visão) e o modo "shot"
+## (enquadramento fixo) usado por diálogos e cinemáticas.
 
 const PITCH_MIN := -1.15
 const PITCH_MAX := 0.55
@@ -13,12 +14,17 @@ const SHOULDER := 0.45
 const PROBE_RADIUS := 0.2
 const MIN_ARM := 0.35
 const HIDE_TARGET_BELOW := 0.6   # braço curto demais: esconde o personagem para não "entrar" nele
+const AIM_ARM := 1.75
+const AIM_SHOULDER := 0.6
+const AIM_SENS := 0.55           # observando, a câmera gira mais devagar
 
 var target: Node3D
 var yaw := 0.0
 var pitch := -0.2
 var distance := 3.2
 var mode := "follow"        # follow | shot
+var aim := false            # observar/mirar por cima do ombro
+var aim_fov := 44.0
 var camera: Camera3D
 var _exclude: Array[RID] = []
 var _probe := SphereShape3D.new()
@@ -37,6 +43,7 @@ var _shot_fov := 0.0
 var _base_fov := 72.0
 var _touch_look := Vector2.ZERO
 var _target_hidden := false
+var _aim_blend := 0.0
 
 
 func _ready() -> void:
@@ -79,7 +86,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if mode != "follow" or not _input_allowed():
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		var sens := 0.0024 * float(Settings.get_value("controls/mouse_sensitivity"))
+		var sens := 0.0024 * float(Settings.get_value("controls/mouse_sensitivity")) * _aim_sens()
 		var inv := -1.0 if Settings.get_value("controls/invert_y") else 1.0
 		yaw -= event.relative.x * sens
 		pitch = clampf(pitch - event.relative.y * sens * inv, PITCH_MIN, PITCH_MAX)
@@ -93,6 +100,15 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Toque: arrastar no lado direito da tela gira a câmera.
 func add_look_delta(d: Vector2) -> void:
 	_touch_look += d
+
+
+func _aim_sens() -> float:
+	return lerpf(1.0, AIM_SENS, _aim_blend)
+
+
+## Para onde a câmera olha (ponto de partida e direção), para escolher quem está na mira do olhar.
+func view_ray() -> Array:
+	return [camera.global_position, -camera.global_transform.basis.z]
 
 
 func _input_allowed() -> bool:
@@ -109,14 +125,14 @@ func _process(delta: float) -> void:
 	if _input_allowed():
 		var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down")
 		if stick.length() > 0.05:
-			var ss := 2.6 * float(Settings.get_value("controls/stick_sensitivity"))
+			var ss := 2.6 * float(Settings.get_value("controls/stick_sensitivity")) * _aim_sens()
 			var inv := -1.0 if Settings.get_value("controls/invert_y") else 1.0
 			yaw -= stick.x * ss * delta
 			pitch = clampf(pitch - stick.y * ss * 0.65 * delta * inv, PITCH_MIN, PITCH_MAX)
 			_idle_look = 0.0
 		if _touch_look.length() > 0.0:
-			yaw -= _touch_look.x * 0.006
-			pitch = clampf(pitch - _touch_look.y * 0.006, PITCH_MIN, PITCH_MAX)
+			yaw -= _touch_look.x * 0.006 * _aim_sens()
+			pitch = clampf(pitch - _touch_look.y * 0.006 * _aim_sens(), PITCH_MIN, PITCH_MAX)
 			_touch_look = Vector2.ZERO
 			_idle_look = 0.0
 	# Recentralização suave atrás do personagem quando ele anda e o jogador não mexe na câmera
@@ -125,7 +141,8 @@ func _process(delta: float) -> void:
 	if target is CharacterBody3D:
 		tv = (target as CharacterBody3D).velocity
 	var moving := Vector2(tv.x, tv.z).length() > 1.0
-	if moving and _idle_look > 1.6:
+	_aim_blend = move_toward(_aim_blend, 1.0 if aim else 0.0, delta * 5.0)
+	if moving and _idle_look > 1.6 and not aim:
 		var behind := atan2(-tv.x, -tv.z)
 		yaw = Util.damp_angle(yaw, behind, 0.9, delta)
 		pitch = lerpf(pitch, -0.2, 1.0 - exp(-0.8 * delta))
@@ -145,9 +162,9 @@ func _process(delta: float) -> void:
 		_follow_pos = want
 	else:
 		_follow_pos = Util.damp_v3(_follow_pos, want, 14.0, delta)
-	_arm_want = distance - crouch * 0.5 + sprint * 0.5
+	_arm_want = lerpf(distance - crouch * 0.5 + sprint * 0.5, AIM_ARM, smoothstep(0.0, 1.0, _aim_blend))
 	_update_follow_camera(delta, false)
-	camera.fov = lerpf(camera.fov, _base_fov + sprint * 7.0, 1.0 - exp(-4.0 * delta))
+	camera.fov = lerpf(camera.fov, lerpf(_base_fov + sprint * 7.0, aim_fov, _aim_blend), 1.0 - exp(-(4.0 + 6.0 * _aim_blend) * delta))
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - delta * 2.0)
 		camera.h_offset = randf_range(-1.0, 1.0) * _shake * 0.05
@@ -164,10 +181,11 @@ func _update_follow_camera(delta: float, instant: bool) -> void:
 	var pivot := _follow_pos
 	var space := get_world_3d().direct_space_state if is_inside_tree() else null
 	# 1) cabeça → ombro
+	var side := lerpf(SHOULDER, AIM_SHOULDER, _aim_blend)
 	var shoulder_frac := 1.0
 	if space != null:
-		shoulder_frac = _sweep(space, pivot, basis.x * SHOULDER)
-	var want_shoulder := SHOULDER * shoulder_frac
+		shoulder_frac = _sweep(space, pivot, basis.x * side)
+	var want_shoulder := side * shoulder_frac
 	_shoulder_cur = want_shoulder if instant or want_shoulder < _shoulder_cur else \
 		Util.damp(_shoulder_cur, want_shoulder, 6.0, delta)
 	var shoulder := pivot + basis.x * _shoulder_cur

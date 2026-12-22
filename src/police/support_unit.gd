@@ -1,0 +1,309 @@
+class_name SupportUnit
+extends Node3D
+## Viatura de apoio: vem pela rua com o giroflex ligado, para perto de quem chamou, um policial
+## desce, recebe a pessoa conduzida e a viatura vai embora. No morro, onde não entra carro, ela
+## espera na boca da comunidade (a saída mais próxima pela rede de pedestres).
+##
+## O trajeto é uma reta ao longo da via (dirigir de verdade é da Fase 4): começa o mais longe que a
+## rua permitir, de preferência fora da vista.
+
+signal ready_to_receive()
+signal handed_over(npc: NPC)
+signal left()
+
+enum Phase { WAITING, COMING, ON_SCENE, BOARDING, LEAVING }
+
+const SPEED := 10.0
+const BRAKE := 4.2
+const MAX_RUN := 95.0
+const MIN_RUN := 24.0
+const RECEIVE_RANGE := 5.0
+const DELAY := 5.0                     # segundos entre o pedido e a viatura aparecer na rua
+
+var layout: CityLayout
+var crowd: Crowd
+var phase := Phase.WAITING
+var stop_point := Vector3.ZERO         # onde a viatura para
+var street := ""
+var vehicle: ParkedVehicle
+var officer: NPC
+var officer_name := "Sd. Amaral"
+var officer_gender := "m"
+## () -> Dictionary {npc, prompt} da pessoa a entregar agora (vazio se não houver ninguém perto)
+var delivery: Callable
+signal delivery_requested()
+
+var _dir := Vector3.FORWARD
+var _s := 0.0                          # metros até o ponto de parada
+var _v := 0.0
+var _timer := DELAY
+var _passenger: NPC
+var _side := Vector3.RIGHT             # lado da calçada
+var _walk_i := 0
+var _officer_path := PackedVector3Array()
+var _engine: AudioStreamPlayer3D
+
+
+## Escolhe a rua e o ponto de parada perto de `near`. Devolve falso se não houver rua.
+func request(p_layout: CityLayout, p_crowd: Crowd, near: Vector3) -> bool:
+	name = "Apoio"
+	layout = p_layout
+	crowd = p_crowd
+	var base := near
+	# no morro, a referência é a saída para o asfalto
+	if layout.ped != null and layout.road_at(near.x, near.z).is_empty():
+		var n := layout.ped.nearest(near, 40.0)
+		if n >= 0:
+			var ex := layout.ped.exit_of(n)
+			if float(ex[0]) >= 0.0:
+				base = ex[1]
+	var best: Dictionary = {}
+	var best_d := INF
+	var q := Vector2(base.x, base.z)
+	for rd: Dictionary in layout.roads:
+		if rd.kind != "segment":
+			continue
+		var r: Rect2 = rd.rect
+		if maxf(r.size.x, r.size.y) < 20.0:
+			continue
+		var d := q.distance_squared_to(q.clamp(r.position, r.end))
+		if d < best_d:
+			best_d = d
+			best = rd
+	if best.is_empty():
+		return false
+	street = String(best.name)
+	_plan(best, q)
+	var list: Array = PoliceText.node("apoio/oficiais")
+	var o: Dictionary = list[randi() % list.size()]
+	officer_name = String(o.nome)
+	officer_gender = String(o.genero)
+	return true
+
+
+## Mão da direita: escolhe o sentido que dá a maior reta (e, se der, começa fora da vista).
+func _plan(rd: Dictionary, q: Vector2) -> void:
+	var r: Rect2 = rd.rect
+	var along_x := String(rd.axis) == "x"
+	var options: Array = []
+	for sgn: float in [1.0, -1.0]:
+		var dir := Vector3(sgn, 0, 0) if along_x else Vector3(0, 0, sgn)
+		var right := Vector3(-dir.z, 0, dir.x)
+		var half := (r.size.y if along_x else r.size.x) * 0.5
+		var lane := maxf(half - 3.5, 1.2) if half < 7.0 else half - 3.6
+		var c := r.get_center()
+		var p := Vector3(clampf(q.x, r.position.x + 8.0, r.end.x - 8.0), 0.0, c.y) if along_x \
+			else Vector3(c.x, 0.0, clampf(q.y, r.position.y + 8.0, r.end.y - 8.0))
+		p += right * lane
+		var run := 0.0
+		while run < MAX_RUN:
+			var b := p - dir * (run + 4.0)
+			if layout.road_at(b.x, b.z).is_empty():
+				break
+			run += 4.0
+		var start := p - dir * run
+		var hidden := not crowd._in_view(start)
+		# prefere parar do lado de quem chamou
+		var near_side := right.dot(Vector3(q.x - p.x, 0, q.y - p.z)) > -1.0
+		options.append([run + (30.0 if hidden else 0.0) + (40.0 if near_side else 0.0), p, dir, right, run])
+	options.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
+	var o: Array = options[0]
+	stop_point = o[1]
+	_dir = o[2]
+	_side = o[3]
+	_s = maxf(float(o[4]), MIN_RUN)
+
+
+## Onde o policial espera: na calçada, ao lado da viatura.
+func meeting_point() -> Vector3:
+	var p := stop_point + _side * 2.6 + _dir * 0.4
+	p.y = layout.surface_height(p.x, p.z)
+	return p
+
+
+func is_ready() -> bool:
+	return phase == Phase.ON_SCENE
+
+
+func _physics_process(delta: float) -> void:
+	match phase:
+		Phase.WAITING:
+			_timer -= delta
+			if _timer <= 0.0:
+				_spawn_vehicle()
+		Phase.COMING:
+			var want := minf(SPEED, sqrt(maxf(0.0, 2.0 * BRAKE * _s)) + 0.25)
+			_v = move_toward(_v, 0.0, delta * 11.0) if _blocked() else minf(want, _v + delta * 6.0)
+			_s = maxf(0.0, _s - _v * delta)
+			vehicle.position = stop_point - _dir * _s
+			if _s <= 0.02:
+				_arrive()
+		Phase.ON_SCENE:
+			_walk_officer(delta)
+		Phase.BOARDING:
+			_walk_officer(delta)
+			_board(delta)
+		Phase.LEAVING:
+			_v = move_toward(_v, 0.0, delta * 11.0) if _blocked() else move_toward(_v, SPEED, delta * 2.6)
+			vehicle.position += _dir * _v * delta
+			_s += _v * delta
+			var p := vehicle.global_position + _dir * 4.0
+			if _s > 30.0 and (_s > 140.0 or layout.road_at(p.x, p.z).is_empty() or not crowd._in_view(vehicle.global_position)):
+				left.emit()
+				queue_free()
+
+
+	if _engine != null and _engine.playing:
+		_engine.pitch_scale = 0.8 + _v * 0.075
+
+
+## Alguém na frente da viatura: ela freia e espera passar.
+func _blocked() -> bool:
+	var nose := vehicle.global_position + _dir * 2.3
+	var reach := 2.0 + _v * _v / 16.0
+	var list: Array[Node3D] = []
+	list.assign(crowd.people_near(nose + _dir * reach * 0.5, reach))
+	if WorldRegistry.player != null:
+		list.append(WorldRegistry.player)
+	for p in list:
+		var d := p.global_position - nose
+		var ahead := d.dot(_dir)
+		if ahead > -0.6 and ahead < reach and absf(d.dot(_side)) < 1.25 and absf(d.y) < 2.0:
+			return true
+	return false
+
+
+func _spawn_vehicle() -> void:
+	phase = Phase.COMING
+	_v = SPEED
+	vehicle = ParkedVehicle.new()
+	vehicle.setup({"id": "", "kind": "viatura", "pos": stop_point - _dir * _s, "yaw": CityLayout.yaw_from_dir(_dir),
+		"color": Color(0.95, 0.95, 0.95), "seed": 5.0})
+	add_child(vehicle)
+	vehicle.set_siren(true)
+	_engine = AudioStreamPlayer3D.new()
+	_engine.stream = AudioManager.get_stream("motor_viatura", true)
+	_engine.bus = "SFX"
+	_engine.unit_size = 5.0
+	_engine.max_distance = 70.0
+	_engine.position = Vector3(0, 0.8, -1.4)
+	vehicle.add_child(_engine)
+	if _engine.stream != null:
+		_engine.play()
+	AudioManager.play_sfx_3d("sirene_curta", stop_point - _dir * minf(_s, 30.0), 2.0, 1.0, 140.0)
+
+
+func _arrive() -> void:
+	phase = Phase.ON_SCENE
+	_engine.stop()
+	AudioManager.play_sfx_3d("carro_porta", vehicle.global_position, -2.0)
+	var a := Appearance.from_dict({
+		"skin": Appearance.SKIN_TONES[randi() % Appearance.SKIN_TONES.size()], "hair": "bun" if officer_gender == "f" else "buzz",
+		"hair_color": Appearance.HAIR_COLORS[randi() % 4], "outfit": "tactical", "top": "#4B525B", "bottom": "#454B53",
+		"shoes": "#141414", "height": 0.96 if officer_gender == "f" else 1.0, "extras": ["vest", "belt", "radio", "cap"],
+	})
+	officer = crowd.borrow(a, "princesa")
+	officer.take_over(self)
+	officer.display_name = officer_name
+	# desce pelo lado do motorista (a pista) e dá a volta pela frente do carro
+	var door := stop_point - _side * 1.35 + _dir * 0.3
+	officer.place(door, CityLayout.yaw_from_dir(_dir), false)
+	officer.rig.pose = "idle"
+	_officer_path = PackedVector3Array([stop_point - _side * 1.3 + _dir * 2.9, stop_point + _side * 1.3 + _dir * 2.9, meeting_point()])
+	_walk_i = 0
+
+
+func _walk_officer(delta: float) -> void:
+	if officer == null or _walk_i >= _officer_path.size():
+		return
+	if officer.drive(_officer_path[_walk_i], 1.7, delta) < 0.12:
+		_walk_i += 1
+		if _walk_i >= _officer_path.size() and phase == Phase.ON_SCENE:
+			officer.rig.pose = "idle"
+			var player := WorldRegistry.player
+			if player != null:
+				officer.face_point(player.global_position)
+			ready_to_receive.emit()
+
+
+# ------------------------------------------------------------------ entrega
+
+func npc_prompt(_n: NPC) -> String:
+	if phase != Phase.ON_SCENE or _walk_i < _officer_path.size() or not delivery.is_valid():
+		return ""
+	return String((delivery.call() as Dictionary).get("prompt", ""))
+
+
+func npc_interacted(_n: NPC, _by: Node) -> void:
+	if npc_prompt(officer) != "":
+		delivery_requested.emit()
+
+
+## A pessoa conduzida entra na viatura, o policial volta ao volante e vão embora.
+func take(npc: NPC) -> void:
+	_passenger = npc
+	npc.take_over(self)
+	phase = Phase.BOARDING
+	_timer = 9.0
+	_officer_path = PackedVector3Array([stop_point + _side * 1.3 + _dir * 2.9, stop_point - _side * 1.3 + _dir * 2.9,
+		stop_point - _side * 1.35 + _dir * 0.3])
+	_walk_i = 0
+
+
+## Ninguém para levar: vai embora vazia.
+func dismiss() -> void:
+	if phase == Phase.WAITING:
+		left.emit()
+		queue_free()
+	elif phase == Phase.ON_SCENE:
+		phase = Phase.BOARDING
+		_timer = 7.0
+		_officer_path = PackedVector3Array([stop_point + _side * 1.3 + _dir * 2.9, stop_point - _side * 1.3 + _dir * 2.9,
+			stop_point - _side * 1.35 + _dir * 0.3])
+		_walk_i = 0
+	elif phase == Phase.COMING:
+		phase = Phase.LEAVING
+		_s = 0.0
+
+
+func _board(delta: float) -> void:
+	_timer -= delta
+	if _passenger != null:
+		var door := stop_point + _side * 1.15 - _dir * 0.7
+		door.y = layout.surface_height(door.x, door.z)
+		if _passenger.drive(door, 1.2, delta) < 0.12 or _timer <= 0.0:
+			AudioManager.play_sfx_3d("carro_porta", vehicle.global_position, -2.0)
+			var p := _passenger
+			_passenger = null
+			crowd.dismiss(p, true)
+			handed_over.emit(p)
+	if _passenger == null and (_walk_i >= _officer_path.size() or _timer <= -4.0):
+		if officer != null:
+			AudioManager.play_sfx_3d("carro_porta", vehicle.global_position, -2.0, 0.95)
+			crowd.dismiss(officer, false)
+			officer = null
+		vehicle.set_siren(false)
+		if _engine.stream != null:
+			_engine.play()
+		phase = Phase.LEAVING
+		_s = 0.0
+		_v = 0.0
+
+
+## Remove tudo na hora (teletransporte, fim da partida).
+func remove_now() -> void:
+	if officer != null:
+		crowd.dismiss(officer, false)
+		officer = null
+	if _passenger != null:
+		crowd.dismiss(_passenger, true)
+		_passenger = null
+	left.emit()
+	queue_free()
+
+
+func _exit_tree() -> void:
+	# a viatura some junto; os NPCs voltam ao pool
+	if officer != null and is_instance_valid(officer):
+		crowd.dismiss(officer, false)
+		officer = null

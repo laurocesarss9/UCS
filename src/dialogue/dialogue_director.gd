@@ -60,7 +60,23 @@ func _on_line(line: Dictionary) -> void:
 	var candidates: Array[Vector3] = []
 	var look: Vector3
 	var exclude: Array[RID] = []
-	if _shot_count == 0:
+	var must_see: Array[Vector3] = []
+	var wide := str(line.get("shot", "")) == "wide"
+	if wide:
+		# Plano aberto de ação (revista, algemas, socorro): os dois de corpo inteiro, juntos de quem
+		# recebe a ação, do ângulo em que nada (poste, árvore, carro) fica na frente
+		mid = n_head - dir * minf(dist * 0.5, 0.4)
+		look = mid - Vector3(0, 0.45, 0)
+		for reach: float in [2.5, 3.1]:
+			for deg: float in [90.0, -90.0, 62.0, -62.0, 118.0, -118.0, 40.0, -40.0, 140.0, -140.0]:
+				candidates.append(mid + dir.rotated(Vector3.UP, deg_to_rad(deg)) * reach + Vector3(0, 0.05, 0))
+		for p: Vector3 in [n_head, p_head]:
+			must_see.append(p)
+			must_see.append(p - Vector3(0, 0.75, 0))
+		exclude.append(player.get_rid())
+		if _partner is CollisionObject3D:
+			exclude.append((_partner as CollisionObject3D).get_rid())
+	elif _shot_count == 0:
 		# Plano de abertura: lateral (ou diagonal, em cômodos apertados), os dois no quadro
 		look = mid - Vector3(0, 0.12, 0)
 		var side := 1.6 + dist * 0.9
@@ -91,8 +107,11 @@ func _on_line(line: Dictionary) -> void:
 			exclude.append(player.get_rid())
 		elif _partner is CollisionObject3D:
 			exclude.append((_partner as CollisionObject3D).get_rid())
-	var from := _choose_shot(look, candidates, exclude)
-	camera_rig.set_shot(from, look, 4.5 if _shot_count > 0 else 3.0, _shot_count > 0)
+	var from := _choose_shot(look, candidates, exclude, must_see)
+	if wide:
+		camera_rig.set_shot(from, look, 2.0, _shot_count > 0, 50.0)
+	else:
+		camera_rig.set_shot(from, look, 4.5 if _shot_count > 0 else 3.0, _shot_count > 0)
 	_shot_count += 1
 	if speaker == "ventura":
 		player.rig.talking = true
@@ -104,6 +123,8 @@ func _on_line(line: Dictionary) -> void:
 func _on_finished(_id: String) -> void:
 	player.rig.talking = false
 	player.rig.look_target = null
+	if _conversation and player.rig.pose != "idle":
+		player.rig.pose = "idle"
 	if not _conversation:
 		return
 	_conversation = false
@@ -125,8 +146,9 @@ func _head(n: Node3D) -> Vector3:
 
 
 ## Escolhe, entre os candidatos (em ordem de preferência), a posição de câmera que vê o alvo
-## sem paredes nem corpos no caminho e que menos precisou ser recuada por causa de paredes.
-func _choose_shot(look: Vector3, candidates: Array[Vector3], exclude: Array[RID]) -> Vector3:
+## sem paredes nem corpos no caminho e que menos precisou ser recuada por causa de paredes. Cada
+## ponto de `must_see` tapado pesa contra (plano aberto: cabeça e tronco dos dois).
+func _choose_shot(look: Vector3, candidates: Array[Vector3], exclude: Array[RID], must_see: Array[Vector3] = []) -> Vector3:
 	var space := player.get_world_3d().direct_space_state
 	var best := Vector3.ZERO
 	var best_score := -INF
@@ -134,7 +156,10 @@ func _choose_shot(look: Vector3, candidates: Array[Vector3], exclude: Array[RID]
 		var c := _pull_in(space, look, candidates[i])
 		var want := look.distance_to(candidates[i])
 		var got := look.distance_to(c)
-		var score := got / maxf(want, 0.01) * 2.0 - float(i) * 0.3
+		var score := got / maxf(want, 0.01) * 2.0 - float(i) * (0.3 if must_see.is_empty() else 0.06)
+		for p in must_see:
+			if not _line_clear(space, c, p, exclude):
+				score -= 1.0
 		if got >= 0.7 and _line_clear(space, c, look, exclude):
 			score += 10.0
 		if score > best_score:

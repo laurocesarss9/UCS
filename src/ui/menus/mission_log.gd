@@ -1,13 +1,17 @@
 class_name MissionLog
 extends MenuScreen
-## Caderno de ocorrências: missão atual, evidências coletadas, inventário e carreira
-## (patente, XP e reputação com Comunidade, Corporação e Imprensa).
+## Caderno de ocorrências: missão atual, evidências coletadas, inventário, carreira (patente, XP e
+## reputação com Comunidade, Corporação e Imprensa) e folha de serviço (contadores e registros das
+## abordagens, conduções e chamados).
 
 var _tabs: TabContainer
 var _mission: VBoxContainer
 var _evidence: VBoxContainer
 var _inventory: VBoxContainer
 var _career: VBoxContainer
+var _service: VBoxContainer
+
+const TONES := {"positivo": UITheme.POSITIVE, "negativo": UITheme.DANGER, "neutro": UITheme.MUTED}
 
 
 func build() -> void:
@@ -20,6 +24,7 @@ func build() -> void:
 	_evidence = _tab("EVIDÊNCIAS")
 	_inventory = _tab("INVENTÁRIO")
 	_career = _tab("CARREIRA")
+	_service = _tab("FOLHA DE SERVIÇO")
 	var b := UITheme.button("VOLTAR", func() -> void: ui.pop(), 260)
 	col.add_child(b)
 	set_first_focus(b)
@@ -40,7 +45,7 @@ func _tab(title: String) -> VBoxContainer:
 
 
 func refresh() -> void:
-	for box: VBoxContainer in [_mission, _evidence, _inventory, _career]:
+	for box: VBoxContainer in [_mission, _evidence, _inventory, _career, _service]:
 		for c in box.get_children():
 			c.queue_free()
 	_fill_mission()
@@ -51,6 +56,7 @@ func refresh() -> void:
 			inv.append(it)
 	_fill_items(_inventory, inv, "Inventário vazio.")
 	_fill_career()
+	_fill_service()
 
 
 func _fill_mission() -> void:
@@ -111,6 +117,40 @@ func _fill_career() -> void:
 		h.add_child(UITheme.label("%+d" % value, 21, UITheme.MUTED, UITheme.FONT_SEMIBOLD))
 		_career.add_child(h)
 	_career.add_child(_wrap("A reputação muda conforme suas decisões: como você aborda moradores, testemunhas e suspeitos, e se segue ou não o procedimento."))
+
+
+## Folha de serviço: números em duas colunas e os últimos registros, com hora e lugar.
+func _fill_service() -> void:
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 60)
+	grid.add_theme_constant_override("v_separation", 6)
+	for key: String in GameState.SERVICE_COUNTERS:
+		var h := UITheme.hbox(14)
+		h.custom_minimum_size.x = 500
+		var n := UITheme.label(str(GameState.service_total(key)), 24, UITheme.ACCENT if GameState.service_total(key) > 0 else UITheme.MUTED, UITheme.FONT_TITLE)
+		n.custom_minimum_size.x = 56
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		h.add_child(n)
+		h.add_child(UITheme.label(str(GameState.SERVICE_COUNTERS[key]), 21, UITheme.TEXT))
+		grid.add_child(h)
+	_service.add_child(grid)
+	_service.add_child(UITheme.label("ÚLTIMOS REGISTROS", 18, UITheme.ACCENT, UITheme.FONT_TITLE))
+	var log: Array = GameState.service.registros
+	if log.is_empty():
+		_service.add_child(_wrap("Nenhum registro ainda. Cada abordagem, condução e chamado fica anotado aqui, com o que você decidiu."))
+		return
+	for r: Dictionary in log.slice(0, 20):
+		var h := UITheme.hbox(14)
+		h.add_child(UITheme.accent_bar(4, 24, TONES.get(str(r.get("tom", "neutro")), UITheme.MUTED)))
+		var when := UITheme.label(str(r.get("hora", "")), 19, UITheme.MUTED, UITheme.FONT_SEMIBOLD)
+		when.custom_minimum_size.x = 62
+		h.add_child(when)
+		var t := UITheme.label("%s — %s" % [str(r.get("texto", "")), str(r.get("lugar", ""))], 19, UITheme.TEXT)
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		t.custom_minimum_size.x = 1010
+		h.add_child(t)
+		_service.add_child(h)
 
 
 func _wrap(text: String) -> Label:

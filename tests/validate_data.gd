@@ -11,7 +11,7 @@ const OBJECTIVE_TYPES := ["cinematic", "talk", "goto", "interact", "collect", "w
 const STATE_ACTIONS := ["set_flag", "rep", "xp", "item", "evidence", "notify", "set_chapter"]
 const WORLD_ACTIONS := ["play_cinematic", "set_weather", "set_time", "teleport_player", "fade", "door",
 	"npc", "siren", "music", "stop_music", "sfx", "crowd", "radio", "dialogue", "title_card",
-	"player_pose", "player_control", "save"]
+	"player_pose", "player_control", "save", "alerta"]
 const CINEMATIC_DIR := "res://data/cinematics"
 const AUDIO_DIR := "res://assets/audio"
 
@@ -31,6 +31,7 @@ func _ready() -> void:
 	_check_items()
 	_check_dialogues()
 	_check_chapters()
+	_check_police()
 	print("[validação] montando o mundo para conferir alvos…")
 	var world := World.new()
 	add_child(world)
@@ -217,6 +218,40 @@ func _check_effects(e: Variant, where: String) -> void:
 
 
 # ------------------------------------------------------------------ capítulos
+## Trabalho policial (data/police): falas presentes, dentro do tamanho e com marcadores conhecidos;
+## consequências só com facções que existem; nomes e lugares completos.
+func _check_police() -> void:
+	var people: Dictionary = PersonFile.data()
+	var talk: Dictionary = PoliceText.data()
+	if not _expect(not people.is_empty() and not talk.is_empty(), "data/police: arquivo ausente ou inválido"):
+		return
+	for g: String in ["f", "m"]:
+		for age: String in (people.nomes[g] as Dictionary):
+			_expect((people.nomes[g][age] as Array).size() >= 8, "pessoas.json: poucos nomes (%s/%s)" % [g, age])
+	for place: String in people.lugares:
+		for form: String in ["de", "para", "em"]:
+			_expect((people.lugares[place] as Dictionary).has(form), "pessoas.json: lugar '%s' sem '%s'" % [place, form])
+	for o: Dictionary in people.ocupacoes:
+		_expect(o.has("f") and o.has("m"), "pessoas.json: ocupação sem feminino/masculino: %s" % str(o))
+	for q: Dictionary in people.pendencias:
+		_expect(String(q.get("tipo", "")) in ["mandado", "objeto"] and String(q.get("fala", "")) != "" and String(q.get("texto", "")) != "",
+			"pessoas.json: pendência incompleta: %s" % str(q.get("id", "?")))
+	for path: String in ["ordem/calma", "ordem/firme", "ventura/liberar_gentil", "ventura/liberar_seco", "central/limpo", "central/mandado",
+			"plateia/tensa", "plateia/calma", "apoio/oficiais", "apoio/chamado", "apoio/a_caminho", "conducao"]:
+		var list: Variant = PoliceText.node(path)
+		_expect(list is Array and not (list as Array).is_empty(), "abordagem.json: sem '%s'" % path)
+	for r: String in PoliceReaction.OUTCOMES:
+		_expect(PoliceText.node("reacao/" + r) is Array, "abordagem.json: reação '%s' sem fala" % r)
+	for key: String in (talk.consequencias as Dictionary):
+		if key == "_doc":
+			continue
+		var c: Dictionary = talk.consequencias[key]
+		_expect(c.has("rep") and c.has("xp") and String(c.get("registro", "")) != "", "abordagem.json: consequência '%s' incompleta" % key)
+		for part: String in ["rep", "plateia", "filmado"]:
+			for f: String in (c.get(part, {}) as Dictionary):
+				_expect(GameState.FACTIONS.has(f), "abordagem.json: facção desconhecida em '%s': %s" % [key, f])
+
+
 func _check_chapters() -> void:
 	var d: Variant = Util.load_json("res://data/narrative/chapters.json")
 	if not _expect(d is Dictionary and (d as Dictionary).get("chapters") is Array, "chapters.json inválido"):

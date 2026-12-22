@@ -8,7 +8,8 @@ extends RefCounted
 ## Lugares (places): {kind, pos, yaw, pose, hidden, node, shop, route, route_len, spot, district,
 ## outdoor, cap}
 ##   casa    porta de prédio ou de casa da comunidade (some ao entrar)
-##   porta   trabalho dentro de prédio (escritório, loja de rua) ou "fora" (ônibus para outro bairro)
+##   porta   trabalho dentro de prédio (escritório, loja de rua; work = true) ou "fora" (ônibus para
+##           outro bairro)
 ##   balcao  atrás do balcão de uma loja com interior (fica visível pela porta)
 ##   cliente ponto de clientela de loja (balcão, mesa, gôndola)
 ##   banco   ponto de convivência: banco de praça, areia, escadaria, quiosque, birosca
@@ -194,7 +195,8 @@ func _add_place(key: String, d: Dictionary) -> int:
 	if key != "" and _place_key.has(key):
 		return _place_key[key]
 	var place := {"kind": "casa", "pos": Vector3.ZERO, "yaw": 0.0, "pose": "idle", "hidden": true, "node": -1,
-		"shop": -1, "route": PackedVector3Array(), "spot": -1, "district": "", "outdoor": false, "cap": 1}
+		"shop": -1, "route": PackedVector3Array(), "spot": -1, "district": "", "outdoor": false, "cap": 1,
+		"work": false}
 	place.merge(d, true)
 	if int(place.node) < 0:
 		var link := float(d.get("link_max", 25.0))
@@ -709,7 +711,7 @@ func _pick_job(home: int, start: float, hill: bool) -> int:
 		var door := _lot_door(li)
 		if not door.is_empty():
 			var id := _add_place("trabalho:%d" % li, {"kind": "porta", "pos": door[0], "yaw": door[1], "hidden": true,
-				"district": String(layout.lots[li].district)})
+				"work": true, "district": String(layout.lots[li].district)})
 			if id >= 0:
 				return id
 	return _pick_free("ponto", home, start, start + 0.3, HILL_STOP_RADIUS if hill else -1.0)

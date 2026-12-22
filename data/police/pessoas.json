@@ -1,0 +1,143 @@
+{
+  "_doc": "Quem é cada pessoa abordada ou envolvida num chamado: nomes, ocupações, o que leva no bolso e pendências com a Justiça. Usado por src/police/person_file.gd. As pendências ('pendencias') são sorteadas só pela semente da pessoa, nunca por bairro, roupa ou cor da pele (tests/police_test confere).",
+  "nomes": {
+    "f": {
+      "jovem": [
+        "Larissa", "Thainá", "Bruna", "Camila", "Letícia", "Yasmin", "Rayane", "Júlia", "Beatriz", "Milena", "Amanda", "Isabela", "Jéssica",
+        "Karen", "Natália", "Vitória", "Tainara", "Luana"
+      ],
+      "adulta": [
+        "Adriana", "Patrícia", "Simone", "Fernanda", "Luciana", "Renata", "Cláudia", "Vanessa", "Márcia", "Cristiane", "Débora", "Elaine",
+        "Viviane", "Andréa", "Rosângela", "Denise", "Tatiana", "Sheila"
+      ],
+      "idosa": [
+        "Marlene", "Neuza", "Iracema", "Zilda", "Dirce", "Lourdes", "Nair", "Ivone", "Terezinha", "Alzira", "Odete", "Glória", "Jandira",
+        "Cleusa", "Eunice", "Aurora"
+      ]
+    },
+    "m": {
+      "jovem": [
+        "Caio", "Igor", "Matheus", "Lucas", "Kauã", "Renan", "Vinícius", "Gabriel", "Felipe", "Wesley", "Jonathan", "Bruno", "Rafael",
+        "Yuri", "Luan", "Victor", "Gustavo", "Leandro"
+      ],
+      "adulto": [
+        "Marcelo", "André", "Rogério", "Sandro", "Fábio", "Cláudio", "Alexandre", "Márcio", "Robson", "Anderson", "Luciano", "Wagner",
+        "Édson", "Maurício", "Reinaldo", "Gilberto", "Sérgio", "Jorge"
+      ],
+      "idoso": [
+        "Osvaldo", "Valdir", "Jurandir", "Sebastião", "Nélson", "Aristeu", "Dirceu", "Benedito", "Hélio", "Manoel", "Geraldo", "Ademir",
+        "Orlando", "Ivan", "Wilson", "Altair"
+      ]
+    }
+  },
+  "sobrenomes": [
+    "Souza", "Oliveira", "Pereira", "Ferreira", "Ribeiro", "Carvalho", "Gomes", "Martins", "Araújo", "Barbosa", "Cardoso", "Teixeira",
+    "Moreira", "Correia", "Nogueira", "Pinheiro", "Machado", "Freitas", "Cavalcanti", "Moura", "Tavares", "Peixoto", "Batista", "Siqueira",
+    "Queiroz", "Bastos", "Monteiro", "Falcão", "Assunção", "Lacerda", "Vidal", "Fonseca"
+  ],
+  "ocupacoes": [
+    {"f": "enfermeira", "m": "enfermeiro"},
+    {"f": "professora", "m": "professor"},
+    {"f": "costureira", "m": "alfaiate"},
+    {"f": "cozinheira", "m": "cozinheiro"},
+    {"f": "contadora", "m": "contador"},
+    {"f": "motorista de aplicativo", "m": "motorista de aplicativo"},
+    {"f": "eletricista", "m": "eletricista"},
+    {"f": "advogada", "m": "advogado"},
+    {"f": "musicista", "m": "músico"},
+    {"f": "manicure", "m": "barbeiro"},
+    {"f": "garçonete", "m": "garçom"},
+    {"f": "recepcionista de hotel", "m": "porteiro"},
+    {"f": "entregadora", "m": "entregador"},
+    {"f": "vendedora", "m": "vendedor"},
+    {"f": "técnica de informática", "m": "técnico de informática"},
+    {"f": "fisioterapeuta", "m": "fisioterapeuta"},
+    {"f": "bancária", "m": "bancário"},
+    {"f": "mestre de obras", "m": "pedreiro"},
+    {"f": "fotógrafa", "m": "fotógrafo"},
+    {"f": "servidora pública", "m": "servidor público"}
+  ],
+  "pertences": [
+    "uma marmita de frango com quiabo", "um livro de poesia com orelha na página 40", "fone de ouvido enrolado", "remédio de pressão",
+    "uma cartela de dipirona", "a foto 3x4 de duas crianças", "o cartão do ônibus", "protetor solar pela metade", "um terço de madeira",
+    "um bloco de rifa da igreja", "uma chupeta reserva", "a conta de luz paga hoje", "um pacote de paçoca", "uma lista de compras",
+    "um caderno de receitas", "a chave de uma bicicleta", "o boleto da escola dos filhos", "um guarda-chuva dobrado",
+    "um crachá de trabalho", "uma escova de dentes de viagem", "um ingresso de roda de samba", "uma palheta de cavaquinho",
+    "a receita dos óculos novos", "um saquinho de alpiste", "um baralho de bolso", "uma apostila de concurso toda marcada"
+  ],
+  "pendencias": [
+    {
+      "id": "pensao",
+      "peso": 1.4,
+      "tipo": "mandado",
+      "titulo": "Mandado de prisão civil",
+      "texto": "há mandado de prisão civil em aberto por pensão alimentícia atrasada",
+      "fala": "Eu fiquei desempregad{o} cinco meses... Eu ia pagar. Juro que ia pagar."
+    },
+    {
+      "id": "antigo",
+      "peso": 1.0,
+      "tipo": "mandado",
+      "titulo": "Mandado antigo",
+      "texto": "há mandado em aberto de um furto de 2019, nunca cumprido",
+      "fala": "Isso faz anos. Eu mudei de vida, eu trabalho. Ninguém nunca me avisou."
+    },
+    {
+      "id": "celular",
+      "peso": 1.6,
+      "tipo": "objeto",
+      "titulo": "Celular com alerta de furto",
+      "texto": "um celular com a tela bloqueada pelo dono: consta como furtado",
+      "fala": "Eu comprei esse aparelho na feira, com o meu dinheiro! Como é que eu ia saber?"
+    }
+  ],
+  "chance_pendencia": 0.045,
+  "lugares": {
+    "casa": {"de": "de casa", "para": "pra casa", "em": "em casa"},
+    "trabalho": {"de": "do trabalho", "para": "pro trabalho", "em": "no trabalho"},
+    "ponto": {"de": "do ponto de ônibus", "para": "pro ponto de ônibus", "em": "no ponto de ônibus"},
+    "fora": {"de": "do outro lado da cidade", "para": "pegar o ônibus", "em": "do outro lado da cidade"},
+    "padaria": {"de": "da padaria", "para": "pra padaria", "em": "na padaria"},
+    "botequim": {"de": "do bar", "para": "pro bar", "em": "no bar"},
+    "farmacia": {"de": "da farmácia", "para": "pra farmácia", "em": "na farmácia"},
+    "praia": {"de": "da praia", "para": "pra praia", "em": "na praia"},
+    "praca": {"de": "da praça", "para": "pra praça", "em": "na praça"},
+    "morro": {"de": "da casa de uma amiga lá em cima", "para": "ver o pessoal lá em cima", "em": "com o pessoal lá em cima"},
+    "arcos": {"de": "dos Arcos", "para": "pros Arcos", "em": "nos Arcos"}
+  },
+  "passagens": [
+    {"de": "do dentista", "para": "pro dentista", "em": "no dentista"},
+    {"de": "do mercado", "para": "pro mercado", "em": "no mercado"},
+    {"de": "do curso", "para": "pro curso", "em": "no curso"},
+    {"de": "do banco", "para": "pro banco", "em": "no banco"},
+    {"de": "da igreja", "para": "pra igreja", "em": "na igreja"},
+    {"de": "da casa da minha mãe", "para": "pra casa da minha mãe", "em": "na casa da minha mãe"},
+    {"de": "da academia", "para": "pra academia", "em": "na academia"},
+    {"de": "da creche da minha filha", "para": "buscar minha filha na creche", "em": "na creche da minha filha"},
+    {"de": "do posto de saúde", "para": "pro posto de saúde", "em": "no posto de saúde"},
+    {"de": "do metrô", "para": "pro metrô", "em": "no metrô"},
+    {"de": "do trabalho", "para": "pro trabalho", "em": "no trabalho"},
+    {"de": "de casa", "para": "pra casa", "em": "em casa"},
+    {"de": "da praia", "para": "pra praia", "em": "na praia"},
+    {"de": "do cartório", "para": "pro cartório", "em": "no cartório"},
+    {"de": "da lotérica", "para": "pra lotérica", "em": "na lotérica"}
+  ],
+  "parados": {
+    "geral": ["tomando um ar", "esperando uma pessoa", "fazendo hora"],
+    "sit": ["descansando as pernas", "vendo o movimento", "esperando uma amiga", "dando um tempo do calor"],
+    "phone": ["resolvendo uma coisa no celular", "esperando uma resposta no celular"],
+    "talk": ["conversando", "botando o papo em dia"],
+    "ponto": ["esperando o ônibus", "esperando o ônibus tem meia hora"],
+    "balcao": ["trabalhando"],
+    "cliente": ["comprando uma coisa", "tomando um café", "esperando ser atendid{o}"]
+  },
+  "ocupacoes_perfil": {
+    "comerciario": {"f": "atendente {loja}", "m": "atendente {loja}"},
+    "biroscas": {"f": "dona de uma birosca aqui no morro", "m": "dono de uma birosca aqui no morro"},
+    "estudante": {"f": "estudante", "m": "estudante"},
+    "aposentado": {"f": "aposentada", "m": "aposentado"},
+    "em_casa": {"f": "costureira, trabalho em casa", "m": "técnico de eletrônica, trabalho em casa"},
+    "ambulante": {"f": "ambulante na praia", "m": "ambulante na praia"},
+    "noturno": {"f": "enfermeira do plantão da noite", "m": "vigilante noturno"}
+  }
+}

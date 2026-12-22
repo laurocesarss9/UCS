@@ -5,6 +5,7 @@ extends Control
 ## teclado e controle, então o resto do jogo não distingue a origem do comando.
 
 const STICK_RADIUS := 110.0
+const TOGGLES: Array[String] = ["sprint", "aim"]       # um toque liga, outro desliga
 
 var camera_rig: CameraRig
 var interactor: Interactor
@@ -17,7 +18,7 @@ var _look_index := -1
 var _look_last := Vector2.ZERO
 var _stick_base: Control
 var _buttons: Dictionary = {}
-var _sprint_on := false
+var _on: Dictionary = {}          # botões de TOGGLES ligados
 var _cinematic := false
 var active := false
 
@@ -34,6 +35,8 @@ func _ready() -> void:
 	_add_button("jump", "PULAR", Vector2(-300, -150), 52.0, UITheme.TEXT)
 	_add_button("crouch", "AGACHAR", Vector2(-150, -110), 52.0, UITheme.TEXT)
 	_add_button("sprint", "CORRER", Vector2(-310, -300), 52.0, UITheme.TEAL)
+	_add_button("order", "ABORDAR", Vector2(-40, -330), 50.0, UITheme.ACCENT)
+	_add_button("aim", "OLHAR", Vector2(-190, -400), 44.0, UITheme.TEXT)
 	_add_button("pause", "II", Vector2(-90, 70), 40.0, UITheme.TEXT, true)
 	_add_button("map", "MAPA", Vector2(-200, 70), 40.0, UITheme.TEXT, true)
 	EventBus.settings_changed.connect(_update_visibility)
@@ -74,7 +77,7 @@ func _release_all() -> void:
 		b["index"] = -1
 		if action != "interact":
 			Input.action_release(action)
-	_sprint_on = false
+	_on.clear()
 
 
 func _add_button(action: String, text: String, offset: Vector2, radius: float, col: Color, top: bool = false) -> void:
@@ -86,7 +89,7 @@ func _add_button(action: String, text: String, offset: Vector2, radius: float, c
 	b.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var f := UITheme.font(UITheme.FONT_TITLE)
 	b.draw.connect(func() -> void:
-		var pressed: bool = _buttons[action].get("down", false) or (action == "sprint" and _sprint_on)
+		var pressed: bool = _buttons[action].get("down", false) or _on.has(action)
 		b.draw_circle(Vector2(radius, radius), radius, Color(0, 0, 0, 0.42 if not pressed else 0.65))
 		b.draw_arc(Vector2(radius, radius), radius - 2.0, 0, TAU, 40, Color(col, 0.85), 3.0, true)
 		var fs := int(radius * 0.42)
@@ -152,12 +155,13 @@ func _press_button(pos: Vector2, index: int) -> bool:
 				"interact":
 					if interactor != null:
 						interactor.try_interact()
-				"sprint":
-					_sprint_on = not _sprint_on
-					if _sprint_on:
-						Input.action_press("sprint")
+				"sprint", "aim":
+					if _on.has(action):
+						_on.erase(action)
+						Input.action_release(action)
 					else:
-						Input.action_release("sprint")
+						_on[action] = true
+						Input.action_press(action)
 				_:
 					Input.action_press(action)
 					var ev := InputEventAction.new()
@@ -175,7 +179,7 @@ func _release_button(index: int) -> void:
 		if int(b["index"]) == index:
 			b["down"] = false
 			b["index"] = -1
-			if action not in ["interact", "sprint"]:
+			if action != "interact" and not TOGGLES.has(action):
 				Input.action_release(action)
 			(b["node"] as Control).queue_redraw()
 

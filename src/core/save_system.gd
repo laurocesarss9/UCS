@@ -5,7 +5,11 @@ extends Node
 const SAVE_VERSION := 1
 const DIR := "user://saves"
 
+const CAMPAIGN := 0
+const SHIFT := 1                  # plantão livre: carreira separada da campanha
+
 var save_dir := DIR               # pasta dos arquivos (o bot de testes usa outra)
+var current_slot := CAMPAIGN      # onde a partida em andamento salva
 var _providers: Dictionary = {}   # chave -> {"get": Callable, "set": Callable}
 var pending_load: Dictionary = {} # dados carregados aguardando o mundo ficar pronto
 
@@ -26,7 +30,10 @@ func has_save(slot: int = 0) -> bool:
 	return FileAccess.file_exists(slot_path(slot))
 
 
-func save_game(slot: int = 0) -> bool:
+## Salva a partida em andamento (no espaço dela, se nenhum for indicado).
+func save_game(slot: int = -1) -> bool:
+	if slot < 0:
+		slot = current_slot
 	var data := {
 		"version": SAVE_VERSION,
 		"saved_at": Time.get_datetime_string_from_system(false, true),

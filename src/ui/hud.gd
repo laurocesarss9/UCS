@@ -10,6 +10,7 @@ const NOTIFY_COLORS := {
 }
 
 var minimap: Minimap
+var police: PoliceHud
 var world: World
 
 var _objective_box: PanelContainer
@@ -60,6 +61,9 @@ func _ready() -> void:
 	_waypoint.draw.connect(_draw_waypoint)
 	add_child(_waypoint)
 	move_child(_waypoint, 0)
+	police = PoliceHud.new()
+	add_child(police)
+	move_child(police, 1)
 	EventBus.notification_requested.connect(notify)
 	EventBus.interaction_prompt_changed.connect(_on_prompt)
 	EventBus.subtitle_bark.connect(show_subtitle)
@@ -70,6 +74,7 @@ func _ready() -> void:
 		_evidence_timer = 0.0
 		_evidence_card.visible = false)
 	EventBus.letterbox_requested.connect(_on_letterbox)
+	DialogueManager.started.connect(func(_id: String) -> void: show_subtitle("", "", 0.0))
 	MissionManager.objective_started.connect(func(_o: Dictionary) -> void: _refresh_objective())
 	MissionManager.objective_updated.connect(func(_o: Dictionary) -> void: _refresh_objective())
 	MissionManager.mission_completed.connect(func(_id: String, _s: Dictionary) -> void: _refresh_objective())
@@ -276,38 +281,52 @@ func _update_objective_distance(player: Node3D) -> void:
 
 func _draw_waypoint() -> void:
 	var cam := WorldRegistry.camera
-	if cam == null or not MissionManager.is_active() or _cinematic:
+	if cam == null or _cinematic:
 		return
-	for w: Dictionary in MissionManager.get_waypoints():
-		var p: Vector3 = w["position"] + Vector3(0, 1.4 if str(w.get("kind", "")) == "point" else 2.0, 0)
-		var vp := get_viewport_rect().size
-		var sp: Vector2
-		var on_screen := false
-		if not cam.is_position_behind(p):
-			sp = cam.unproject_position(p)
-			on_screen = Rect2(Vector2(40, 40), vp - Vector2(80, 80)).has_point(sp)
-		if not on_screen:
-			var local := cam.global_transform.affine_inverse() * p
-			var dir := Vector2(local.x, -local.y)
-			if local.z > 0.0:
-				dir = Vector2(local.x, 0.0) if absf(local.x) > 0.01 else Vector2(0, 1)
-			dir = dir.normalized()
-			var c := vp * 0.5
-			var half := vp * 0.5 - Vector2(56, 56)
-			var k := minf(half.x / maxf(absf(dir.x), 0.0001), half.y / maxf(absf(dir.y), 0.0001))
-			sp = c + dir * k
-		# converte de pixels da janela para o espaço deste Control (stretch)
-		sp = get_global_transform_with_canvas().affine_inverse() * sp
-		MapIcons.draw_waypoint(_waypoint, sp, 10.0)
-		var player := WorldRegistry.player
-		if player != null:
-			var d := int(player.global_position.distance_to(w["position"]))
-			var f := UITheme.font(UITheme.FONT_TITLE)
-			var s := "%d m" % d
-			var tw := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
-			_waypoint.draw_string(f, sp + Vector2(-tw * 0.5 + 1, 36), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0, 0, 0, 0.7))
-			_waypoint.draw_string(f, sp + Vector2(-tw * 0.5, 35), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UITheme.TEXT)
-		break
+	if MissionManager.is_active():
+		var w := MissionManager.get_waypoints()
+		if not w.is_empty():
+			_draw_marker(cam, w[0], UITheme.ACCENT)
+	for id: String in WorldRegistry.markers:
+		var m: Dictionary = WorldRegistry.markers[id]
+		_draw_marker(cam, m, m.color, str(m.get("label", "")))
+
+
+## Marcador no mundo (preso à borda da tela quando está fora dela), com a distância e o rótulo.
+func _draw_marker(cam: Camera3D, w: Dictionary, col: Color, label: String = "") -> void:
+	var player := WorldRegistry.player
+	if player != null and str(w.get("kind", "")) == "area" \
+			and player.global_position.distance_to(w["position"]) < float(w.get("radius", 20.0)):
+		return      # já está dentro da área: o minimapa mostra o resto
+	var p: Vector3 = w["position"] + Vector3(0, 1.4 if str(w.get("kind", "")) == "point" else 2.0, 0)
+	var vp := get_viewport_rect().size
+	var sp: Vector2
+	var on_screen := false
+	if not cam.is_position_behind(p):
+		sp = cam.unproject_position(p)
+		on_screen = Rect2(Vector2(40, 40), vp - Vector2(80, 80)).has_point(sp)
+	if not on_screen:
+		var local := cam.global_transform.affine_inverse() * p
+		var dir := Vector2(local.x, -local.y)
+		if local.z > 0.0:
+			dir = Vector2(local.x, 0.0) if absf(local.x) > 0.01 else Vector2(0, 1)
+		dir = dir.normalized()
+		var c := vp * 0.5
+		var half := vp * 0.5 - Vector2(56, 56)
+		var k := minf(half.x / maxf(absf(dir.x), 0.0001), half.y / maxf(absf(dir.y), 0.0001))
+		sp = c + dir * k
+	# converte de pixels da janela para o espaço deste Control (stretch)
+	sp = get_global_transform_with_canvas().affine_inverse() * sp
+	MapIcons.draw_waypoint(_waypoint, sp, 10.0, col)
+	if player == null:
+		return
+	var f := UITheme.font(UITheme.FONT_TITLE)
+	var s := "%d m" % int(player.global_position.distance_to(w["position"]))
+	if label != "":
+		s = "%s · %s" % [label, s]
+	var tw := f.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 20).x
+	_waypoint.draw_string(f, sp + Vector2(-tw * 0.5 + 1, 36), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, Color(0, 0, 0, 0.7))
+	_waypoint.draw_string(f, sp + Vector2(-tw * 0.5, 35), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 20, UITheme.TEXT)
 
 
 # ------------------------------------------------------------------ eventos
@@ -375,6 +394,7 @@ func _apply_cinematic() -> void:
 	_left_bottom.visible = not _cinematic
 	_district_box.visible = not _cinematic
 	_evidence_card.visible = _evidence_timer > 0.0 and not _cinematic
+	police.visible = not _cinematic
 
 
 func _on_district(_id: String, title: String, subtitle: String) -> void:

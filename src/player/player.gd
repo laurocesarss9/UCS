@@ -21,6 +21,7 @@ const STEP_HEIGHT := 0.42
 const MAX_HEALTH := 100.0
 const MAX_STAMINA := 100.0
 const FALL_DAMAGE_SPEED := 11.0
+const BODY_MASK := 1 | 4 | 8 | 32     # cenário, pessoas, veículos e objetos
 
 var rig: HumanoidRig
 var interactor: Interactor
@@ -34,6 +35,8 @@ var control_enabled := true
 var input_override := Vector2.ZERO   # usado por cinemáticas/bot de testes
 var use_input_override := false
 var district_id := ""
+var speed_cap := INF                 # escoltando alguém: não dá para correr
+var aiming := false                  # observando de perto: anda devagar, corpo virado para a câmera
 var _stamina_delay := 0.0
 var _was_on_floor := true
 var _max_fall_speed := 0.0
@@ -42,11 +45,14 @@ var _shape: CollisionShape3D
 var _capsule: CapsuleShape3D
 var _regen_delay := 0.0
 var _face_yaw := NAN
+var _gesture_timer := 0.0
+var _glide: Variant = null           # ponto para onde a cena leva o jogador (abordagem, socorro)
+var _glide_speed := 1.4
 
 
 func _ready() -> void:
 	collision_layer = 2
-	collision_mask = 1 | 4 | 8 | 32
+	collision_mask = BODY_MASK
 	floor_max_angle = deg_to_rad(50.0)
 	floor_snap_length = 0.45
 	floor_constant_speed = true
@@ -81,6 +87,9 @@ func teleport(pos: Vector3, yaw: float) -> void:
 	rotation = Vector3(0, yaw, 0)
 	velocity = Vector3.ZERO
 	reset_physics_interpolation()
+	glide_to(null)
+	speed_cap = INF
+	aiming = false
 	if camera_rig != null:
 		camera_rig.snap_behind(yaw)
 
@@ -101,6 +110,24 @@ func face_towards(p: Vector3) -> void:
 	d.y = 0.0
 	if d.length() > 0.05:
 		_face_yaw = CityLayout.yaw_from_dir(d)
+
+
+## Pose curta com os braços (ordem de parada, rádio), que volta sozinha para o repouso.
+func gesture(pose: String, seconds: float) -> void:
+	rig.pose = pose
+	_gesture_timer = seconds
+
+
+## Leva o jogador andando até um ponto próximo, com o controle travado (cenas). null cancela.
+func glide_to(point: Variant, speed: float = 1.4) -> void:
+	_glide = point
+	_glide_speed = speed
+	# na cena, só o cenário segura: um poste ou alguém no meio não pode deixar Ventura longe do lugar
+	collision_mask = 1 if point != null else BODY_MASK
+
+
+func is_gliding() -> bool:
+	return _glide != null
 
 
 func head_position() -> Vector3:
@@ -124,7 +151,8 @@ func _physics_process(delta: float) -> void:
 	var amount := clampf(wish.length(), 0.0, 1.0)
 	if amount > 0.001:
 		wish = wish / maxf(wish.length(), 1.0)
-	var want_sprint := control_enabled and Input.is_action_pressed("sprint") and amount > 0.5 and not crouching
+	var want_sprint := control_enabled and Input.is_action_pressed("sprint") and amount > 0.5 and not crouching \
+		and not aiming and speed_cap > SPRINT
 	if want_sprint and stamina > 1.0:
 		sprinting = true
 	elif not want_sprint or stamina <= 0.0:
@@ -134,9 +162,12 @@ func _physics_process(delta: float) -> void:
 		top_speed = CROUCH
 	elif sprinting:
 		top_speed = SPRINT
-	elif walking:
+	elif walking or aiming:
 		top_speed = WALK
+	top_speed = minf(top_speed, speed_cap)
 	var target := wish.normalized() * top_speed * amount if amount > 0.001 else Vector3.ZERO
+	if _glide != null:
+		target = _glide_velocity(delta)
 	var on_floor := is_on_floor()
 	var hv := Vector3(velocity.x, 0.0, velocity.z)
 	var rate := (ACCEL if target.length() > hv.length() else DECEL) if on_floor else AIR_ACCEL
@@ -156,7 +187,10 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	_land_check()
 	# Orientação do corpo segue o movimento (ou um alvo pedido por diálogo/cinemática)
-	if hv.length() > 0.25:
+	if aiming and control_enabled:
+		rotation.y = Util.damp_angle(rotation.y, cam_yaw, TURN_RATE, delta)
+		_face_yaw = NAN
+	elif hv.length() > 0.25 and _glide == null:
 		var want_yaw := atan2(-hv.x, -hv.z)
 		rotation.y = Util.damp_angle(rotation.y, want_yaw, TURN_RATE, delta)
 		_face_yaw = NAN
@@ -164,6 +198,10 @@ func _physics_process(delta: float) -> void:
 		rotation.y = Util.damp_angle(rotation.y, _face_yaw, TURN_RATE * 0.6, delta)
 		if absf(angle_difference(rotation.y, _face_yaw)) < 0.01:
 			_face_yaw = NAN
+	if _gesture_timer > 0.0:
+		_gesture_timer -= delta
+		if _gesture_timer <= 0.0:
+			rig.pose = "idle"
 	_update_stamina(delta)
 	_update_capsule(delta)
 	# Animação
@@ -172,6 +210,15 @@ func _physics_process(delta: float) -> void:
 	rig.airborne = not is_on_floor() and _max_fall_speed > 1.5
 	_visual_offset = move_toward(_visual_offset, 0.0, delta * 2.2)
 	rig.position.y = -_visual_offset
+
+
+func _glide_velocity(delta: float) -> Vector3:
+	var d: Vector3 = (_glide as Vector3) - global_position
+	d.y = 0.0
+	if d.length() < 0.04:
+		glide_to(null)
+		return Vector3.ZERO
+	return d.normalized() * minf(_glide_speed, d.length() / maxf(delta, 0.001))
 
 
 func _try_step_up(motion: Vector3) -> void:

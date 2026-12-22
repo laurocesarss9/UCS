@@ -96,6 +96,22 @@ static func random(rng: RandomNumberGenerator, district: String = "") -> Diction
 	return a
 
 
+## Gênero gramatical para as falas ("f" ou "m"), pela aparência; o que é ambíguo (cacheado, cabelo
+## curto) se decide pela semente da pessoa.
+static func gender_of(a: Dictionary, person_seed: int) -> String:
+	if String(a.get("facial_hair", "")) != "":
+		return "m"
+	if String(a.get("outfit", "")) == "dress":
+		return "f"
+	var r := float(hash([person_seed, "genero"]) % 1000) / 1000.0
+	match String(a.get("hair", "short")):
+		"long", "bun", "wrap":
+			return "f" if r < 0.93 else "m"
+		"curly":
+			return "f" if r < 0.5 else "m"
+	return "f" if r < 0.18 else "m"
+
+
 ## Chave estável para cache de malhas (personagens iguais compartilham a malha).
 static func key(a: Dictionary) -> String:
 	var k := "%s|%s|%s|%s|%s|%s|%s|%.2f|%s|%s" % [a.skin, a.hair, a.hair_color, a.outfit, a.top, a.bottom, a.shoes,

@@ -2,10 +2,18 @@ extends Node
 ## Executa grafos de diálogo definidos em data/dialogues/*.json.
 ## Cada fala tem orador, texto, chave de dublagem (vo), próxima fala ou escolhas.
 ## Escolhas e falas podem aplicar efeitos: flags, reputação, XP, itens e evidências.
+##
+## Encenação (opcional em cada fala): "poses" {orador: pose}, "sfx", "shot": "wide" (plano aberto) e
+## "hold": segundos em cena sem texto, que avançam sozinhos (revista, algemas, entrega de um objeto).
+##
+## Diálogos ao vivo: start_inline() roda um grafo montado em código (abordagens, chamados). Quem o
+## criou ouve choice_made e line_started e pode trocar falas e escolhas enquanto ele roda; "speakers"
+## no grafo dá nome e cor a quem não está em characters.json.
 
 signal started(dialogue_id: String)
 signal line_started(line: Dictionary)
 signal choices_presented(choices: Array)
+signal choice_made(dialogue_id: String, choice: Dictionary)
 signal line_finished()
 signal finished(dialogue_id: String)
 
@@ -23,6 +31,7 @@ var _line_id := ""
 var _timer := 0.0
 var _duration := 3.0
 var _awaiting_choice := false
+var _inline: Dictionary = {}        # ids de diálogos ao vivo (apagados ao terminar)
 
 
 func _ready() -> void:
@@ -71,9 +80,16 @@ func start(id: String, parts: Dictionary = {}) -> bool:
 	return true
 
 
-## Avança para a próxima fala (botão do jogador). Ignorado durante escolhas.
+## Diálogo montado em código. O grafo é usado por referência: pode mudar enquanto roda.
+func start_inline(id: String, def: Dictionary, parts: Dictionary = {}) -> bool:
+	dialogues[id] = def
+	_inline[id] = true
+	return start(id, parts)
+
+
+## Avança para a próxima fala (botão do jogador). Ignorado durante escolhas e cenas ("hold").
 func advance() -> void:
-	if not is_active() or _awaiting_choice or _timer < 0.2:
+	if not is_active() or _awaiting_choice or _timer < 0.2 or current_line.get("hold", 0.0) > 0.0:
 		return
 	_next()
 
@@ -90,10 +106,14 @@ func choose(index: int) -> void:
 	_awaiting_choice = false
 	AudioManager.play_ui("confirm")
 	line_finished.emit()
-	_goto(str(c.get("next", "end")))
+	var id := active_id
+	choice_made.emit(id, c)
+	if active_id == id:
+		_goto(str(c.get("next", "end")))
 
 
 func stop() -> void:
+	_forget_inline(active_id)
 	active_id = ""
 	participants = {}
 	current_line = {}
@@ -103,14 +123,23 @@ func stop() -> void:
 
 ## Fala curta fora de diálogo (comentários de NPCs).
 func bark(speaker_key: String, text: String) -> void:
-	EventBus.subtitle_bark.emit(speaker_name(speaker_key), text, _text_duration(text))
+	bark_as(speaker_name(speaker_key), text)
+
+
+## Fala curta de alguém fora do elenco, com o nome dado.
+func bark_as(who: String, text: String) -> void:
+	EventBus.subtitle_bark.emit(who, text, reading_time(text))
 
 
 func _process(delta: float) -> void:
 	if not is_active() or _awaiting_choice:
 		return
 	_timer += delta
-	if bool(Settings.get_value("game/auto_advance")) and _timer >= _duration:
+	var hold := float(current_line.get("hold", 0.0))
+	if hold > 0.0:
+		if _timer >= hold:
+			_next()
+	elif bool(Settings.get_value("game/auto_advance")) and _timer >= _duration:
 		_next()
 
 
@@ -137,7 +166,7 @@ func _goto(line_id: String) -> void:
 	var line: Dictionary = lines[line_id]
 	_apply_effects(line.get("effects", {}))
 	var key := str(line.get("speaker", ""))
-	var info: Dictionary = characters.get(key, {})
+	var info: Dictionary = (dialogues[active_id].get("speakers", {}) as Dictionary).get(key, characters.get(key, {}))
 	current_line = {
 		"id": line_id,
 		"speaker": key,
@@ -146,6 +175,9 @@ func _goto(line_id: String) -> void:
 		"text": str(line.get("text", "")),
 		"vo": str(line.get("vo", "")),
 		"choices": _visible_choices(line.get("choices", [])),
+		"hold": float(line.get("hold", 0.0)),
+		"shot": str(line.get("shot", "")),
+		"stage": str(line.get("stage", "")),
 	}
 	_timer = 0.0
 	var vo := AudioManager.voice_stream(current_line["vo"])
@@ -153,8 +185,11 @@ func _goto(line_id: String) -> void:
 		AudioManager.play_voice(vo)
 		_duration = vo.get_length() + 0.35
 	else:
-		_duration = _text_duration(current_line["text"])
+		_duration = reading_time(current_line["text"])
 	_awaiting_choice = not (current_line["choices"] as Array).is_empty()
+	_set_poses(line.get("poses", {}))
+	if str(line.get("sfx", "")) != "":
+		AudioManager.play_sfx(str(line["sfx"]), float(line.get("sfx_db", 0.0)))
 	line_started.emit(current_line)
 	if _awaiting_choice:
 		choices_presented.emit(current_line["choices"])
@@ -166,8 +201,25 @@ func _finish() -> void:
 	current_line = {}
 	_awaiting_choice = false
 	finished.emit(id)
+	if active_id != id:
+		_forget_inline(id)
 	if not is_active():
 		participants = {}
+
+
+func _forget_inline(id: String) -> void:
+	if _inline.erase(id):
+		dialogues.erase(id)
+
+
+## Poses dos participantes nesta fala.
+func _set_poses(poses: Dictionary) -> void:
+	for key: String in poses:
+		var n: Variant = participants.get(key)
+		if n is NPC:
+			(n as NPC).set_pose(str(poses[key]))
+		elif n is Player:
+			(n as Player).rig.pose = str(poses[key])
 
 
 func _resolve_branch(branch: Array) -> String:
@@ -204,5 +256,6 @@ func _apply_effects(e: Dictionary) -> void:
 		EventBus.notify(str(e["notify"]), "info")
 
 
-func _text_duration(text: String) -> float:
+## Segundos para ler uma fala (duração das legendas e do avanço automático).
+func reading_time(text: String) -> float:
 	return clampf(1.1 + text.length() * 0.055, 2.2, 9.5)

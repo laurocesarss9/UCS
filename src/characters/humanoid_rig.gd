@@ -8,7 +8,8 @@ extends Node3D
 signal footstep(left: bool)
 
 const BLEND_RATE := 9.0
-const UPPER_POSES := ["arms_crossed", "phone", "hands_up", "cuffed", "talk", "point", "radio", "umbrella"]
+const UPPER_POSES := ["arms_crossed", "phone", "hands_up", "cuffed", "talk", "point", "radio", "umbrella",
+	"halt", "hands_head", "palms", "film", "search", "cuffing", "peek"]
 const FULL_POSES := ["sit", "sit_floor", "kneel"]
 
 var skeleton: Skeleton3D
@@ -37,6 +38,7 @@ var _frame := 0
 var _accum := 0.0
 var _gesture := Vector3.ZERO
 var _gesture_timer := 0.0
+var _props: Dictionary = {}       # objeto na mão → HandProp
 
 
 func setup(a: Dictionary) -> void:
@@ -66,6 +68,7 @@ func set_appearance(a: Dictionary) -> void:
 	pose = "idle"
 	look_target = null
 	talking = false
+	clear_props()
 
 
 func _add_back_text(text: String) -> void:
@@ -90,6 +93,27 @@ func _add_back_text(text: String) -> void:
 
 func set_visible_mesh(v: bool) -> void:
 	mesh_instance.visible = v
+	for k: String in _props:
+		(_props[k] as Node3D).visible = v and bool(_props[k].get_meta("on", true))
+
+
+## Objeto na mão (celular, rádio, prancheta...): ver HandProp.
+func set_prop(kind: String, on: bool, left: bool = false) -> void:
+	if not on and not _props.has(kind):
+		return
+	if not _props.has(kind):
+		_props[kind] = HandProp.attach(skeleton, kind, left)
+	_props[kind].set_meta("on", on)
+	_props[kind].visible = on
+
+
+func has_prop(kind: String) -> bool:
+	return _props.has(kind) and bool(_props[kind].get_meta("on", false))
+
+
+func clear_props() -> void:
+	for k: String in _props:
+		set_prop(k, false)
 
 
 ## Fase do ciclo de passo (0..1): o figurante de fundo (FarFigure) usa as mesmas fórmulas.
@@ -241,7 +265,7 @@ func _pose_target(p: String, breathe: float) -> Dictionary:
 			}
 		"radio":
 			return {
-				HumanoidMesh.UARM_L: _q(0.5, 0.3, -0.25), HumanoidMesh.LARM_L: _q(1.9, 0.0, -0.6),
+				HumanoidMesh.UARM_L: _q(0.55, 0.0, -0.2), HumanoidMesh.LARM_L: _q(2.15, 0.0, 0.35),
 				HumanoidMesh.HEAD: _q(0.12, 0.25, 0.0),
 			}
 		"hands_up":
@@ -255,6 +279,56 @@ func _pose_target(p: String, breathe: float) -> Dictionary:
 				HumanoidMesh.UARM_L: _q(-0.42, 0.0, -0.12), HumanoidMesh.LARM_L: _q(0.55, 0.0, 1.05),
 				HumanoidMesh.UARM_R: _q(-0.42, 0.0, 0.12), HumanoidMesh.LARM_R: _q(0.55, 0.0, -1.05),
 				HumanoidMesh.SPINE: _q(-0.1), HumanoidMesh.HEAD: _q(0.22),
+			}
+		"halt":
+			# ordem de parada: braço estendido, palma aberta para a frente
+			return {
+				HumanoidMesh.UARM_R: _q(1.38, 0.0, 0.1), HumanoidMesh.LARM_R: _q(0.18, -1.45, 0.0),
+				HumanoidMesh.HAND_R: _q(0.0, 0.0, -1.3),
+				HumanoidMesh.CHEST: _q(0.02 + breathe, 0.12),
+			}
+		"hands_head":
+			return {
+				HumanoidMesh.UARM_L: _q(0.12, 0.0, -2.05), HumanoidMesh.LARM_L: _q(0.0, 0.0, -2.2),
+				HumanoidMesh.UARM_R: _q(0.12, 0.0, 2.05), HumanoidMesh.LARM_R: _q(0.0, 0.0, 2.2),
+				HumanoidMesh.SPINE: _q(0.03), HumanoidMesh.HEAD: _q(-0.1),
+			}
+		"palms":
+			# "calma": mãos abertas na altura do peito
+			return {
+				HumanoidMesh.UARM_L: _q(0.42, 0.0, -0.2), HumanoidMesh.LARM_L: _q(1.75) * _q(0.0, 1.45, 0.0),
+				HumanoidMesh.HAND_L: _q(0.0, 0.0, 0.7),
+				HumanoidMesh.UARM_R: _q(0.42, 0.0, 0.2), HumanoidMesh.LARM_R: _q(1.75) * _q(0.0, -1.45, 0.0),
+				HumanoidMesh.HAND_R: _q(0.0, 0.0, -0.7),
+				HumanoidMesh.SPINE: _q(0.05 + breathe),
+			}
+		"film":
+			return {
+				HumanoidMesh.UARM_R: _q(0.95, 0.0, -0.12), HumanoidMesh.LARM_R: _q(1.3 + breathe * 0.5, 0.0, -0.1),
+				HumanoidMesh.HEAD: _q(-0.04),
+			}
+		"search":
+			# revista encenada: as mãos descem do ombro à cintura, alternadas
+			var a := sin(_time * 3.1)
+			var b := sin(_time * 3.1 + 1.7)
+			return {
+				HumanoidMesh.UARM_L: _q(1.0 + 0.3 * a, 0.0, -0.1), HumanoidMesh.LARM_L: _q(0.5 - 0.15 * a, 0.0, 0.25),
+				HumanoidMesh.UARM_R: _q(1.0 + 0.3 * b, 0.0, 0.1), HumanoidMesh.LARM_R: _q(0.5 - 0.15 * b, 0.0, -0.25),
+				HumanoidMesh.SPINE: _q(-0.12), HumanoidMesh.HEAD: _q(-0.12),
+			}
+		"cuffing":
+			var t := sin(_time * 5.0) * 0.05
+			return {
+				HumanoidMesh.UARM_L: _q(0.62 + t, 0.0, 0.16), HumanoidMesh.LARM_L: _q(0.75, 0.0, 0.3),
+				HumanoidMesh.UARM_R: _q(0.62 - t, 0.0, -0.16), HumanoidMesh.LARM_R: _q(0.75, 0.0, -0.3),
+				HumanoidMesh.SPINE: _q(-0.16), HumanoidMesh.HEAD: _q(-0.28),
+			}
+		"peek":
+			# espiando pelo vidro de um carro: tronco para a frente, mão na testa
+			return {
+				HumanoidMesh.SPINE: _q(-0.42 + breathe), HumanoidMesh.CHEST: _q(-0.16), HumanoidMesh.HEAD: _q(0.2),
+				HumanoidMesh.UARM_R: _q(1.75, 0.0, 0.1), HumanoidMesh.LARM_R: _q(1.95, 0.0, -0.45),
+				HumanoidMesh.UARM_L: _q(0.7, 0.0, -0.1), HumanoidMesh.LARM_L: _q(0.35),
 			}
 		"point":
 			return {HumanoidMesh.UARM_R: _q(1.45, 0.0, 0.1), HumanoidMesh.LARM_R: _q(0.1)}

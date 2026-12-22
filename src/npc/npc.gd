@@ -4,6 +4,11 @@ extends CharacterBody3D
 ##  STORY   — personagem da campanha: inicia o diálogo que a missão liberar (ou comenta algo).
 ##  AMBIENT — morador/pedestre: caminha por rotas ou fica num ponto com uma pose; comenta o dia.
 ## Movimento cinemático (posição direta + encaixe no chão): barato para dezenas de pessoas.
+##
+## Comando externo: abordagem, chamado, perseguição ou escolta assumem a pessoa com take_over().
+## Enquanto `busy_by` existir, a multidão e a rotina não a reciclam nem a mandam andar, o aviso de
+## interação e a resposta vêm de quem está no comando (npc_prompt / npc_interacted), e hold() para a
+## caminhada sem apagar a rota (hand_back() deixa seguir de onde parou).
 
 signal arrived()
 
@@ -26,6 +31,11 @@ var spot_index := -1            # ponto de ambiente ocupado (Crowd)
 var talk_enabled := true
 var appearance_row := -1        # aparência numerada da multidão (Crowd): vira figurante e volta igual
 var route_loop := -1            # rota de calçada (layout.walk_loops) que está seguindo
+var citizen_id := -1            # morador da agenda (Citizens), ou −1
+var person_seed := 0            # semente da ficha (PersonFile)
+var person: PersonFile = null   # ficha de quem já foi abordado ou envolvido num chamado
+var busy_by: Object = null      # sistema no comando (ver acima)
+var held := false               # parada por quem está no comando: a rota espera
 var umbrella_color: Color:      # cor do guarda-chuva (o figurante usa a mesma)
 	get:
 		return _umbrella.color if _umbrella != null else Color(0.1, 0.1, 0.12)
@@ -52,6 +62,8 @@ var _lod_timer := 0.0
 var _speed := 0.0
 var _base_y_offset := 0.0
 var _casting := true
+var _driven := false            # andou neste tique por drive()
+var _seat := {}                 # de onde levantou (volta a sentar quando for liberada)
 
 
 # ------------------------------------------------------------------ criação
@@ -100,7 +112,7 @@ func _init_body(a: Dictionary) -> void:
 	interactable = Interactable.create(npc_id, "", 0.85)
 	interactable.position = Vector3(0, 1.15, 0)
 	interactable.prompt_provider = _prompt
-	interactable.available_provider = func() -> bool: return talk_enabled and visible
+	interactable.available_provider = func() -> bool: return talk_enabled and visible and _prompt() != ""
 	interactable.interacted.connect(_on_interacted)
 	add_child(interactable)
 
@@ -171,6 +183,116 @@ func is_walking() -> bool:
 	return _moving
 
 
+# ------------------------------------------------------------------ comando externo
+
+## O corpo do pool passa a ser outra pessoa.
+func new_identity(p_seed: int) -> void:
+	citizen_id = -1
+	person_seed = p_seed
+	person = null
+	busy_by = null
+	held = false
+	_seat = {}
+	_talk_timer = 0.0
+	_notice_timer = 0.0
+
+
+## Um sistema assume esta pessoa. Falso se outro já estiver com ela.
+func take_over(by: Object) -> bool:
+	if busy_by != null and busy_by != by and is_instance_valid(busy_by):
+		return false
+	busy_by = by
+	return true
+
+
+## Devolve a pessoa à vida dela: volta a sentar, ou segue a rota de onde parou.
+func hand_back() -> void:
+	busy_by = null
+	held = false
+	rig.look_target = null
+	if not _seat.is_empty():
+		var seat := _seat
+		_seat = {}
+		walk_to(seat.pos, 1.1, seat.pose, seat.yaw)
+	elif has_umbrella():
+		rig.pose = "umbrella"
+	else:
+		rig.pose = "idle" if _moving else home_pose
+
+
+func is_busy() -> bool:
+	return busy_by != null or is_in_dialogue()
+
+
+## Para onde está (a rota fica guardada) e olha para um ponto.
+func hold(face: Variant = null) -> void:
+	held = true
+	_wait = 0.0
+	if rig.pose in ["phone", "talk", "umbrella"] and not has_umbrella():
+		rig.pose = "idle"
+	if face is Vector3 and not is_seated():
+		face_point(face)
+
+
+func is_seated() -> bool:
+	return rig.pose.begins_with("sit")
+
+
+## Levanta do banco ou da mesa para um ponto livre ao lado (volta a sentar em hand_back).
+func stand_up() -> void:
+	if not is_seated():
+		return
+	var yaw := rotation.y
+	_seat = {"pos": global_position, "yaw": yaw, "pose": rig.pose}
+	var fwd := Vector3(-sin(yaw), 0.0, -cos(yaw))
+	var right := Vector3(cos(yaw), 0.0, -sin(yaw))
+	var target := global_position
+	for d: Vector3 in [fwd * 0.6, (fwd + right).normalized() * 0.8, (fwd - right).normalized() * 0.8, right * 0.8, -right * 0.8]:
+		if _fits_at(global_position + d):
+			target = global_position + d
+			break
+	rig.pose = "idle"
+	var q := PhysicsRayQueryParameters3D.create(target + Vector3(0, 1.0, 0), target + Vector3(0, -1.5, 0), 1)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty():
+		target.y = (hit["position"] as Vector3).y
+	var tw := create_tween().set_process_mode(Tween.TWEEN_PROCESS_PHYSICS)
+	tw.tween_property(self, "global_position", target, 0.45).set_trans(Tween.TRANS_SINE)
+
+
+func _fits_at(p: Vector3) -> bool:
+	var q := PhysicsShapeQueryParameters3D.new()
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.24
+	cap.height = 1.4
+	q.shape = cap
+	q.transform = Transform3D(Basis.IDENTITY, p + Vector3(0, 1.05, 0))
+	q.collision_mask = 1 | 8 | 32
+	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
+
+
+## Anda em linha reta até um ponto, comandada de fora (escolta, fuga, cena). Devolve quanto falta.
+## A altura acompanha a do ponto, proporcional ao que ainda falta andar.
+func drive(point: Vector3, speed: float, delta: float, face_move: bool = true) -> float:
+	_driven = true
+	var pos := global_position
+	var flat := Vector3(point.x - pos.x, 0.0, point.z - pos.z)
+	var dist := flat.length()
+	_speed = move_toward(_speed, speed, delta * (7.0 if speed > _speed else 12.0))
+	if dist < 0.0001:
+		return 0.0
+	var k := minf(_speed * delta / dist, 1.0)
+	global_position = pos + flat * k + Vector3(0.0, (point.y - pos.y) * k, 0.0)
+	if face_move and dist > 0.05:
+		_face_yaw = CityLayout.yaw_from_dir(flat / dist)
+	return dist * (1.0 - k)
+
+
+## Velocidade atual (m/s).
+func current_speed() -> float:
+	return _speed
+
+
 ## Rota de calçada em andamento: [índice do ponto-alvo, direção, velocidade]; vazio se não estiver
 ## numa (parado num banco, indo a um lugar da agenda).
 func route_state() -> Array:
@@ -238,12 +360,18 @@ func set_umbrella(on: bool, col: Color = Color(0.1, 0.1, 0.12)) -> void:
 
 # ------------------------------------------------------------------ conversa
 func _prompt() -> String:
+	if busy_by != null and is_instance_valid(busy_by):
+		return str(busy_by.call("npc_prompt", self)) if busy_by.has_method("npc_prompt") else ""
 	if mode == Mode.STORY:
 		return "Conversar com %s" % display_name
 	return "Cumprimentar"
 
 
 func _on_interacted(by: Node) -> void:
+	if busy_by != null and is_instance_valid(busy_by):
+		if busy_by.has_method("npc_interacted"):
+			busy_by.call("npc_interacted", self, by)
+		return
 	if mode == Mode.STORY:
 		var dlg := MissionManager.get_dialogue_for(npc_id)
 		if dlg != "" and DialogueManager.has_dialogue(dlg):
@@ -265,6 +393,17 @@ func say_bark(listener: Node3D = null) -> void:
 	if listener != null:
 		face_point(listener.global_position)
 		rig.look_target = listener.global_position + Vector3(0, 1.6, 0)
+
+
+## Diz uma frase dada (legenda com "Morador", "Pedestre" ou o nome, se já souber).
+func comment(text: String, speaker: String = "") -> void:
+	if text == "":
+		return
+	var who := speaker
+	if who == "":
+		who = person.label() if person != null else display_name
+	DialogueManager.bark_as(who, text)
+	_talk_timer = 2.4
 
 
 func head_position() -> Vector3:
@@ -291,8 +430,9 @@ func _physics_process(delta: float) -> void:
 	var in_dialogue := is_in_dialogue()
 	var player := WorldRegistry.player
 	if in_dialogue:
-		rig.talking = str(DialogueManager.current_line.get("speaker", "")) == character_key
-		if player != null:
+		var speaker := str(DialogueManager.current_line.get("speaker", ""))
+		rig.talking = speaker != "" and DialogueManager.participants.get(speaker) == self
+		if player != null and busy_by == null:
 			rig.look_target = player.global_position + Vector3(0, 1.62, 0)
 			if rig.pose in STANDING_POSES:
 				face_point(player.global_position)
@@ -301,13 +441,15 @@ func _physics_process(delta: float) -> void:
 		_talk_timer = maxf(0.0, _talk_timer - delta)
 		_notice_timer = maxf(0.0, _notice_timer - delta)
 		rig.talking = _talk_timer > 0.0
-		if _talk_timer <= 0.0:
+		if _talk_timer <= 0.0 and busy_by == null:
 			rig.look_target = _notice_point + Vector3(0, 1.0, 0) if _notice_timer > 0.0 else _ambient_look(player)
 		_wait = maxf(0.0, _wait - delta)
-		if _moving and _wait <= 0.0:
+		if _driven:
+			_driven = false      # quem está no comando já moveu a pessoa neste tique
+		elif _moving and _wait <= 0.0 and not held:
 			_step_path(delta, player)
 		else:
-			_speed = move_toward(_speed, 0.0, delta * 4.0)
+			_speed = move_toward(_speed, 0.0, delta * (4.0 if not held else 7.0))
 	if not is_nan(_face_yaw):
 		rotation.y = Util.damp_angle(rotation.y, _face_yaw, TURN_RATE, delta)
 		if absf(angle_difference(rotation.y, _face_yaw)) < 0.01:

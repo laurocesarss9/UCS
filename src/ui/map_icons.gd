@@ -29,11 +29,11 @@ static func draw_icon(ci: CanvasItem, p: Vector2, icon: String, radius: float, f
 	ci.draw_string(font, p + Vector2(-w * 0.5, fs * 0.36), glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
 
 
-static func draw_waypoint(ci: CanvasItem, p: Vector2, r: float) -> void:
+static func draw_waypoint(ci: CanvasItem, p: Vector2, r: float, col: Color = UITheme.ACCENT) -> void:
 	var pts := PackedVector2Array([p + Vector2(0, -r * 1.25), p + Vector2(r, 0), p + Vector2(0, r * 1.25), p + Vector2(-r, 0)])
 	var outline := PackedVector2Array([p + Vector2(0, -r * 1.25 - 3), p + Vector2(r + 3, 0), p + Vector2(0, r * 1.25 + 3), p + Vector2(-r - 3, 0)])
 	ci.draw_colored_polygon(outline, Color(0, 0, 0, 0.6))
-	ci.draw_colored_polygon(pts, UITheme.ACCENT)
+	ci.draw_colored_polygon(pts, col)
 
 
 static func draw_player(ci: CanvasItem, p: Vector2, heading: float, r: float) -> void:

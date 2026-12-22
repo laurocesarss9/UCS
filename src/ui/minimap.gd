@@ -89,13 +89,23 @@ func _draw_map() -> void:
 		if sp.distance_to(v["c"]) > float(v["r"]) - 8.0:
 			continue
 		MapIcons.draw_icon(_layer, sp, str(poi["icon"]), 11.0, f)
-	# Marcadores de objetivo (área)
-	for wpt: Dictionary in MissionManager.get_waypoints():
+	# Áreas: objetivo da missão e marcadores do trabalho policial
+	for wpt: Dictionary in _waypoints():
+		if str(wpt.get("kind", "")) != "area":
+			continue
 		var q: Vector3 = wpt["position"]
 		var sp := _to_screen(v, q.x, q.z)
-		if str(wpt.get("kind", "")) == "area":
-			_layer.draw_circle(sp, float(wpt.get("radius", 20.0)) * float(v["s"]), Color(UITheme.ACCENT, 0.18))
-			_layer.draw_arc(sp, float(wpt.get("radius", 20.0)) * float(v["s"]), 0, TAU, 48, Color(UITheme.ACCENT, 0.7), 2.0, true)
+		var col: Color = wpt.get("color", UITheme.ACCENT)
+		var ar := float(wpt.get("radius", 20.0)) * float(v["s"])
+		_layer.draw_circle(sp, ar, Color(col, 0.18))
+		_layer.draw_arc(sp, ar, 0, TAU, 48, Color(col, 0.7), 2.0, true)
+
+
+## Marcadores da missão e do trabalho policial (WorldRegistry.markers).
+func _waypoints() -> Array:
+	var out: Array = MissionManager.get_waypoints().duplicate()
+	out.append_array(WorldRegistry.markers.values())
+	return out
 
 
 func _draw_overlay() -> void:
@@ -110,15 +120,15 @@ func _draw_overlay() -> void:
 	var f := UITheme.font(UITheme.FONT_TITLE)
 	_overlay.draw_string(f, north + Vector2(-5.5, 6.5), "N", HORIZONTAL_ALIGNMENT_LEFT, -1, 18, UITheme.ACCENT)
 	# Objetivo: ponto (ou seta na borda, quando fora do alcance)
-	for wpt: Dictionary in MissionManager.get_waypoints():
-		if str(wpt.get("kind", "")) == "area":
-			continue
+	for wpt: Dictionary in _waypoints():
 		var q: Vector3 = wpt["position"]
 		var sp := _to_screen(v, q.x, q.z)
 		var d := sp - c
+		if str(wpt.get("kind", "")) == "area" and d.length() < r + float(wpt.get("radius", 20.0)) * float(v["s"]) - 20.0:
+			continue
 		if d.length() > r - 14.0:
 			sp = c + d.normalized() * (r - 14.0)
-		MapIcons.draw_waypoint(_overlay, sp, 9.0)
+		MapIcons.draw_waypoint(_overlay, sp, 9.0, wpt.get("color", UITheme.ACCENT))
 	# Jogador: seta no centro apontando para a direção do personagem (relativa à câmera)
 	var player := WorldRegistry.player
 	var heading := 0.0

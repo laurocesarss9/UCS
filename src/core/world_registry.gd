@@ -7,6 +7,10 @@ var entities: Dictionary = {}   # id -> Node3D
 var layout: RefCounted = null   # CityLayout do mundo carregado
 var player: Node3D = null
 var camera: Camera3D = null
+## Marcadores fora das missões (viatura de apoio, chamado, última posição vista):
+## id → {position, kind ("point"|"area"), radius, color, label}. HUD e minimapa desenham.
+var markers: Dictionary = {}
+var world_clock: Callable           # () -> float: hora do mundo (falas que dizem "bom dia")
 
 
 func clear() -> void:
@@ -15,6 +19,8 @@ func clear() -> void:
 	layout = null
 	player = null
 	camera = null
+	markers.clear()
+	world_clock = Callable()
 
 
 func register_poi(id: String, position: Vector3, display_name: String = "", icon: String = "",
@@ -49,6 +55,16 @@ func get_target_position(id: String) -> Variant:
 	if pois.has(id):
 		return pois[id]["position"]
 	return null
+
+
+func set_marker(id: String, position: Vector3, options: Dictionary = {}) -> void:
+	var m := {"position": position, "kind": "point", "radius": 3.0, "color": Color("#4FA3FF"), "label": ""}
+	m.merge(options, true)
+	markers[id] = m
+
+
+func clear_marker(id: String) -> void:
+	markers.erase(id)
 
 
 func has_target(id: String) -> bool:
