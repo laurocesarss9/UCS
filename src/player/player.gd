@@ -36,6 +36,7 @@ var input_override := Vector2.ZERO   # usado por cinemáticas/bot de testes
 var use_input_override := false
 var district_id := ""
 var speed_cap := INF                 # escoltando alguém: não dá para correr
+var effort := 1.0                    # quanto o disparo cansa (menor na adrenalina de uma perseguição)
 var aiming := false                  # observando de perto: anda devagar, corpo virado para a câmera
 var _stamina_delay := 0.0
 var _was_on_floor := true
@@ -89,6 +90,7 @@ func teleport(pos: Vector3, yaw: float) -> void:
 	reset_physics_interpolation()
 	glide_to(null)
 	speed_cap = INF
+	effort = 1.0
 	aiming = false
 	if camera_rig != null:
 		camera_rig.snap_behind(yaw)
@@ -258,7 +260,7 @@ func _land_check() -> void:
 func _update_stamina(delta: float) -> void:
 	var before := stamina
 	if sprinting and Vector3(velocity.x, 0, velocity.z).length() > 4.0:
-		stamina = maxf(0.0, stamina - 17.0 * delta)
+		stamina = maxf(0.0, stamina - 17.0 * effort * delta)
 		_stamina_delay = 1.1
 	else:
 		_stamina_delay -= delta

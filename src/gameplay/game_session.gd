@@ -84,6 +84,7 @@ func setup(w: World, u: UIRoot) -> void:
 
 	ui.hud.setup(world, player)
 	ui.hud.police.setup(police)
+	ui.hud.police.touch = ui.touch
 	ui.map_screen.setup(world)
 	ui.perf.crowd = crowd
 	ui.perf.streamer = world.streamer
@@ -138,6 +139,7 @@ func new_shift() -> void:
 	start.y = world.layout.surface_height(start.x, start.z)
 	player.teleport(start, PI)
 	_begin()
+	police.calls.begin_shift()
 	EventBus.player_spawned.emit()
 	EventBus.notify("Plantão livre: %s, patrulha a pé." % GameState.rank_name(), "objective")
 

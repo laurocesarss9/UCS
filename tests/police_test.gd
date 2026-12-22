@@ -1,4 +1,4 @@
-extends Node
+extends "res://tests/game_test.gd"
 ## Teste do trabalho policial (src/police):
 ##   1. ficha e reação: temperamento e pendência saem só da semente (trocar roupa, cor da pele ou
 ##      bairro não muda nada), a pendência é rara, e toda fala fica sem marcador sobrando;
@@ -13,37 +13,14 @@ extends Node
 ## (--fixed-fps 60: o tempo do jogo corre tão rápido quanto a máquina aguentar)
 ## Sai com código 0 se tudo estiver certo e 1 se houver falha.
 
-var failures: PackedStringArray = []
-var checks := 0
-var ui: UIRoot
-var world: World
-var session: GameSession
-var police: PoliceDirector
-var player: Player
-
 
 func _ready() -> void:
-	SaveSystem.save_dir = "user://teste_policia"
-	SaveSystem.delete_save(SaveSystem.SHIFT)
+	tag = "policia"
 	_test_profiles()
 	_test_reactions()
 	_test_texts()
-	ui = UIRoot.new()
-	add_child(ui)
-	world = World.new()
-	add_child(world)
-	if not await world.build_async():
-		_fail("o mundo não montou")
-		_finish()
+	if not await _start_shift():
 		return
-	session = GameSession.new()
-	add_child(session)
-	session.setup(world, ui)
-	police = session.police
-	player = session.player
-	session.new_shift()
-	world.time_of_day.paused = true
-	await _seconds(2.5)
 	_check(police.active and MissionManager.active_id == "", "plantão livre sem missão ativa")
 	_check(session.crowd.people_near(player.global_position, 40.0).size() > 4, "gente na rua no começo do plantão")
 	await _test_polite()
@@ -108,7 +85,8 @@ func _test_texts() -> void:
 	var people: Array[PersonFile] = []
 	for i in 40:
 		people.append(PersonFile.passerby(hash([i, "t"]), Appearance.random(rng, "princesa"), "princesa"))
-	var ext := {"motivo": "camisa vermelha", "motivo_conducao": "Há um mandado", "rua": "Rua A", "periodo": "Bom dia", "periodo_min": "bom dia"}
+	var ext := {"motivo": "camisa vermelha", "motivo_conducao": "Há um mandado", "rua": "Rua A", "periodo": "Bom dia", "periodo_min": "bom dia",
+		"na_rua": "na Rua A", "Descricao": "Um homem de camisa azul"}
 	var lines: Array[String] = []
 	_collect(PoliceText.data(), lines)
 	var bad := 0
@@ -299,6 +277,7 @@ func _test_cancel() -> void:
 	player.teleport(player.global_position + Vector3(0.5, 0, 0), player.rotation.y)
 	await _seconds(0.3)
 	_check(police.is_idle() and n.busy_by == null and not DialogueManager.is_active(), "teletransporte desfaz a abordagem")
+	_check(player.control_enabled and not ui.dialogue_box.is_open(), "conversa interrompida devolve o controle e fecha a caixa")
 	n = await _someone("nada")
 	await _stop(n)
 	await _choose("conduzir")
@@ -352,107 +331,3 @@ func _someone(issue: String = "") -> NPC:
 		await _seconds(0.5)
 	_fail("ninguém na rua para abordar")
 	return null
-
-
-func _near(n: NPC) -> void:
-	var dir := player.global_position - n.global_position
-	dir.y = 0.0
-	dir = dir.normalized() if dir.length() > 0.1 else Vector3(0, 0, 1)
-	player.global_position = n.global_position + dir * 1.7 + Vector3(0, 0.05, 0)
-	player.velocity = Vector3.ZERO
-
-
-## Aborda, chega perto e abre a conversa, até as escolhas.
-func _stop(n: NPC) -> Encounter:
-	_near(n)
-	await _seconds(0.2)
-	var e := police.start_encounter(n)
-	if e == null:
-		_fail("a abordagem não começou")
-		return null
-	e.forced_reaction = "coopera"
-	await _until(func() -> bool: return e.phase == Encounter.Phase.HELD, 4.0)
-	_near(n)
-	await _seconds(0.3)
-	n._on_interacted(player)
-	await _advance_to_choice()
-	return e
-
-
-func _acts() -> Array:
-	var out: Array = []
-	for c: Dictionary in DialogueManager.current_line.get("choices", []):
-		out.append(String(c.get("act", "")))
-	return out
-
-
-func _choose(act: String) -> void:
-	var i := _acts().find(act)
-	if i < 0:
-		_fail("escolha '%s' não está entre %s" % [act, str(_acts())])
-		return
-	DialogueManager.choose(i)
-	await get_tree().physics_frame
-
-
-func _advance_to_choice(limit: float = 6.0) -> void:
-	await _advance(limit, func() -> bool: return DialogueManager.is_awaiting_choice())
-
-
-func _advance_to_end(limit: float = 6.0) -> void:
-	await _advance(limit, func() -> bool: return not DialogueManager.is_active())
-
-
-func _advance(limit: float, done: Callable) -> void:
-	var t := 0.0
-	while t < limit:
-		if done.call():
-			return
-		DialogueManager.advance()
-		await get_tree().physics_frame
-		t += get_physics_process_delta_time()
-	_fail("a conversa não avançou em %.0f s (fala '%s')" % [limit, DialogueManager.active_id])
-
-
-## Anda com o jogador em linha reta (sem colisão com muros: só para a custódia acompanhar).
-func _walk_player(to: Vector3, limit: float) -> void:
-	var t := 0.0
-	while t < limit:
-		var d := to - player.global_position
-		d.y = 0.0
-		if d.length() < 0.3:
-			return
-		var step := d.normalized() * minf(2.4 * get_physics_process_delta_time(), d.length())
-		var p := player.global_position + step
-		p.y = world.layout.surface_height(p.x, p.z)
-		player.global_position = p
-		await get_tree().physics_frame
-		t += get_physics_process_delta_time()
-
-
-func _until(cond: Callable, limit: float) -> void:
-	var t := 0.0
-	while t < limit and not cond.call():
-		await get_tree().physics_frame
-		t += get_physics_process_delta_time()
-
-
-func _seconds(s: float) -> void:
-	await get_tree().create_timer(s, true, true).timeout
-
-
-func _check(cond: bool, msg: String) -> void:
-	checks += 1
-	if not cond:
-		_fail(msg)
-
-
-func _fail(msg: String) -> void:
-	failures.append(msg)
-	print("  FALHA: ", msg)
-
-
-func _finish() -> void:
-	print("[policia] %d verificações, %d falhas" % [checks, failures.size()])
-	SaveSystem.delete_save(SaveSystem.SHIFT)
-	get_tree().quit(0 if failures.is_empty() else 1)

@@ -92,6 +92,8 @@ static func random(rng: RandomNumberGenerator, district: String = "") -> Diction
 		extras.append("shirt_print")
 	if rng.randf() < 0.14:
 		a.facial_hair = "beard" if rng.randf() < 0.5 else "mustache"
+	if a.outfit == "dress":
+		a.facial_hair = ""         # (o sorteio continua o mesmo, para não mudar as outras pessoas)
 	a.extras = extras
 	return a
 

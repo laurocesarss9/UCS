@@ -33,7 +33,7 @@ var service: Dictionary = {}
 const SERVICE_COUNTERS := {
 	"abordagens": "Abordagens", "sem_motivo": "Abordagens sem motivo", "revistas": "Revistas",
 	"conducoes": "Conduções", "apreensoes": "Apreensões", "chamados": "Chamados atendidos",
-	"chamados_perdidos": "Chamados sem resposta", "perseguicoes": "Perseguições", "socorros": "Socorros prestados",
+	"chamados_perdidos": "Chamados sem resposta", "perseguicoes": "Perseguições", "alcancados": "Pessoas alcançadas", "socorros": "Socorros prestados",
 	"rendicoes": "Rendições sem disparo", "disparos": "Disparos efetuados",
 }
 const SERVICE_LOG_MAX := 40

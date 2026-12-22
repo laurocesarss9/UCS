@@ -111,6 +111,26 @@ func nearest(p: Vector3, max_d: float = 30.0, skip_group: int = -1) -> int:
 	return best
 
 
+## Pontos de caminhada a até `radius` m (com o mesmo peso de altura de nearest), do mais perto ao
+## mais longe.
+func nodes_near(p: Vector3, radius: float) -> PackedInt32Array:
+	var found: Array = []
+	var r := ceili(radius / BUCKET)
+	var k0 := _key(p)
+	for dx in range(-r, r + 1):
+		for dz in range(-r, r + 1):
+			for id: int in _buckets.get(Vector2i(k0.x + dx, k0.y + dz), PackedInt32Array()):
+				var q := astar.get_point_position(id)
+				var d := Vector2(q.x - p.x, q.z - p.z).length_squared() + 4.0 * (q.y - p.y) * (q.y - p.y)
+				if d < radius * radius:
+					found.append([d, id])
+	found.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var out := PackedInt32Array()
+	for e: Array in found:
+		out.append(e[1])
+	return out
+
+
 ## Cria uma entrada (porta, banco, ponto de ônibus) presa ao ponto de caminhada mais próximo.
 ## Devolve o id do nó (sem ligação se não houver caminho por perto).
 func add_entrance(p: Vector3, link_max: float = 25.0) -> int:

@@ -1,0 +1,145 @@
+extends Node
+## Base dos testes que jogam de verdade: monta o mundo sem janela, começa um plantão livre e traz os
+## gestos de quem testa (esperar, chegar perto, conversar, andar). O salvamento vai para uma pasta à
+## parte, apagada no fim.
+
+var tag := "teste"
+var failures: PackedStringArray = []
+var checks := 0
+var ui: UIRoot
+var world: World
+var session: GameSession
+var police: PoliceDirector
+var player: Player
+
+
+## Mundo montado e plantão livre em andamento, com o relógio parado e sem sorteio de chamados. Falso
+## se não montar.
+func _start_shift(hour: float = -1.0) -> bool:
+	SaveSystem.save_dir = "user://teste_%s_%d" % [tag, OS.get_process_id()]     # dois testes podem rodar juntos
+	SaveSystem.delete_save(SaveSystem.SHIFT)
+	ui = UIRoot.new()
+	add_child(ui)
+	world = World.new()
+	add_child(world)
+	if not await world.build_async():
+		_fail("o mundo não montou")
+		_finish()
+		return false
+	session = GameSession.new()
+	add_child(session)
+	session.setup(world, ui)
+	police = session.police
+	player = session.player
+	session.new_shift()
+	police.calls.enabled = false
+	if hour >= 0.0:
+		world.time_of_day.set_hour(hour)
+	world.time_of_day.paused = true
+	await _seconds(2.5)
+	return true
+
+
+func _near(n: NPC) -> void:
+	var dir := player.global_position - n.global_position
+	dir.y = 0.0
+	dir = dir.normalized() if dir.length() > 0.1 else Vector3(0, 0, 1)
+	player.global_position = n.global_position + dir * 1.7 + Vector3(0, 0.05, 0)
+	player.velocity = Vector3.ZERO
+
+
+## Aborda, chega perto e abre a conversa, até as escolhas.
+func _stop(n: NPC) -> Encounter:
+	_near(n)
+	await _seconds(0.2)
+	var e := police.start_encounter(n)
+	if e == null:
+		_fail("a abordagem não começou")
+		return null
+	e.forced_reaction = "coopera"
+	await _until(func() -> bool: return e.phase == Encounter.Phase.HELD, 4.0)
+	_near(n)
+	await _seconds(0.3)
+	n._on_interacted(player)
+	await _advance_to_choice()
+	return e
+
+
+func _acts() -> Array:
+	var out: Array = []
+	for c: Dictionary in DialogueManager.current_line.get("choices", []):
+		out.append(String(c.get("act", "")))
+	return out
+
+
+func _choose(act: String) -> void:
+	var i := _acts().find(act)
+	if i < 0:
+		_fail("escolha '%s' não está entre %s" % [act, str(_acts())])
+		return
+	DialogueManager.choose(i)
+	await get_tree().physics_frame
+
+
+func _advance_to_choice(limit: float = 6.0) -> void:
+	await _advance(limit, func() -> bool: return DialogueManager.is_awaiting_choice())
+
+
+func _advance_to_end(limit: float = 6.0) -> void:
+	await _advance(limit, func() -> bool: return not DialogueManager.is_active())
+
+
+func _advance(limit: float, done: Callable) -> void:
+	var t := 0.0
+	while t < limit:
+		if done.call():
+			return
+		DialogueManager.advance()
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+	_fail("a conversa não avançou em %.0f s (fala '%s')" % [limit, DialogueManager.active_id])
+
+
+## Anda com o jogador em linha reta (sem colisão com muros: só para a custódia acompanhar).
+func _walk_player(to: Vector3, limit: float) -> void:
+	var t := 0.0
+	while t < limit:
+		var d := to - player.global_position
+		d.y = 0.0
+		if d.length() < 0.3:
+			return
+		var step := d.normalized() * minf(2.4 * get_physics_process_delta_time(), d.length())
+		var p := player.global_position + step
+		p.y = world.layout.surface_height(p.x, p.z)
+		player.global_position = p
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+
+
+func _until(cond: Callable, limit: float) -> void:
+	var t := 0.0
+	while t < limit and not cond.call():
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+
+
+func _seconds(s: float) -> void:
+	await get_tree().create_timer(s, true, true).timeout
+
+
+func _check(cond: bool, msg: String) -> void:
+	checks += 1
+	if not cond:
+		_fail(msg)
+
+
+func _fail(msg: String) -> void:
+	failures.append(msg)
+	print("  FALHA: ", msg)
+
+
+func _finish() -> void:
+	print("[%s] %d verificações, %d falhas" % [tag, checks, failures.size()])
+	SaveSystem.delete_save(SaveSystem.SHIFT)
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveSystem.save_dir))
+	get_tree().quit(0 if failures.is_empty() else 1)

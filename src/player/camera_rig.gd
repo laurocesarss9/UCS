@@ -25,6 +25,7 @@ var distance := 3.2
 var mode := "follow"        # follow | shot
 var aim := false            # observar/mirar por cima do ombro
 var aim_fov := 44.0
+var chase := false          # perseguição: campo mais aberto, câmera na mão
 var camera: Camera3D
 var _exclude: Array[RID] = []
 var _probe := SphereShape3D.new()
@@ -44,6 +45,8 @@ var _base_fov := 72.0
 var _touch_look := Vector2.ZERO
 var _target_hidden := false
 var _aim_blend := 0.0
+var _chase_blend := 0.0
+var _time := 0.0
 
 
 func _ready() -> void:
@@ -162,9 +165,15 @@ func _process(delta: float) -> void:
 		_follow_pos = want
 	else:
 		_follow_pos = Util.damp_v3(_follow_pos, want, 14.0, delta)
-	_arm_want = lerpf(distance - crouch * 0.5 + sprint * 0.5, AIM_ARM, smoothstep(0.0, 1.0, _aim_blend))
+	_chase_blend = move_toward(_chase_blend, 1.0 if chase else 0.0, delta * 1.5)
+	_arm_want = lerpf(distance - crouch * 0.5 + sprint * 0.5 + _chase_blend * 0.3, AIM_ARM, smoothstep(0.0, 1.0, _aim_blend))
 	_update_follow_camera(delta, false)
-	camera.fov = lerpf(camera.fov, lerpf(_base_fov + sprint * 7.0, aim_fov, _aim_blend), 1.0 - exp(-(4.0 + 6.0 * _aim_blend) * delta))
+	camera.fov = lerpf(camera.fov, lerpf(_base_fov + sprint * 7.0 + _chase_blend * 4.0, aim_fov, _aim_blend), 1.0 - exp(-(4.0 + 6.0 * _aim_blend) * delta))
+	if _chase_blend > 0.01:
+		_time += delta
+		var sway := _chase_blend * (0.4 + 0.6 * sprint)
+		camera.rotate_object_local(Vector3.FORWARD, sin(_time * 5.3) * 0.006 * sway)
+		camera.rotate_object_local(Vector3.RIGHT, sin(_time * 10.6 + 0.8) * 0.004 * sway)
 	if _shake > 0.0:
 		_shake = maxf(0.0, _shake - delta * 2.0)
 		camera.h_offset = randf_range(-1.0, 1.0) * _shake * 0.05

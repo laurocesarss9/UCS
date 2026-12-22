@@ -1,4 +1,4 @@
-extends Node
+extends "res://tools/shot_stage.gd"
 ## Fotos do trabalho policial (validação visual).
 ##   poses:  xvfb-run godot --path . res://tools/police_shots.tscn -- <pasta> poses [pose,pose,...]
 ##           prancha com cada pose de frente e de lado, no estúdio;
@@ -9,16 +9,10 @@ extends Node
 const POSES := ["halt", "hands_up", "hands_head", "palms", "film", "search", "cuffing", "cuffed", "peek", "radio"]
 const CELL := Vector2i(230, 420)
 
-var out_dir := "user://policia"
-var ui: UIRoot
-var world: World
-var session: GameSession
-
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
-	out_dir = args[0] if args.size() > 0 else out_dir
-	DirAccess.make_dir_recursive_absolute(out_dir)
+	_open_dir(args)
 	if args.size() > 1 and args[1] == "cena":
 		await _scene(float(args[2]) if args.size() > 2 else 16.0)
 	else:
@@ -79,25 +73,7 @@ func _poses(list: Array) -> void:
 
 # ------------------------------------------------------------------ cena
 func _scene(hour: float) -> void:
-	SaveSystem.save_dir = "user://fotos_policia"
-	Settings.profile = QualityProfiles.profile("medio").duplicate()
-	get_window().size = Vector2i(1280, 720)
-	ui = UIRoot.new()
-	add_child(ui)
-	world = World.new()
-	add_child(world)
-	await world.build_async()
-	session = GameSession.new()
-	add_child(session)
-	session.setup(world, ui)
-	ui.loading.visible = false
-	RenderingServer.render_loop_enabled = false
-	session.new_shift()
-	world.time_of_day.set_hour(hour)
-	world.time_of_day.paused = true
-	var police := session.police
-	var player := session.player
-	await _seconds(2.0)
+	await _start_shift(hour)
 	await _shot("01_rua")
 	var n := _pick()
 	var to := n.global_position - player.global_position
@@ -171,45 +147,3 @@ func _pick() -> NPC:
 		if best == null or n.global_position.distance_to(session.player.global_position) < best.global_position.distance_to(session.player.global_position):
 			best = n
 	return best
-
-
-func _choose(act: String) -> void:
-	var list: Array = DialogueManager.current_line.get("choices", [])
-	for i in list.size():
-		if String(list[i].get("act", "")) == act:
-			DialogueManager.choose(i)
-			return
-	print("[policia] sem a escolha ", act)
-
-
-func _to_choice() -> void:
-	await _until(func() -> bool: return DialogueManager.is_awaiting_choice(), 12.0, true)
-
-
-func _until(cond: Callable, limit: float, advance: bool = false) -> void:
-	var t := 0.0
-	while t < limit and not cond.call():
-		if advance:
-			DialogueManager.advance()
-		await get_tree().process_frame
-		t += get_process_delta_time()
-
-
-## Entre uma foto e outra nada é desenhado (a simulação corre muito mais rápido sem GPU).
-func _shot(id: String) -> void:
-	RenderingServer.render_loop_enabled = true
-	for i in 3:
-		await RenderingServer.frame_post_draw
-	var path := out_dir.path_join(id + ".png")
-	get_viewport().get_texture().get_image().save_png(path)
-	print("[policia] ", path)
-	RenderingServer.render_loop_enabled = false
-
-
-func _seconds(s: float) -> void:
-	await get_tree().create_timer(s).timeout
-
-
-func _frames(n: int) -> void:
-	for i in n:
-		await get_tree().process_frame

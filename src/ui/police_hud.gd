@@ -1,9 +1,11 @@
 class_name PoliceHud
 extends Control
-## HUD do trabalho policial: quem está sendo observado (roupa, distância e o verbo do botão), a
-## plateia em volta e quem está sob custódia. Só lê o PoliceDirector; não decide nada.
+## HUD do trabalho policial: o chamado da Central (oferta e andamento), quem está sendo observado
+## (roupa, distância e o verbo do botão), a perseguição (distância, fôlego de quem foge, tempo de
+## busca), a plateia em volta e quem está sob custódia. Só lê o PoliceDirector; não decide nada.
 
 var director: PoliceDirector
+var touch: TouchControls               # o rótulo do botão de ordem acompanha a situação
 
 var _card: PanelContainer
 var _card_title: Label
@@ -14,9 +16,25 @@ var _card_verb: Label
 var _crowd_box: PanelContainer
 var _crowd_text: Label
 var _film_text: Label
+var _call: PanelContainer
+var _call_title: Label
+var _call_text: Label
+var _call_info: Label
+var _call_hint: HBoxContainer
+var _call_key: Label
+var _call_verb: Label
+var _call_bar: ProgressBar
 var _status: PanelContainer
 var _status_title: Label
 var _status_text: Label
+var _chase: PanelContainer
+var _chase_title: Label
+var _chase_text: Label
+var _chase_bar: ProgressBar
+var _chase_note: Label
+var _chase_hint: HBoxContainer
+var _chase_key: Label
+var _chase_verb: Label
 var _reticle: Control
 var _time := 0.0
 
@@ -34,9 +52,52 @@ func _ready() -> void:
 	UITheme.fill(_reticle)
 	_reticle.draw.connect(_draw_reticle)
 	add_child(_reticle)
+	_build_call()
 	_build_card()
 	_build_crowd()
 	_build_status()
+	_build_chase()
+
+
+func _build_call() -> void:
+	_call = UITheme.panel(Vector2(430, 0), UITheme.PANEL, 16)
+	UITheme.anchor(_call, Control.PRESET_TOP_LEFT, Vector2(36, 34))
+	add_child(_call)
+	var v := UITheme.vbox(4)
+	_call.add_child(v)
+	var head := UITheme.hbox(10)
+	head.add_child(UITheme.accent_bar(5, 22))
+	_call_title = UITheme.label("", 19, UITheme.ACCENT, UITheme.FONT_TITLE)
+	head.add_child(_call_title)
+	v.add_child(head)
+	_call_text = UITheme.label("", 22, UITheme.TEXT, UITheme.FONT_SEMIBOLD)
+	_call_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_call_text.custom_minimum_size.x = 400
+	v.add_child(_call_text)
+	_call_info = UITheme.label("", 18, UITheme.MUTED)
+	v.add_child(_call_info)
+	_call_hint = UITheme.hbox(10)
+	_call_hint.add_child(_key_box("T"))
+	_call_key = _call_hint.get_child(0).get_child(0)
+	_call_verb = UITheme.label("", 20, UITheme.TEXT, UITheme.FONT_SEMIBOLD)
+	_call_hint.add_child(_call_verb)
+	v.add_child(_call_hint)
+	_call_bar = ProgressBar.new()
+	_call_bar.show_percentage = false
+	_call_bar.custom_minimum_size = Vector2(400, 5)
+	_call_bar.max_value = 1.0
+	_call_bar.step = 0.001
+	_call_bar.add_theme_stylebox_override("background", UITheme.box(Color(0, 0, 0, 0.5), 2))
+	_call_bar.add_theme_stylebox_override("fill", UITheme.box(UITheme.ACCENT, 2))
+	v.add_child(_call_bar)
+	_call.visible = false
+
+
+func _key_box(text: String) -> PanelContainer:
+	var key := PanelContainer.new()
+	key.add_theme_stylebox_override("panel", UITheme.box(UITheme.ACCENT, 4, 0, Vector2(8, 1)))
+	key.add_child(UITheme.label(text, 19, UITheme.BG, UITheme.FONT_TITLE))
+	return key
 
 
 func _build_card() -> void:
@@ -52,11 +113,8 @@ func _build_card() -> void:
 	_card_text.custom_minimum_size.x = 306
 	v.add_child(_card_text)
 	_card_hint = UITheme.hbox(10)
-	var key := PanelContainer.new()
-	key.add_theme_stylebox_override("panel", UITheme.box(UITheme.ACCENT, 4, 0, Vector2(8, 1)))
-	_card_key = UITheme.label("Q", 19, UITheme.BG, UITheme.FONT_TITLE)
-	key.add_child(_card_key)
-	_card_hint.add_child(key)
+	_card_hint.add_child(_key_box("Q"))
+	_card_key = _card_hint.get_child(0).get_child(0)
 	_card_verb = UITheme.label("", 20, UITheme.TEXT, UITheme.FONT_SEMIBOLD)
 	_card_hint.add_child(_card_verb)
 	v.add_child(_card_hint)
@@ -89,14 +147,104 @@ func _build_status() -> void:
 	_status.visible = false
 
 
+func _build_chase() -> void:
+	_chase = UITheme.panel(Vector2(460, 0), Color(0.05, 0.06, 0.08, 0.8), 14)
+	UITheme.anchor(_chase, Control.PRESET_CENTER_TOP, Vector2(0, 34))
+	add_child(_chase)
+	var v := UITheme.vbox(5)
+	_chase.add_child(v)
+	var head := UITheme.hbox(10)
+	head.add_child(UITheme.accent_bar(5, 22))
+	_chase_title = UITheme.label("", 21, UITheme.DANGER, UITheme.FONT_TITLE)
+	head.add_child(_chase_title)
+	v.add_child(head)
+	_chase_text = UITheme.label("", 20, UITheme.TEXT, UITheme.FONT_SEMIBOLD)
+	_chase_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_chase_text.custom_minimum_size.x = 430
+	v.add_child(_chase_text)
+	_chase_bar = ProgressBar.new()
+	_chase_bar.show_percentage = false
+	_chase_bar.custom_minimum_size = Vector2(430, 6)
+	_chase_bar.max_value = 1.0
+	_chase_bar.step = 0.001
+	_chase_bar.add_theme_stylebox_override("background", UITheme.box(Color(0, 0, 0, 0.5), 2))
+	_chase_bar.add_theme_stylebox_override("fill", UITheme.box(UITheme.DANGER, 2))
+	v.add_child(_chase_bar)
+	_chase_note = UITheme.label("", 17, UITheme.MUTED)
+	v.add_child(_chase_note)
+	_chase_hint = UITheme.hbox(10)
+	_chase_hint.add_child(_key_box("Q"))
+	_chase_key = _chase_hint.get_child(0).get_child(0)
+	_chase_verb = UITheme.label("", 20, UITheme.TEXT, UITheme.FONT_SEMIBOLD)
+	_chase_hint.add_child(_chase_verb)
+	v.add_child(_chase_hint)
+	_chase.visible = false
+
+
 func _process(delta: float) -> void:
 	if director == null or not is_visible_in_tree():
 		return
 	_time += delta
 	_reticle.queue_redraw()
+	_update_call()
 	_update_card()
 	_update_crowd()
 	_update_status()
+	_update_chase()
+	if touch != null:
+		var verb := director.order_verb()
+		touch.set_label("order", "SEGURAR" if verb == "Segurar" else ("PARAR" if verb == "Mandar parar" else "ABORDAR"))
+
+
+## Perseguição: quanto falta alcançar e quanto fôlego a pessoa ainda tem; na busca, quem procurar
+## e o tempo que resta.
+func _update_chase() -> void:
+	var p := director.pursuit
+	_chase.visible = p != null and p.phase in [Pursuit.Phase.RUN, Pursuit.Phase.SEARCH]
+	if not _chase.visible:
+		return
+	var searching := p.phase == Pursuit.Phase.SEARCH
+	var verb := p.verb()
+	if searching:
+		_chase_title.text = "PERDEU DE VISTA"
+		_chase_text.text = "Procure %s" % p.description()
+		_chase_bar.value = 1.0 - clampf(p.search_time / Pursuit.SEARCH_TIME, 0.0, 1.0)
+		_chase_note.text = "Quem estava na rua pode ter visto. Chegando devagar, a pessoa não percebe."
+	else:
+		_chase_title.text = "PERSEGUIÇÃO · %d m" % int(p.distance())
+		_chase_bar.value = p.runner.breath
+		_chase_note.text = "Fôlego de quem foge" if not p.runner.is_spent() else "Sem fôlego"
+	_chase_text.visible = searching
+	_chase_hint.visible = verb != ""
+	_chase_key.text = InputConfig.glyph("order")
+	_chase_verb.text = verb
+	_chase_verb.modulate.a = 1.0 if p.can_shout() or verb == "Segurar" else 0.5
+
+
+## Chamado oferecido (com o tempo que resta para atender) ou em andamento.
+func _update_call() -> void:
+	var c := director.calls
+	var s := c.scene
+	_call.visible = s != null and director.active and not MissionManager.is_active()
+	if not _call.visible:
+		return
+	var offer := c.state == CallDirector.State.OFFER
+	_call_title.text = "%s · %s" % ["CENTRAL" if offer else "CHAMADO", CallBook.title(s.kind).to_upper()]
+	_call_text.text = String(s.words.rua) if offer else s.status_text()
+	var target: Vector3 = WorldRegistry.markers.chamado.position if WorldRegistry.markers.has("chamado") else s.place
+	var d := director.player.global_position.distance_to(target)
+	if WorldRegistry.markers.has("chamado") and String(WorldRegistry.markers.chamado.kind) == "area" \
+			and d < float(WorldRegistry.markers.chamado.radius):
+		_call_info.text = "Você está na área da busca"
+	else:
+		_call_info.text = "%d m · %s" % [int(d), String(s.words.rua)] if not offer else "%d m daqui" % int(d)
+	var verb := "Atender" if offer else s.radio_text()
+	_call_hint.visible = true
+	_call_key.text = InputConfig.glyph("radio")
+	_call_verb.text = verb if verb != "" else "Segurar para desistir"
+	_call_verb.modulate.a = 1.0 if verb != "" else 0.55
+	_call_bar.visible = offer or c.hold > 0.0
+	_call_bar.value = c.time_left / CallDirector.OFFER_TIME if offer else maxf(c.hold, 0.0)
 
 
 func _update_card() -> void:
@@ -104,7 +252,7 @@ func _update_card() -> void:
 	var novice := GameState.service_total("abordagens") < PoliceDirector.HINTS
 	var verb := director.order_verb()
 	var on := t != null and is_instance_valid(t) and director.can_act() and (director.aiming or (novice and verb != ""))
-	if director.encounter != null and verb == "":
+	if director.encounter != null and verb == "" or director.pursuit != null and not director.aiming:
 		on = false
 	_card.visible = on
 	if not on:

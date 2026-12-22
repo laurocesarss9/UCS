@@ -1,11 +1,14 @@
 class_name SupportUnit
 extends Node3D
 ## Viatura de apoio: vem pela rua com o giroflex ligado, para perto de quem chamou, um policial
-## desce, recebe a pessoa conduzida e a viatura vai embora. No morro, onde não entra carro, ela
-## espera na boca da comunidade (a saída mais próxima pela rede de pedestres).
+## desce, recebe quem vai ser levado e a viatura vai embora. No morro, onde não entra carro, ela
+## espera na boca da comunidade (a saída mais próxima pela rede de pedestres). Também serve de
+## ambulância (kind "ambulancia"), com um socorrista que vai até o paciente (`attend`).
 ##
 ## O trajeto é uma reta ao longo da via (dirigir de verdade é da Fase 4): começa o mais longe que a
 ## rua permitir, de preferência fora da vista.
+
+const GROUP := "apoio"                 # todas as viaturas em serviço (PoliceDirector.reset() as remove)
 
 signal ready_to_receive()
 signal handed_over(npc: NPC)
@@ -18,8 +21,12 @@ const BRAKE := 4.2
 const MAX_RUN := 95.0
 const MIN_RUN := 24.0
 const RECEIVE_RANGE := 5.0
-const DELAY := 5.0                     # segundos entre o pedido e a viatura aparecer na rua
+const DELAY := 5.0
+const FAR_WALK := 14.0                 # além disso, a pé vai pela calçada em vez de reto
 
+var kind := "viatura"
+var delay := DELAY                     # segundos entre o pedido e a viatura aparecer na rua
+var attend: Variant = null             # NPC ou ponto até onde vai quem desce (senão, espera na calçada)
 var layout: CityLayout
 var crowd: Crowd
 var phase := Phase.WAITING
@@ -37,7 +44,7 @@ var _dir := Vector3.FORWARD
 var _s := 0.0                          # metros até o ponto de parada
 var _v := 0.0
 var _timer := DELAY
-var _passenger: NPC
+var _passengers: Array[Dictionary] = []  # {npc, path, i, wait}: quem está indo para a porta de trás
 var _side := Vector3.RIGHT             # lado da calçada
 var _walk_i := 0
 var _officer_path := PackedVector3Array()
@@ -45,8 +52,11 @@ var _engine: AudioStreamPlayer3D
 
 
 ## Escolhe a rua e o ponto de parada perto de `near`. Devolve falso se não houver rua.
-func request(p_layout: CityLayout, p_crowd: Crowd, near: Vector3) -> bool:
+func request(p_layout: CityLayout, p_crowd: Crowd, near: Vector3, p_kind: String = "viatura") -> bool:
 	name = "Apoio"
+	add_to_group(GROUP)
+	kind = p_kind
+	_timer = delay
 	layout = p_layout
 	crowd = p_crowd
 	var base := near
@@ -74,7 +84,7 @@ func request(p_layout: CityLayout, p_crowd: Crowd, near: Vector3) -> bool:
 		return false
 	street = String(best.name)
 	_plan(best, q)
-	var list: Array = PoliceText.node("apoio/oficiais")
+	var list: Array = PoliceText.node("apoio/socorristas" if kind == "ambulancia" else "apoio/oficiais")
 	var o: Dictionary = list[randi() % list.size()]
 	officer_name = String(o.nome)
 	officer_gender = String(o.genero)
@@ -151,8 +161,6 @@ func _physics_process(delta: float) -> void:
 			if _s > 30.0 and (_s > 140.0 or layout.road_at(p.x, p.z).is_empty() or not crowd._in_view(vehicle.global_position)):
 				left.emit()
 				queue_free()
-
-
 	if _engine != null and _engine.playing:
 		_engine.pitch_scale = 0.8 + _v * 0.075
 
@@ -177,7 +185,7 @@ func _spawn_vehicle() -> void:
 	phase = Phase.COMING
 	_v = SPEED
 	vehicle = ParkedVehicle.new()
-	vehicle.setup({"id": "", "kind": "viatura", "pos": stop_point - _dir * _s, "yaw": CityLayout.yaw_from_dir(_dir),
+	vehicle.setup({"id": "", "kind": kind, "pos": stop_point - _dir * _s, "yaw": CityLayout.yaw_from_dir(_dir),
 		"color": Color(0.95, 0.95, 0.95), "seed": 5.0})
 	add_child(vehicle)
 	vehicle.set_siren(true)
@@ -197,11 +205,14 @@ func _arrive() -> void:
 	phase = Phase.ON_SCENE
 	_engine.stop()
 	AudioManager.play_sfx_3d("carro_porta", vehicle.global_position, -2.0)
-	var a := Appearance.from_dict({
+	var look := {
 		"skin": Appearance.SKIN_TONES[randi() % Appearance.SKIN_TONES.size()], "hair": "bun" if officer_gender == "f" else "buzz",
 		"hair_color": Appearance.HAIR_COLORS[randi() % 4], "outfit": "tactical", "top": "#4B525B", "bottom": "#454B53",
 		"shoes": "#141414", "height": 0.96 if officer_gender == "f" else 1.0, "extras": ["vest", "belt", "radio", "cap"],
-	})
+	}
+	if kind == "ambulancia":
+		look.merge({"outfit": "hoodie", "top": "#C8401E", "bottom": "#23395B", "extras": ["belt", "radio"]}, true)
+	var a := Appearance.from_dict(look)
 	officer = crowd.borrow(a, "princesa")
 	officer.take_over(self)
 	officer.display_name = officer_name
@@ -210,19 +221,42 @@ func _arrive() -> void:
 	officer.place(door, CityLayout.yaw_from_dir(_dir), false)
 	officer.rig.pose = "idle"
 	_officer_path = PackedVector3Array([stop_point - _side * 1.3 + _dir * 2.9, stop_point + _side * 1.3 + _dir * 2.9, meeting_point()])
+	if attend != null:
+		var to := _attend_point()
+		var back := meeting_point() - to
+		back.y = 0.0
+		_officer_path.append_array(_on_foot(meeting_point(), to + back.normalized() * minf(0.85, back.length())))
 	_walk_i = 0
+
+
+func _attend_point() -> Vector3:
+	return (attend as Node3D).global_position if attend is Node3D else attend
+
+
+## Caminho a pé entre dois pontos: reto quando é perto; senão, pela calçada.
+func _on_foot(from: Vector3, to: Vector3) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	if layout.ped != null and from.distance_to(to) > FAR_WALK:
+		out = layout.ped.find_path(layout.ped.nearest(from, 40.0), layout.ped.nearest(to, 40.0))
+	out.append(to)
+	return out
 
 
 func _walk_officer(delta: float) -> void:
 	if officer == null or _walk_i >= _officer_path.size():
 		return
-	if officer.drive(_officer_path[_walk_i], 1.7, delta) < 0.12:
+	# o socorrista anda no passo do paciente; indo atender, tem pressa
+	var speed := 1.7
+	if kind == "ambulancia":
+		speed = 1.05 if not _passengers.is_empty() else 2.6
+	if officer.drive(_officer_path[_walk_i], speed, delta) < 0.12:
 		_walk_i += 1
 		if _walk_i >= _officer_path.size() and phase == Phase.ON_SCENE:
 			officer.rig.pose = "idle"
-			var player := WorldRegistry.player
-			if player != null:
-				officer.face_point(player.global_position)
+			if attend != null:
+				officer.face_point(_attend_point())
+			elif WorldRegistry.player != null:
+				officer.face_point(WorldRegistry.player.global_position)
 			ready_to_receive.emit()
 
 
@@ -241,12 +275,34 @@ func npc_interacted(_n: NPC, _by: Node) -> void:
 
 ## A pessoa conduzida entra na viatura, o policial volta ao volante e vão embora.
 func take(npc: NPC) -> void:
-	_passenger = npc
-	npc.take_over(self)
+	take_all([npc])
+
+
+func take_all(list: Array[NPC]) -> void:
+	var longest := 0.0
+	for i in list.size():
+		var n := list[i]
+		n.take_over(self)
+		n.rig.look_target = null
+		var seated := n.is_seated()
+		n.stand_up()
+		var door := stop_point + _side * 1.15 - _dir * (0.7 if i == 0 else 1.5)
+		door.y = layout.surface_height(door.x, door.z)
+		var path := _on_foot(n.global_position, door)
+		longest = maxf(longest, n.global_position.distance_to(path[0]) + PedGraph.length_of(path))
+		_passengers.append({"npc": n, "path": path, "i": 0, "wait": 0.7 * i + (0.6 if seated else 0.0)})
+	_go_back(longest)
+
+
+## Quem desceu volta ao volante. `walk`: metros que os passageiros têm de andar.
+func _go_back(walk: float = 0.0) -> void:
 	phase = Phase.BOARDING
-	_timer = 9.0
-	_officer_path = PackedVector3Array([stop_point + _side * 1.3 + _dir * 2.9, stop_point - _side * 1.3 + _dir * 2.9,
-		stop_point - _side * 1.35 + _dir * 0.3])
+	_timer = 8.0 + walk / 0.9
+	_officer_path = PackedVector3Array()
+	if officer != null and officer.global_position.distance_to(meeting_point()) > 3.0:
+		_officer_path.append_array(_on_foot(officer.global_position, meeting_point()))
+	_officer_path.append_array(PackedVector3Array([stop_point + _side * 1.3 + _dir * 2.9, stop_point - _side * 1.3 + _dir * 2.9,
+		stop_point - _side * 1.35 + _dir * 0.3]))
 	_walk_i = 0
 
 
@@ -256,11 +312,7 @@ func dismiss() -> void:
 		left.emit()
 		queue_free()
 	elif phase == Phase.ON_SCENE:
-		phase = Phase.BOARDING
-		_timer = 7.0
-		_officer_path = PackedVector3Array([stop_point + _side * 1.3 + _dir * 2.9, stop_point - _side * 1.3 + _dir * 2.9,
-			stop_point - _side * 1.35 + _dir * 0.3])
-		_walk_i = 0
+		_go_back(officer.global_position.distance_to(meeting_point()))
 	elif phase == Phase.COMING:
 		phase = Phase.LEAVING
 		_s = 0.0
@@ -268,16 +320,20 @@ func dismiss() -> void:
 
 func _board(delta: float) -> void:
 	_timer -= delta
-	if _passenger != null:
-		var door := stop_point + _side * 1.15 - _dir * 0.7
-		door.y = layout.surface_height(door.x, door.z)
-		if _passenger.drive(door, 1.2, delta) < 0.12 or _timer <= 0.0:
+	for k in range(_passengers.size() - 1, -1, -1):
+		var p := _passengers[k]
+		p.wait = float(p.wait) - delta
+		if float(p.wait) > 0.0:
+			continue
+		var path: PackedVector3Array = p.path
+		if (p.npc as NPC).drive(path[p.i], 1.2 if kind != "ambulancia" else 1.0, delta) < 0.12:
+			p.i = int(p.i) + 1
+		if int(p.i) >= path.size() or _timer <= 0.0:
 			AudioManager.play_sfx_3d("carro_porta", vehicle.global_position, -2.0)
-			var p := _passenger
-			_passenger = null
-			crowd.dismiss(p, true)
-			handed_over.emit(p)
-	if _passenger == null and (_walk_i >= _officer_path.size() or _timer <= -4.0):
+			_passengers.remove_at(k)
+			crowd.dismiss(p.npc, true)
+			handed_over.emit(p.npc)
+	if _passengers.is_empty() and (_walk_i >= _officer_path.size() or _timer <= -4.0):
 		if officer != null:
 			AudioManager.play_sfx_3d("carro_porta", vehicle.global_position, -2.0, 0.95)
 			crowd.dismiss(officer, false)
@@ -292,18 +348,20 @@ func _board(delta: float) -> void:
 
 ## Remove tudo na hora (teletransporte, fim da partida).
 func remove_now() -> void:
-	if officer != null:
-		crowd.dismiss(officer, false)
-		officer = null
-	if _passenger != null:
-		crowd.dismiss(_passenger, true)
-		_passenger = null
+	_send_people_away()
 	left.emit()
 	queue_free()
 
 
-func _exit_tree() -> void:
-	# a viatura some junto; os NPCs voltam ao pool
+func _send_people_away() -> void:
 	if officer != null and is_instance_valid(officer):
 		crowd.dismiss(officer, false)
-		officer = null
+	officer = null
+	for p in _passengers:
+		if is_instance_valid(p.npc):
+			crowd.dismiss(p.npc, true)
+	_passengers.clear()
+
+
+func _exit_tree() -> void:
+	_send_people_away()      # a viatura some junto; os NPCs voltam ao pool

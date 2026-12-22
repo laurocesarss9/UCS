@@ -60,7 +60,11 @@
       "O aparelho fica comigo e volta pro dono. {Os} vai como testemunha, não vou levar ninguém pres{o} por isso. Da próxima vez, pede a nota."
     ],
     "vista_grossa": ["Não vi nada. Some daqui."],
-    "soltar": ["Vou tirar as algemas. {Os} pode ir."]
+    "soltar": ["Vou tirar as algemas. {Os} pode ir."],
+    "liberar_gentil_fuga": [
+      "Medo eu entendo. Mas correr assusta todo mundo, inclusive a mim. Vai com calma, {senhor}.",
+      "Da próxima vez, respira e espera. Eu só queria conversar. Bom caminho."
+    ]
   },
   "resposta": {
     "vir": ["Tô vindo {vindo} e indo {indo}.", "Eu? {Vindo_frase} Agora tô indo {indo}.", "Tava {vindo_onde}. Daqui eu vou {indo}."],
@@ -89,7 +93,8 @@
     "fuga_inocente": [
       "Eu vi a farda e corri. Meu primo apanhou numa blitz ano passado. Foi medo, só medo.",
       "Sei lá, eu travei e corri. Eu não devo nada, pode olhar."
-    ]
+    ],
+    "liberado_gentil_fuga": ["Sério? Tá... tá bom. Obrigad{o}. Desculpa a correria.", "Eu achei que... deixa pra lá. Obrigad{o}, viu?"]
   },
   "central": {
     "limpo": ["Carcará 14, {nome_completo}: nada consta.", "Central pra Carcará 14. Nome limpo, nada consta."],
@@ -110,6 +115,7 @@
       {"nome": "Sgt. Neide", "genero": "f"},
       {"nome": "Cb. Teles", "genero": "m"}
     ],
+    "socorristas": [{"nome": "Socorrista Paula", "genero": "f"}, {"nome": "Socorrista Ivo", "genero": "m"}],
     "chamado": ["Central, Carcará 14. Preciso de uma viatura pra uma condução.", "Central, manda apoio pra uma condução, por favor."],
     "a_caminho": ["Copiado, Carcará 14. Viatura a caminho, {rua}.", "Carcará 14, apoio na {rua}. Aguarde."],
     "chegada": ["Chegamos, Ventura. Quem é?", "Tô aqui, parceiro. Conta pra mim."],
@@ -119,7 +125,9 @@
     "entrega_abuso": [
       "Ventura... qual é a acusação? Isso não passa na delegacia. Vão soltar {ele} em uma hora.",
       "Sem motivo nenhum? Amanhã a Major vai querer falar com você."
-    ]
+    ],
+    "recolher": ["Essa caixa aí? Deixa que a gente leva.", "Recolhendo. Depois passa lá pra assinar, Ventura."],
+    "levar_dois": ["Vamos, os dois. Na delegacia vocês conversam com calma.", "Vamos lá. E sem discussão no caminho, por favor."]
   },
   "consequencias": {
     "_doc": "Reputação e XP por desfecho. 'plateia' soma quando há 3 ou mais pessoas olhando; 'filmado', quando alguém filmou.",
@@ -167,6 +175,32 @@
       "registro": "Algemas sem motivo, soltura no local"
     },
     "abandono": {"rep": {"comunidade": -1}, "xp": 0, "registro": "Pessoa parada e deixada esperando"},
-    "fuga_custodia": {"rep": {"corporacao": -5}, "xp": 0, "registro": "Pessoa sob custódia foi embora"}
+    "fuga_custodia": {"rep": {"corporacao": -5}, "xp": 0, "registro": "Pessoa sob custódia foi embora"},
+    "fuga_conversa_gentil": {"rep": {"comunidade": 1}, "xp": 12, "registro": "Correu de medo: conversa e liberação"},
+    "fuga_conversa_seca": {"rep": {}, "xp": 6, "registro": "Correu de medo: liberação seca"},
+    "fuga_escapou": {"rep": {"corporacao": -1}, "xp": 0, "registro": "Fuga a pé: não foi alcançada"}
+  },
+  "perseguicao": {
+    "grito": ["Polícia! Para!", "Para aí! Ninguém vai te machucar!", "Ei! Parad{o}!", "Não faz isso, para!", "Chega! Para de correr!"],
+    "de_novo": ["De novo, não!", "Ah, não...", "Me deixa!"],
+    "esbarrao": ["Ei! Olha por onde anda!", "Ai! Que é isso?!", "Quase me derrubou!", "Que isso, gente?!"],
+    "povo": [
+      "Que que aconteceu?", "Sai da frente, sai da frente!", "Olha lá, tão correndo!", "Cuidado com a criança!", "Meu Deus do céu...",
+      "Devagar, vai derrubar alguém!"
+    ],
+    "viu": ["Foi pra lá, ó. Passou agora.", "Desceu por ali, quase me levou junto.", "Virou ali, tava sem ar.", "Vi, sim. Por ali."],
+    "nao_viu": ["Vi nada, não.", "Não sei, não. Eu tava no celular.", "Passou tanta gente...", "Prefiro não me meter, desculpa."],
+    "engano": ["Eu?! Eu tô só andando!", "Que foi? Não fiz nada!", "É comigo? Acho que você tá procurando outra pessoa."],
+    "rendeu": ["Tá bom! Tá bom, parei!", "Parei, parei!", "Chega. Não corro mais."],
+    "cansou": ["Não... não dá mais...", "Peraí... não consigo... não consigo mais...", "Ai... minhas pernas..."],
+    "encurralada": ["Tá, tá. Não tem mais pra onde ir.", "Calma! Calma, eu parei!"],
+    "radio_inicio": ["Central, fuga a pé {na_rua}. {Descricao}. Tô atrás.", "Ventura na rede: perseguição a pé {na_rua}. {Descricao}."],
+    "central_inicio": ["Copiado, Ventura. Cuidado com quem tá na rua.", "Copiado. Vai cantando a posição pra gente."],
+    "radio_perdeu": ["Perdi de vista {na_rua}. Vou procurar em volta.", "Central, sumiu {na_rua}. Vou perguntar por aqui."],
+    "central_perdeu": ["Copiado. {Descricao}, certo? Alguém deve ter visto.", "Copiado, Ventura. Vai com calma que alguém viu passar."],
+    "radio_escapou": ["Negativo, Central. Escapou.", "Central, sumiu de vez. Encerro por aqui."],
+    "central_escapou": ["Copiado. Ninguém se machucou, já valeu. Volta pra patrulha.", "Tudo bem, Ventura. Fica pra outra."],
+    "radio_fim": ["Central, alcancei. Tá tudo tranquilo por aqui.", "Parou {na_rua}, Central. Tá sob controle."],
+    "central_fim": ["Copiado. Respira primeiro, conversa depois.", "Boa, Ventura. Qualquer coisa, chama."]
   }
 }

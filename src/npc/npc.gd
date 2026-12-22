@@ -15,7 +15,7 @@ signal arrived()
 enum Mode { STORY, AMBIENT }
 
 const TURN_RATE := 6.0
-const STANDING_POSES := ["idle", "arms_crossed", "phone", "talk", "radio", "point", "umbrella", "hands_up", "cuffed"]
+const STANDING_POSES := ["idle", "arms_crossed", "phone", "talk", "radio", "point", "umbrella", "hands_up", "cuffed", "tired"]
 
 var npc_id := ""
 var character_key := "pedestre"
@@ -35,6 +35,7 @@ var citizen_id := -1            # morador da agenda (Citizens), ou −1
 var person_seed := 0            # semente da ficha (PersonFile)
 var person: PersonFile = null   # ficha de quem já foi abordado ou envolvido num chamado
 var busy_by: Object = null      # sistema no comando (ver acima)
+var scene: Object = null        # chamado que responde pela interação sem assumir a pessoa (ela segue livre)
 var held := false               # parada por quem está no comando: a rota espera
 var umbrella_color: Color:      # cor do guarda-chuva (o figurante usa a mesma)
 	get:
@@ -51,6 +52,8 @@ var _arrive_pose := ""
 var _arrive_yaw := NAN
 var _moving := false
 var _wait := 0.0
+var _blocked := 0.0             # há quanto tempo o jogador está no caminho
+var _around := 0.0              # lado por onde o contorna (−1 ou 1; 0 = nenhum)
 var _talk_timer := 0.0
 var _bark_cooldown := 0.0
 var _face_yaw := NAN
@@ -191,6 +194,7 @@ func new_identity(p_seed: int) -> void:
 	person_seed = p_seed
 	person = null
 	busy_by = null
+	scene = null
 	held = false
 	_seat = {}
 	_talk_timer = 0.0
@@ -228,7 +232,7 @@ func is_busy() -> bool:
 func hold(face: Variant = null) -> void:
 	held = true
 	_wait = 0.0
-	if rig.pose in ["phone", "talk", "umbrella"] and not has_umbrella():
+	if rig.pose in ["phone", "talk", "umbrella", "dance"] and not has_umbrella():
 		rig.pose = "idle"
 	if face is Vector3 and not is_seated():
 		face_point(face)
@@ -248,7 +252,7 @@ func stand_up() -> void:
 	var right := Vector3(cos(yaw), 0.0, -sin(yaw))
 	var target := global_position
 	for d: Vector3 in [fwd * 0.6, (fwd + right).normalized() * 0.8, (fwd - right).normalized() * 0.8, right * 0.8, -right * 0.8]:
-		if _fits_at(global_position + d):
+		if fits_at(global_position + d):
 			target = global_position + d
 			break
 	rig.pose = "idle"
@@ -260,7 +264,8 @@ func stand_up() -> void:
 	tw.tween_property(self, "global_position", target, 0.45).set_trans(Tween.TRANS_SINE)
 
 
-func _fits_at(p: Vector3) -> bool:
+## Cabe uma pessoa em pé neste ponto? (parede, carro ou objeto no caminho)
+func fits_at(p: Vector3) -> bool:
 	var q := PhysicsShapeQueryParameters3D.new()
 	var cap := CapsuleShape3D.new()
 	cap.radius = 0.24
@@ -360,17 +365,26 @@ func set_umbrella(on: bool, col: Color = Color(0.1, 0.1, 0.12)) -> void:
 
 # ------------------------------------------------------------------ conversa
 func _prompt() -> String:
-	if busy_by != null and is_instance_valid(busy_by):
-		return str(busy_by.call("npc_prompt", self)) if busy_by.has_method("npc_prompt") else ""
+	var who := _in_charge()
+	if who != null:
+		return str(who.call("npc_prompt", self)) if who.has_method("npc_prompt") else ""
 	if mode == Mode.STORY:
 		return "Conversar com %s" % display_name
 	return "Cumprimentar"
 
 
-func _on_interacted(by: Node) -> void:
+## Quem responde pela interação: o sistema no comando ou o chamado de que a pessoa faz parte.
+func _in_charge() -> Object:
 	if busy_by != null and is_instance_valid(busy_by):
-		if busy_by.has_method("npc_interacted"):
-			busy_by.call("npc_interacted", self, by)
+		return busy_by
+	return scene if scene != null and is_instance_valid(scene) else null
+
+
+func _on_interacted(by: Node) -> void:
+	var who := _in_charge()
+	if who != null:
+		if who.has_method("npc_interacted"):
+			who.call("npc_interacted", self, by)
 		return
 	if mode == Mode.STORY:
 		var dlg := MissionManager.get_dialogue_for(npc_id)
@@ -467,14 +481,24 @@ func _step_path(delta: float, player: Node3D) -> void:
 	var to := target - pos
 	var flat := Vector3(to.x, 0.0, to.z)
 	var dist := flat.length()
-	# Cede passagem ao jogador
+	# Cede passagem ao jogador; se ele continua parado no caminho, contorna
 	if player != null:
 		var pd := player.global_position - pos
 		pd.y = 0.0
-		if pd.length() < 1.15 and flat.length() > 0.01 and pd.normalized().dot(flat.normalized()) > 0.45:
-			_speed = move_toward(_speed, 0.0, delta * 6.0)
-			_wait = 0.5
+		if pd.length() < 1.15 and dist > 0.01 and pd.normalized().dot(flat / dist) > 0.45:
+			_blocked += delta
+			if _blocked >= 0.8 and dist < 1.2 and _path_i < _path.size() - 1:
+				_advance_point()         # ele está em cima deste ponto: segue para o próximo
+			elif _blocked < 0.8 or not _go_around(delta, flat / dist, pd):
+				_speed = move_toward(_speed, 0.0, delta * 6.0)
+				if _blocked > 1.6 and _bark_cooldown <= 0.0 and mode == Mode.AMBIENT:
+					_bark_cooldown = 9.0       # sem espaço para passar
+					face_point(player.global_position)
+					comment(["Com licença...", "Dá licença, por favor?", "Posso passar?"][randi() % 3])
 			return
+		_blocked = maxf(0.0, _blocked - delta)
+		if _blocked <= 0.0:
+			_around = 0.0
 	if dist < 0.25:
 		_advance_point()
 		return
@@ -482,15 +506,33 @@ func _step_path(delta: float, player: Node3D) -> void:
 	var step := minf(_speed * delta, dist)
 	var dir := flat / dist
 	var next := pos + dir * step
-	# altura: interpola entre o ponto anterior e o alvo
+	# altura: interpola entre o ponto anterior e o alvo (indo para o primeiro ponto, de onde está)
 	var prev := _prev_point()
 	var seg := Vector2(target.x - prev.x, target.z - prev.z)
-	var t := 1.0
 	if seg.length() > 0.01:
-		t = clampf(Vector2(next.x - prev.x, next.z - prev.z).dot(seg) / seg.length_squared(), 0.0, 1.0)
-	next.y = lerpf(prev.y, target.y, t)
+		var t := clampf(Vector2(next.x - prev.x, next.z - prev.z).dot(seg) / seg.length_squared(), 0.0, 1.0)
+		next.y = lerpf(prev.y, target.y, t)
+	else:
+		next.y = pos.y + (target.y - pos.y) * step / dist
 	global_position = next
 	_face_yaw = CityLayout.yaw_from_dir(dir)
+
+
+## Um passo para o lado de quem está no caminho. Escolhe o lado mais livre e fica nele até passar.
+func _go_around(delta: float, dir: Vector3, blocker: Vector3) -> bool:
+	var side := Vector3(-dir.z, 0.0, dir.x)
+	if _around == 0.0:
+		_around = -1.0 if side.dot(blocker) > 0.0 else 1.0
+		if not fits_at(global_position + side * (_around * 1.0)) and fits_at(global_position - side * (_around * 1.0)):
+			_around = -_around
+	if not fits_at(global_position + side * (_around * 0.35)):
+		_around = -_around
+		if not fits_at(global_position + side * (_around * 0.35)):
+			return false
+	_speed = move_toward(_speed, minf(walk_speed, 1.1), delta * 2.5)
+	global_position += side * (_around * _speed * delta)
+	_face_yaw = CityLayout.yaw_from_dir((dir + side * (_around * 1.5)).normalized())
+	return true
 
 
 func _prev_point() -> Vector3:

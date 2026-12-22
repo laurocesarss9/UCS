@@ -9,8 +9,9 @@ signal footstep(left: bool)
 
 const BLEND_RATE := 9.0
 const UPPER_POSES := ["arms_crossed", "phone", "hands_up", "cuffed", "talk", "point", "radio", "umbrella",
-	"halt", "hands_head", "palms", "film", "search", "cuffing", "peek"]
-const FULL_POSES := ["sit", "sit_floor", "kneel"]
+	"halt", "hands_head", "palms", "film", "search", "cuffing", "peek", "grab"]
+const FULL_POSES := ["sit", "sit_floor", "kneel", "tend", "dance", "tired"]
+const DANCE_TEMPO := 2.1          # batidas por segundo (126 bpm, o tempo da música das festas)
 
 var skeleton: Skeleton3D
 var mesh_instance: MeshInstance3D
@@ -354,6 +355,39 @@ func _pose_target(p: String, breathe: float) -> Dictionary:
 				HumanoidMesh.UARM_R: _q(0.7, 0.0, 0.1), HumanoidMesh.LARM_R: _q(0.5),
 				HumanoidMesh.SPINE: _q(-0.22 + breathe), HumanoidMesh.CHEST: _q(-0.05), HumanoidMesh.HEAD: _q(-0.05),
 			}
+		"tend":
+			# um joelho no chão, junto de alguém caído: uma mão no ombro, a outra segurando a mão
+			return {
+				-1: Vector3(0, 0.52, 0.1),
+				HumanoidMesh.HIPS: _q(-0.08),
+				HumanoidMesh.ULEG_L: _q(1.35, 0, 0.14), HumanoidMesh.LLEG_L: _q(-1.45), HumanoidMesh.FOOT_L: _q(0.12),
+				HumanoidMesh.ULEG_R: _q(-0.05, 0, -0.08), HumanoidMesh.LLEG_R: _q(-1.52), HumanoidMesh.FOOT_R: _q(-0.55),
+				HumanoidMesh.SPINE: _q(-0.24 + breathe), HumanoidMesh.CHEST: _q(-0.08), HumanoidMesh.HEAD: _q(-0.12),
+				HumanoidMesh.UARM_R: _q(1.05, 0.0, 0.05), HumanoidMesh.LARM_R: _q(0.32),
+				HumanoidMesh.UARM_L: _q(0.62, 0.0, 0.05), HumanoidMesh.LARM_L: _q(0.85, 0.0, 0.2),
+			}
+		"dance":
+			return _dance()
+		"tired":
+			# sem fôlego: curvado, mãos nos joelhos, o tronco subindo e descendo com a respiração
+			var gasp := sin(_time * 5.2) * 0.07
+			return {
+				-1: Vector3(0, 0.9, 0.12),
+				HumanoidMesh.HIPS: _q(-0.3),
+				HumanoidMesh.ULEG_L: _q(0.62, 0, -0.1), HumanoidMesh.LLEG_L: _q(-0.5), HumanoidMesh.FOOT_L: _q(0.18),
+				HumanoidMesh.ULEG_R: _q(0.62, 0, 0.1), HumanoidMesh.LLEG_R: _q(-0.5), HumanoidMesh.FOOT_R: _q(0.18),
+				HumanoidMesh.SPINE: _q(-0.5 + gasp), HumanoidMesh.CHEST: _q(-0.18 + gasp * 0.5),
+				HumanoidMesh.NECK: _q(0.2), HumanoidMesh.HEAD: _q(0.35 - gasp),
+				HumanoidMesh.UARM_L: _q(1.12 - gasp, 0.0, -0.12), HumanoidMesh.LARM_L: _q(0.12),
+				HumanoidMesh.UARM_R: _q(1.12 - gasp, 0.0, 0.12), HumanoidMesh.LARM_R: _q(0.12),
+			}
+		"grab":
+			# segura pelo ombro: um braço esticado, o outro meio dobrado
+			return {
+				HumanoidMesh.UARM_R: _q(1.3, 0.0, 0.08), HumanoidMesh.LARM_R: _q(0.3), HumanoidMesh.HAND_R: _q(-0.35),
+				HumanoidMesh.UARM_L: _q(0.85, 0.0, 0.05), HumanoidMesh.LARM_L: _q(0.8, 0.0, 0.2),
+				HumanoidMesh.SPINE: _q(-0.18), HumanoidMesh.CHEST: _q(0.0, 0.22),
+			}
 		"kneel":
 			return {
 				-1: Vector3(0, 0.55, 0.15),
@@ -363,6 +397,27 @@ func _pose_target(p: String, breathe: float) -> Dictionary:
 				HumanoidMesh.UARM_R: _q(0.15, 0.0, 2.45), HumanoidMesh.LARM_R: _q(0.0, 0.0, 0.75),
 			}
 	return {}
+
+
+## Dança de rua, no tempo da música: o peso troca de perna, os joelhos amortecem a batida e os
+## braços acompanham. `_time` faz o papel do relógio da música.
+func _dance() -> Dictionary:
+	var beat := _time * DANCE_TEMPO
+	var sway := sin(beat * PI)                         # um lado por batida
+	var dip := 0.5 - 0.5 * cos(beat * TAU)             # afunda e volta em cada batida
+	var lift := maxf(0.0, sin(beat * PI * 0.5))        # de quando em quando, os braços sobem
+	var kl := 0.22 + 0.24 * dip * (0.5 + 0.5 * sway)
+	var kr := 0.22 + 0.24 * dip * (0.5 - 0.5 * sway)
+	return {
+		-1: Vector3(0.055 * sway, 0.955 - 0.045 * dip, 0.0),
+		HumanoidMesh.HIPS: _q(0.0, 0.2 * sway, 0.09 * sway),
+		HumanoidMesh.ULEG_L: _q(kl, 0, 0.07 - 0.05 * sway), HumanoidMesh.LLEG_L: _q(-kl * 2.0), HumanoidMesh.FOOT_L: _q(kl),
+		HumanoidMesh.ULEG_R: _q(kr, 0, -0.07 - 0.05 * sway), HumanoidMesh.LLEG_R: _q(-kr * 2.0), HumanoidMesh.FOOT_R: _q(kr),
+		HumanoidMesh.SPINE: _q(-0.07, -0.16 * sway, -0.07 * sway), HumanoidMesh.CHEST: _q(0.0, -0.14 * sway),
+		HumanoidMesh.UARM_L: _q(0.45 + 0.35 * sway, 0.0, -0.3 - 0.5 * lift), HumanoidMesh.LARM_L: _q(1.35 + 0.3 * lift),
+		HumanoidMesh.UARM_R: _q(0.45 - 0.35 * sway, 0.0, 0.3 + 0.5 * lift), HumanoidMesh.LARM_R: _q(1.35 + 0.3 * lift),
+		HumanoidMesh.HEAD: _q(-0.05 * dip, 0.0, 0.06 * sway),
+	}
 
 
 func _apply_look(t: Array[Quaternion], dt: float) -> void:

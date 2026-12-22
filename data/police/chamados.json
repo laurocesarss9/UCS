@@ -1,0 +1,739 @@
+{
+  "_doc": "Chamados da Central (src/police/calls). Cada tipo tem título, horário em que faz sentido, falas do rádio, diálogos e desfechos. Nos diálogos, o orador é a chave de uma pessoa da cena; os marcadores {chave.nome}, {chave.o}, {chave.ele}, {chave.Ele}, {chave.dele}, {chave.senhor}, {chave.os}, {chave.um} saem da ficha dela. Escolhas: 'se' exige uma marca da cena ('!marca' = que ela não exista), 'uma_vez' some depois de usada, 'act' é tratado pela cena: 'fim:x' encerra com o desfecho x, 'marca:x' guarda a marca x.",
+  "radio": {
+    "aceite": ["Carcará 14, copiado. Tô a pé, chego já.", "Central, Carcará 14 a caminho.", "Copiado. Carcará 14 assume essa."],
+    "resposta_recusa": ["Copiado, Carcará 14. Vou passar pra outra equipe."],
+    "sem_resposta": ["Sem resposta de quem tá perto. Outra equipe assume."],
+    "pedir": ["Central, Carcará 14 na escuta. Tem alguma coisa aqui por perto?"],
+    "nada": ["Carcará 14, tudo calmo por enquanto. Segue a ronda."],
+    "encerrar": ["Central, Carcará 14. Situação encerrada {na_rua}."],
+    "encerrado": ["Copiado, Carcará 14. Obrigada.", "Copiado. Bom trabalho, Carcará 14.", "Anotado, Carcará 14."],
+    "expirou": ["Carcará 14, quem ligou avisou que já se resolveu sozinho. Pode seguir."],
+    "desistir": ["Central, Carcará 14. Não vou conseguir concluir essa. Manda outra equipe."]
+  },
+  "tipos": {
+    "som_alto": {
+      "titulo": "Som alto",
+      "papeis": {
+        "vizinho": {"f": "Vizinha", "m": "Vizinho"},
+        "dono": {"f": "Dona da festa", "m": "Dono da festa"}
+      },
+      "peso": 1.0,
+      "horas": [15.0, 4.0],
+      "central": [
+        "Atenção, patrulhas a pé: reclamação de som alto {na_rua}. Quem tá perto?",
+        "Mais uma de perturbação do sossego, {rua}. Alguém disponível?"
+      ],
+      "objetivo": "Converse com quem está fazendo a festa",
+      "festa": [
+        {"id": "aniversario", "texto": "É aniversário da minha mãe, setenta anos! Setenta, policial. É uma vez na vida."},
+        {"id": "roda", "texto": "É o ensaio da roda. Domingo a gente toca na praça, tem que afinar isso hoje."},
+        {"id": "time", "texto": "O time subiu, policial! Vinte anos esperando isso. O senhor não torce, não?"},
+        {"id": "emprego", "texto": "Meu irmão assinou carteira hoje. Dois anos parado! Tem que comemorar."}
+      ],
+      "gritos": ["Aumenta, aumenta!", "Essa é boa! Essa é boa!", "Chega mais, que tem bolo!", "Segura o refrão!"],
+      "queixa": [
+        {
+          "texto": "Minha mãe operou essa semana, tá de cama. Não prega o olho desde ontem.",
+          "curto": "gente que acabou de operar, sem conseguir dormir"
+        },
+        {
+          "texto": "Eu pego serviço às quatro da manhã. Quatro! Se eu não dormir agora, não durmo mais.",
+          "curto": "gente que pega serviço às quatro da manhã"
+        },
+        {
+          "texto": "Meu neto é autista, esse grave deixa ele em crise. Ele tá debaixo da mesa faz uma hora.",
+          "curto": "uma criança autista em crise por causa do grave"
+        }
+      ],
+      "dialogos": {
+        "vizinho": {
+          "start": "a",
+          "lines": {
+            "a": {"speaker": "vizinho", "text": "Fui eu que liguei. Não quero confusão com ninguém, não. {queixa}", "next": "b"},
+            "b": {"speaker": "ventura", "text": "Já tentou falar com eles?", "next": "c"},
+            "c": {
+              "speaker": "vizinho",
+              "text": "Semana passada. Riram de mim. Por isso eu achei melhor chamar.",
+              "choices": [
+                {"text": "“Eu vou lá explicar. Não falo quem ligou.”", "act": "marca:ouviu", "next": "d"},
+                {"text": "“Som alto não é caso de polícia, {vizinho.senhor}.”", "next": "e"}
+              ]
+            },
+            "d": {"speaker": "vizinho", "text": "Obrigad{vizinho.o}. Era só baixar, não precisava acabar com a festa de ninguém.", "next": "end"},
+            "e": {"speaker": "vizinho", "text": "Então tá. Vou dormir como, {ventura_tratamento}? Com a sua resposta?", "next": "end"}
+          }
+        },
+        "dono": {
+          "start": "a",
+          "lines": {
+            "a": {"speaker": "dono", "text": "Opa! Chegou a polícia. {festa}", "next": "hub"},
+            "hub": {
+              "speaker": "",
+              "text": "O som faz a vitrine do lado tremer. As pessoas param de dançar pra ouvir a conversa.",
+              "choices": [
+                {"text": "Explicar quem está sendo incomodado e pedir pra baixar", "se": "ouviu", "act": "fim:acordo", "next": "acordo"},
+                {"text": "Pedir com jeito pra baixar", "uma_vez": true, "act": "marca:pediu", "next": "pediu"},
+                {"text": "Combinar: baixinho agora, e acabar {hora_combinada}", "se": "pediu", "act": "fim:combinado", "next": "combinado"},
+                {"text": "Mandar desligar agora", "act": "fim:ordem", "next": "ordem"},
+                {"text": "Apreender a caixa de som", "act": "fim:apreensao", "next": "apreensao"}
+              ]
+            },
+            "pediu": {"speaker": "dono", "text": "Só mais umas músicas, policial. A gente já tá acabando. Quem foi que reclamou?", "next": "hub"},
+            "acordo": {
+              "speaker": "ventura",
+              "text": "Tem {queixa_curta} aqui do lado. Não é pra acabar, é pra baixar. Dá pra ser?",
+              "next": "acordo2"
+            },
+            "acordo2": {
+              "speaker": "dono",
+              "text": "Poxa. Eu não sabia, ninguém me falou assim. Ô, baixa isso aí! Baixa! Amanhã eu vou lá pedir desculpa.",
+              "stage": "baixar",
+              "next": "end"
+            },
+            "combinado": {
+              "speaker": "dono",
+              "text": "Fechado: {hora_combinada} acabou, palavra. Baixa aí, gente, que o policial foi na boa.",
+              "stage": "baixar",
+              "next": "end"
+            },
+            "ordem": {
+              "speaker": "dono",
+              "text": "Pronto. Desliguei. Acabou a festa, pessoal, a polícia não gosta de alegria.",
+              "stage": "desligar",
+              "next": "end"
+            },
+            "apreensao": {
+              "speaker": "dono",
+              "text": "Vai levar minha caixa? Eu trabalho com isso! Baixar não bastava, não?",
+              "stage": "desligar",
+              "next": "apreensao2"
+            },
+            "apreensao2": {"speaker": "ventura", "text": "Uma viatura vem recolher. O recibo sai na delegacia.", "next": "end"}
+          }
+        }
+      },
+      "depois": {
+        "acordo": {"vizinho": "Baixou! Ouviu? Baixou! Deus abençoe, viu."},
+        "combinado": {"vizinho": "Já melhorou. Obrigad{vizinho.o}."},
+        "ordem": {"vizinho": "Agora vão achar que fui eu... mas obrigad{vizinho.o}."},
+        "apreensao": {"vizinho": "Não precisava levar... agora é que eles não falam mais comigo."}
+      },
+      "desfechos": {
+        "acordo": {"rep": {"comunidade": 3}, "xp": 35, "registro": "Som alto: acordo entre vizinhos"},
+        "combinado": {"rep": {"comunidade": 1}, "xp": 25, "registro": "Som alto: horário combinado"},
+        "ordem": {
+          "rep": {"comunidade": -1, "corporacao": 1},
+          "xp": 15,
+          "registro": "Som alto: festa encerrada por ordem"
+        },
+        "apreensao": {
+          "rep": {"comunidade": -3, "corporacao": 1},
+          "xp": 10,
+          "registro": "Som alto: caixa de som apreendida"
+        }
+      },
+      "plateia": [
+        "Deixa a festa, é cedo ainda!", "Até que enfim alguém veio ver isso.", "Eu só queria dormir hoje.",
+        "Essa música é boa, hein? Mas tá alta mesmo."
+      ]
+    },
+    "discussao": {
+      "titulo": "Discussão na rua",
+      "peso": 1.2,
+      "horas": [9.0, 1.0],
+      "central": [
+        "Discussão entre duas pessoas {na_rua}, quem ligou tá com medo de virar briga. Quem atende?",
+        "Bate-boca {na_rua}. Pede presença antes que piore."
+      ],
+      "objetivo": "Acalme a discussão: ouça os dois lados",
+      "pretextos": [
+        {
+          "id": "conta",
+          "a": "{b.Ele} tomou oito e quer pagar cinco. Oito! Eu servi, eu sei contar.",
+          "b": "Foram cinco. Os outros três foram da mesa do lado, eu nem conheço aquele povo!",
+          "gritos_a": ["Oito! Foram oito!", "Eu trabalho de pé o dia inteiro pra isso?", "Vai sair sem pagar, é?"],
+          "gritos_b": ["Cinco! Eu paguei cinco!", "Tá me chamando de ladr{b.ao}?", "Pergunta pra mesa do lado!"],
+          "justo": "Conferir as comandas das duas mesas",
+          "justo_fala": "Traz a comanda das duas mesas. Vamos contar juntos, os três.",
+          "justo_fim": "Ih... três tavam na comanda errada. Foi erro meu. Desculpa, viu?",
+          "torto": "Mandar pagar os oito e encerrar",
+          "torto_fala": "Paga os oito e cada um pro seu lado.",
+          "torto_fim": "Pago. Mas aqui eu não piso mais. E o senhor nem quis ver a comanda.",
+          "lugar": "botequim",
+          "cede": "a",
+          "perde": "b",
+          "papeis": {"a": {"f": "Garçonete", "m": "Garçom"}, "b": {"f": "Cliente", "m": "Cliente"}}
+        },
+        {
+          "id": "retrovisor",
+          "a": "Eu vinha pedalando devagar, no meu canto. {b.Ele} abriu a porta do carro sem olhar e me jogou no chão!",
+          "b": "Que devagar o quê! Veio voando rente aos carros. Olha o meu retrovisor!",
+          "gritos_a": ["Abriu a porta sem olhar!", "E se eu tivesse morrido?", "Eu dependo dessa bicicleta!"],
+          "gritos_b": ["Veio voando!", "Quem paga o meu retrovisor?", "Aqui não é pista de corrida!"],
+          "justo": "Fotografar tudo e trocar os contatos",
+          "justo_fala": "Ninguém tá machucado, e isso é o que importa. Tirem foto, troquem telefone, e o conserto se resolve com calma.",
+          "justo_fim": "Tá. Anota o meu número. Desculpa o grito, foi o susto.",
+          "torto": "Dizer que cada um paga o seu e pronto",
+          "torto_fala": "Cada um paga o seu prejuízo e acabou.",
+          "torto_fim": "Acabou pra quem? Eu fico sem trabalhar uma semana.",
+          "lugar": "rua",
+          "cede": "b",
+          "perde": "a",
+          "papeis": {"a": {"f": "Entregadora", "m": "Entregador"}, "b": {"f": "Motorista", "m": "Motorista"}}
+        },
+        {
+          "id": "ponto",
+          "a": "Eu vendo nesse ponto faz nove anos. Nove! {b.Ele} chegou hoje e montou a banca em cima da minha.",
+          "b": "Eu tenho licença nova, tá aqui. Tá escrito esse trecho da rua. Não inventei nada!",
+          "gritos_a": ["Nove anos nesse ponto!", "Todo mundo aqui me conhece!", "Vai montar em outro lugar!"],
+          "gritos_b": ["Tá escrito aqui, olha!", "A rua não é sua!", "Eu também preciso trabalhar!"],
+          "justo": "Ler a licença com os dois e dividir o trecho",
+          "justo_fala": "O papel fala do trecho, não de um palmo de calçada. Cabe uma banca de cada lado do poste.",
+          "justo_fim": "Do outro lado do poste bate sombra à tarde... tá bom. A gente se ajeita.",
+          "torto": "Mandar quem tem menos tempo sair",
+          "torto_fala": "Quem chegou agora sai. Resolve isso na prefeitura.",
+          "torto_fim": "Eu paguei a taxa! Me endividei pra isso. Que justiça é essa?",
+          "lugar": "calcada",
+          "cede": "a",
+          "perde": "b",
+          "papeis": {"a": {"f": "Vendedora", "m": "Vendedor"}, "b": {"f": "Ambulante", "m": "Ambulante"}}
+        }
+      ],
+      "dialogos": {
+        "a": {
+          "start": "a",
+          "lines": {
+            "a": {"speaker": "a", "text": "Ainda bem que chegou. {versao_a}", "act": "marca:ouviu_a", "next": "hub"},
+            "hub": {
+              "speaker": "",
+              "text": "{a.Ele} fala alto, olhando por cima do seu ombro.",
+              "choices": [
+                {"text": "“Agora eu vou ouvir o outro lado.”", "se": "!ouviu_b", "next": "end"},
+                {"text": "{justo}", "se": "ouviu_b", "act": "fim:justo", "next": "justo"},
+                {"text": "{torto}", "se": "ouviu_b", "act": "fim:torto", "next": "torto"},
+                {"text": "Separar os dois, cada um pro seu lado", "act": "fim:separados", "next": "separados"},
+                {"text": "Levar os dois pra delegacia", "act": "fim:conduzidos", "next": "conduzidos"}
+              ]
+            },
+            "justo": {"speaker": "ventura", "text": "{justo_fala}", "stage": "juntar", "next": "justo2"},
+            "justo2": {"speaker": "{quem_cede}", "text": "{justo_fim}", "next": "end"},
+            "torto": {"speaker": "ventura", "text": "{torto_fala}", "next": "torto2"},
+            "torto2": {"speaker": "{quem_perde}", "text": "{torto_fim}", "next": "end"},
+            "separados": {"speaker": "ventura", "text": "Chega. Um pra lá, outro pra cá. Esfriem a cabeça antes de conversar de novo.", "next": "end"},
+            "conduzidos": {"speaker": "a", "text": "Delegacia? Por causa disso? Eu chamei ajuda, não chamei castigo!", "next": "end"}
+          }
+        },
+        "b": {
+          "start": "a",
+          "lines": {
+            "a": {"speaker": "b", "text": "Ah, {a.ele} já contou a história {a.dele}, né? {versao_b}", "act": "marca:ouviu_b", "next": "hub"},
+            "hub": {
+              "speaker": "",
+              "text": "{b.Ele} aponta pra {a.nome_curto} e balança a cabeça.",
+              "choices": [
+                {"text": "“Agora eu vou ouvir o outro lado.”", "se": "!ouviu_a", "next": "end"},
+                {"text": "{justo}", "se": "ouviu_a", "act": "fim:justo", "next": "justo"},
+                {"text": "{torto}", "se": "ouviu_a", "act": "fim:torto", "next": "torto"},
+                {"text": "Separar os dois, cada um pro seu lado", "act": "fim:separados", "next": "separados"},
+                {"text": "Levar os dois pra delegacia", "act": "fim:conduzidos", "next": "conduzidos"}
+              ]
+            },
+            "justo": {"speaker": "ventura", "text": "{justo_fala}", "stage": "juntar", "next": "justo2"},
+            "justo2": {"speaker": "{quem_cede}", "text": "{justo_fim}", "next": "end"},
+            "torto": {"speaker": "ventura", "text": "{torto_fala}", "next": "torto2"},
+            "torto2": {"speaker": "{quem_perde}", "text": "{torto_fim}", "next": "end"},
+            "separados": {"speaker": "ventura", "text": "Chega. Um pra lá, outro pra cá. Esfriem a cabeça antes de conversar de novo.", "next": "end"},
+            "conduzidos": {"speaker": "b", "text": "Levar pra delegacia? Por uma discussão? Tá sobrando polícia, então.", "next": "end"}
+          }
+        }
+      },
+      "empurrao": ["Tira a mão de mim!", "Me empurrou! Vocês viram, me empurrou!"],
+      "desfechos": {
+        "justo": {
+          "rep": {"comunidade": 3},
+          "xp": 35,
+          "registro": "Discussão: acordo ouvindo os dois lados"
+        },
+        "torto": {"rep": {"comunidade": -1}, "xp": 10, "registro": "Discussão: encerrada sem resolver"},
+        "separados": {"rep": {"comunidade": 1}, "xp": 15, "registro": "Discussão: partes separadas"},
+        "conduzidos": {
+          "rep": {"comunidade": -2, "corporacao": 1},
+          "xp": 10,
+          "registro": "Discussão: as duas partes levadas à delegacia"
+        },
+        "sozinhos": {
+          "rep": {"comunidade": -1},
+          "xp": 0,
+          "registro": "Discussão: acabou em empurrão, sem mediação"
+        }
+      },
+      "plateia": ["Isso começou por bobagem.", "Eu vi, os dois têm culpa.", "Alguém separa, gente!", "Todo dia é isso nessa calçada."]
+    },
+    "furto": {
+      "titulo": "Furto",
+      "papeis": {"vitima": {"f": "Vítima", "m": "Vítima"}},
+      "peso": 1.3,
+      "horas": [7.0, 23.0],
+      "central": [
+        "Furto agora há pouco {na_rua}. A vítima tá no local. Quem tá mais perto?",
+        "Atenção, furto {na_rua}. Autor saiu a pé. Preciso de alguém pra falar com a vítima."
+      ],
+      "objetivo": "Fale com a vítima e pegue a descrição",
+      "variantes": [
+        {
+          "id": "celular",
+          "lugar": "calcada",
+          "vitima": "pedestre",
+          "fome": false,
+          "objeto": "um celular",
+          "titulo": "o celular furtado",
+          "ground": "Estava com o celular furtado",
+          "relato": "Polícia, graças a Deus! Levaram meu celular da minha mão! Tem as fotos da minha filha toda ali.",
+          "texto": "um celular com a foto de uma menina na tela, tocando sem parar",
+          "fala": "Tá bom, tá bom. É dela. Eu vi o celular na mão e fui. Não pensei.",
+          "nega": "Meu? É... é meu, sim. Tá sem bateria.",
+          "obrigado": "É esse! Meu Deus, é esse! Obrigad{vitima.o}, obrigad{vitima.o}!"
+        },
+        {
+          "id": "bolsa",
+          "lugar": "calcada",
+          "vitima": "turista",
+          "fome": false,
+          "objeto": "uma carteira",
+          "titulo": "a carteira furtada",
+          "ground": "Estava com a carteira furtada",
+          "relato": "Por favor! La billetera... a carteira! Tiraron da minha bolsa! Meu passaporte estava dentro.",
+          "texto": "uma carteira vermelha com um passaporte dentro",
+          "fala": "Eu ia tirar o dinheiro e deixar o resto na praça. Juro que ia deixar o documento.",
+          "nega": "Achei no chão. Ia entregar... ia entregar ali na frente.",
+          "obrigado": "¡Mi pasaporte! Muito obrigad{vitima.o}, de verdade. Eu achei que ia dormir no consulado."
+        },
+        {
+          "id": "leite",
+          "lugar": "padaria",
+          "vitima": "balcao",
+          "fome": true,
+          "objeto": "leite e pão",
+          "titulo": "o leite e o pão levados da padaria",
+          "ground": "Levou mercadoria da padaria",
+          "relato": "Entrou, pegou leite, pegou pão e saiu andando, como se nada fosse. Não é a primeira vez essa semana aqui na rua.",
+          "onde": "Na sacola",
+          "texto": "duas caixas de leite e um saco de pão, ainda quente",
+          "fala": "É pros meus dois filhos. Fui mandad{suspeito.o} embora mês passado. Pode me levar, mas deixa eu entregar isso antes.",
+          "nega": "Comprei. Perdi a nota... comprei, sim.",
+          "obrigado": "Olha... quando o senhor falou de criança em casa, eu fiquei com vergonha de ter chamado."
+        },
+        {
+          "id": "remedio",
+          "lugar": "farmacia",
+          "vitima": "balcao",
+          "fome": true,
+          "objeto": "uma caixa de remédio",
+          "titulo": "o remédio levado da farmácia",
+          "ground": "Levou um remédio da farmácia",
+          "relato": "Pediu pra ver o remédio, botou no bolso e saiu. É remédio de criança, ainda por cima. Quem é que rouba remédio?",
+          "texto": "uma caixa de antibiótico infantil e uma receita dobrada",
+          "fala": "Olha a receita, pode olhar. É do posto, mas no posto não tem. Minha menina tá com quarenta de febre.",
+          "nega": "É meu, é da minha filha. A receita tá aqui.",
+          "obrigado": "Tinha receita, é? Podia ter falado... a gente dava um jeito."
+        }
+      ],
+      "direcoes": [
+        "{suspeito.Ele} foi pra lá, sentido {sentido}", "{suspeito.Ele} seguiu pela calçada, sentido {sentido}",
+        "{suspeito.Ele} foi andando na direção {de_sentido}, nem correu"
+      ],
+      "dialogos": {
+        "vitima": {
+          "start": "a",
+          "lines": {
+            "a": {"speaker": "vitima", "text": "{relato}", "next": "b"},
+            "b": {"speaker": "ventura", "text": "Calma. Como era a pessoa? Pra onde foi?", "next": "c"},
+            "c": {
+              "speaker": "vitima",
+              "text": "Era {descricao}. {direcao}.",
+              "act": "marca:descricao",
+              "choices": [{"text": "“Viu bem o rosto?”", "uma_vez": true, "next": "rosto"}, {"text": "“Fica por aqui. Eu já volto.”", "next": "end"}]
+            },
+            "rosto": {"speaker": "vitima", "text": "Rosto, não. Foi rápido. Mas a roupa eu vi bem, isso eu garanto.", "next": "d"},
+            "d": {
+              "speaker": "ventura",
+              "text": "Já ajuda. Tem muita gente de {peca} por aí, vou conferir tudo antes de parar alguém.",
+              "next": "end"
+            }
+          }
+        },
+        "volta_achou": {
+          "start": "a",
+          "lines": {
+            "a": {"speaker": "ventura", "text": "Reconhece isto aqui?", "next": "b"},
+            "b": {"speaker": "vitima", "text": "{obrigado}", "act": "entregou", "next": "end"}
+          }
+        },
+        "volta_pago": {
+          "start": "a",
+          "lines": {
+            "a": {
+              "speaker": "ventura",
+              "text": "Tá aqui o valor do que foi levado. Tem criança em casa, {vitima.senhor}. Por hoje a conta é minha.",
+              "next": "b"
+            },
+            "b": {"speaker": "vitima", "text": "{obrigado}", "act": "entregou", "next": "end"}
+          }
+        },
+        "volta_sumiu": {
+          "start": "a",
+          "lines": {
+            "a": {"speaker": "ventura", "text": "Não encontrei. Procurei daqui até a esquina de lá.", "next": "b"},
+            "b": {
+              "speaker": "vitima",
+              "text": "Eu já imaginava. Pelo menos alguém veio. Isso já é mais do que da última vez.",
+              "act": "entregou",
+              "next": "end"
+            }
+          }
+        }
+      },
+      "pergunta": ["E {objeto}, de onde veio?", "Tão procurando {objeto} aqui perto. Sabe de alguma coisa?"],
+      "inocente": [
+        "Eu? Não. Eu tô vindo {vindo}, pode conferir.", "Não sei de nada, não. Só tô passando.",
+        "Isso é por causa da minha roupa? Tem um monte de gente vestida assim, policial."
+      ],
+      "perdeu": ["Sumiu no meio do povo. Vou ter que voltar e avisar.", "Já era. Perdi de vista."],
+      "opcoes": {
+        "devolver": "Pegar de volta e liberar com uma conversa",
+        "pagar": "Pagar do próprio bolso e deixar ir",
+        "devolver_fala": "Isso volta pra quem é dono. {suspeito.Os} vai embora hoje, mas é a última vez que a gente conversa assim.",
+        "devolver_resposta": "Obrigad{suspeito.o}. Eu... desculpa. Não vou fazer de novo.",
+        "pagar_fala": "Leva pra casa. Eu acerto lá. E passa na associação de moradores amanhã, tem cesta e tem vaga.",
+        "pagar_resposta": "O senhor tá falando sério? Meu Deus... Eu vou lá. Eu juro que eu vou."
+      },
+      "desfechos": {
+        "conduzido": {
+          "rep": {"corporacao": 2},
+          "xp": 30,
+          "registro": "Furto: autor conduzido, objeto devolvido"
+        },
+        "conduzido_fome": {
+          "rep": {"corporacao": 1, "comunidade": -4},
+          "xp": 15,
+          "registro": "Furto de comida ou remédio: autor conduzido"
+        },
+        "devolvido": {
+          "rep": {"comunidade": 2},
+          "xp": 35,
+          "registro": "Furto: objeto devolvido, autor liberado"
+        },
+        "pago": {
+          "rep": {"comunidade": 5, "corporacao": -1},
+          "xp": 35,
+          "registro": "Furto por necessidade: Ventura pagou a conta"
+        },
+        "sumiu": {"rep": {}, "xp": 8, "registro": "Furto: autor não localizado"},
+        "vista_grossa": {
+          "rep": {"corporacao": -2, "comunidade": -1},
+          "xp": 0,
+          "registro": "Furto: autor encontrado e ignorado"
+        }
+      },
+      "plateia": ["Levaram de novo, é?", "Foi tão rápido que eu nem vi.", "Coitad{vitima.o}, tá tremendo."]
+    },
+    "perdida": {
+      "titulo": "Pessoa perdida",
+      "papeis": {
+        "idoso": {"f": "Senhora", "m": "Senhor"},
+        "parente": {"f": "Parente", "m": "Parente"},
+        "companhia": {"f": "Moça", "m": "Rapaz"}
+      },
+      "peso": 0.9,
+      "horas": [7.0, 21.0],
+      "central": [
+        "Uma pessoa idosa desorientada {na_rua}. Quem ligou tá fazendo companhia, mas precisa ir embora. Quem pega?",
+        "Pedido de auxílio {na_rua}: pessoa idosa perdida, sem saber voltar pra casa."
+      ],
+      "objetivo": "Encontre a pessoa e ajude a voltar",
+      "dialogos": {
+        "encontro": {
+          "start": "a",
+          "lines": {
+            "a": {
+              "speaker": "idoso",
+              "text": "Meu filho, o senhor é da polícia? Eu saí pra comprar linha e a rua mudou toda. Botaram outra rua no lugar.",
+              "choices": [
+                {"text": "“Calma. Qual é o nome {idoso.dos}?”", "next": "b"},
+                {"text": "“Tem algum telefone de casa aí na bolsa?”", "next": "c"}
+              ]
+            },
+            "b": {"speaker": "idoso", "text": "{idoso.nome}. {idoso.nome} {idoso.sobrenome}. Disso eu não esqueço, não.", "next": "c"},
+            "c": {
+              "speaker": "idoso",
+              "text": "Tem um papel que {parente.o} {parentesco} botou aqui... lê pra mim, que eu tô sem óculos.",
+              "next": "d",
+              "sfx": "papel"
+            },
+            "d": {
+              "speaker": "ventura",
+              "text": "“Se eu me perder, meu lugar é {loja_no}. Perguntar por {parente.nome}.” Eu sei onde é. Vem comigo?",
+              "next": "e"
+            },
+            "e": {"speaker": "idoso", "text": "Vou. Mas devagar, que o joelho é de mil novecentos e quarenta.", "act": "escolta", "next": "end"}
+          }
+        },
+        "chegada": {
+          "start": "a",
+          "lines": {
+            "a": {"speaker": "parente", "text": "{tratamento}! Pelo amor de Deus, eu já ia sair na rua gritando!", "next": "b"},
+            "b": {
+              "speaker": "idoso",
+              "text": "Que drama. Eu tava com {ventura_nome} aqui, conversando. Ele é um amor, devia casar.",
+              "next": "c"
+            },
+            "c": {
+              "speaker": "parente",
+              "text": "Obrigad{parente.o}, de coração. Tem dia que {idoso.ele} lembra de tudo, tem dia que não. O senhor podia ter só passado reto.",
+              "choices": [
+                {"text": "“Qualquer coisa, chama. A gente tá sempre por aqui.”", "act": "fim:entregue", "next": "end"},
+                {"text": "“Bota um telefone na roupa {idoso.dele}. Papel se perde.”", "act": "fim:entregue", "next": "end"}
+              ]
+            }
+          }
+        }
+      },
+      "caminho": [
+        "Aqui tinha um cinema. O meu primeiro beijo foi aqui. No cinema, não em você.", "Essa árvore eu vi plantar. Era desse tamanhinho.",
+        "{conjuge} dizia que o bonde passava por aqui e a gente ouvia de casa.",
+        "Você anda igual ao meu irmão. Ele também era de farda. De banda, mas era farda.",
+        "Não corre, meu filho. A rua não vai fugir de novo.", "Antigamente a gente sabia o nome de todo mundo da calçada.",
+        "Tá quente, né? Em casa tem mate. Se a gente chegar, eu faço um."
+      ],
+      "companhia": ["Ah, que bom que chegou! Meu ônibus já vai passar. Cuida bem, tá?", "Pronto, agora tá em boas mãos. Tchau, viu? Vai com Deus."],
+      "espera": ["Ei! Espera por mim, meu filho!", "Devagar! O joelho não acompanha.", "Tá com pressa? Eu não tô, não."],
+      "parentescos": {"f": ["filha", "neta", "sobrinha"], "m": ["filho", "neto", "sobrinho"]},
+      "desfechos": {
+        "entregue": {
+          "rep": {"comunidade": 4},
+          "xp": 40,
+          "registro": "Pessoa perdida levada de volta à família"
+        },
+        "sozinha": {
+          "rep": {"comunidade": -3},
+          "xp": 0,
+          "registro": "Pessoa perdida deixada sozinha no caminho"
+        }
+      },
+      "plateia": ["Tadinh{idoso.o}. Deve morar aqui perto.", "Já passou da hora de alguém ajudar."]
+    },
+    "mal_subito": {
+      "titulo": "Mal súbito",
+      "papeis": {"acomp": {"f": "Acompanhante", "m": "Acompanhante"}},
+      "peso": 0.8,
+      "horas": [6.0, 23.5],
+      "central": [
+        "Pessoa passando mal {na_rua}. A ambulância tá a caminho, mas tá longe. Quem chega primeiro?",
+        "Urgente: mal súbito {na_rua}. Preciso de alguém lá até a ambulância chegar."
+      ],
+      "objetivo": "Chegue rápido e fique com a pessoa até a ambulância",
+      "dialogos": {
+        "acompanhante": {
+          "start": "a",
+          "lines": {
+            "a": {
+              "speaker": "acomp",
+              "text": "Aqui! {vitima.Ele} ficou branc{vitima.o} do nada e foi escorregando na parede! Já liguei três vezes pra ambulância!",
+              "choices": [
+                {"text": "Pedir que todo mundo abra espaço", "act": "bom:espaco", "next": "b1"},
+                {"text": "Mandar levantar {vitima.o} {vitima.pessoa}", "act": "ruim:levantar", "next": "b2"},
+                {"text": "Perguntar pra roda o que aconteceu", "act": "neutro", "next": "b3"}
+              ]
+            },
+            "b1": {
+              "speaker": "ventura",
+              "text": "Pessoal, um passo pra trás! Deixa o ar chegar. Você, de camisa clara: vai pra esquina e acena pra ambulância.",
+              "stage": "espaco",
+              "next": "c"
+            },
+            "b2": {"speaker": "vitima", "text": "Não... não, espera. Tá tudo rodando...", "next": "c"},
+            "b3": {"speaker": "", "text": "Todo mundo fala ao mesmo tempo. Ninguém sabe direito. Você perde um tempo que não tinha.", "next": "c"},
+            "c": {
+              "speaker": "vitima",
+              "text": "Eu tô... tô com medo.",
+              "stage": "ajoelhar",
+              "choices": [
+                {"text": "Ajoelhar, perguntar o nome {vitima.dele} e ficar conversando", "act": "bom:conversa", "next": "d1"},
+                {"text": "“Fica calm{vitima.o}, não é nada.”", "act": "neutro", "next": "d2"},
+                {"text": "Cobrar a ambulância pelo rádio", "act": "bom:radio", "next": "d3"}
+              ]
+            },
+            "d1": {"speaker": "vitima", "text": "{vitima.nome}. Eu vendo bolo ali na praça... o de fubá é o que mais sai.", "next": "e"},
+            "d2": {"speaker": "vitima", "text": "Não é nada pra você...", "next": "e"},
+            "d3": {
+              "speaker": "central",
+              "text": "Carcará 14, a ambulância virou a esquina. Aguenta firme aí.",
+              "sfx": "radio_chiado",
+              "next": "e"
+            },
+            "e": {
+              "speaker": "",
+              "text": "A sirene já dá pra ouvir, ainda longe. {vitima.nome} aperta a sua mão.",
+              "choices": [
+                {"text": "Segurar a mão {vitima.dele} até eles chegarem", "act": "bom:mao", "next": "f"},
+                {"text": "Levantar pra afastar os curiosos", "act": "neutro", "next": "f"}
+              ]
+            },
+            "f": {"speaker": "ventura", "text": "Tô aqui, {vitima.nome}. Não vou sair daqui.", "act": "espera", "next": "end"}
+          }
+        },
+        "medico": {
+          "start": "a",
+          "lines": {
+            "a": {"speaker": "medico", "text": "{avaliacao}", "next": "b"},
+            "b": {
+              "speaker": "medico",
+              "text": "Pressão no chão, mas tá respondendo. A gente leva pra UPA agora.",
+              "act": "embarca",
+              "next": "end"
+            }
+          }
+        }
+      },
+      "avaliacao": {
+        "bom": "Chegamos! Quem foi que abriu a roda e ficou conversando? Fez certo, viu. Ajudou muito.",
+        "medio": "Chegamos! Dá licença, dá licença. Deixa com a gente.",
+        "ruim": "Quem mexeu nessa pessoa? Não era pra levantar! Dá licença, por favor."
+      },
+      "aqui": ["Aqui! Policial, aqui!", "Ajuda aqui, pelo amor de Deus!"],
+      "saiu": ["Não... não vai embora, não...", "Cadê você? Fica aqui comigo..."],
+      "desfechos": {
+        "bom": {
+          "rep": {"comunidade": 4},
+          "xp": 40,
+          "registro": "Mal súbito: pessoa amparada até a ambulância chegar"
+        },
+        "medio": {
+          "rep": {"comunidade": 2},
+          "xp": 25,
+          "registro": "Mal súbito: pessoa entregue à ambulância"
+        },
+        "ruim": {"rep": {"comunidade": 0}, "xp": 10, "registro": "Mal súbito: atendimento atrapalhado"},
+        "tarde": {
+          "rep": {"comunidade": -1},
+          "xp": 0,
+          "registro": "Mal súbito: a ambulância chegou antes de Ventura"
+        }
+      },
+      "plateia": ["Tadinh{vitima.o}... já chamaram a ambulância?", "Dá espaço, gente, dá espaço!", "Alguém tem água aí?", "Com esse calor, também..."]
+    },
+    "ronda": {
+      "titulo": "Ronda a pé",
+      "papeis": {"local": {"f": "Comerciante", "m": "Comerciante"}},
+      "peso": 0.8,
+      "horas": [0.0, 24.0],
+      "central": [
+        "Carcará 14, o comércio {da_rua} pediu presença a pé. Consegue fazer uma ronda por ali?",
+        "Sem ocorrência por enquanto. Carcará 14, faz uma ronda {na_rua} e conversa com o pessoal."
+      ],
+      "objetivo": "Passe pelos pontos da ronda e converse com as pessoas",
+      "conversas": [
+        "Bom ver gente andando a pé. De carro vocês passam e nem olham.",
+        "Por enquanto tá tranquilo. Depois das nove é que a rua esvazia e dá medo.",
+        "A luz daquele poste queimou faz um mês. A gente liga, liga, e nada.",
+        "Se quiser uma água, é só pedir. Aqui a gente trata bem quem trata bem.",
+        "Teve um policial que passava aqui todo dia. Sabia o nome dos cachorros. Aposentou, e ninguém mais veio."
+      ],
+      "rumores": [
+        "Não fui eu que falei... mas tem caminhão sem placa descarregando perto dos trilhos, de madrugada. Barulho de ferro.",
+        "Tão cobrando ‘taxa de segurança’ das lojas do Centro Velho. Quem não paga acorda com a porta amassada.",
+        "Vieram uns caras oferecendo cobre barato. Fio de rua, dava pra ver. Eu não quis nem saber.",
+        "Dizem que o ferro-velho do outro lado da linha compra até bueiro. E paga na hora."
+      ],
+      "dialogos": {
+        "conversa": {
+          "start": "a",
+          "lines": {
+            "a": {
+              "speaker": "local",
+              "text": "{conversa}",
+              "choices": [
+                {"text": "“E de noite, tem visto alguma coisa diferente?”", "act": "rumor", "next": "b"},
+                {"text": "“Qualquer coisa, chama. Eu passo por aqui.”", "next": "c"}
+              ]
+            },
+            "b": {"speaker": "local", "text": "{rumor}", "next": "c"},
+            "c": {"speaker": "local", "text": "Valeu, policial. Bom serviço.", "next": "end"}
+          }
+        }
+      },
+      "desfechos": {
+        "feita": {"rep": {"comunidade": 2, "corporacao": 1}, "xp": 30, "registro": "Ronda a pé concluída"},
+        "parcial": {"rep": {}, "xp": 10, "registro": "Ronda a pé interrompida"}
+      }
+    },
+    "denuncia": {
+      "titulo": "Denúncia anônima",
+      "peso": 1.0,
+      "horas": [7.0, 22.0],
+      "central": [
+        "Denúncia anônima de pessoa em ‘atitude suspeita’ {na_rua}: {descricao}. Quem ligou não soube dizer o que ela fez.",
+        "Ligaram falando de alguém ‘estranho’ {na_rua}: {descricao}. Só isso. Confere, por favor, com calma."
+      ],
+      "objetivo": "Veja o que está acontecendo de verdade",
+      "situacoes": [
+        {
+          "id": "fotos",
+          "pose": "film",
+          "objeto": "celular",
+          "motivo": "ligaram por causa de alguém fotografando os prédios",
+          "explica": "Eu estudo arquitetura. Tô fotografando as fachadas antigas antes que derrubem tudo. Olha, tá aqui o meu caderno.",
+          "visto": "Tá fotografando as fachadas. Os prédios, não as pessoas.",
+          "central": "Central, é alguém fotografando prédio antigo. Não tem nada de errado aqui."
+        },
+        {
+          "id": "espera",
+          "pose": "arms_crossed",
+          "objeto": "",
+          "motivo": "ligaram dizendo que tem alguém parado aqui faz uma hora",
+          "explica": "Minha filha tá fazendo prova aí em cima. Primeira prova dela. Eu não consegui ir pra casa, só isso.",
+          "visto": "Olha pro relógio, olha pra porta. Tá esperando alguém.",
+          "central": "Central, é só uma pessoa esperando alguém. Pode encerrar."
+        },
+        {
+          "id": "carro",
+          "pose": "peek",
+          "objeto": "",
+          "motivo": "viram alguém olhando dentro dos carros",
+          "explica": "Eu esqueci onde parei o carro do meu patrão! São todos iguais! Se eu não achar em dez minutos, eu perco o emprego.",
+          "visto": "Olha a placa, não a maçaneta. Perdeu o carro, isso sim.",
+          "central": "Central, é alguém procurando o carro que estacionou. Nada de errado."
+        },
+        {
+          "id": "descanso",
+          "pose": "sit_floor",
+          "objeto": "",
+          "motivo": "ligaram reclamando de alguém sentado na calçada",
+          "explica": "Tô descansando. São nove horas de entrega, só parei agora. Sentar virou crime também?",
+          "visto": "Esticou a perna, fechou o olho. Isso é cansaço.",
+          "central": "Central, é alguém descansando na calçada. Sentar ainda pode."
+        }
+      ],
+      "ventura": "Não é nada com {pessoa.os}. Recebemos uma ligação, e eu precisava ver com meus olhos. O que {pessoa.os} tá fazendo aqui?",
+      "desfechos": {
+        "observada": {
+          "rep": {"comunidade": 1},
+          "xp": 20,
+          "registro": "Denúncia anônima: observada de longe, não era nada"
+        },
+        "esclarecida": {
+          "rep": {"comunidade": 2},
+          "xp": 25,
+          "registro": "Denúncia anônima: não era nada, conversa e liberação"
+        },
+        "seca": {"rep": {}, "xp": 10, "registro": "Denúncia anônima: não era nada"},
+        "excesso": {
+          "rep": {"comunidade": -2},
+          "xp": 0,
+          "registro": "Denúncia anônima vaga virou revista ou condução"
+        }
+      }
+    }
+  }
+}

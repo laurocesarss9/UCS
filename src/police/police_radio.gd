@@ -32,6 +32,8 @@ func is_busy() -> bool:
 func clear() -> void:
 	_queue.clear()
 	_timer = 0.0
+	if player.rig.pose == "radio":
+		player.rig.pose = "idle"
 
 
 func _process(delta: float) -> void:

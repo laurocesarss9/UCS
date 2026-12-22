@@ -37,6 +37,18 @@ class P:
 	func tube(a: Vector3, b: Vector3, r0: float, r1: float, seg: int, col: Color, uv2: Vector2 = Vector2.ZERO) -> void:
 		m.add_tube(xf * a, xf * b, r0, r1, seg, col, uv2)
 
+	## Disco com a face para `n` (calota, tampa).
+	func disc(center: Vector3, n: Vector3, r: float, seg: int, col: Color, uv2: Vector2 = Vector2.ZERO) -> void:
+		var u := (Vector3.UP if absf(n.y) < 0.95 else Vector3.RIGHT).cross(n).normalized()
+		var v := n.cross(u)
+		var wc := xf * center
+		var wn := (xf.basis * n).normalized()
+		for i in seg:
+			var a0 := TAU * float(i) / seg
+			var a1 := TAU * float(i + 1) / seg
+			m.add_tri(wc, xf * (center + (u * cos(a0) + v * sin(a0)) * r), xf * (center + (u * cos(a1) + v * sin(a1)) * r), wn, col,
+				Vector2(0.5, 0.5), Vector2(cos(a0), sin(a0)) * 0.5, Vector2(cos(a1), sin(a1)) * 0.5, uv2)
+
 	func blob(center: Vector3, scale: Vector3, col: Color, uv2: Vector2 = Vector2.ZERO) -> void:
 		m.add_mesh_arrays(PropBuilder.sphere_arrays(), xf * Transform3D(Basis.from_scale(scale), center), col, uv2)
 
@@ -410,6 +422,17 @@ static func _prop(layout: CityLayout, batcher: CellBatcher, pr: Dictionary, rng:
 
 # --- Veículos -----------------------------------------------------------------------------------
 
+## Roda encostada na lateral do carro (`at` = centro, no plano da lataria): caixa de roda escura,
+## pneu saltado, aro e calota.
+static func _wheel(p: P, at: Vector3, out: Vector3) -> void:
+	var rubber := Color(0.055, 0.055, 0.06, Materials.K_MATTE)
+	p.disc(at + out * 0.004, out, 0.4, 14, Color(0.03, 0.03, 0.035, Materials.K_MATTE))
+	p.tube(at - out * 0.18, at + out * 0.045, 0.33, 0.33, 14, rubber)
+	p.disc(at + out * 0.045, out, 0.33, 14, rubber)
+	p.disc(at + out * 0.05, out, 0.205, 10, Color(0.52, 0.53, 0.55, Materials.K_METAL))
+	p.disc(at + out * 0.054, out, 0.07, 6, Color(0.16, 0.16, 0.17, Materials.K_PLASTIC))
+
+
 ## Malha do veículo (−Z = frente). Retorna as dimensões da caixa de colisão.
 static func car_mesh(mb: MeshBuilder, xf: Transform3D, car: Dictionary, lights_on: bool = false) -> Vector3:
 	var p := P.new(mb, xf)
@@ -434,6 +457,13 @@ static func car_mesh(mb: MeshBuilder, xf: Transform3D, car: Dictionary, lights_o
 			cab_len = 3.9
 			cab_off = 0.35
 			cab_h = 0.8
+		"ambulancia":
+			L = 5.4
+			W = 2.0
+			body_h = 1.05
+			cab_len = 4.5
+			cab_off = 0.3
+			cab_h = 0.95
 		"viatura":
 			L = 4.6
 			W = 1.86
@@ -447,8 +477,7 @@ static func car_mesh(mb: MeshBuilder, xf: Transform3D, car: Dictionary, lights_o
 	p.box(Vector3(0, y0 + body_h + cab_h + 0.03, cab_off), Vector3(W - 0.2, 0.06, cab_len - 0.2), col)
 	for sx: float in [-1.0, 1.0]:
 		for sz: float in [-1.0, 1.0]:
-			var wc := Vector3(sx * (W * 0.5 - 0.08), 0.33, sz * (L * 0.5 - 0.85))
-			p.tube(wc - Vector3(sx * 0.12, 0, 0), wc + Vector3(sx * 0.12, 0, 0), 0.33, 0.33, 8, Color(0.05, 0.05, 0.05, Materials.K_MATTE))
+			_wheel(p, Vector3(sx * W * 0.5, 0.33, sz * (L * 0.5 - 0.85)), Vector3(sx, 0, 0))
 	var head := Vector2(3.0, 0.0) if lights_on else Vector2(0.0, 0.0)
 	for sx: float in [-1.0, 1.0]:
 		p.box(Vector3(sx * (W * 0.5 - 0.3), y0 + body_h - 0.15, -L * 0.5 - 0.01), Vector3(0.32, 0.12, 0.04), Color(0.95, 0.95, 0.9, 1.0), head)
@@ -459,6 +488,19 @@ static func car_mesh(mb: MeshBuilder, xf: Transform3D, car: Dictionary, lights_o
 		for sx: float in [-1.0, 1.0]:
 			p.box(Vector3(sx * (W * 0.5 + 0.005), y0 + body_h * 0.55, 0), Vector3(0.01, 0.12, L * 0.92), Color(0.1, 0.3, 0.72, Materials.K_PAINT))
 		p.box(Vector3(0, y0 + body_h + cab_h + 0.16, cab_off), Vector3(0.6, 0.18, 0.22), Color(0.95, 0.95, 0.92, Materials.K_PLASTIC))
+	elif kind == "ambulancia":
+		var white := Color(0.94, 0.94, 0.93, Materials.K_PAINT)
+		var red := Color(0.8, 0.1, 0.08, Materials.K_PAINT)
+		# baú fechado atrás da cabine, com faixa e cruz
+		p.box(Vector3(0, y0 + body_h + cab_h * 0.5, cab_off + 0.75), Vector3(W - 0.1, cab_h + 0.02, cab_len - 1.5), white)
+		for sx: float in [-1.0, 1.0]:
+			p.box(Vector3(sx * (W * 0.5 + 0.006), y0 + body_h * 0.62, 0), Vector3(0.012, 0.2, L * 0.94), red)
+			p.box(Vector3(sx * (W * 0.5 - 0.04), y0 + body_h + cab_h * 0.5, 1.1), Vector3(0.02, 0.5, 0.16), red)
+			p.box(Vector3(sx * (W * 0.5 - 0.04), y0 + body_h + cab_h * 0.5, 1.1), Vector3(0.02, 0.16, 0.5), red)
+		var bar := y0 + body_h + cab_h + 0.12
+		var la := Vector2(4.0, 2.0) if lights_on else Vector2(0.4, 0.2)
+		p.box(Vector3(-0.4, bar, -1.2), Vector3(0.6, 0.14, 0.28), Color(0.95, 0.08, 0.08, 1.0), la)
+		p.box(Vector3(0.4, bar, -1.2), Vector3(0.6, 0.14, 0.28), Color(0.95, 0.08, 0.08, 1.0), la)
 	elif kind == "viatura":
 		for sx: float in [-1.0, 1.0]:
 			p.box(Vector3(sx * (W * 0.5 + 0.005), y0 + body_h * 0.62, 0), Vector3(0.01, 0.16, L * 0.94), Color(0.06, 0.2, 0.5, Materials.K_PAINT))

@@ -9,6 +9,8 @@
 #   3e. testa a multidão com nível de detalhe (figurantes de fundo, troca com NPCs, perfis)
 #   3f. testa o gerador de personagens (malhas válidas, rosto no lugar, orçamento, cache)
 #   3g. testa o trabalho policial (ficha, reação, revista, custódia, viatura de apoio, folha de serviço)
+#   3h. testa os chamados da Central (cada tipo, por todos os caminhos, até o desfecho)
+#   3i. testa a perseguição a pé (rua, praia, centro e morro; rendição, esconderijo, fuga)
 #   4. joga o Prólogo inteiro com o bot, nos três desfechos e com escolhas diferentes
 #
 # Uso: tests/run_all.sh            (GODOT=/caminho/do/godot para usar outro executável)
@@ -43,6 +45,8 @@ run rotina               "$GODOT" --headless --path . res://tests/routine_test.t
 run multidao             "$GODOT" --headless --path . res://tests/crowd_test.tscn
 run personagens          "$GODOT" --headless --path . res://tests/characters_test.tscn
 run policia              "$GODOT" --headless --fixed-fps 60 --path . res://tests/police_test.tscn
+run chamados             "$GODOT" --headless --fixed-fps 60 --path . res://tests/calls_test.tscn
+run perseguicao          "$GODOT" --headless --fixed-fps 60 --path . res://tests/pursuit_test.tscn
 run bot_conduzido        "$GODOT" --headless --path . -- --bot --desfecho=conduzido
 run bot_algemado_direta  "$GODOT" --headless --path . -- --bot --desfecho=algemado --carona=nao --conceicao=nao --abordagem=direta
 run bot_liberado         "$GODOT" --headless --path . -- --bot --desfecho=liberado --carona=sim --conceicao=nao

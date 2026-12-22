@@ -587,6 +587,146 @@ def tema_menu():
     return song(78, 8, chords, False, mel)
 
 
+def pandeiro(kind):
+    """Batida de pandeiro: 'g' grave (pele), 't' tapa, 'p' platinela."""
+    n = int({"g": 0.22, "t": 0.12, "p": 0.07}[kind] * SR)
+    jingle = bandpass(noise(n), 5200, 9500) * env_exp(n, 0.03, 0.002)
+    if kind == "p":
+        return jingle * 0.55
+    t = np.arange(n) / SR
+    f = 118.0 if kind == "g" else 260.0
+    skin = np.sin(2 * np.pi * (f + 40 * np.exp(-t / 0.02)) * t) * np.exp(-t / (0.09 if kind == "g" else 0.03))
+    return skin * (0.9 if kind == "g" else 0.6) + jingle * 0.4
+
+
+def cavaquinho(notes, seconds=0.22):
+    """Acorde curto e palhetado, agudo (síntese própria)."""
+    out = np.zeros(int(seconds * SR))
+    for i, m in enumerate(notes):
+        t = t_axis(seconds)
+        f = hz(m)
+        s = sum(np.sin(2 * np.pi * f * h * t) / h ** 1.3 for h in range(1, 7)) * np.exp(-t / 0.075)
+        add_at(out, s, int(i * 0.006 * SR))
+    return out
+
+
+def festa():
+    """Música que toca nas festas de calçada: samba de roda instrumental, em ciclo de 8 compassos."""
+    bpm, bars = 126, 8
+    beat = 60.0 / bpm
+    n = int(round(bars * 4 * beat * SR))
+    mix = np.zeros(n)
+
+    def put(sig, beats, gain):
+        idx = (np.arange(len(sig)) + int(round(beats * beat * SR))) % n
+        np.add.at(mix, idx, sig * gain)
+
+    harmony = [("G", ["B", "D", "G"]), ("E", ["G#", "B", "D"]), ("A", ["A", "C", "E"]), ("D", ["A", "C", "F#"])]
+    for bar in range(bars):
+        root, notes = harmony[(bar // 1) % 4]
+        chord = [midi(notes[0], 5), midi(notes[1], 5) if NOTE[notes[1]] > NOTE[notes[0]] else midi(notes[1], 6), midi(notes[2], 6)]
+        b0 = bar * 4.0
+        for b in range(4):
+            put(surdo(0.45), b0 + b, 0.62 if b % 2 == 1 else 0.3)
+        put(bass_note(midi(root, 2), beat * 0.9), b0, 0.5)
+        put(bass_note(midi(root, 2) + 7, beat * 0.6), b0 + 1.5, 0.36)
+        put(bass_note(midi(root, 2), beat * 0.7), b0 + 2.0, 0.44)
+        put(bass_note(midi(root, 2) + 4, beat * 0.5), b0 + 3.5, 0.36)
+        for s in range(16):
+            put(pandeiro("gptpgptpgptpgptp"[s] if s % 8 != 6 else "g"), b0 + s * 0.25, 0.34 if s % 4 == 0 else 0.24)
+        for s in (0, 2, 3, 5, 7, 9, 10, 12, 14):
+            put(cavaquinho(chord), b0 + s * 0.25, 0.11)
+        for s in (0, 3, 6, 8, 11, 14):
+            put(block(0.09, 2100.0 if s % 2 else 1650.0), b0 + s * 0.25, 0.16)
+    # melodia de sopro, com um respiro a cada quatro compassos
+    mel = [("B", 4, 0.0, 1.0), ("D", 5, 1.0, 0.5), ("E", 5, 1.5, 1.5), ("D", 5, 3.5, 0.5), ("B", 4, 4.0, 1.5), ("G#", 4, 6.0, 1.0),
+           ("A", 4, 8.0, 0.75), ("C", 5, 8.75, 0.75), ("E", 5, 9.5, 2.0), ("F#", 5, 12.0, 0.5), ("E", 5, 12.5, 0.5), ("D", 5, 13.0, 2.0)]
+    for rep, up in ((0.0, 0), (16.0, 0)):
+        for name, octave, at, length in mel:
+            m = midi(name, octave) + (12 if rep > 0 and at >= 12.0 and name == "D" else 0)
+            t = t_axis(length * beat)
+            f = hz(m) * (1 + 0.004 * np.sin(2 * np.pi * 5.2 * t))
+            ph = 2 * np.pi * np.cumsum(f) / SR
+            s = sum(np.sin(ph * h) * g for h, g in ((1, 1.0), (2, 0.55), (3, 0.4), (4, 0.18), (5, 0.1)))
+            put(fade(s, 0.02, 0.06), rep + at, 0.13)
+    # caixa de som de rua: grave cheio e um pouco de compressão
+    mix = np.tanh(1.5 * (mix + lowpass(np.concatenate([mix, mix]), 160)[n:] * 0.5))
+    return rms_normalize(mix, -15.0)
+
+
+def caixa(accent=False):
+    """Caixa de escola de samba: pele curta e esteira."""
+    n = int(0.13 * SR)
+    t = np.arange(n) / SR
+    wires = bandpass(noise(n), 1800, 8200) * env_exp(n, 0.045 if accent else 0.022, 0.001)
+    skin = np.sin(2 * np.pi * (196 + 60 * np.exp(-t / 0.01)) * t) * np.exp(-t / 0.03)
+    return (wires * 0.8 + skin * 0.6) * (1.0 if accent else 0.42)
+
+
+def pulse_low(m, seconds):
+    """Nota grave curta e áspera (ostinato)."""
+    t = t_axis(seconds)
+    f = hz(m)
+    s = sum(np.sin(2 * np.pi * f * h * t + h * 0.4) / h for h in range(1, 9))
+    return fade(np.tanh(1.6 * s) * np.exp(-t / (seconds * 0.45)), 0.004, 0.02)
+
+
+def tension(bpm, bars, line, stabs, density):
+    """Percussão de perseguição: surdo, caixa em semicolcheias, tamborim sincopado e um ostinato
+    grave. `line`: nota do ostinato por colcheia (None = pausa), um compasso por linha."""
+    beat = 60.0 / bpm
+    n = int(round(bars * 4 * beat * SR))
+    mix = np.zeros((n, 2))
+
+    def put(sig, beats, gain, pan=0.0):
+        idx = (np.arange(len(sig)) + int(round(beats * beat * SR))) % n
+        both = np.stack([sig * (1 - max(pan, 0)), sig * (1 + min(pan, 0))], axis=1) * gain
+        np.add.at(mix, idx, both)
+
+    for bar in range(bars):
+        b0 = bar * 4.0
+        for b, g in ((0.0, 0.62), (1.0, 0.9), (2.0, 0.55), (2.75, 0.4), (3.0, 1.0)):
+            put(surdo(0.4), b0 + b, 0.3 * g)
+        for s in range(16):
+            strong = s in (0, 3, 6, 10, 12)
+            if strong or density > 0.5 or s % 2 == 0:
+                put(caixa(strong), b0 + s * 0.25, 0.34 if strong else 0.22, 0.2)
+        for s in (0, 2, 5, 7, 9, 12, 14) if bar % 2 == 0 else (1, 3, 5, 8, 10, 12, 15):
+            put(block(0.07, 2350.0), b0 + s * 0.25, 0.2 * density, -0.4)
+        for e, note in enumerate(line[bar % len(line)]):
+            if note is not None:
+                # a oitava de cima carrega o ostinato nos alto-falantes pequenos (celular)
+                put(pulse_low(note, beat * 0.5), b0 + e * 0.5, 0.13)
+                put(pulse_low(note + 12, beat * 0.45), b0 + e * 0.5, 0.2, -0.1)
+        # virada no último compasso, para o ciclo empurrar para o começo
+        if bar == bars - 1:
+            for s in range(8):
+                put(caixa(s % 2 == 0), b0 + 2.0 + s * 0.25, 0.18 + 0.035 * s, 0.1)
+    for at, notes, length in stabs:
+        t = t_axis(length * beat)
+        chord = sum(saw_band(hz(m), length * beat, nh=9) for m in notes) / len(notes)
+        chord = chord[: len(t)] * np.minimum(1.0, t / 0.03) * np.exp(-t / (length * beat * 0.7))
+        put(fade(chord, 0.01, 0.08), at, 0.55, 0.0)
+    out = mix.copy()
+    for delay, g in ((0.09, 0.16), (0.21, 0.09)):
+        d = int(delay * SR)
+        out[:, 0] += np.roll(mix[:, 1], d) * g
+        out[:, 1] += np.roll(mix[:, 0], d) * g
+    return np.tanh(1.2 * out / (np.max(np.abs(out)) + 1e-9)) * 0.85
+
+
+def tema_perseguicao():
+    D, F, G, A, Bb, C = midi("D", 2), midi("F", 2), midi("G", 2), midi("A", 2), midi("A#", 1), midi("C", 2)
+    line = [[D, D, None, D, F, D, None, C], [D, D, None, D, G, F, D, None],
+            [Bb, Bb, None, Bb, D, Bb, None, A - 12], [C, C, None, C, G - 12, C, None, C + 1]]
+    d4, f4, a4 = midi("D", 4), midi("F", 4), midi("A", 4)
+    stabs = [(0.0, [d4, f4, a4], 1.5), (6.5, [d4, f4, midi("A#", 4)], 1.5), (8.0, [midi("A#", 3), d4, f4], 1.5),
+             (14.5, [midi("C", 4), midi("E", 4), midi("G", 4)], 1.5), (16.0, [d4, f4, a4], 1.5),
+             (22.5, [d4, midi("G", 4), midi("A#", 4)], 1.5), (24.0, [midi("A#", 3), d4, f4], 1.5),
+             (28.0, [midi("C", 4), midi("E", 4), midi("A#", 4)], 3.0)]
+    return tension(144, 8, line, stabs, 1.0)
+
+
 # ---------------------------------------------------------------- catálogo
 CATALOG = {
     "passo_asfalto": (lambda: footstep("asfalto"), False),
@@ -608,6 +748,7 @@ CATALOG = {
     "papel": (papel, False),
     "roupa": (roupa, False),
     "motor_viatura": (motor_viatura, False),
+    "festa": (festa, False),
     "amb_cidade": (amb_cidade, False),
     "amb_praia": (amb_praia, False),
     "amb_morro": (amb_morro, False),
@@ -615,6 +756,7 @@ CATALOG = {
     "amb_chuva": (amb_chuva, False),
     "music_tema_prologo": (tema_prologo, True),
     "music_tema_menu": (tema_menu, True),
+    "music_perseguicao": (tema_perseguicao, True),
 }
 
 

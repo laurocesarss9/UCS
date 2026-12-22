@@ -39,6 +39,7 @@ func _ready() -> void:
 	_add_button("aim", "OLHAR", Vector2(-190, -400), 44.0, UITheme.TEXT)
 	_add_button("pause", "II", Vector2(-90, 70), 40.0, UITheme.TEXT, true)
 	_add_button("map", "MAPA", Vector2(-200, 70), 40.0, UITheme.TEXT, true)
+	_add_button("radio", "RÁDIO", Vector2(-310, 70), 40.0, UITheme.ACCENT, true)
 	EventBus.settings_changed.connect(_update_visibility)
 	EventBus.letterbox_requested.connect(_on_letterbox)
 	_update_visibility()
@@ -80,6 +81,14 @@ func _release_all() -> void:
 	_on.clear()
 
 
+## Troca o rótulo de um botão (o de ordem muda com a situação).
+func set_label(action: String, text: String) -> void:
+	var b: Dictionary = _buttons[action]
+	if b.text != text:
+		b.text = text
+		(b.node as Control).queue_redraw()
+
+
 func _add_button(action: String, text: String, offset: Vector2, radius: float, col: Color, top: bool = false) -> void:
 	var b := Control.new()
 	b.custom_minimum_size = Vector2(radius * 2.0, radius * 2.0)
@@ -93,10 +102,11 @@ func _add_button(action: String, text: String, offset: Vector2, radius: float, c
 		b.draw_circle(Vector2(radius, radius), radius, Color(0, 0, 0, 0.42 if not pressed else 0.65))
 		b.draw_arc(Vector2(radius, radius), radius - 2.0, 0, TAU, 40, Color(col, 0.85), 3.0, true)
 		var fs := int(radius * 0.42)
-		var w := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		b.draw_string(f, Vector2(radius - w * 0.5, radius + fs * 0.35), text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col))
+		var t: String = _buttons[action].text
+		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+		b.draw_string(f, Vector2(radius - w * 0.5, radius + fs * 0.35), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col))
+	_buttons[action] = {"node": b, "radius": radius, "down": false, "index": -1, "text": text}
 	add_child(b)
-	_buttons[action] = {"node": b, "radius": radius, "down": false, "index": -1}
 
 
 func _input(event: InputEvent) -> void:

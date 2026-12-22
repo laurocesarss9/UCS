@@ -86,8 +86,8 @@ func _build_controls(v: VBoxContainer) -> void:
 	ref.add_theme_font_size_override("normal_font_size", 20)
 	ref.add_theme_font_size_override("bold_font_size", 20)
 	ref.text = "\n".join([
-		"[b][color=#F5B70A]Teclado e mouse[/color][/b]  WASD mover · Mouse câmera · Shift correr · Alt andar · C/Ctrl agachar · Espaço pular · E/F interagir · M mapa · J/Tab caderno · Esc pausa · F3 desempenho · F1 ocultar HUD",
-		"[b][color=#F5B70A]Controle[/color][/b]  Analógico esquerdo mover · Direito câmera · LB/L3 correr · B agachar · A pular · X interagir · Y caderno · Select mapa · Start pausa",
+		"[b][color=#F5B70A]Teclado e mouse[/color][/b]  WASD mover · Mouse câmera · Shift correr · Alt andar · C/Ctrl agachar · Espaço pular · E/F interagir · Q abordar · Botão direito observar · T rádio · M mapa · J/Tab caderno · Esc pausa · F3 desempenho · F1 ocultar HUD",
+		"[b][color=#F5B70A]Controle[/color][/b]  Analógico esquerdo mover · Direito câmera · LB/L3 correr · B agachar · A pular · X interagir · RB abordar · LT observar · Direcional ↑ rádio · Y caderno · Select mapa · Start pausa",
 		"[b][color=#F5B70A]Toque[/color][/b]  Joystick à esquerda · arrastar à direita gira a câmera · botões de ação à direita",
 	])
 	v.add_child(ref)

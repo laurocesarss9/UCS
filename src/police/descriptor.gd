@@ -84,6 +84,13 @@ static func radio_text(a: Dictionary, gender: String) -> String:
 	return "%s, %s" % ["mulher" if gender == "f" else "homem", PersonFile.join_list(items)]
 
 
+## Como uma testemunha descreve: "um homem de camisa vermelha e calça jeans, com boné".
+static func person_text(a: Dictionary, gender: String) -> String:
+	var t := "%s de %s" % ["uma mulher" if gender == "f" else "um homem", PersonFile.join_list(clothes(a))]
+	var extra := accessories(a)
+	return t if extra.is_empty() else "%s, com %s" % [t, PersonFile.join_list(extra)]
+
+
 ## Resumo de uma linha para quem está sendo observado.
 static func short_text(a: Dictionary) -> String:
 	var items: Array = []

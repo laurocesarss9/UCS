@@ -36,6 +36,7 @@ var reason: Dictionary = {}
 var name_known := false            # já mostrou o documento ou se apresentou
 var stops := 0                     # vezes em que já foi parada por Ventura
 var last_polite := true
+var fled := false                  # correu antes desta conversa
 
 
 static func data() -> Dictionary:
@@ -253,25 +254,40 @@ func label() -> String:
 func format(text: String, extra: Dictionary = {}) -> String:
 	if not text.contains("{"):
 		return text
-	var f := gender == "f"
 	var things := join_list(belongings)
-	var m := {
-		"o": "a" if f else "o", "ele": "ela" if f else "ele", "Ele": "Ela" if f else "Ele",
-		"dele": "dela" if f else "dele",
-		"senhor": "senhora" if f else "senhor", "Senhor": "Senhora" if f else "Senhor",
-		"os": "a senhora" if f else "o senhor", "Os": "A senhora" if f else "O senhor",
-		"aos": "à senhora" if f else "ao senhor", "dos": "da senhora" if f else "do senhor",
-		"um": "uma" if f else "um", "pessoa": label().to_lower(),
-		"nome": first_name, "nome_completo": full_name(), "idade": str(age), "ocupacao": job, "casa": home,
+	var m := words()
+	m.merge({
 		"vindo": String(coming.get("de", "de casa")), "indo": String(going.get("para", "pra casa")),
 		"vindo_onde": String(coming.get("em", "em casa")),
 		"Vindo_frase": "Vim %s." % String(coming.get("de", "de casa")),
 		"parado": standing if standing != "" else "tomando um ar",
 		"pertences": things, "Pertences": things.left(1).to_upper() + things.substr(1),
 		"pendencia": String(issue.get("texto", "")),
-	}
+	})
 	m.merge(extra, true)
 	return text.format(m, "{_}")
+
+
+## Palavras que mudam com a pessoa. Com `prefix` ("vitima."), servem a cenas com várias pessoas:
+## {vitima.nome}, {vitima.ele}...
+func words(prefix: String = "") -> Dictionary:
+	var f := gender == "f"
+	var who := label().to_lower()
+	var m := {
+		"o": "a" if f else "o", "ao": "a" if f else "ão", "ele": "ela" if f else "ele", "Ele": "Ela" if f else "Ele",
+		"dele": "dela" if f else "dele",
+		"senhor": "senhora" if f else "senhor", "Senhor": "Senhora" if f else "Senhor",
+		"os": "a senhora" if f else "o senhor", "Os": "A senhora" if f else "O senhor",
+		"aos": "à senhora" if f else "ao senhor", "dos": "da senhora" if f else "do senhor",
+		"um": "uma" if f else "um", "pessoa": who, "nome_curto": ("a " if f else "o ") + who,
+		"nome": first_name, "sobrenome": last_name, "nome_completo": full_name(), "idade": str(age), "ocupacao": job, "casa": home,
+	}
+	if prefix == "":
+		return m
+	var out := {}
+	for k: String in m:
+		out[prefix + k] = m[k]
+	return out
 
 
 static func join_list(items: Array) -> String:

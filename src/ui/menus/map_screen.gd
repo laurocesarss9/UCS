@@ -152,13 +152,16 @@ func _draw_map() -> void:
 		MapIcons.draw_icon(_canvas, sp, str(poi["icon"]), 12.0, f_title)
 		if _zoom >= 0.8:
 			_shadow_text(f_semi, sp + Vector2(18, 7), str(poi.get("name", "")), 17, UITheme.TEXT, false)
-	# Objetivo
-	for w: Dictionary in MissionManager.get_waypoints():
+	# Objetivo da missão e marcadores do trabalho policial (chamado, viatura, área de busca)
+	for w: Dictionary in MissionManager.get_waypoints() + WorldRegistry.markers.values():
 		var q: Vector3 = w["position"]
 		var sp := _w2s(q.x, q.z)
+		var col: Color = w.get("color", UITheme.ACCENT)
 		if str(w.get("kind", "")) == "area":
-			_canvas.draw_circle(sp, float(w.get("radius", 20.0)) * _zoom, Color(UITheme.ACCENT, 0.2))
-		MapIcons.draw_waypoint(_canvas, sp, 12.0)
+			_canvas.draw_circle(sp, float(w.get("radius", 20.0)) * _zoom, Color(col, 0.2))
+		MapIcons.draw_waypoint(_canvas, sp, 12.0, col)
+		if str(w.get("label", "")) != "":
+			_shadow_text(f_semi, sp + Vector2(20, 7), str(w["label"]), 18, col, false)
 	# Jogador
 	var player := WorldRegistry.player
 	if player != null:

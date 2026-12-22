@@ -11,9 +11,13 @@ extends Node
 ## conforme o que já foi feito e o que apareceu. Revista e algemas são encenadas (poses e câmera),
 ## sem procedimento real.
 ##
-## Chamados e cenas podem participar pondo em person.reason um "scene": objeto com
-##   encounter_choices(enc) -> Array[Dictionary]   escolhas a mais ({text, act})
-##   encounter_act(enc, act) -> String             trata a escolha e devolve a próxima fala ("" = fim)
+## Um chamado (CallScene) participa pelo motivo que dá para a abordagem, person.reason:
+##   opening, answer   primeira fala de Ventura e a resposta da pessoa (em vez das de costume)
+##   weak              dá para perguntar, mas não é motivo para revistar
+##   scene             objeto com, se quiser:
+##     encounter_choices(enc) -> Array[Dictionary]   escolhas a mais ({text, act})
+##     encounter_act(enc, act) -> String             trata a escolha e devolve a próxima fala ("" = fim)
+##     encounter_found(enc) -> Array                 o que fazer com o que a revista achou
 
 signal finished(outcome: String)         # chave de abordagem.json/consequencias, ou "" (cancelada)
 signal fled()                            # saiu correndo
@@ -22,7 +26,7 @@ signal custody_requested(justified: bool)
 enum Phase { ORDERED, IGNORED, HELD, TALKING, OVER }
 
 const DIALOGUE := "abordagem"
-const TALK_RANGE := 2.7
+const BY_SCENE := "cena"                 # desfecho decidido pelo chamado: as consequências são dele
 const LEAVE_RANGE := 17.0                # Ventura foi embora: a pessoa também vai
 const PATIENCE := {"coopera": 24.0, "duvida": 7.0, "reclama": 15.0, "congela": 28.0}
 const SEARCH_TIME := 3.6
@@ -69,6 +73,8 @@ func _attach(p_director: PoliceDirector, p_npc: NPC, p_person: PersonFile) -> vo
 	person = p_person
 	player = director.player
 	npc.take_over(self)
+	if npc.rig.pose in ["film", "peek", "dance", "point"]:
+		npc.rig.pose = "idle"
 	DialogueManager.line_started.connect(_on_line)
 	DialogueManager.choice_made.connect(_on_choice)
 	DialogueManager.finished.connect(_on_dialogue_finished)
@@ -81,10 +87,13 @@ func begin_held(p_director: PoliceDirector, p_npc: NPC, p_person: PersonFile, p_
 	orders = 1
 	mood = p_mood
 	_hold()
+	if person.fled and mood != "congela":
+		npc.rig.pose = "tired"
 
 
+## Há motivo para revistar? Uma ligação vaga (reason.weak) justifica a conversa, não a revista.
 func has_reason() -> bool:
-	return not person.reason.is_empty()
+	return not person.reason.is_empty() and not bool(person.reason.get("weak", false))
 
 
 ## Há base para conduzir: mandado, objeto encontrado ou flagrante de verdade.
@@ -124,7 +133,8 @@ func context() -> Dictionary:
 		"gentil": bool(memory.get("gentil", person.last_polite)),
 		"motivo": String(person.reason.get("kind", "")),
 		"envolvido": bool(person.reason.get("guilty", false)),
-		"fuga": can_flee and not npc.is_seated() and not person.behind_counter,
+		"fuga": can_flee and not npc.is_seated() and not person.behind_counter
+			and player.global_position.distance_to(npc.global_position) > 3.0,
 	}
 
 
@@ -227,34 +237,74 @@ func _physics_process(delta: float) -> void:
 func talk() -> void:
 	phase = Phase.TALKING
 	npc.hold()
-	if not npc.is_seated() and npc.rig.pose in ["hands_up", "palms"]:
-		npc.rig.pose = "idle"
+	if not npc.is_seated() and npc.rig.pose in ["hands_up", "palms", "tired"]:
+		npc.rig.pose = "tired" if person.fled else "idle"
 	_lines = {}
 	_def = {
 		"speakers": {"pessoa": {"name": person.label(), "color": "#C9CED6"}},
 		"start": "abertura", "lines": _lines,
 	}
 	var kind := String(person.reason.get("kind", ""))
-	_lines["abertura"] = {"speaker": "ventura", "next": "hub",
-		"text": PoliceText.line("ventura/abertura/" + kind, person, {"motivo": String(person.reason.get("text", ""))})}
-	if kind == "fuga":
-		_lines["abertura"].next = "porque_correu"
-		_lines["porque_correu"] = {"speaker": "pessoa", "next": "hub", "text": PoliceText.line("resposta/fuga_inocente", person)
-			if person.issue.is_empty() else person.format(String(person.issue.get("fala", "")))}
+	_lines["abertura"] = {"speaker": "ventura", "next": "hub", "text": String(person.reason.opening) if person.reason.has("opening")
+		else PoliceText.line("ventura/abertura/" + kind, person, {"motivo": String(person.reason.get("text", ""))})}
+	if person.reason.has("answer"):
+		asked = true
+		_say("abertura", "ventura", String(_lines["abertura"].text), "explica")
+		_say("explica", "pessoa", String(person.reason.answer), "hub")
+	if person.fled:
+		_ask_why_ran()
 	_build_hub()
 	player.face_towards(npc.global_position)
 	director.set_level(0)
 	DialogueManager.start_inline(DIALOGUE, _def, {"pessoa": npc, "ventura": player})
 
 
+## Depois de uma perseguição: por que correu? Quem tem pendência conta (e a decisão vem logo); quem
+## não tem estava com medo. Medo não é motivo para revista.
+func _ask_why_ran() -> void:
+	_say("abertura", "ventura", PoliceText.line("ventura/abertura/fuga", person), "porque_correu", {"poses": {"pessoa": "tired"}})
+	if person.issue.is_empty():
+		_say("porque_correu", "pessoa", PoliceText.line("resposta/fuga_inocente", person), "hub", {"poses": {"pessoa": "tired"}})
+		return
+	found = true
+	_say("porque_correu", "pessoa", person.format(String(person.issue.get("fala", ""))), "decide", {"poses": {"pessoa": "tired"}})
+	add_choices("decide", person.format("{Ele} ainda tá sem ar. %s. A decisão é sua." % _issue_text()), _found_choices())
+	_lines["decide"]["poses"] = {"pessoa": "idle"}
+
+
+## "No bolso, um celular..." ou "Há mandado em aberto..." (o que veio à tona, em uma frase).
+func _issue_text() -> String:
+	var t := String(person.issue.get("texto", ""))
+	if String(person.issue.get("tipo", "")) == "objeto":
+		return "%s, %s" % [String(person.issue.get("onde", "No bolso")), t]
+	return t.left(1).to_upper() + t.substr(1)
+
+
+## O que dá para fazer com o que veio à tona.
+func _found_choices() -> Array:
+	if String(person.issue.get("tipo", "")) == "mandado":
+		return [
+			{"text": "Cumprir o mandado: algemar e conduzir", "act": "conduzir"},
+			{"text": "Fingir que não ouviu", "act": "vista_grossa"},
+		]
+	if _scene_has("encounter_found"):
+		var list: Array = (person.reason.scene as Object).call("encounter_found", self)
+		if not list.is_empty():
+			return list
+	return [
+		{"text": "Apreender o aparelho e liberar", "act": "apreender"},
+		{"text": "Algemar e conduzir", "act": "conduzir"},
+		{"text": "Fazer vista grossa", "act": "vista_grossa"},
+	]
+
+
 ## Refaz as escolhas conforme o que já foi feito.
 func _build_hub() -> void:
 	var choices: Array = []
 	var no_reason := "" if has_reason() or found else "  (sem motivo)"
-	var scene: Variant = person.reason.get("scene")
-	if scene is Object and is_instance_valid(scene) and (scene as Object).has_method("encounter_choices"):
-		choices.append_array((scene as Object).call("encounter_choices", self))
-	if not asked:
+	if _scene_has("encounter_choices"):
+		choices.append_array((person.reason.scene as Object).call("encounter_choices", self))
+	if not asked and choices.is_empty():         # a pergunta do chamado vem antes desta
 		choices.append({"text": "Perguntar de onde vem e pra onde vai", "act": "vir"})
 	if not checked:
 		choices.append({"text": "Pedir um documento", "act": "documento"})
@@ -268,6 +318,13 @@ func _build_hub() -> void:
 	var g := "revista" if searched else mood
 	_lines["hub"] = {"speaker": "", "text": PoliceText.line("gestos/" + (g if PoliceText.node("gestos/" + g) != null else "coopera"), person),
 		"choices": choices}
+	if person.fled:
+		_lines["hub"]["poses"] = {"pessoa": "idle"}
+
+
+func _scene_has(method: String) -> bool:
+	var scene: Variant = person.reason.get("scene")
+	return is_instance_valid(scene) and (scene as Object).has_method(method)
 
 
 func _say(id: String, speaker: String, text: String, next: String, extra: Dictionary = {}) -> void:
@@ -301,8 +358,12 @@ func _on_choice(dialogue_id: String, c: Dictionary) -> void:
 		"liberar_gentil":
 			polite = true
 			var why := "ventura/liberar_gentil_motivo" if searched and has_reason() and not found else "ventura/liberar_gentil"
+			var back := "resposta/liberado_gentil_revistado" if searched else "resposta/liberado_gentil"
+			if person.fled and not searched:
+				why = "ventura/liberar_gentil_fuga"
+				back = "resposta/liberado_gentil_fuga"
 			_say("resposta", "ventura", PoliceText.line(why, person), "r2")
-			_say("r2", "pessoa", PoliceText.line("resposta/liberado_gentil_revistado" if searched else "resposta/liberado_gentil", person), "end")
+			_say("r2", "pessoa", PoliceText.line(back, person), "end")
 			_outcome = release_outcome()
 		"liberar_seco":
 			polite = false
@@ -322,10 +383,7 @@ func _on_choice(dialogue_id: String, c: Dictionary) -> void:
 		"voltar":
 			_lines["resposta"] = _lines["hub"]
 		_:
-			var scene: Variant = person.reason.get("scene")
-			var next := ""
-			if scene is Object and is_instance_valid(scene) and (scene as Object).has_method("encounter_act"):
-				next = String((scene as Object).call("encounter_act", self, act))
+			var next := String((person.reason.scene as Object).call("encounter_act", self, act)) if _scene_has("encounter_act") else ""
 			c["next"] = next if next != "" else "end"
 	_build_hub()
 
@@ -333,6 +391,13 @@ func _on_choice(dialogue_id: String, c: Dictionary) -> void:
 ## Fala montada por uma cena (encounter_act): acrescenta ao grafo em andamento.
 func add_line(id: String, speaker: String, text: String, next: String, extra: Dictionary = {}) -> void:
 	_say(id, speaker, text, next, extra)
+
+
+## Escolhas montadas por uma cena, tratadas como as do "hub".
+func add_choices(id: String, text: String, choices: Array) -> void:
+	for c: Dictionary in choices:
+		c["next"] = "resposta"
+	_lines[id] = {"speaker": "", "text": text, "choices": choices}
 
 
 ## Uma cena decidiu o desfecho (ex.: devolveu o que levou e foi liberado).
@@ -347,6 +412,8 @@ func release_outcome() -> String:
 		if has_reason():
 			return "revista_motivo_gentil" if polite else "revista_motivo_seca"
 		return "revista_gentil" if polite else "revista_seca"
+	if person.fled:
+		return "fuga_conversa_gentil" if polite else "fuga_conversa_seca"
 	if has_reason():
 		return "conversa_motivo"
 	return "conversa_gentil" if polite else "conversa_seca"
@@ -354,11 +421,16 @@ func release_outcome() -> String:
 
 func _ask_release() -> void:
 	_lines["resposta"] = {"speaker": "", "text": "Como você encerra a conversa?", "choices": [
-		{"text": "Pedir desculpa pelo incômodo e agradecer" if not has_reason() else "Explicar o motivo e agradecer",
-			"act": "liberar_gentil", "next": "resposta"},
+		{"text": _kind_goodbye(), "act": "liberar_gentil", "next": "resposta"},
 		{"text": "“Tá liberad%s. Pode ir.”" % ("a" if person.gender == "f" else "o"), "act": "liberar_seco", "next": "resposta"},
 		{"text": "Ainda não terminei", "act": "voltar", "next": "resposta"},
 	]}
+
+
+func _kind_goodbye() -> String:
+	if person.fled and not searched:
+		return "Dizer que entende o medo e desejar bom dia"
+	return "Explicar o motivo e agradecer" if has_reason() else "Pedir desculpa pelo incômodo e agradecer"
 
 
 func _ask_document() -> void:
@@ -372,10 +444,7 @@ func _ask_document() -> void:
 		found = true
 		_say("r4", "central", PoliceText.line("central/mandado", person), "r5", {"sfx": "radio_chiado"})
 		_say("r5", "pessoa", person.format(String(person.issue.fala)), "r6", {"poses": {"ventura": "idle"}})
-		_lines["r6"] = {"speaker": "", "text": person.format("{Ele} olha pro chão. A decisão é sua."), "choices": [
-			{"text": "Cumprir o mandado: algemar e conduzir", "act": "conduzir", "next": "resposta"},
-			{"text": "Fingir que não ouviu", "act": "vista_grossa", "next": "resposta"},
-		]}
+		add_choices("r6", person.format("{Ele} olha pro chão. A decisão é sua."), _found_choices())
 	else:
 		_say("r4", "central", PoliceText.line("central/limpo", person), "hub", {"sfx": "radio_chiado"})
 
@@ -390,21 +459,9 @@ func _start_search() -> void:
 	_say("r3", "", "", "r4", {"hold": SEARCH_TIME, "shot": "wide", "stage": "revista"})
 	if String(person.issue.get("tipo", "")) == "objeto":
 		found = true
-		_say("r4", "", "No bolso, %s." % String(person.issue.texto), "r5", {"stage": "fim", "shot": "wide", "sfx": "ui_evidencia"})
+		_say("r4", "", _issue_text() + ".", "r5", {"stage": "fim", "shot": "wide", "sfx": "ui_evidencia"})
 		_say("r5", "pessoa", person.format(String(person.issue.fala)), "r6")
-		var options: Array = []
-		var scene: Variant = person.reason.get("scene")
-		if scene is Object and is_instance_valid(scene) and (scene as Object).has_method("encounter_found"):
-			options = (scene as Object).call("encounter_found", self)
-		if options.is_empty():
-			options = [
-				{"text": "Apreender o aparelho e liberar", "act": "apreender"},
-				{"text": "Algemar e conduzir", "act": "conduzir"},
-				{"text": "Fazer vista grossa", "act": "vista_grossa"},
-			]
-		for o: Dictionary in options:
-			o["next"] = "resposta"
-		_lines["r6"] = {"speaker": "", "text": person.format("{Ele} espera pra ver o que você vai fazer."), "choices": options}
+		add_choices("r6", person.format("{Ele} espera pra ver o que você vai fazer."), _found_choices())
 	else:
 		var calm := has_reason() or mood == "coopera"
 		_say("r4", "pessoa", PoliceText.line("resposta/revista_nada_calmo" if calm else "resposta/revista_nada", person), "hub",

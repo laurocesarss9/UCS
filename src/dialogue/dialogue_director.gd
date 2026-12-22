@@ -20,6 +20,7 @@ func setup(p: Player, cam: CameraRig, cin: CinematicPlayer) -> void:
 	DialogueManager.started.connect(_on_started)
 	DialogueManager.line_started.connect(_on_line)
 	DialogueManager.finished.connect(_on_finished)
+	DialogueManager.stopped.connect(_on_finished)
 
 
 func _on_started(id: String) -> void:
@@ -43,9 +44,16 @@ func _on_started(id: String) -> void:
 
 
 func _on_line(line: Dictionary) -> void:
-	if not _conversation or _partner == null or not is_instance_valid(_partner):
+	if not _conversation:
 		return
 	var speaker := str(line.get("speaker", ""))
+	# conversa com mais de uma pessoa: a câmera e Ventura acompanham quem fala
+	var who: Variant = DialogueManager.participants.get(speaker)
+	if speaker != "ventura" and who is Node3D and is_instance_valid(who) and who != _partner:
+		_partner = who
+		player.face_towards(_partner.global_position)
+	if _partner == null or not is_instance_valid(_partner):
+		return
 	var p_head := player.head_position()
 	var n_head := _head(_partner)
 	var dir := n_head - p_head
@@ -85,6 +93,8 @@ func _on_line(line: Dictionary) -> void:
 		for s: float in [1.0, -1.0]:
 			candidates.append(mid + (right * s - dir * 0.7).normalized() * side + Vector3(0, 0.25, 0))
 			candidates.append(mid + (right * s + dir * 0.7).normalized() * side + Vector3(0, 0.25, 0))
+		must_see.append(n_head)
+		must_see.append(p_head)
 		exclude.append(player.get_rid())
 		if _partner is CollisionObject3D:
 			exclude.append((_partner as CollisionObject3D).get_rid())
@@ -134,7 +144,7 @@ func _on_finished(_id: String) -> void:
 		return
 	EventBus.letterbox_requested.emit(false)
 	camera_rig.release_shot()
-	player.set_control(true)
+	player.set_control(player.health > 0.0)
 
 
 func _head(n: Node3D) -> Vector3:

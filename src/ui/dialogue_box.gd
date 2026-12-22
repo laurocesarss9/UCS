@@ -47,6 +47,7 @@ func _ready() -> void:
 	DialogueManager.line_started.connect(_on_line)
 	DialogueManager.choices_presented.connect(_on_choices)
 	DialogueManager.finished.connect(func(_id: String) -> void: _close())
+	DialogueManager.stopped.connect(func(_id: String) -> void: _close())
 	process_mode = Node.PROCESS_MODE_PAUSABLE
 
 
@@ -105,6 +106,10 @@ func _clear_choices() -> void:
 	for b in _choice_buttons:
 		b.queue_free()
 	_choice_buttons.clear()
+
+
+func is_open() -> bool:
+	return _panel.visible
 
 
 func _close() -> void:

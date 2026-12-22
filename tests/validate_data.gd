@@ -14,6 +14,7 @@ const WORLD_ACTIONS := ["play_cinematic", "set_weather", "set_time", "teleport_p
 	"player_pose", "player_control", "save", "alerta"]
 const CINEMATIC_DIR := "res://data/cinematics"
 const AUDIO_DIR := "res://assets/audio"
+const MAX_LINE := 240                     # acima disso a fala pode não caber na caixa
 
 var errors: PackedStringArray = []
 var warnings: PackedStringArray = []
@@ -32,6 +33,7 @@ func _ready() -> void:
 	_check_dialogues()
 	_check_chapters()
 	_check_police()
+	_check_calls()
 	print("[validação] montando o mundo para conferir alvos…")
 	var world := World.new()
 	add_child(world)
@@ -166,7 +168,7 @@ func _check_dialogues() -> void:
 			var speaker := str(line.get("speaker", ""))
 			_expect(DialogueManager.characters.has(speaker), "%s: personagem '%s' não existe em characters.json" % [where, speaker])
 			_expect(str(line.get("text", "")).strip_edges() != "", "%s: fala sem texto" % where)
-			_warn_if(str(line.get("text", "")).length() > 240, "%s: fala longa (%d caracteres) — pode não caber na caixa" % [where, str(line.get("text", "")).length()])
+			_warn_if(str(line.get("text", "")).length() > MAX_LINE, "%s: fala longa (%d caracteres) — pode não caber na caixa" % [where, str(line.get("text", "")).length()])
 			var vo := str(line.get("vo", ""))
 			if _expect(vo != "", "%s: fala sem chave de dublagem ('vo')" % where):
 				_expect(not vo_keys.has(vo), "%s: chave de dublagem '%s' repetida (também em %s)" % [where, vo, vo_keys.get(vo, "")])
@@ -250,6 +252,55 @@ func _check_police() -> void:
 		for part: String in ["rep", "plateia", "filmado"]:
 			for f: String in (c.get(part, {}) as Dictionary):
 				_expect(GameState.FACTIONS.has(f), "abordagem.json: facção desconhecida em '%s': %s" % [key, f])
+
+
+## Chamados da Central: cada tipo com cena própria, horário, falas, conversas que fecham e desfechos.
+func _check_calls() -> void:
+	var data: Dictionary = CallBook.data()
+	if not _expect(data.has("radio") and data.has("tipos"), "chamados.json ausente ou inválido"):
+		return
+	for key: String in ["aceite", "resposta_recusa", "sem_resposta", "pedir", "nada", "encerrar", "encerrado", "expirou", "desistir"]:
+		_expect(not (data.radio.get(key, []) as Array).is_empty(), "chamados.json: rádio sem '%s'" % key)
+	for kind: String in (data.tipos as Dictionary):
+		var t: Dictionary = data.tipos[kind]
+		var where := "chamado '%s'" % kind
+		var scene := CallDirector.make(kind)
+		if _expect(scene != null, "%s sem cena (CallDirector.make)" % where):
+			scene.free()
+		_expect(String(t.get("titulo", "")) != "" and String(t.get("objetivo", "")) != "", "%s sem título ou objetivo" % where)
+		_expect((t.get("horas", []) as Array).size() == 2 and (t.get("central", []) as Array).size() >= 2, "%s sem horário ou falas da Central" % where)
+		var outcomes: Dictionary = t.get("desfechos", {})
+		_expect(outcomes.size() >= 2, "%s com menos de dois desfechos" % where)
+		for o: String in outcomes:
+			var c: Dictionary = outcomes[o]
+			_expect(c.has("rep") and c.has("xp") and String(c.get("registro", "")) != "", "%s: desfecho '%s' incompleto" % [where, o])
+			for f: String in (c.get("rep", {}) as Dictionary):
+				_expect(GameState.FACTIONS.has(f), "%s: facção desconhecida em '%s': %s" % [where, o, f])
+		for did: String in (t.get("dialogos", {}) as Dictionary):
+			_check_call_talk("%s, conversa '%s'" % [where, did], t.dialogos[did], outcomes)
+
+
+func _check_call_talk(where: String, talk: Dictionary, outcomes: Dictionary) -> void:
+	var lines: Dictionary = talk.get("lines", {})
+	if not _expect(lines.has(String(talk.get("start", ""))), "%s: começa numa fala que não existe" % where):
+		return
+	var reached := {String(talk.start): true}
+	for id: String in lines:
+		var l: Dictionary = lines[id]
+		var steps: Array = [l]
+		steps.append_array(l.get("choices", []))
+		for s: Dictionary in steps:
+			var text := String(s.get("text", ""))
+			_expect(text != "" and text.length() <= MAX_LINE, "%s: fala '%s' vazia ou longa demais (%d)" % [where, id, text.length()])
+			var next := String(s.get("next", ""))
+			if next != "" and next != "end":
+				_expect(lines.has(next), "%s: '%s' aponta para '%s', que não existe" % [where, id, next])
+				reached[next] = true
+			var act := String(s.get("act", ""))
+			if act.begins_with("fim:"):
+				_expect(outcomes.has(act.trim_prefix("fim:")), "%s: desfecho '%s' não existe" % [where, act])
+	for id: String in lines:
+		_expect(reached.has(id), "%s: ninguém chega à fala '%s'" % [where, id])
 
 
 func _check_chapters() -> void:

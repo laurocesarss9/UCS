@@ -5,7 +5,8 @@ extends Node
 ## anota tudo na folha de serviço. Uma ocorrência por vez.
 ##
 ## Comando: a ação "order" é um verbo só, conforme a situação. "aim" aproxima a câmera para
-## observar alguém de longe (roupa, o que está fazendo).
+## observar alguém de longe (roupa, o que está fazendo). Os chamados da Central ficam no
+## CallDirector, que recebe daqui o fim de cada abordagem e custódia.
 
 const LOOK_RANGE := 26.0          # alcance do olhar de perto (botão de observar)
 const ORDER_RANGE := 20.0         # até onde uma ordem é ouvida
@@ -20,8 +21,10 @@ var camera_rig: CameraRig
 var world_root: Node3D
 var radio_net: PoliceRadio
 var witnesses: Witnesses
+var calls: CallDirector
 var encounter: Encounter
 var custody: Custody
+var pursuit: Pursuit
 var active := false               # partida em andamento
 var target: NPC                   # quem está na mira do olhar
 var aiming := false
@@ -29,6 +32,7 @@ var last_outcome := ""            # último desfecho (testes e HUD)
 
 var _scan := 0.0
 var _level := 0                   # intensidade do que está acontecendo, para a plateia
+var _watching_call := false       # a plateia está olhando a cena de um chamado
 
 
 func setup(w: World, p: Player, cam: CameraRig, c: Crowd) -> void:
@@ -45,6 +49,9 @@ func setup(w: World, p: Player, cam: CameraRig, c: Crowd) -> void:
 	witnesses = Witnesses.new()
 	add_child(witnesses)
 	witnesses.setup(c)
+	calls = CallDirector.new()
+	add_child(calls)
+	calls.setup(self)
 	WorldRegistry.world_clock = hour
 	EventBus.player_teleported.connect(func(_p: Vector3) -> void: reset())
 	EventBus.cinematic_started.connect(func(_id: String) -> void: reset())
@@ -55,10 +62,16 @@ func setup(w: World, p: Player, cam: CameraRig, c: Crowd) -> void:
 func reset() -> void:
 	set_aim(false)
 	target = null
+	calls.cancel()
 	if encounter != null:
 		encounter.cancel()
 	if custody != null:
 		custody.cancel()
+	if pursuit != null:
+		pursuit.cancel()
+	# viaturas que já tinham se despedido e seguiam sozinhas
+	for u in get_tree().get_nodes_in_group(SupportUnit.GROUP):
+		(u as SupportUnit).remove_now()
 	witnesses.release()
 	radio_net.clear()
 
@@ -72,7 +85,7 @@ func radio(id: String, lines: Array) -> void:
 
 
 func is_idle() -> bool:
-	return encounter == null and custody == null
+	return encounter == null and custody == null and pursuit == null
 
 
 ## O jogador está no controle, na rua, sem conversa nem cinemática.
@@ -100,6 +113,15 @@ func _process(delta: float) -> void:
 		witnesses.watch(encounter.npc.global_position, _level)
 	elif custody != null:
 		witnesses.watch(custody.npc.global_position, _level)
+	elif calls.audience() >= 0:
+		if not _watching_call:
+			_watching_call = true
+			witnesses.lines = calls.scene.audience_lines()
+		witnesses.watch(calls.scene.place, calls.audience())
+	elif _watching_call:
+		_watching_call = false
+		witnesses.lines.clear()
+		witnesses.release()
 
 
 ## Intensidade do que está acontecendo, para a plateia (ver Witnesses).
@@ -124,7 +146,7 @@ func pick_target() -> NPC:
 	var best: NPC = null
 	var best_score := INF
 	for n in crowd.people_near(player.global_position, LOOK_RANGE if aiming else NEAR_RANGE):
-		if n.busy_by != null and (encounter == null or n != encounter.npc) and not (n.busy_by is Witnesses):
+		if n.busy_by != null and (encounter == null or n != encounter.npc) and not (n.busy_by is Witnesses or n.busy_by is Pursuit):
 			continue
 		var p := n.global_position + Vector3(0, 1.0 if n.is_seated() else 1.25, 0)
 		var to := p - from
@@ -136,7 +158,8 @@ func pick_target() -> NPC:
 		if aiming:
 			if off > 0.75 + d * 0.035:
 				continue
-			score = off + d * 0.02
+			# o olhar atravessa mais de uma pessoa: vale quem está na frente
+			score = d * 0.001 if off < 0.4 else off + d * 0.02
 		else:
 			var flat := Vector3(dir.x, 0, dir.z).normalized()
 			var pd := n.global_position - player.global_position
@@ -160,6 +183,8 @@ func order_verb() -> String:
 	if encounter != null:
 		return "Mandar parar" if encounter.phase in [Encounter.Phase.ORDERED, Encounter.Phase.IGNORED] or encounter.mood == "duvida" \
 			and encounter.phase == Encounter.Phase.HELD else ""
+	if pursuit != null:
+		return pursuit.verb()
 	if custody != null or target == null:
 		return ""
 	return "Pedir para parar" if player.global_position.distance_to(target.global_position) <= NEAR_RANGE else "Mandar parar"
@@ -168,6 +193,9 @@ func order_verb() -> String:
 func give_order() -> void:
 	if encounter != null:
 		encounter.order_again()
+		return
+	if pursuit != null:
+		pursuit.order()
 		return
 	if custody != null:
 		EventBus.notify("Você já está com %s sob custódia." % custody.person.first_name, "info")
@@ -191,18 +219,38 @@ func person_for(n: NPC) -> PersonFile:
 
 
 func start_encounter(n: NPC, firm: bool = false) -> Encounter:
-	if not is_idle() or (n.busy_by != null and not (n.busy_by is Witnesses)):
+	if not _open(n):
 		return null
+	encounter.can_flee = can_chase(n)
+	encounter.begin(self, n, person_for(n), firm)
+	return encounter
+
+
+## Conversa direto com quem já está parado (o chamado levou Ventura até a pessoa), sem dar ordem.
+func open_talk(n: NPC) -> Encounter:
+	if not _open(n):
+		return null
+	encounter.begin_held(self, n, person_for(n), "coopera")
+	encounter.talk()
+	return encounter
+
+
+func _open(n: NPC) -> bool:
+	if not is_idle() or (n.busy_by != null and not (n.busy_by is Witnesses)):
+		return false
 	witnesses.begin()
 	n.busy_by = null
 	_level = 0
+	var p := person_for(n)
+	var why := calls.reason_for(n, p)
+	if not why.is_empty():
+		p.reason = why
 	encounter = Encounter.new()
 	encounter.finished.connect(_on_encounter_finished)
 	encounter.custody_requested.connect(_on_custody_requested)
 	encounter.fled.connect(_on_fled)
 	add_child(encounter)
-	encounter.begin(self, n, person_for(n), firm)
-	return encounter
+	return true
 
 
 func _on_encounter_finished(outcome: String) -> void:
@@ -211,7 +259,7 @@ func _on_encounter_finished(outcome: String) -> void:
 	e.queue_free()
 	if outcome != "":
 		GameState.service_count("abordagens")
-		if not e.has_reason() and not e.found:
+		if not e.has_reason() and not e.found and (e.searched or e.person.reason.is_empty()):
 			GameState.service_count("sem_motivo")
 		if e.searched:
 			GameState.service_count("revistas")
@@ -220,9 +268,13 @@ func _on_encounter_finished(outcome: String) -> void:
 		e.person.stops += 1
 		e.person.last_polite = e.polite
 		GameState.remember_person(e.person.cid, e.polite)
-		apply_outcome(outcome, e.person)
+		if outcome != Encounter.BY_SCENE:
+			apply_outcome(outcome, e.person)
 	last_outcome = outcome
 	witnesses.release()
+	_resettle(e.npc, e.person)
+	calls.on_encounter_ended(e, outcome)
+	_drop_scene(e.person)
 
 
 func _on_custody_requested(justified: bool) -> void:
@@ -254,20 +306,98 @@ func _on_custody_ended(outcome: String) -> void:
 	_level = 0
 	c.queue_free()
 	witnesses.release()
+	_resettle(c.npc, c.person)
+	calls.on_custody_ended(c.person, outcome)
+	_drop_scene(c.person)
 
 
+## O motivo que veio de um chamado vale só para aquela abordagem.
+func _drop_scene(p: PersonFile) -> void:
+	if p.reason.has("scene"):
+		p.reason = {}
+
+
+## Quem estava sendo abordado saiu correndo.
 func _on_fled() -> void:
-	_on_encounter_finished("")
+	var e := encounter
+	encounter = null
+	e.queue_free()
+	start_pursuit(e.npc)
+
+
+# ------------------------------------------------------------------ perseguição a pé
+
+## Dá para fugir a pé daqui? (fora de missão e com calçada ou beco por perto)
+func can_chase(n: NPC) -> bool:
+	return not MissionManager.is_active() and layout.ped.nearest(n.global_position, 20.0) >= 0
+
+
+func start_pursuit(n: NPC) -> Pursuit:
+	if not is_idle():
+		return null
+	witnesses.release()
+	GameState.service_count("perseguicoes")
+	pursuit = Pursuit.new()
+	pursuit.ended.connect(_on_pursuit_ended)
+	add_child(pursuit)
+	pursuit.begin(self, n, person_for(n))
+	return pursuit
+
+
+func _on_pursuit_ended(outcome: String, how: String) -> void:
+	var p := pursuit
+	pursuit = null
+	p.queue_free()
+	last_outcome = outcome
+	if outcome == "alcancada":
+		_after_chase(p.npc, p.person, how)
+		return
+	if is_instance_valid(p.npc):
+		crowd.settle(p.npc)
+	p.person.fled = false
+	if outcome == "escapou" and not calls.on_escaped(p.person):
+		apply_outcome("fuga_escapou", null)
+
+
+## Alcançada: a abordagem começa com a pessoa parada. Quem foi segurada já está na frente de
+## Ventura; quem parou sozinha espera ele chegar.
+func _after_chase(n: NPC, person: PersonFile, how: String) -> void:
+	if not _open(n):
+		crowd.settle(n)
+		return
+	if person.reason.is_empty():
+		person.reason = {"kind": "fuga", "weak": true}
+	var mood := "congela" if how in ["rendeu", "encurralada"] else ("reclama" if person.pride > 0.6 else "coopera")
+	encounter.begin_held(self, n, person, mood)
+	if how == "segurada":
+		encounter.talk()
+
+
+## Quem correu está longe de onde ia: recomeça o caminho dali, em vez de voltar à rota antiga.
+func _resettle(n: NPC, person: PersonFile) -> void:
+	if not person.fled:
+		return
+	person.fled = false
+	if String(person.reason.get("kind", "")) == "fuga":
+		person.reason = {}
+	if is_instance_valid(n) and n.visible and n.busy_by == null:
+		crowd.settle(n)
 
 
 # ------------------------------------------------------------------ consequências
 
-## Reputação, XP e registro do desfecho (abordagem.json/consequencias), com o peso de quem viu.
+## Consequências do desfecho de uma abordagem ou custódia (abordagem.json/consequencias).
 func apply_outcome(outcome: String, person: PersonFile, note: String = "") -> void:
 	var c: Variant = PoliceText.node("consequencias/" + outcome)
-	if not (c is Dictionary):
+	if c is Dictionary:
+		apply(c, person, note)
+	else:
 		push_warning("[PoliceDirector] desfecho sem consequência: %s" % outcome)
-		return
+
+
+## Reputação, XP e registro de um desfecho {rep, xp, registro, plateia?, filmado?}, com o peso de
+## quem viu.
+func apply(c: Dictionary, person: PersonFile = null, note: String = "") -> void:
 	var rep: Dictionary = (c.rep as Dictionary).duplicate()
 	var seen := witnesses.peak >= 3
 	if seen and c.has("plateia"):
@@ -295,6 +425,11 @@ func apply_outcome(outcome: String, person: PersonFile, note: String = "") -> vo
 static func _add(into: Dictionary, more: Dictionary) -> void:
 	for f: String in more:
 		into[f] = int(into.get(f, 0)) + int(more[f])
+
+
+## "na Rua das Amendoeiras" ou "no Morro do Sabiá" (falas do rádio).
+func where(p: Vector3) -> String:
+	return "no Morro do Sabiá" if world.district_at(p) == "sabia" else "na " + PersonFile.street_near(layout, p)
 
 
 ## "Rua das Amendoeiras, Princesa" ou "Morro do Sabiá".

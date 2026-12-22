@@ -16,6 +16,7 @@ signal choices_presented(choices: Array)
 signal choice_made(dialogue_id: String, choice: Dictionary)
 signal line_finished()
 signal finished(dialogue_id: String)
+signal stopped(dialogue_id: String)      # interrompido no meio (teletransporte, chamado cancelado): não conclui nada
 
 const DIR := "res://data/dialogues"
 const CHARACTERS_PATH := "res://data/narrative/characters.json"
@@ -112,13 +113,17 @@ func choose(index: int) -> void:
 		_goto(str(c.get("next", "end")))
 
 
+## Interrompe a conversa no meio, sem concluir (quem espera `finished` não avança).
 func stop() -> void:
-	_forget_inline(active_id)
+	var id := active_id
+	_forget_inline(id)
 	active_id = ""
 	participants = {}
 	current_line = {}
 	_awaiting_choice = false
 	AudioManager.stop_voice()
+	if id != "":
+		stopped.emit(id)
 
 
 ## Fala curta fora de diálogo (comentários de NPCs).

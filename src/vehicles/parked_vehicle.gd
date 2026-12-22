@@ -31,10 +31,10 @@ func setup(car: Dictionary) -> void:
 	cs.shape = box
 	cs.position = Vector3(0, dims.y * 0.5, 0)
 	add_child(cs)
-	if kind == "viatura":
+	if kind in ["viatura", "ambulancia"]:
 		for k in 2:
 			var l := OmniLight3D.new()
-			l.light_color = Color(1.0, 0.12, 0.1) if k == 0 else Color(0.15, 0.35, 1.0)
+			l.light_color = Color(1.0, 0.12, 0.1) if k == 0 or kind == "ambulancia" else Color(0.15, 0.35, 1.0)
 			l.omni_range = 9.0
 			l.light_energy = 0.0
 			l.shadow_enabled = false

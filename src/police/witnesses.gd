@@ -19,6 +19,7 @@ var count := 0
 var filming := 0
 var peak := 0
 var filmed := false
+var lines: Array[String] = []                # comentários próprios da cena (vazio: os de uma abordagem)
 var mute := false                            # sem comentários (o diálogo em cena já ocupa a legenda)
 
 var _watchers: Array[NPC] = []
@@ -42,6 +43,7 @@ func watch(focus: Vector3, level: int) -> void:
 ## Nova ocorrência: zera as marcas.
 func begin() -> void:
 	release()
+	lines.clear()
 	peak = 0
 	filmed = false
 	_talk = 6.0
@@ -108,7 +110,8 @@ func _tick() -> void:
 		if not mute and not DialogueManager.is_active():
 			var n: NPC = _watchers[_rng.randi() % _watchers.size()]
 			var calm := _level == 0 or _rng.randf() < 0.25 + 0.005 * float(GameState.reputation.get("comunidade", 0))
-			n.comment(PoliceText.line("plateia/calma" if calm else "plateia/tensa"))
+			n.comment(lines[_rng.randi() % lines.size()] if not lines.is_empty()
+				else PoliceText.line("plateia/calma" if calm else "plateia/tensa"))
 
 
 func _can_film(n: NPC) -> bool:

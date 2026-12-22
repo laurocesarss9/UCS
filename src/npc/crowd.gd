@@ -36,6 +36,7 @@ var time_of_day: TimeOfDay
 var weather: Weather
 var enabled := true
 var active: Array[NPC] = []             # multidão de passagem (os moradores ficam na rotina)
+var guests: Array[NPC] = []             # gente de cena (chamados, apoio): fora da lotação e da reciclagem
 var routine: CityRoutine
 var far: FarCrowd                        # figuração de fundo (pedestres distantes)
 var alerts: Dictionary = {}             # bairro → true (operação policial em andamento)
@@ -104,8 +105,11 @@ func setup(l: CityLayout, tod: TimeOfDay, w: Weather) -> void:
 
 
 func clear() -> void:
+	for n in guests.duplicate():
+		dismiss(n, false)
 	if routine != null:
 		routine.clear()
+		routine.away.clear()
 	for n in active.duplicate():
 		_recycle(n)
 	if far != null:
@@ -359,8 +363,7 @@ func random_row(district: String) -> int:
 	return gi * APPEARANCES_PER_GROUP + _rng.randi() % APPEARANCES_PER_GROUP
 
 
-## Amostras das rotas de calçada (a cada ~11 m) a até `radius` do centro, aprox.
-## Amostras de rota entre `min_d` e `radius` metros do centro (com folga da largura da calçada),
+## Amostras de rota (a cada ~11 m) entre `min_d` e `radius` metros do centro (com folga da largura da calçada),
 ## para o sorteio de onde surgir não desperdiçar tentativas.
 func route_samples_near(center: Vector3, radius: float, min_d: float = 0.0) -> PackedInt32Array:
 	return _within(_routes, _near(_route_grid, center, radius), center, min_d, radius)
@@ -436,9 +439,10 @@ func _recycle(npc: NPC) -> void:
 func people_near(center: Vector3, radius: float) -> Array[NPC]:
 	var out: Array[NPC] = []
 	var r2 := radius * radius
-	for n in active:
-		if n.visible and n.global_position.distance_squared_to(center) <= r2:
-			out.append(n)
+	for list: Array[NPC] in [active, guests]:
+		for n in list:
+			if n.visible and n.global_position.distance_squared_to(center) <= r2:
+				out.append(n)
 	if routine != null:
 		for a: Dictionary in routine.agents.values():
 			var n: NPC = a.npc
@@ -452,6 +456,7 @@ func people_near(center: Vector3, radius: float) -> Array[NPC]:
 func detach(npc: NPC) -> void:
 	release_spot(npc)
 	active.erase(npc)
+	guests.erase(npc)
 	if npc.citizen_id >= 0 and routine != null:
 		routine.set_away(npc.citizen_id, true)
 
@@ -460,6 +465,7 @@ func detach(npc: NPC) -> void:
 func reattach(npc: NPC) -> void:
 	npc.busy_by = null
 	npc.held = false
+	guests.erase(npc)
 	if npc.citizen_id >= 0 and routine != null:
 		routine.take_back(npc)
 		return
@@ -468,10 +474,50 @@ func reattach(npc: NPC) -> void:
 	send_walking(npc)
 
 
+## A pessoa ficou longe de onde ia (correu, foi conduzida): recomeça o caminho a partir daqui.
+func settle(npc: NPC) -> void:
+	npc.held = false
+	npc.rig.look_target = null
+	npc.set_pose("idle")
+	if npc.citizen_id >= 0 and routine != null:
+		routine.take_back(npc)
+		return
+	# primeiro sai de onde está pela rede de calçadas e becos; depois segue uma rota comum
+	var g := layout.ped
+	var a := _reachable_node(npc.global_position)
+	var near := route_samples_near(npc.global_position, 70.0)
+	if a >= 0 and not near.is_empty():
+		var r: Dictionary = _routes[near[_rng.randi() % near.size()]]
+		var path := g.find_path(a, g.nearest(r["pos"], 20.0))
+		# não vai até o ponto mais próximo só para dar meia-volta
+		while path.size() > 2 and path[1].distance_to(npc.global_position) < 12.0 \
+				and WalkProbe.clear(npc.get_world_3d().direct_space_state, npc.global_position, path[1]):
+			path.remove_at(0)
+		if path.size() > 1:
+			npc.walk_path(path, false, 1.3)
+			npc.arrived.connect(func() -> void:
+				if npc.busy_by == null and npc.visible:
+					send_walking(npc), CONNECT_ONE_SHOT)
+			return
+	send_walking(npc)
+
+
+## Ponto da rede de pedestres a que dá para ir em linha reta daqui (o mais perto que der).
+func _reachable_node(p: Vector3) -> int:
+	var g := layout.ped
+	var space := get_world_3d().direct_space_state
+	for r: float in [6.0, 12.0, 20.0]:
+		for id in g.nodes_near(p, r):
+			if WalkProbe.clear(space, p, g.position(id)):
+				return id
+	return g.nearest(p, 30.0)
+
+
 ## Dispensa a pessoa destacada (entrou na viatura, no hospital). `gone`: o morador da agenda fica
 ## fora o resto do dia.
 func dismiss(npc: NPC, gone: bool = true) -> void:
 	active.erase(npc)
+	guests.erase(npc)
 	if npc.citizen_id >= 0 and routine != null:
 		routine.set_away(npc.citizen_id, gone)
 	npc.busy_by = null
@@ -480,9 +526,12 @@ func dismiss(npc: NPC, gone: bool = true) -> void:
 		_park(npc)
 
 
-## Pessoa criada para uma cena (chamado, apoio), fora da lotação da rua. Devolver com dismiss().
+## Pessoa criada para uma cena (chamado, apoio), fora da lotação da rua. Devolver com dismiss() ou
+## deixar seguir pela cidade com reattach().
 func borrow(appearance: Dictionary, district: String) -> NPC:
-	return _acquire(appearance, district)
+	var n := _acquire(appearance, district)
+	guests.append(n)
+	return n
 
 
 ## Manda andar pela calçada mais próxima (sem rota por perto, fica onde está).
