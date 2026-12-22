@@ -46,6 +46,7 @@ var slowed := false                  # usando o kit: só anda
 var downed := false                  # caído, esperando ajuda (Confrontation)
 var cover := PlayerCover.new()
 var catch_fall: Callable             # () -> bool: alguém segura Ventura quando a vida acaba? (Confrontation)
+var ride: Vehicle                    # veículo em que está sentado (quem cuida disso é o Driving)
 var _stamina_delay := 0.0
 var _stagger := 0.0                  # segundos ainda sem equilíbrio (stagger): só anda
 var _was_on_floor := true
@@ -60,6 +61,10 @@ var _face_yaw := NAN
 var _gesture_timer := 0.0
 var _glide: Variant = null           # ponto para onde a cena leva o jogador (abordagem, socorro)
 var _glide_speed := 1.4
+var _seat := 0
+var _seat_from := Transform3D.IDENTITY    # de onde veio (ou para onde vai) o corpo, no espaço do carro
+var _seat_k := 1.0                        # 0 fora do carro, 1 sentado
+var _getting_out := false
 
 
 func _ready() -> void:
@@ -174,11 +179,77 @@ func cover_near() -> Dictionary:
 	return PlayerCover.find(get_world_3d().direct_space_state, global_position, look)
 
 
+# ------------------------------------------------------------------ no carro
+
+## Senta no banco `seat` do veículo: daqui em diante o corpo acompanha o carro.
+func sit_in(car: Vehicle, seat: int) -> void:
+	ride = car
+	_seat = seat
+	_seat_from = car.global_transform.affine_inverse() * global_transform
+	_seat_k = 0.0
+	_getting_out = false
+	cover.leave()
+	crouching = false
+	sprinting = false
+	aiming = false
+	rig.disarm()
+	collision_layer = 0
+	_shape.disabled = true
+
+
+## Começa a descer para `spot` (chão, no mundo); step_out() termina.
+func get_out(spot: Vector3) -> void:
+	_getting_out = true
+	_seat_from = ride.global_transform.affine_inverse() * Transform3D(Basis(Vector3.UP, ride.rotation.y), spot)
+
+
+func is_getting_out() -> bool:
+	return _getting_out
+
+
+## De pé, fora do carro.
+func step_out(spot: Vector3, yaw: float) -> void:
+	ride = null
+	_getting_out = false
+	_shape.disabled = false
+	collision_layer = 2
+	rig.position = Vector3.ZERO
+	rig.pose = "idle"
+	rig.reach = {}
+	velocity = Vector3.ZERO
+	global_transform = Transform3D(Basis(Vector3.UP, yaw), spot + Vector3(0, 0.03, 0))
+	reset_physics_interpolation()
+	_firm = spot
+	_max_fall_speed = 0.0
+
+
+func _ride_along(delta: float) -> void:
+	_seat_k = move_toward(_seat_k, 0.0 if _getting_out else 1.0, delta / 0.48)
+	var k := smoothstep(0.0, 1.0, _seat_k)
+	var s := ride.seat(_seat)
+	var place := Transform3D(Basis.IDENTITY, Vector3(s.x, 0.0, s.z))
+	if k < 1.0:
+		place = Transform3D(Basis(_seat_from.basis.get_rotation_quaternion().slerp(Quaternion.IDENTITY, k)), _seat_from.origin.lerp(place.origin, k))
+	global_transform = ride.global_transform * place
+	rig.position = Vector3(0, s.y * k, 0)
+	velocity = ride.linear_velocity
+	rig.speed = 0.0
+	rig.crouch = 0.0
+	rig.airborne = false
+	rig.strafe = Vector2(0, 1)
+	rig.pose = "idle" if _getting_out else ("drive" if _seat == 0 else "ride")
+	rig.reach = {} if _getting_out or _seat_k < 0.5 else ride.limbs_of(_seat, rig.scale.y)
+	_update_stamina(delta)
+
+
 func head_position() -> Vector3:
 	return rig.head_position() if rig != null else global_position + Vector3(0, 1.62, 0)
 
 
 func _physics_process(delta: float) -> void:
+	if ride != null:
+		_ride_along(delta)
+		return
 	var input := Vector2.ZERO
 	if use_input_override:
 		input = input_override
@@ -417,7 +488,8 @@ func _on_footstep(_left: bool) -> void:
 
 
 func to_dict() -> Dictionary:
-	return {"pos": [global_position.x, global_position.y, global_position.z], "yaw": rotation.y, "health": health}
+	var p := ride.exit_spot() if ride != null else global_position
+	return {"pos": [p.x, p.y, p.z], "yaw": rotation.y, "health": health}
 
 
 func from_dict(d: Dictionary) -> void:

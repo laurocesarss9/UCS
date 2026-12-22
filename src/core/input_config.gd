@@ -88,6 +88,24 @@ func register_actions() -> void:
 	_keys("heal", [KEY_H])
 	_buttons("heal", [JOY_BUTTON_DPAD_LEFT])
 
+	# Ao volante. As direções são as de andar (move_left/move_right); descer é "interact".
+	_keys("drive_accel", [KEY_W, KEY_UP])
+	_axis("drive_accel", JOY_AXIS_TRIGGER_RIGHT, 1.0)
+	_keys("drive_brake", [KEY_S, KEY_DOWN])
+	_axis("drive_brake", JOY_AXIS_TRIGGER_LEFT, 1.0)
+	_keys("drive_handbrake", [KEY_SPACE])
+	_buttons("drive_handbrake", [JOY_BUTTON_A])
+	_keys("drive_siren", [KEY_G])
+	_buttons("drive_siren", [JOY_BUTTON_DPAD_LEFT])
+	_keys("drive_horn", [KEY_H])
+	_buttons("drive_horn", [JOY_BUTTON_LEFT_STICK])
+	_keys("drive_look_back", [KEY_C])
+	_buttons("drive_look_back", [JOY_BUTTON_RIGHT_STICK])
+	_keys("drive_camera", [KEY_V])
+	_buttons("drive_camera", [JOY_BUTTON_DPAD_RIGHT])
+	_keys("drive_lights", [KEY_L])
+	_buttons("drive_lights", [JOY_BUTTON_DPAD_DOWN])
+
 	_keys("toggle_perf", [KEY_F3])
 	_keys("toggle_hud", [KEY_F1])
 
@@ -113,6 +131,9 @@ const GLYPHS := {
 	"radio": ["T", "↑", "RÁDIO"], "map": ["M", "BACK", "MAPA"], "mission_log": ["J", "Y", "CADERNO"],
 	"weapon_toggle": ["X", "↓", "ARMA"], "weapon_swap": ["Z", "→", "TROCAR"], "fire": ["Clique", "RT", "FOGO"],
 	"reload": ["R", "X", "RECARGA"], "heal": ["H", "←", "KIT"], "crouch": ["C", "B", "AGACHAR"],
+	"drive_accel": ["W", "RT", "ACELERA"], "drive_brake": ["S", "LT", "FREIO"], "drive_handbrake": ["Espaço", "A", "FREIO DE MÃO"],
+	"drive_siren": ["G", "←", "SIRENE"], "drive_horn": ["H", "L3", "BUZINA"], "drive_look_back": ["C", "R3", "ATRÁS"],
+	"drive_camera": ["V", "→", "CÂMERA"], "drive_lights": ["L", "↓", "FAROL"],
 }
 
 

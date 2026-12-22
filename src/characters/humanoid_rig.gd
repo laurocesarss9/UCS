@@ -13,7 +13,8 @@ signal footstep(left: bool)
 const BLEND_RATE := 9.0
 const UPPER_POSES := ["arms_crossed", "phone", "hands_up", "cuffed", "resist", "talk", "point", "radio", "umbrella",
 	"halt", "hands_head", "palms", "film", "search", "cuffing", "peek", "grab", "bandage", "carry", "carry_reach"]
-const FULL_POSES := ["sit", "sit_floor", "kneel", "tend", "dance", "tired", "cower", "wounded", "sit_cuffed", "stunned"]
+const FULL_POSES := ["sit", "sit_floor", "kneel", "tend", "dance", "tired", "cower", "wounded", "sit_cuffed", "stunned",
+	"drive", "ride", "ride_cuffed"]
 const ARM_LAYERS := ["armed", "aim", "aim_one", "ready_high", "reload"]
 const DANCE_TEMPO := 2.1          # batidas por segundo (126 bpm, o tempo da música das festas)
 const EYES_ONLY := Vector2(0.13, 0.07)   # desvio (lado, altura) que os olhos resolvem sem a cabeça
@@ -51,6 +52,7 @@ var aim_pitch := 0.0              # inclinação da mira em radianos (+ para cim
 var reload_t := 0.0               # andamento da recarga, 0..1
 var strafe := Vector2(0, 1)       # direção do passo em relação ao corpo: x direita, y frente
 var lean := 0.0                   # tronco inclinado para o lado (espiar por uma quina): − esquerda
+var reach: Dictionary = {}        # membro (LimbReach.LIMBS) → ponto que ele alcança, no espaço do boneco
 
 var _phase := 0.0
 var _time := 0.0
@@ -72,6 +74,7 @@ var _lean := 0.0
 var _flinch := Vector2.ZERO       # tranco no tronco (levou um tiro, um esbarrão): x lado, y frente
 var _back_text: Label3D
 var _chat_timer := 1.0            # pose "talk": conversa de fundo, sem texto
+var _limbs := LimbReach.new()
 
 
 func setup(a: Dictionary) -> void:
@@ -156,6 +159,11 @@ func _add_back_text(text: String) -> void:
 	att.add_child(l)
 
 
+## Encolhe a cabeça até sumir (câmera nos olhos de quem dirige).
+func set_head_hidden(on: bool) -> void:
+	skeleton.set_bone_pose_scale(HumanoidMesh.HEAD, Vector3.ONE * (0.001 if on else 1.0))
+
+
 func set_visible_mesh(v: bool) -> void:
 	mesh_instance.visible = v
 	if _back_text != null:
@@ -227,6 +235,8 @@ func _animate(dt: float) -> void:
 		_current[i] = _current[i].slerp(target[i], k)
 		skeleton.set_bone_pose_rotation(i, _current[i])
 	skeleton.set_bone_pose_position(HumanoidMesh.HIPS, _hips_pos)
+	if not reach.is_empty() or not _limbs.is_idle():
+		_limbs.apply(skeleton, reach, dt)
 	if update_interval == 1 and mesh_instance.visible:
 		_animate_face(dt)
 	else:
@@ -473,6 +483,25 @@ func _pose_target(p: String, breathe: float) -> Dictionary:
 				HumanoidMesh.UARM_R: _q(0.35, 0.0, 0.12), HumanoidMesh.LARM_R: _q(0.75),
 				HumanoidMesh.SPINE: _q(-0.05 + breathe), HumanoidMesh.HIPS: _q(0.0),
 			}
+		"drive", "ride", "ride_cuffed":
+			# sentado num carro: o ponto do banco é a origem do boneco; braços e pés de quem dirige são do LimbReach
+			var out := {
+				-1: Vector3(0, 0.05, 0.03),
+				HumanoidMesh.HIPS: _q(0.1),
+				HumanoidMesh.ULEG_L: _q(1.62, 0, 0.1), HumanoidMesh.LLEG_L: _q(-1.2), HumanoidMesh.FOOT_L: _q(0.1),
+				HumanoidMesh.ULEG_R: _q(1.62, 0, -0.1), HumanoidMesh.LLEG_R: _q(-1.2), HumanoidMesh.FOOT_R: _q(0.1),
+				HumanoidMesh.UARM_L: _q(0.55, 0.0, 0.0), HumanoidMesh.LARM_L: _q(0.95, 0.0, 0.25),
+				HumanoidMesh.UARM_R: _q(0.55, 0.0, 0.0), HumanoidMesh.LARM_R: _q(0.95, 0.0, -0.25),
+				HumanoidMesh.SPINE: _q(0.06 + breathe), HumanoidMesh.CHEST: _q(-0.03), HumanoidMesh.NECK: _q(-0.06), HumanoidMesh.HEAD: _q(-0.06),
+			}
+			if p == "ride_cuffed":
+				out[HumanoidMesh.UARM_L] = _q(-0.5, 0.0, -0.1)
+				out[HumanoidMesh.LARM_L] = _q(0.55, 0.0, 1.05)
+				out[HumanoidMesh.UARM_R] = _q(-0.5, 0.0, 0.1)
+				out[HumanoidMesh.LARM_R] = _q(0.55, 0.0, -1.05)
+				out[HumanoidMesh.SPINE] = _q(-0.1 + breathe)
+				out[HumanoidMesh.HEAD] = _q(-0.2)
+			return out
 		"sit_floor":
 			return {
 				-1: Vector3(0, 0.16, 0.05),

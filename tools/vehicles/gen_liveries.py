@@ -1,0 +1,272 @@
+#!/usr/bin/env python3
+"""Artes dos veículos de UCS: Rio Underworld — faixas, letreiros, brasão e placas (todos fictícios).
+
+Cada arte é um atlas quadrado, lido por shaders/vehicle.gdshaderinc:
+  - em cima, a lateral direita (frente do carro à direita da imagem);
+  - no meio, a lateral esquerda (frente à esquerda);
+  - embaixo à esquerda, capô e teto vistos de cima; embaixo à direita, a traseira.
+O que não tem tinta fica transparente: ali aparece a cor do carro.
+
+As placas usam um formato que não existe no Brasil (duas letras, dois números, duas letras, um número).
+
+Uso:  python3 tools/vehicles/gen_liveries.py            (gera tudo em assets/vehicles/)
+      python3 tools/vehicles/gen_liveries.py viatura    (gera só as indicadas)
+"""
+import json
+import os
+import random
+import sys
+
+from PIL import Image, ImageDraw, ImageFont
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
+OUT = os.path.join(ROOT, "assets", "vehicles")
+FONTS = os.path.join(ROOT, "assets", "fonts")
+MODELS = json.load(open(os.path.join(ROOT, "data", "vehicles", "modelos.json"), encoding="utf-8"))
+SIZE = 2048
+SS = 2                      # desenha no dobro e reduz: borda lisa
+SIDE = 0.34                 # fração da altura do atlas de cada lateral
+TOP = 0.68                  # fração da largura para o capô e o teto
+
+NAVY = (16, 42, 104)
+ORANGE = (240, 138, 16)
+WHITE = (246, 246, 244)
+RED = (206, 38, 30)
+GREEN = (22, 122, 92)
+
+
+def font(size, name="BarlowCondensed-Bold.woff2"):
+    return ImageFont.truetype(os.path.join(FONTS, name), size)
+
+
+class Region:
+    """Pedaço do atlas medido em metros: (u, v) = distância a partir do canto de cima, à esquerda."""
+
+    def __init__(self, img, box, width_m, height_m, y_top):
+        self.img = img
+        self.x0, self.y0, self.x1, self.y1 = box
+        self.sx = (self.x1 - self.x0) / width_m
+        self.sy = (self.y1 - self.y0) / height_m
+        self.w = width_m
+        self.y_top = y_top              # altura (m) do topo da região
+        self.mirror = False
+
+    def px(self, u, y):
+        if self.mirror:
+            u = self.w - u
+        return (self.x0 + u * self.sx, self.y0 + (self.y_top - y) * self.sy)
+
+    def poly(self, pts, col):
+        ImageDraw.Draw(self.img).polygon([self.px(*p) for p in pts], fill=col + (255,))
+
+    def line(self, pts, col, width):
+        d = ImageDraw.Draw(self.img)
+        p = [self.px(*q) for q in pts]
+        w = int(width * self.sy)
+        d.line(p, fill=col + (255,), width=w, joint="curve")
+        for q in (p[0], p[-1]):
+            d.ellipse([q[0] - w / 2, q[1] - w / 2, q[0] + w / 2, q[1] + w / 2], fill=col + (255,))
+
+    def disc(self, u, y, r, col):
+        x, z = self.px(u, y)
+        ImageDraw.Draw(self.img).ellipse([x - r * self.sx, z - r * self.sy, x + r * self.sx, z + r * self.sy], fill=col + (255,))
+
+    def text(self, s, u, y, h, col, width=None, turn=0, flip=False, slant=0.0, track=0.0):
+        """Texto centrado em (u, y), com letras de altura `h` metros. `width` força a largura."""
+        t = word(s, col, slant, track)
+        tw = t.width / t.height * h if width is None else width
+        w_px, h_px = tw * self.sx, h * self.sy
+        if turn in (90, 270):
+            w_px, h_px = tw * self.sy, h * self.sx
+        t = t.resize((max(int(w_px), 1), max(int(h_px), 1)), Image.LANCZOS)
+        if flip:
+            t = t.transpose(Image.FLIP_LEFT_RIGHT)
+        if turn:
+            t = t.rotate(-turn, expand=True)
+        x, z = self.px(u, y)
+        self.img.alpha_composite(t, (int(x - t.width / 2), int(z - t.height / 2)))
+        return tw
+
+
+def word(s, col, slant=0.0, track=0.0):
+    """Palavra recortada rente às letras, em alta resolução."""
+    f = font(420)
+    gap = int(420 * track)
+    width = sum(f.getlength(c) for c in s) + gap * (len(s) - 1)
+    img = Image.new("RGBA", (int(width) + 200, 700), col + (0,))
+    d = ImageDraw.Draw(img)
+    x = 100
+    for c in s:
+        d.text((x, 80), c, font=f, fill=col + (255,))
+        x += f.getlength(c) + gap
+    if slant:
+        img = img.transform(img.size, Image.AFFINE, (1, slant, -slant * 350, 0, 1, 0), Image.BICUBIC)
+    # a altura é medida pelas maiúsculas sem acento: o acento passa por cima
+    box = img.getbbox()
+    return img.crop(box)
+
+
+def crest(size=900):
+    """Brasão do Grupamento Carcará: escudo com a cabeça da ave de rapina (desenho próprio)."""
+    img = Image.new("RGBA", (size, size), (255, 255, 255, 0))
+    d = ImageDraw.Draw(img)
+    k = size / 100.0
+
+    def p(pts):
+        return [(x * k, y * k) for x, y in pts]
+    shield = [(50, 2), (90, 12), (90, 52), (82, 72), (50, 98), (18, 72), (10, 52), (10, 12)]
+    inner = [(50, 8), (85, 16.5), (85, 51), (78, 69), (50, 91.5), (22, 69), (15, 51), (15, 16.5)]
+    d.polygon(p(shield), fill=ORANGE + (255,))
+    d.polygon(p(inner), fill=NAVY + (255,))
+    # cabeça: penacho escuro, face clara e bico em gancho
+    d.polygon(p([(24, 34), (38, 23), (58, 24), (66, 33), (60, 42), (46, 47), (40, 62), (30, 58), (24, 47)]), fill=WHITE + (255,))
+    d.polygon(p([(20, 33), (35, 19), (60, 20), (68, 31), (52, 30), (36, 32), (25, 40)]), fill=(10, 18, 36, 255))
+    d.polygon(p([(57, 32), (69, 31), (79, 37), (80, 49), (75, 53), (73, 45), (61, 43)]), fill=ORANGE + (255,))
+    d.polygon(p([(72, 38), (79, 38.5), (80, 49), (75, 53), (74, 45)]), fill=(120, 60, 10, 255))
+    d.ellipse([50 * k, 32.5 * k, 55 * k, 37.5 * k], fill=(12, 12, 14, 255))
+    # asas em três faixas
+    for i, y in enumerate((60, 68, 76)):
+        w = 27 - i * 7
+        d.polygon(p([(50 - w, y - 3), (50, y + 4), (50 + w, y - 3), (50 + w - 3, y + 2), (50, y + 9), (50 - w + 3, y + 2)]),
+                  fill=(ORANGE if i == 1 else WHITE) + (255,))
+    return img
+
+
+def sheet(model, y0):
+    """Atlas vazio e as quatro regiões, em metros."""
+    form = MODELS[model]["form"]
+    length, width = form["length"], form["width"]
+    n = SIZE * SS
+    base = Image.new("RGBA", (n, n), (255, 255, 255, 0))
+    h = length * SIDE
+    right = Region(base, (0, 0, n, n * SIDE), length, h, y0 + h)
+    right.mirror = True
+    left = Region(base, (0, n * SIDE, n, n * SIDE * 2), length, h, y0 + h)
+    # capô e teto: u = distância da frente, y = distância do lado esquerdo do carro
+    top = Region(base, (0, n * 0.68, n * TOP, n), length, width, width)
+    rear = Region(base, (n * TOP, n * 0.68, n, n), width, h, y0 + h)
+    return base, right, left, top, rear
+
+
+def curve(points, steps=60):
+    """Curva suave que passa pelos pontos (Catmull-Rom)."""
+    out = []
+    pts = [points[0]] + list(points) + [points[-1]]
+    for i in range(1, len(pts) - 2):
+        p0, p1, p2, p3 = pts[i - 1], pts[i], pts[i + 1], pts[i + 2]
+        for s in range(steps):
+            t = s / steps
+            out.append(tuple(0.5 * ((2 * b) + (-a + c) * t + (2 * a - 5 * b + 4 * c - e) * t * t + (-a + 3 * b - 3 * c + e) * t ** 3)
+                             for a, b, c, e in zip(p0, p1, p2, p3)))
+    out.append(points[-1])
+    return out
+
+
+def paste_crest(r, u, y, h):
+    img = crest()
+    img = img.resize((int(h * r.sx), int(h * r.sy)), Image.LANCZOS)
+    x, z = r.px(u, y)
+    r.img.alpha_composite(img, (int(x - img.width / 2), int(z - img.height / 2)))
+
+
+def viatura():
+    base, right, left, top, rear = sheet("viatura", 0.3)
+    length, width = left.w, top.y_top
+    upper = curve([(0.3, 0.845), (1.0, 0.9), (1.9, 0.955), (3.0, 0.995), (4.56, 1.015)])
+    lower = curve([(0.3, 0.835), (1.0, 0.765), (1.7, 0.69), (2.6, 0.635), (3.5, 0.6), (4.56, 0.585)])
+    for r in (right, left):
+        r.poly(upper + lower[::-1], NAVY)
+        stripe = [(u, y - 0.02) for u, y in lower]
+        r.poly(stripe + [(u, y - 0.052 * min(1.0, u / 1.6)) for u, y in stripe][::-1], ORANGE)
+        r.text("POLÍCIA", 2.72, 0.815, 0.2, WHITE, slant=0.12, track=0.02)
+        r.text("C-07", 4.22, 0.7, 0.12, WHITE, track=0.02)
+        paste_crest(r, 1.82, 0.83, 0.27)
+    # capô: lido por quem está na frente; teto: número para quem vê de cima
+    top.text("POLÍCIA", 0.86, width / 2, 0.21, NAVY, width=0.98, turn=90, track=0.02)
+    top.text("C-07", 3.35, width / 2, 0.42, NAVY, width=0.95, turn=90)
+    rear.poly([(0, 0.955), (width, 0.955), (width, 1.09), (0, 1.09)], NAVY)
+    rear.poly([(0, 0.6), (width, 0.6), (width, 0.632), (0, 0.632)], ORANGE)
+    rear.text("POLÍCIA", width / 2, 1.022, 0.1, WHITE, track=0.06)
+    rear.text("GRUPAMENTO CARCARÁ", width / 2, 0.662, 0.05, NAVY, track=0.05)
+    return base
+
+
+def taxi():
+    base, right, left, top, rear = sheet("taxi", 0.2)
+    blue = (24, 62, 150)
+    width = top.y_top
+    for r, code in ((right, "04126"), (left, "04126")):
+        r.poly(curve([(0.35, 0.655), (1.4, 0.725), (3.0, 0.76), (4.4, 0.765)]) + curve([(0.35, 0.585), (1.4, 0.6), (3.0, 0.61), (4.4, 0.615)])[::-1], blue)
+        r.text("TÁXI", 2.0, 0.665, 0.105, (247, 205, 60), track=0.06)
+        r.text(code, 2.86, 0.683, 0.09, (247, 205, 60), track=0.04)
+    top.text("TÁXI", 0.72, width / 2, 0.16, blue, width=0.4, turn=90)
+    rear.text("04126", width / 2 + 0.46, 0.845, 0.06, blue, track=0.04)
+    return base
+
+
+def ambulancia():
+    base, right, left, top, rear = sheet("ambulancia", 0.5)
+    width = top.y_top
+    for r in (right, left):
+        r.poly([(0.45, 0.8), (1.2, 0.93), (5.5, 0.93), (5.5, 0.74), (1.2, 0.74), (0.45, 0.76)], RED)
+        r.poly([(1.2, 0.7), (5.5, 0.7), (5.5, 0.67), (1.2, 0.67)], GREEN)
+        r.text("RESGATE", 3.92, 1.62, 0.3, RED, slant=0.1, track=0.03)
+        r.text("ATENDIMENTO DE URGÊNCIA", 3.92, 1.36, 0.085, GREEN, track=0.05)
+        r.text("AMBULÂNCIA", 3.3, 0.835, 0.12, WHITE, track=0.06)
+        r.text("R-12", 1.62, 0.835, 0.11, WHITE)
+        pulse(r, 2.72, 1.55, 0.26)
+    top.text("AMBULÂNCIA", 0.72, width / 2, 0.17, RED, width=1.05, turn=90, flip=True)
+    top.text("R-12", 3.7, width / 2, 0.5, RED, width=1.1, turn=90)
+    rear.poly([(0, 0.74), (width, 0.74), (width, 0.93), (0, 0.93)], RED)
+    rear.text("RESGATE", width / 2, 2.17, 0.12, RED, track=0.05)
+    return base
+
+
+def pulse(r, u, y, radius):
+    """Símbolo do resgate: disco com a linha do batimento."""
+    r.disc(u, y, radius, RED)
+    r.disc(u, y, radius * 0.87, WHITE)
+    r.disc(u, y, radius * 0.8, RED)
+    k = radius * 0.72
+    pts = [(-1, 0), (-0.45, 0), (-0.28, 0.25), (-0.1, -0.62), (0.12, 0.75), (0.32, -0.2), (0.45, 0), (1, 0)]
+    r.line([(u + (-1 if r.mirror else 1) * x * k, y + z * k) for x, z in pts], WHITE, radius * 0.13)
+
+
+def placas():
+    """Atlas de 32 placas (4 colunas × 8 linhas)."""
+    rng = random.Random(26)
+    n = 1024 * SS
+    img = Image.new("RGB", (n, n), (236, 236, 232))
+    d = ImageDraw.Draw(img)
+    letters = "ABCDEFGHJKLMNPRSTUVXZ"
+    cw, ch = n // 4, n // 8
+    for i in range(32):
+        x, y = (i % 4) * cw, (i // 4) * ch
+        d.rectangle([x, y, x + cw, y + ch], fill=(24, 25, 27))
+        d.rounded_rectangle([x + 5 * SS, y + 5 * SS, x + cw - 5 * SS, y + ch - 5 * SS], 10 * SS, fill=(240, 240, 236))
+        d.rectangle([x + 5 * SS, y + 14 * SS, x + cw - 5 * SS, y + 32 * SS], fill=(22, 58, 142))
+        d.rounded_rectangle([x + 5 * SS, y + 5 * SS, x + cw - 5 * SS, y + 32 * SS], 10 * SS, fill=(22, 58, 142))
+        d.text((x + cw / 2, y + 19 * SS), "BRASIL", font=font(19 * SS), fill=(240, 240, 236), anchor="mm")
+        code = "%s%s%d%d%s%s%d" % (rng.choice(letters), rng.choice(letters), rng.randint(0, 9), rng.randint(0, 9),
+                                   rng.choice(letters), rng.choice(letters), rng.randint(0, 9))
+        t = word(code, (18, 18, 20), track=0.08).resize((int(cw * 0.86), int(ch * 0.55)), Image.LANCZOS)
+        img.paste(t, (int(x + cw * 0.07), int(y + ch * 0.36)), t)
+    return img
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    arts = {"viatura": viatura, "taxi": taxi, "ambulancia": ambulancia}
+    want = sys.argv[1:] or list(arts) + ["placas"]
+    for name in want:
+        if name == "placas":
+            path = os.path.join(OUT, "placas.png")
+            placas().resize((1024, 1024), Image.LANCZOS).save(path, optimize=True)
+        else:
+            path = os.path.join(OUT, "adesivo_%s.png" % name)
+            arts[name]().resize((SIZE, SIZE), Image.LANCZOS).save(path, optimize=True)
+        print(os.path.relpath(path, ROOT), "%.0f KB" % (os.path.getsize(path) / 1024))
+
+
+if __name__ == "__main__":
+    main()

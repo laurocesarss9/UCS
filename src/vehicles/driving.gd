@@ -1,0 +1,264 @@
+class_name Driving
+extends Node
+## O jogador ao volante: chegar à porta, sentar, dirigir (teclado, controle ou toque), sirene, buzina, câmera e
+## descer num lugar livre. O carro (Vehicle) só recebe os comandos; o corpo de Ventura fica com o Player.
+
+signal entered(car: Vehicle)
+signal left(car: Vehicle)
+signal view_changed(label: String)
+
+enum Phase { ON_FOOT, WALKING, BOARDING, DRIVING, STOPPING, LEAVING }
+
+const WALK_LIMIT := 2.6              # segundos para chegar à porta; depois disso, senta de onde está
+const EXIT_SPEED := 1.2              # m/s: mais rápido que isso, primeiro freia
+const STOP_LIMIT := 5.0
+const HINT_TIME := 9.0
+
+var player: Player
+var camera_rig: CameraRig
+var police: PoliceDirector
+var car: Vehicle                     # o veículo em uso (desde a caminhada até descer)
+var phase := Phase.ON_FOOT
+var hint_t := 0.0                    # segundos que a HUD ainda mostra os comandos
+## Comandos de um robô de testes: {accel, steer, handbrake}; vazio = quem joga
+var autopilot: Dictionary = {}
+
+var _t := 0.0
+var _steer := 0.0
+var _hints_left := 3
+var _door := -1
+var _view := DriveCamera.View.NEAR
+
+
+func setup(p: Player, cam: CameraRig, pd: PoliceDirector) -> void:
+	name = "Direcao"
+	player = p
+	camera_rig = cam
+	police = pd
+	player.interactor.override = func() -> bool:
+		if phase == Phase.ON_FOOT:
+			return false
+		leave()
+		return true
+	EventBus.player_teleported.connect(func(_p: Vector3) -> void: abandon())
+	EventBus.cinematic_started.connect(func(_id: String) -> void: abandon())
+	player.died.connect(abandon)
+
+
+func is_driving() -> bool:
+	return phase == Phase.DRIVING or phase == Phase.STOPPING
+
+
+# ------------------------------------------------------------------ entrar
+
+## Por que não dá para assumir o volante agora ("" = pode).
+func why_not(v: Vehicle) -> String:
+	if v.locked != "":
+		return v.locked
+	if v.condition <= 0.0:
+		return "O motor não responde."
+	if police.custody != null or police.encounter != null:
+		return "Termine a ocorrência antes de sair daqui."
+	if police.in_confrontation():
+		return "Agora não."
+	return ""
+
+
+func can_enter(v: Vehicle) -> bool:
+	return phase == Phase.ON_FOOT and v.drivable and v.visible and v.driver == null and police.can_act() \
+		and v.linear_velocity.length() < 1.5
+
+
+func enter(v: Vehicle) -> void:
+	if not can_enter(v):
+		return
+	var no := why_not(v)
+	if no != "":
+		EventBus.notify(no, "info")
+		return
+	car = v
+	car.driver = player
+	car.set_engine(false)
+	phase = Phase.WALKING
+	_t = 0.0
+	player.set_control(false)
+	police.gunplay.holster(true)
+	_door = car.visual.door_of(0)
+	player.glide_to(car.door_point(0), 2.4)
+
+
+func _sit() -> void:
+	phase = Phase.BOARDING
+	_t = 0.0
+	player.glide_to(null)
+	car.visual.set_door(_door, true)
+	AudioManager.play_sfx_3d("carro_porta_abre", car.door_point(0), -4.0)
+
+
+func _take_wheel() -> void:
+	phase = Phase.DRIVING
+	_steer = 0.0
+	car.visual.set_door(_door, false)
+	AudioManager.play_sfx_3d("carro_porta", car.door_point(0), -4.0)
+	car.set_engine(true)
+	car.headlights = TimeOfDay.night > 0.35
+	car.release()
+	player.set_control(true)
+	hint_t = HINT_TIME if _hints_left > 0 else 0.0
+	_hints_left -= 1
+	car.crashed.connect(_on_crashed)
+	entered.emit(car)
+	EventBus.vehicle_entered.emit(car.vehicle_id)
+
+
+# ------------------------------------------------------------------ descer
+
+func leave() -> void:
+	if phase != Phase.DRIVING or not player.control_enabled:
+		return
+	phase = Phase.STOPPING
+	_t = 0.0
+
+
+func _get_out() -> void:
+	phase = Phase.LEAVING
+	_t = 0.0
+	_let_go()
+	car.visual.set_door(_door, true)
+	AudioManager.play_sfx_3d("carro_porta_abre", car.door_point(0), -4.0)
+	player.set_control(false)
+	camera_rig.follow_vehicle(null)
+
+
+## Solta os comandos e o motor. As luzes da sirene ficam; o som, não.
+func _let_go() -> void:
+	car.accel = 0.0
+	car.steer_input = 0.0
+	car.handbrake = true
+	car.audio.honk(false)
+	car.set_engine(false)
+	if car.siren == Vehicle.Siren.SOUND:
+		car.set_siren_mode(Vehicle.Siren.LIGHTS)
+	if car.crashed.is_connected(_on_crashed):
+		car.crashed.disconnect(_on_crashed)
+
+
+func _step_out() -> void:
+	var spot := car.exit_spot()
+	var v := car
+	player.step_out(spot, v.rotation.y)
+	_finish()
+	player.set_control(true)
+	get_tree().create_timer(0.35, false).timeout.connect(func() -> void:
+		if is_instance_valid(v):
+			v.visual.set_door(v.visual.door_of(0), false)
+			AudioManager.play_sfx_3d("carro_porta", v.door_point(0), -4.0))
+	left.emit(v)
+	EventBus.vehicle_left.emit(v.vehicle_id)
+
+
+func _finish() -> void:
+	phase = Phase.ON_FOOT
+	car.handbrake = false
+	car.driver = null
+	camera_rig.follow_vehicle(null)
+	player.rig.set_head_hidden(false)
+	car = null
+
+
+## Sai na hora, sem cena (teletransporte, cinemática, fim da partida). Quem chamou põe o jogador no lugar.
+func abandon() -> void:
+	if phase == Phase.ON_FOOT:
+		return
+	var v := car
+	_let_go()
+	player.glide_to(null)
+	v.visual.set_door(_door, false)
+	if player.ride != null:
+		player.step_out(v.exit_spot(), v.rotation.y)
+	_finish()
+	v.linear_velocity = Vector3.ZERO
+	left.emit(v)
+
+
+# ------------------------------------------------------------------ ciclo
+
+func _physics_process(delta: float) -> void:
+	if phase == Phase.ON_FOOT:
+		return
+	if car == null or not is_instance_valid(car):
+		phase = Phase.ON_FOOT
+		return
+	_t += delta
+	match phase:
+		Phase.WALKING:
+			if not player.is_gliding() or _t > WALK_LIMIT:
+				_sit()
+		Phase.BOARDING:
+			if _t >= 0.28 and player.ride == null:
+				player.sit_in(car, 0)
+				camera_rig.drive.view = _view
+				camera_rig.follow_vehicle(car)
+			if _t >= 0.95:
+				_take_wheel()
+		Phase.DRIVING:
+			_drive(delta)
+		Phase.STOPPING:
+			car.steer_input = move_toward(car.steer_input, 0.0, delta * 3.0)
+			car.accel = -signf(car.speed) * 0.9 if absf(car.speed) > 0.6 else 0.0
+			if absf(car.speed) < EXIT_SPEED or _t > STOP_LIMIT:
+				_get_out()
+		Phase.LEAVING:
+			if _t >= 0.32 and player.ride != null and not player.is_getting_out():
+				player.get_out(car.exit_spot())
+			if _t >= 0.8:
+				_step_out()
+
+
+func _drive(delta: float) -> void:
+	hint_t = maxf(0.0, hint_t - delta)
+	player.rig.set_head_hidden(camera_rig.drive.is_cabin() and camera_rig.mode == "follow")
+	if not autopilot.is_empty():
+		car.accel = float(autopilot.get("accel", 0.0))
+		car.steer_input = float(autopilot.get("steer", 0.0))
+		car.handbrake = bool(autopilot.get("handbrake", false))
+		return
+	if not player.control_enabled:
+		# conversa ou cena: o carro encosta sozinho
+		car.accel = -signf(car.speed) * 0.5 if absf(car.speed) > 0.5 else 0.0
+		car.steer_input = move_toward(car.steer_input, 0.0, delta * 2.0)
+		car.handbrake = false
+		return
+	car.accel = Input.get_action_strength("drive_accel") - Input.get_action_strength("drive_brake")
+	car.handbrake = Input.is_action_pressed("drive_handbrake")
+	# o volante acompanha a mão: rápido devagar, com calma em alta velocidade; soltar volta mais depressa
+	var want := Input.get_axis("move_left", "move_right")
+	var rate := lerpf(5.5, 2.6, clampf(absf(car.speed) / 30.0, 0.0, 1.0))
+	if absf(want) < absf(_steer) or signf(want) != signf(_steer):
+		rate *= 1.8
+	_steer = move_toward(_steer, want, rate * delta)
+	car.steer_input = _steer
+	camera_rig.drive.look_back = Input.is_action_pressed("drive_look_back")
+	if not car.audio.is_honking() == Input.is_action_pressed("drive_horn"):
+		car.audio.honk(not car.audio.is_honking())
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if phase != Phase.DRIVING or not player.control_enabled or event.is_echo():
+		return
+	if event.is_action_pressed("drive_siren") and car.has_siren():
+		car.set_siren_mode((car.siren + 1) % 3)
+		AudioManager.play_ui("click")
+	elif event.is_action_pressed("drive_camera"):
+		view_changed.emit(camera_rig.drive.next_view())
+		_view = camera_rig.drive.view
+	elif event.is_action_pressed("drive_lights"):
+		car.headlights = not car.headlights
+		AudioManager.play_ui("click")
+
+
+## Batida: quem dirige também sente.
+func _on_crashed(strength: float, _point: Vector3, _other: Node) -> void:
+	if strength > 8.0:
+		player.damage((strength - 8.0) * 2.4, "batida")
+	Input.start_joy_vibration(0, clampf(strength / 14.0, 0.1, 0.7), clampf(strength / 9.0, 0.2, 1.0), 0.22)

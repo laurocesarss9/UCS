@@ -20,6 +20,9 @@ signal player_damaged(amount: float, health: float)
 signal player_died()
 ## O jogador foi movido de uma vez (início, renascimento, missão): o mundo carrega o entorno na hora.
 signal player_teleported(position: Vector3)
+## O jogador assumiu o volante ou desceu ("" = veículo sem nome próprio).
+signal vehicle_entered(vehicle_id: String)
+signal vehicle_left(vehicle_id: String)
 
 # --- Mundo / jogabilidade ---
 signal interacted(target_id: String)

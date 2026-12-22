@@ -118,8 +118,13 @@ func is_idle() -> bool:
 	return encounter == null and custody == null and pursuit == null and confrontation == null
 
 
-## O jogador está no controle, na rua, sem conversa nem cinemática.
+## O jogador está no controle, a pé, sem conversa nem cinemática.
 func can_act() -> bool:
+	return can_talk() and player.ride == null
+
+
+## O mesmo, a pé ou ao volante (rádio, chamados).
+func can_talk() -> bool:
 	return active and player.control_enabled and player.health > 0.0 and not DialogueManager.is_active()
 
 

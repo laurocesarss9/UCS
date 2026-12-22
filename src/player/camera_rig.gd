@@ -5,7 +5,7 @@ extends Node3D
 ## atravessa paredes nem começa dentro delas (becos estreitos, escadarias). Encurta na hora ao
 ## encostar em algo e volta suavemente. Também tem FOV dinâmico na corrida, recentralização
 ## automática, o modo "observar" (aim: aproxima e fecha o campo de visão) e o modo "shot"
-## (enquadramento fixo) usado por diálogos e cinemáticas.
+## (enquadramento fixo) usado por diálogos e cinemáticas. Ao volante, quem posiciona é a DriveCamera.
 
 const PITCH_MIN := -1.15
 const PITCH_MAX := 0.55
@@ -31,6 +31,7 @@ var shoulder_side := 1.0    # ombro por onde a câmera olha (−1 = esquerdo, pa
 var chase := false          # perseguição: campo mais aberto, câmera na mão
 var camera: Camera3D
 var face_light := FaceLight.new()     # rosto de quem fala, nos planos de conversa
+var drive := DriveCamera.new()
 var _exclude: Array[RID] = []
 var _probe := SphereShape3D.new()
 var _follow_pos := Vector3.ZERO
@@ -87,10 +88,25 @@ func arm_length() -> float:
 func snap_behind(target_yaw: float) -> void:
 	yaw = target_yaw
 	pitch = -0.2
+	if drive.vehicle != null:
+		return
 	if target != null:
 		_follow_pos = target.global_position + Vector3(0, FOLLOW_HEIGHT, 0)
 	_arm_cur = distance
 	_update_follow_camera(0.0, true)
+
+
+## Passa a acompanhar um veículo (null: volta à câmera a pé, atrás de `target`).
+func follow_vehicle(car: Vehicle) -> void:
+	if car != null:
+		drive.begin(car, self)
+		return
+	if drive.vehicle == null:
+		return
+	drive.end()
+	pitch = -0.2
+	_follow_pos = target.global_position + Vector3(0, FOLLOW_HEIGHT, 0)
+	_arm_cur = distance
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -99,15 +115,24 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var sens := 0.0024 * float(Settings.get_value("controls/mouse_sensitivity")) * _aim_sens()
 		var inv := -1.0 if Settings.get_value("controls/invert_y") else 1.0
-		yaw -= event.relative.x * sens
-		pitch = clampf(pitch - event.relative.y * sens * inv, PITCH_MIN, PITCH_MAX)
-		_idle_look = 0.0
+		_turn(-event.relative.x * sens, -event.relative.y * sens * inv)
+	elif drive.vehicle != null:
+		return
 	elif event.is_action_pressed("zoom_in"):
 		distance = clampf(distance - 0.35, 1.6, 5.5)
 	elif event.is_action_pressed("zoom_out"):
 		distance = clampf(distance + 0.35, 1.6, 5.5)
 	elif event.is_action_pressed("zoom_cycle"):
 		distance = 2.4 if distance > 4.0 else (3.2 if distance < 3.0 else 4.6)
+
+
+func _turn(by_yaw: float, by_pitch: float) -> void:
+	_idle_look = 0.0
+	if drive.vehicle != null:
+		drive.turn(by_yaw, by_pitch)
+		return
+	yaw += by_yaw
+	pitch = clampf(pitch + by_pitch, PITCH_MIN, PITCH_MAX)
 
 
 ## Toque: arrastar no lado direito da tela gira a câmera.
@@ -146,14 +171,13 @@ func _process(delta: float) -> void:
 		if stick.length() > 0.05:
 			var ss := 2.6 * float(Settings.get_value("controls/stick_sensitivity")) * _aim_sens()
 			var inv := -1.0 if Settings.get_value("controls/invert_y") else 1.0
-			yaw -= stick.x * ss * delta
-			pitch = clampf(pitch - stick.y * ss * 0.65 * delta * inv, PITCH_MIN, PITCH_MAX)
-			_idle_look = 0.0
+			_turn(-stick.x * ss * delta, -stick.y * ss * 0.65 * delta * inv)
 		if _touch_look.length() > 0.0:
-			yaw -= _touch_look.x * 0.006 * _aim_sens()
-			pitch = clampf(pitch - _touch_look.y * 0.006 * _aim_sens(), PITCH_MIN, PITCH_MAX)
+			_turn(-_touch_look.x * 0.006 * _aim_sens(), -_touch_look.y * 0.006 * _aim_sens())
 			_touch_look = Vector2.ZERO
-			_idle_look = 0.0
+	if drive.vehicle != null:
+		drive.update(self, delta)
+		return
 	# Recentralização suave atrás do personagem quando ele anda e o jogador não mexe na câmera
 	_idle_look += delta
 	var tv := Vector3.ZERO
@@ -316,6 +340,8 @@ func release_shot() -> void:
 	var fwd := -camera.global_transform.basis.z
 	yaw = atan2(-fwd.x, -fwd.z)
 	pitch = clampf(asin(clampf(fwd.y, -1.0, 1.0)), PITCH_MIN, PITCH_MAX)
+	if drive.vehicle != null:
+		return
 	if target != null:
 		_follow_pos = target.global_position + Vector3(0, FOLLOW_HEIGHT, 0)
 	_arm_cur = distance

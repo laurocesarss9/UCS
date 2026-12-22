@@ -1,0 +1,643 @@
+class_name Vehicle
+extends RigidBody3D
+## Veículo do jogo: corpo físico com quatro rodas próprias (WheelSim), motor e câmbio (Drivetrain), visual
+## (VehicleVisual), sirene e avarias. Quem dirige só mexe em `accel`, `steer_input` e `handbrake`: o jogador
+## (Driving), o robô de testes ou a IA.
+##
+## Estacionado ele fica congelado (não custa física) e continua sendo obstáculo. `release()` solta.
+
+signal crashed(strength: float, point: Vector3, other: Node)
+signal condition_changed(condition: float)
+signal siren_changed(mode: int)
+
+enum Siren { OFF, LIGHTS, SOUND }
+## Luzes acesas (os mesmos bits do sombreador, vehicle.gdshaderinc).
+enum Light { HEAD = 1, STOP = 2, LEFT = 4, RIGHT = 8, REVERSE = 16, SIREN = 32, ON = 64 }
+
+const LAYER := 8
+const MASK := 1 | 8 | 32              # cenário, veículos e objetos. Gente não: quem desvia é a multidão
+const MAX_STEER := deg_to_rad(35.0)
+const VOID_Y := -12.0
+const MAX_CONDITION := 100.0
+const CRASH_MIN := 2.4                # variação de velocidade num instante que já conta como batida (m/s)
+const LEAN := 0.1                     # 0 deita como um carro de verdade; 1 não deita
+const SURFACES := {
+	"asfalto": {"grip": 1.0, "drag": 0.0}, "calcada": {"grip": 0.95, "drag": 0.0},
+	"terra": {"grip": 0.68, "drag": 0.35}, "areia": {"grip": 0.55, "drag": 1.6},
+}
+
+var vehicle_id := ""
+var kind := "sedan"
+var model: Dictionary = {}
+var dims := Vector3(1.8, 1.4, 4.5)
+var color := Color.WHITE
+var plate := 0
+var locked := ""                      # motivo para não deixar dirigir agora (vazio = liberado)
+var drivable := false                 # pode ser dirigido pelo jogador
+
+var accel := 0.0                      # −1 a 1: para trás ou para a frente (contrário ao movimento, freia)
+var steer_input := 0.0                # −1 (esquerda) a 1 (direita)
+var handbrake := false
+var driver: Node3D                    # quem está ao volante
+var engine_on := false
+var siren := Siren.OFF
+var headlights := false
+var indicator := 0                    # −1 esquerda, 1 direita, 2 alerta
+var condition := MAX_CONDITION        # 0 = não anda mais
+
+var visual: VehicleVisual
+var audio: VehicleAudio
+var engine: Drivetrain
+var wheels: Array[WheelSim] = []
+var speed := 0.0                      # m/s para a frente (negativo = de ré)
+var surface := "asfalto"
+var slip := 0.0                       # maior derrapagem entre as rodas (som, marcas)
+var airborne := 0.0                   # segundos sem nenhuma roda no chão
+var firm := Transform3D.IDENTITY      # último lugar bom (volta para cá se cair do mapa ou capotar)
+
+var _car: Dictionary = {}
+var _query := PhysicsShapeQueryParameters3D.new()
+var _steer := 0.0
+var _wheelbase := 2.6
+var _before := Vector3.ZERO           # velocidade esperada no próximo passo, para medir batidas
+var _surface_t := 0.0
+var _firm_t := 0.0
+var _flipped := 0.0
+var _still := 0.0
+var _kinematic := false
+
+
+# ------------------------------------------------------------------ montagem
+
+## `car`: {id, kind, pos, yaw, color, seed, hidden, drive}, como em CityLayout.cars.
+func setup(car: Dictionary) -> void:
+	_car = car
+	vehicle_id = String(car.get("id", ""))
+	name = vehicle_id if vehicle_id != "" else "Veiculo"
+	kind = String(car.get("kind", "sedan"))
+	model = VehicleCatalog.model(kind)
+	drivable = bool(car.get("drive", false))
+	color = car.get("color", Color.WHITE)
+	plate = int(car.get("plate", hash(vehicle_id if vehicle_id != "" else str(car.get("pos", Vector3.ZERO))) & 31))
+	var mech: Dictionary = model.mechanics
+	mass = float(mech.mass)
+	collision_layer = LAYER
+	collision_mask = MASK
+	continuous_cd = true
+	contact_monitor = true
+	max_contacts_reported = 4
+	linear_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+	angular_damp_mode = RigidBody3D.DAMP_MODE_REPLACE
+	linear_damp = 0.0
+	angular_damp = 0.12
+	physics_material_override = PhysicsMaterial.new()
+	physics_material_override.friction = 0.25
+	physics_material_override.bounce = 0.05
+	freeze_mode = RigidBody3D.FREEZE_MODE_KINEMATIC
+	var kit := VehicleCatalog.kit(kind, VehicleCatalog.Detail.HERO)
+	dims = kit.dims
+	for hull: PackedVector3Array in kit.hulls:
+		var cs := CollisionShape3D.new()
+		var shape := ConvexPolygonShape3D.new()
+		shape.points = hull
+		cs.shape = shape
+		add_child(cs)
+	_setup_wheels(kit, mech)
+	engine = Drivetrain.new(mech, float(kit.wheel_r))
+	visual = VehicleVisual.new()
+	add_child(visual)
+	visual.setup(self, kit)
+	audio = VehicleAudio.new()
+	add_child(audio)
+	audio.setup(self)
+	position = car.get("pos", Vector3.ZERO)
+	rotation = Vector3(0, float(car.get("yaw", 0.0)), 0)
+	park()
+
+
+func _setup_wheels(kit: Dictionary, mech: Dictionary) -> void:
+	var hubs: PackedVector3Array = kit.hubs
+	_wheelbase = absf(hubs[2].z - hubs[0].z)
+	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
+	center_of_mass = Vector3(0, 0.46 + dims.y * 0.06, (hubs[0].z + hubs[2].z) * 0.5 - _wheelbase * 0.03)
+	inertia = Vector3(mass * (dims.z * dims.z + 1.0) / 12.0, mass * (dims.z * dims.z + dims.x * dims.x) / 12.0,
+		mass * (dims.x * dims.x + 1.2) / 12.0)
+	var g := float(ProjectSettings.get_setting("physics/3d/default_gravity"))
+	var drive := String(mech.drive)
+	for i in hubs.size():
+		var w := WheelSim.new()
+		w.at = hubs[i]
+		w.radius = float(kit.wheel_r)
+		w.front = i < 2
+		w.driven = drive == "4x4" or (drive == "front") == w.front
+		# cada eixo segura a sua parte do peso: em repouso o carro fica na altura da malha
+		var other := hubs[2].z if w.front else hubs[0].z
+		w.rest_load = mass * g * absf(other - center_of_mass.z) / _wheelbase * 0.5
+		w.stiffness = w.rest_load * 12.8
+		w.damping = 2.0 * 0.42 * sqrt(w.stiffness * mass * 0.25)
+		wheels.append(w)
+	var tread := CylinderShape3D.new()
+	tread.radius = float(kit.wheel_r)
+	tread.height = float(model.form.wheel[1]) * 0.7
+	_query.shape = tread
+	_query.collision_mask = 1 | 32
+	_query.margin = 0.0
+	_query.exclude = [get_rid()]
+
+
+# ------------------------------------------------------------------ estados
+
+## Em cena ou fora dela (uma viatura que só existe durante a missão).
+func set_present(on: bool) -> void:
+	visible = on
+	collision_layer = LAYER if on else 0
+	if not on:
+		set_siren_mode(Siren.OFF)
+		park()
+
+
+## Parado e congelado: vira obstáculo, sem custo de física.
+func park() -> void:
+	accel = 0.0
+	steer_input = 0.0
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	freeze = true
+	speed = 0.0
+	slip = 0.0
+	set_physics_process(false)
+	visual.settle()
+
+
+## Solta para a física. `rolling`: com alguém ao volante (senão, para sozinho e volta a congelar).
+func release() -> void:
+	if not freeze:
+		return
+	freeze = false
+	_kinematic = false
+	_before = Vector3.ZERO
+	_still = 0.0
+	firm = global_transform
+	set_physics_process(true)
+
+
+func is_parked() -> bool:
+	return freeze
+
+
+func set_engine(on: bool) -> void:
+	if on and condition <= 0.0:
+		return
+	if on == engine_on:
+		return
+	engine_on = on
+	if on:
+		engine.rpm = Drivetrain.IDLE
+	else:
+		engine.stop()
+	audio.on_engine(on)
+	refresh_lights()
+
+
+## Coloca o carro num lugar, em pé e parado.
+func place(at: Vector3, yaw: float) -> void:
+	global_transform = Transform3D(Basis(Vector3.UP, yaw), at)
+	linear_velocity = Vector3.ZERO
+	angular_velocity = Vector3.ZERO
+	_before = Vector3.ZERO
+	firm = global_transform
+	reset_physics_interpolation()
+
+
+## Levado por um roteiro (viatura de apoio): sem física própria, as rodas giram pelo deslocamento.
+func carry_to(at: Vector3, distance: float) -> void:
+	_kinematic = true
+	position = at
+	speed = distance / maxf(get_physics_process_delta_time(), 0.001)
+	visual.roll(distance)
+
+
+# ------------------------------------------------------------------ luzes e sirene
+
+var siren_on: bool:
+	get:
+		return siren != Siren.OFF
+
+
+func set_siren(on: bool) -> void:
+	set_siren_mode(Siren.LIGHTS if on else Siren.OFF)
+
+
+func set_siren_mode(mode: int) -> void:
+	if mode == siren or not has_siren():
+		return
+	siren = mode as Siren
+	# a multidão e o trânsito procuram viaturas de sirene ligada por este grupo (param, olham, abrem caminho)
+	if siren != Siren.OFF:
+		add_to_group("sirene")
+	elif is_in_group("sirene"):
+		remove_from_group("sirene")
+	audio.on_siren(siren)
+	refresh_lights()
+	siren_changed.emit(siren)
+
+
+func has_siren() -> bool:
+	return String((model.get("trim", {}) as Dictionary).get("beacon", "")) in ["viatura", "ambulancia"]
+
+
+func refresh_lights() -> void:
+	var on := 0
+	if engine_on:
+		on |= Light.ON
+		if headlights:
+			on |= Light.HEAD
+	if engine_on and speed < 1.0 and engine.gear < 0:
+		on |= Light.REVERSE
+	if _braking():
+		on |= Light.STOP
+	if indicator in [-1, 2]:
+		on |= Light.LEFT
+	if indicator in [1, 2]:
+		on |= Light.RIGHT
+	if siren != Siren.OFF:
+		on |= Light.SIREN
+	visual.lights = on
+
+
+func _braking() -> bool:
+	return driver != null and (handbrake or (accel < -0.05 and speed > 0.8) or (accel > 0.05 and speed < -0.8))
+
+
+# ------------------------------------------------------------------ física
+
+func _physics_process(delta: float) -> void:
+	if freeze:
+		return
+	var xf := global_transform
+	var up := xf.basis.y
+	var fwd := -xf.basis.z
+	var v := linear_velocity
+	speed = v.dot(fwd)
+	_check_crash(v, delta)
+	_update_surface(delta)
+	if _rescue(delta):
+		return
+	# comando: contrário ao movimento é freio
+	var throttle := 0.0
+	var brake := 0.0
+	var back := engine.gear < 0
+	if driver != null and engine_on:
+		if accel > 0.02:
+			if speed < -1.0:
+				brake = accel
+			else:
+				throttle = accel
+				back = false
+		elif accel < -0.02:
+			if speed > 1.0:
+				brake = -accel
+			else:
+				throttle = -accel
+				back = true
+	elif driver == null:
+		brake = 0.6
+	if condition < 30.0:
+		throttle *= lerpf(0.45, 1.0, condition / 30.0)
+	_turn_wheels(delta)
+	# chão embaixo de cada roda
+	var space := get_world_3d().direct_space_state
+	var ground := 0
+	for w in wheels:
+		w.probe(space, _query, xf)
+		ground += int(w.grounded)
+	airborne = 0.0 if ground > 0 else airborne + delta
+	# barra estabilizadora: uma roda ajuda a outra do mesmo eixo
+	for i: int in [0, 2]:
+		var d := clampf(wheels[i].compression - wheels[i + 1].compression, -0.2, 0.2) * wheels[i].stiffness * 0.1
+		wheels[i].load = d
+		wheels[i + 1].load = -d
+	var driven := 0
+	var road_speed := 0.0
+	for w in wheels:
+		if w.driven:
+			driven += 1
+			road_speed += w.turning if w.grounded else speed
+	var push := engine.step(delta, throttle, road_speed / maxi(driven, 1), back) if engine_on else 0.0
+	push /= maxi(driven, 1)
+	slip = 0.0
+	for w in wheels:
+		_wheel_forces(w, xf, push if w.driven else 0.0, brake, throttle <= 0.0, delta)
+		slip = maxf(slip, w.slip)
+	_body_forces(xf, v, ground, delta)
+	_before = v
+	visual.follow(delta)
+	refresh_lights()
+	_rest(brake, delta)
+
+
+## Esterço: fecha com a velocidade até o que o pneu aguenta, e ajuda a apontar para onde o carro vai.
+func _turn_wheels(delta: float) -> void:
+	var fast := absf(speed)
+	var bite := atan(_wheelbase * 9.0 / maxf(fast * fast, 6.0)) + deg_to_rad(4.5)
+	var limit := minf(MAX_STEER, bite)
+	var want := -steer_input * limit
+	if fast > 6.0 and speed > 0.0:
+		# contraesterço: parte do ângulo entre o rumo e o nariz entra sozinha
+		var local := global_transform.basis.inverse() * linear_velocity
+		var drift := atan2(-local.x, -local.z)
+		want += clampf(drift, -0.5, 0.5) * (0.75 if steer_input == 0.0 or signf(-steer_input) == signf(drift) else 0.3)
+	var rate := lerpf(2.6, 1.5, clampf(fast / 35.0, 0.0, 1.0)) * (1.5 if absf(want) < absf(_steer) else 1.0)
+	_steer = move_toward(_steer, clampf(want, -MAX_STEER, MAX_STEER), rate * delta)
+	for w in wheels:
+		w.steer = _steer if w.front else 0.0
+
+
+func _wheel_forces(w: WheelSim, xf: Transform3D, push: float, brake: float, idle: bool, delta: float) -> void:
+	var hub := xf * w.at
+	var up := xf.basis.y
+	var arm := hub - (xf * center_of_mass)
+	var hub_v := linear_velocity + angular_velocity.cross(arm)
+	var bar := w.load
+	if not w.grounded:
+		w.slip = 0.0
+		w.turning = move_toward(w.turning, 0.0 if handbrake and not w.front else w.turning + signf(push) * 30.0 * delta, 40.0 * delta)
+		w.spin = fposmod(w.spin - w.turning / w.radius * delta, TAU)
+		return
+	var load := maxf(w.spring(hub_v.dot(up)) + bar, 0.0)
+	w.load = load
+	apply_force(up * load, hub - global_position)
+	if load <= 0.0:
+		return
+	# base da área de contato: para a frente e para o lado, deitada no chão
+	var heading := xf.basis * (Basis(Vector3.UP, w.steer) * Vector3.FORWARD)
+	var long := heading.slide(w.normal).normalized()
+	var side := long.cross(w.normal)
+	var v := linear_velocity + angular_velocity.cross(w.contact - xf * center_of_mass) - w.ground_velocity
+	var vl := v.dot(long)
+	var vs := v.dot(side)
+	var grip := float(model.mechanics.grip) * float(SURFACES[surface].grip) * lerpf(1.0, 0.78, Weather.ground_wet)
+	var share := mass * 0.25
+	var weight := get_gravity() * share
+	var lock := handbrake and not w.front
+	if lock:
+		grip *= 0.72
+	elif not w.front:
+		grip *= 1.06
+	var most := grip * load
+	# de lado: a força que zeraria o deslize, limitada pela curva do pneu
+	var angle := absf(atan2(vs, absf(vl) + 1.2))
+	var curve := minf(angle / 0.13, 1.0) * lerpf(1.0, 0.82, clampf((angle - 0.16) / 0.5, 0.0, 1.0))
+	var fy := clampf(-vs * share / delta * 0.85 - weight.dot(side), -most * curve - 60.0, most * curve + 60.0)
+	# ao comprido: motor, freio e arrasto
+	var fx := push
+	var hold := 0.0
+	if lock:
+		hold = most
+	elif brake > 0.0:
+		hold = brake * grip * load * (1.02 if w.front else 0.7)
+	elif idle and absf(vl) < 0.8:
+		hold = most * 0.7                       # parado, o câmbio segura até na ladeira
+	if hold > 0.0:
+		fx += clampf(-vl * share / delta - weight.dot(long), -hold, hold)
+	fx -= vl * (6.0 + float(SURFACES[surface].drag) * share * 0.9)
+	# círculo de atrito
+	var total := Vector2(fx, fy).length()
+	w.slip = move_toward(w.slip, 0.0, delta * 6.0)
+	if total > most:
+		if lock and Vector2(vl, vs).length() > 1.0:
+			# travada, arrasta contra o movimento
+			var dir := Vector2(vl, vs).normalized()
+			fx = -dir.x * most
+			fy = -dir.y * most * 0.8
+		else:
+			fx *= most / total
+			fy *= most / total
+		w.slip = maxf(w.slip, clampf((total / most - 1.0) * 1.4 + (0.45 if lock else 0.0), 0.0, 1.0) * clampf(Vector2(vl, vs).length() / 4.0 + absf(push) / 9000.0, 0.0, 1.0))
+	if angle > 0.2:
+		w.slip = maxf(w.slip, clampf((angle - 0.2) * 2.5, 0.0, 1.0) * clampf(absf(vs) / 3.0, 0.0, 1.0))
+	# o ponto de aplicação sobe um pouco: a carroceria deita menos nas curvas
+	var point := w.contact + up * (center_of_mass.y * LEAN)
+	apply_force(long * fx + side * fy, point - global_position)
+	w.turning = 0.0 if lock else vl + signf(push) * (w.slip * 6.0 if absf(push) > most else 0.0)
+	w.spin = fposmod(w.spin - w.turning / w.radius * delta, TAU)
+
+
+## Ar, apoio nas curvas e estabilidade.
+func _body_forces(xf: Transform3D, v: Vector3, ground: int, _delta: float) -> void:
+	var fast := v.length()
+	apply_central_force(-v * fast * float(model.mechanics.drag))
+	if ground == 0:
+		# no ar, tende a cair de rodas para baixo
+		var tilt := xf.basis.y.cross(Vector3.UP)
+		apply_torque(tilt * mass * 2.4 - angular_velocity * mass * 0.5)
+		return
+	apply_central_force(-xf.basis.y * fast * fast * 0.9)
+	# o giro acompanha o volante: o carro responde, mas não roda sozinho
+	var yaw := angular_velocity.dot(xf.basis.y)
+	var want := speed * tan(_steer) / _wheelbase
+	var most := 9.0 / maxf(absf(speed), 3.0)
+	want = clampf(want, -most, most)
+	var help := 1.1 if handbrake else 2.6
+	apply_torque(xf.basis.y * (want - yaw) * inertia.y * help * (ground / 4.0))
+
+
+func _update_surface(delta: float) -> void:
+	_surface_t -= delta
+	if _surface_t > 0.0:
+		return
+	_surface_t = 0.12
+	var layout: CityLayout = WorldRegistry.layout
+	if layout == null:
+		surface = "asfalto"
+		return
+	var p := global_position
+	if layout.is_carriageway(p.x, p.z):
+		surface = "asfalto"
+	elif p.z > float(layout.coast.get("calcadao_z", [220, 230])[1]) + 0.5 and p.y < 0.6:
+		surface = "areia"
+	elif layout.block_at(p.x, p.z).is_empty() and p.y > 0.6:
+		surface = "terra"
+	else:
+		surface = "calcada"
+
+
+## Sem ninguém ao volante e parado: congela de novo.
+func _rest(brake: float, delta: float) -> void:
+	if driver != null or brake <= 0.0 or linear_velocity.length() > 0.12 or angular_velocity.length() > 0.08:
+		_still = 0.0
+		return
+	_still += delta
+	if _still > 0.8:
+		park()
+
+
+# ------------------------------------------------------------------ batidas e resgate
+
+func _check_crash(v: Vector3, delta: float) -> void:
+	var jump := v - _before
+	jump.y *= 0.5
+	if _before == Vector3.ZERO or jump.length() < CRASH_MIN * 0.6 + delta * 9.0:
+		return
+	var hits := get_colliding_bodies()
+	if hits.is_empty() and jump.length() < 5.0:
+		return
+	var strength := jump.length()
+	if strength < CRASH_MIN:
+		return
+	var other: Node = hits[0] if not hits.is_empty() else null
+	# a lataria amassa do lado de onde veio o tranco
+	var push := global_transform.basis.inverse() * jump.normalized()
+	push.y = 0.0
+	push = push.normalized() if push.length() > 0.05 else Vector3.BACK
+	var half := dims * 0.5
+	var out := -push
+	var k := minf(half.x / maxf(absf(out.x), 0.001), half.z / maxf(absf(out.z), 0.001))
+	var point := out * k + Vector3(0, minf(dims.y * 0.42, 0.72), 0)
+	visual.dent(point, push * clampf((strength - 2.0) * 0.022, 0.02, 0.2), clampf(0.35 + strength * 0.035, 0.4, 0.8))
+	harm((strength - CRASH_MIN) * (strength - CRASH_MIN) * 0.22 + (strength - CRASH_MIN) * 1.1)
+	audio.on_crash(strength)
+	crashed.emit(strength, global_transform * point, other)
+
+
+func harm(amount: float) -> void:
+	condition = maxf(0.0, condition - amount)
+	if condition <= 0.0 and engine_on:
+		set_engine(false)
+	visual.set_condition(condition / MAX_CONDITION)
+	condition_changed.emit(condition)
+
+
+func repair() -> void:
+	condition = MAX_CONDITION
+	visual.clear_dents()
+	visual.set_condition(1.0)
+	condition_changed.emit(condition)
+
+
+## Capotou, afundou ou saiu do mapa: volta em pé para o último lugar bom.
+func _rescue(delta: float) -> bool:
+	var up := global_transform.basis.y.y
+	_firm_t -= delta
+	if _firm_t <= 0.0 and up > 0.9 and airborne <= 0.0 and wheels[0].grounded and wheels[3].grounded:
+		_firm_t = 0.6
+		firm = global_transform
+	_flipped = _flipped + delta if up < 0.45 and linear_velocity.length() < 1.5 else 0.0
+	if global_position.y > VOID_Y and _flipped < 1.8:
+		return false
+	_flipped = 0.0
+	var fwd := -firm.basis.z
+	place(firm.origin + Vector3(0, 0.15, 0), CityLayout.yaw_from_dir(Vector3(fwd.x, 0, fwd.z)))
+	return true
+
+
+# ------------------------------------------------------------------ entrar e sair
+
+## Lugar do assento (quadril de quem senta) e lado da porta.
+func seat(i: int) -> Vector3:
+	var s: Array = (model.cabin.seats as Array)[mini(i, (model.cabin.seats as Array).size() - 1)]
+	return Vector3(s[0], s[1], s[2])
+
+
+## Ponto no chão ao lado da porta do assento.
+func door_point(i: int) -> Vector3:
+	return global_transform * _door_local(i)
+
+
+func _door_local(i: int) -> Vector3:
+	var s := seat(i)
+	return Vector3((-1.0 if s.x <= 0.0 else 1.0) * (dims.x * 0.5 + 0.48), 0.0, s.z - 0.12)
+
+
+## Onde quem desce pode ficar em pé: do lado da porta, do outro lado, atrás ou na frente.
+func exit_spot() -> Vector3:
+	var half := dims * 0.5
+	var spots := [_door_local(0), _door_local(1), Vector3(-half.x - 0.5, 0, half.z * 0.6), Vector3(half.x + 0.5, 0, half.z * 0.6),
+		Vector3(0, 0, half.z + 0.6), Vector3(0, 0, -half.z - 0.6)]
+	var body := CapsuleShape3D.new()
+	body.radius = 0.28
+	body.height = 1.5
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = body
+	q.collision_mask = 1 | 8 | 32
+	q.exclude = [get_rid()]
+	var space := get_world_3d().direct_space_state
+	for at: Vector3 in spots:
+		var p := global_transform * at
+		var ray := PhysicsRayQueryParameters3D.create(p + Vector3(0, 1.0, 0), p - Vector3(0, 1.6, 0), 1 | 32)
+		ray.exclude = [get_rid()]
+		var hit := space.intersect_ray(ray)
+		if hit.is_empty() or (hit.normal as Vector3).y < 0.6:
+			continue
+		p = hit.position
+		q.transform = Transform3D(Basis.IDENTITY, p + Vector3(0, 1.05, 0))
+		if space.intersect_shape(q, 1).is_empty():
+			# nada entre o banco e o lugar (um muro fino, por exemplo)
+			var way := PhysicsRayQueryParameters3D.create(global_transform * Vector3(0, 0.9, at.z * 0.5), p + Vector3(0, 0.9, 0), 1)
+			if space.intersect_ray(way).is_empty():
+				return p
+	return global_transform * Vector3(0, dims.y + 0.05, 0)      # cercado por todos os lados: em cima do carro
+
+
+## Mãos e pés de quem está no banco `i` (LimbReach), no espaço do boneco. `size`: escala do corpo.
+func limbs_of(i: int, size: float) -> Dictionary:
+	var s := seat(i)
+	var floor_y := float(model.cabin.floor)
+	var out := {}
+	var ankle := Vector3(0.11, floor_y + 0.1, s.z - 0.7)
+	if i == 0:
+		out = visual.grips()
+		ankle.x = 0.13
+	out["pe_e"] = Vector3(s.x - ankle.x, ankle.y, ankle.z + 0.06)
+	out["pe_d"] = Vector3(s.x + ankle.x - (0.05 if i == 0 else 0.0), ankle.y + (0.02 if i == 0 else 0.0), ankle.z)
+	for k: String in out:
+		out[k] = ((out[k] as Vector3) - s) / size
+	return out
+
+
+func get_interaction_point() -> Vector3:
+	return door_point(0)
+
+
+## Pega de "dirigir" nas duas portas da frente. `available`: (veículo) -> bool.
+func add_handles(available: Callable, on_use: Callable) -> void:
+	for i in 2:
+		var it := Interactable.create("", "Dirigir %s" % ("a viatura" if kind == "viatura" else "o " + String(model.name)), 0.7)
+		it.position = _door_local(i) + Vector3(0, 0.9, 0)
+		it.max_angle_deg = 110.0
+		it.broadcast = false
+		it.available_provider = available.bind(self)
+		it.interacted.connect(func(_by: Node) -> void: on_use.call(self))
+		add_child(it)
+
+
+# ------------------------------------------------------------------ persistência
+
+func to_dict() -> Dictionary:
+	var out := {"siren": siren_on, "visible": visible}
+	if drivable:
+		var p := global_position
+		var f := -global_transform.basis.z
+		out.merge({"pos": [p.x, p.y, p.z], "yaw": CityLayout.yaw_from_dir(Vector3(f.x, 0, f.z)), "condition": condition, "dents": visual.dents_to_array()})
+	return out
+
+
+func from_dict(d: Dictionary) -> void:
+	set_present(bool(d.get("visible", visible)))
+	set_siren(bool(d.get("siren", false)))
+	if drivable and d.has("pos"):
+		place(Util.vec3(d.pos), float(d.get("yaw", 0.0)))
+		condition = float(d.get("condition", MAX_CONDITION))
+		visual.dents_from_array(d.get("dents", []))
+		visual.set_condition(condition / MAX_CONDITION)
+
+
+## Volta ao lugar e ao estado do mapa (novo jogo).
+func reset() -> void:
+	set_siren_mode(Siren.OFF)
+	set_engine(false)
+	driver = null
+	repair()
+	place(_car.get("pos", Vector3.ZERO), float(_car.get("yaw", 0.0)))
+	park()
+	set_present(not bool(_car.get("hidden", false)))

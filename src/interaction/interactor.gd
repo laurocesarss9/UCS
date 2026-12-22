@@ -11,6 +11,8 @@ var player: Node3D
 var current: Interactable
 ## Bloqueio externo (menus, cinemáticas). Diálogos e controle desativado já bloqueiam.
 var blocked := false
+## () -> bool: quem quer o botão antes de tudo (ao volante, ele serve para descer). Verdadeiro = usou.
+var override: Callable
 
 var _candidates: Array[Interactable] = []
 var _accum := 0.0
@@ -58,6 +60,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Interage com o alvo atual. Retorna true se houve interação.
 func try_interact() -> bool:
+	if override.is_valid() and override.call():
+		return true
 	refresh()
 	if current == null or not can_act():
 		return false
@@ -72,7 +76,7 @@ func can_act() -> bool:
 		return false
 	if DialogueManager.is_active():
 		return false
-	if player is Player and (not (player as Player).control_enabled or (player as Player).health <= 0.0):
+	if player is Player and (not (player as Player).control_enabled or (player as Player).health <= 0.0 or (player as Player).ride != null):
 		return false
 	return true
 

@@ -26,6 +26,9 @@ var sun_factor := 1.0
 var wetness := 0.0
 var flash := 0.0
 
+## Quanto o chão está molhado agora (aderência dos pneus), para quem não conhece a cena.
+static var ground_wet := 0.0
+
 var _target: Dictionary = PRESETS["limpo"]
 var _rate := 0.5
 var _rain_fx: GPUParticles3D
@@ -83,6 +86,7 @@ func _process(delta: float) -> void:
 
 
 func _push_globals() -> void:
+	ground_wet = wetness
 	RenderingServer.global_shader_parameter_set("wetness", wetness)
 	RenderingServer.global_shader_parameter_set("wind_strength", wind)
 

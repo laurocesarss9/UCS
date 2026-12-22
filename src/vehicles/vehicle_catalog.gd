@@ -1,0 +1,226 @@
+class_name VehicleCatalog
+extends RefCounted
+## Modelos de veículos: dados (data/vehicles/modelos.json), malhas por nível de detalhe e materiais.
+## Cada carroceria é esculpida uma vez (CarBody), de preferência em segundo plano (warm_up), e fica guardada.
+##
+## Um "kit" é o que se precisa para desenhar um modelo num nível:
+##   HERO (carro dirigível): malhas separadas do corpo, portas, vidros, roda e volante, mais os volumes de colisão;
+##   NEAR, MID e FAR (frota): uma malha só, com as rodas dentro dela, para MultiMesh ou de longe.
+
+const PATH := "res://data/vehicles/modelos.json"
+const TEXTURES := "res://assets/vehicles/"
+const PAINT_SHADER := "res://shaders/vehicle.gdshader"
+const FLEET_SHADER := "res://shaders/vehicle_fleet.gdshader"
+const GLASS_SHADER := "res://shaders/vehicle_glass.gdshader"
+const Detail := CarBody.Detail
+
+## Cores de fábrica da frota. O índice viaja no INSTANCE_CUSTOM de cada carro (vehicle_fleet.gdshader).
+const PAINTS := ["#F2F2F0", "#C9CCCF", "#8E9399", "#1E2226", "#7A1E22", "#24415F", "#5E6B5C", "#B9B1A3", "#F2C230", "#F0F0EE",
+	"#4A3B33", "#A8551E", "#D9D3C2", "#2F3E36", "#9FB4C4", "#5A1B2C"]
+const PLATES := 32
+
+static var _models: Dictionary = {}
+static var _kits: Dictionary = {}           # "modelo/nível" → kit pronto
+static var _raw: Dictionary = {}            # "modelo/nível" → geometria esperando virar malha
+static var _tasks: Dictionary = {}          # "modelo/nível" → tarefa em segundo plano
+static var _lock := Mutex.new()
+static var _fleet_materials: Dictionary = {}
+static var _fleet_glass: ShaderMaterial
+static var _palette: ImageTexture
+
+
+static func models() -> Dictionary:
+	if _models.is_empty():
+		_models = Util.load_json(PATH)
+	return _models
+
+
+static func has_model(id: String) -> bool:
+	return models().has(id)
+
+
+static func model(id: String) -> Dictionary:
+	if not has_model(id):
+		push_warning("[Veículos] modelo desconhecido: %s" % id)
+		return models().sedan
+	return models()[id]
+
+
+static func dims(id: String) -> Vector3:
+	return kit(id, Detail.MID).dims
+
+
+## Cor da frota mais próxima de `c`.
+static func paint_index(c: Color) -> int:
+	var best := 0
+	var near := INF
+	for i in PAINTS.size():
+		var p := Color(PAINTS[i])
+		var d := (p.r - c.r) ** 2 + (p.g - c.g) ** 2 + (p.b - c.b) ** 2
+		if d < near:
+			near = d
+			best = i
+	return best
+
+
+# ------------------------------------------------------------------ malhas
+
+## Esculpe em segundo plano os modelos e níveis pedidos ({modelo: [níveis]}).
+static func warm_up(want: Dictionary) -> void:
+	models()
+	for id: String in want:
+		for d: int in want[id]:
+			var key := "%s/%d" % [id, d]
+			if _kits.has(key) or _tasks.has(key):
+				continue
+			_tasks[key] = WorkerThreadPool.add_task(func() -> void:
+				var raw := _sculpt(id, d)
+				_lock.lock()
+				_raw[key] = raw
+				_lock.unlock(), false, "veículo " + key)
+
+
+static func ready(id: String, detail: int) -> bool:
+	var key := "%s/%d" % [id, detail]
+	return _kits.has(key) or (_tasks.has(key) and WorkerThreadPool.is_task_completed(_tasks[key]))
+
+
+static func kit(id: String, detail: int) -> Dictionary:
+	var key := "%s/%d" % [id, detail]
+	if _kits.has(key):
+		return _kits[key]
+	var raw: Dictionary = {}
+	if _tasks.has(key):
+		WorkerThreadPool.wait_for_task_completion(_tasks[key])
+		_tasks.erase(key)
+		_lock.lock()
+		raw = _raw.get(key, {})
+		_raw.erase(key)
+		_lock.unlock()
+	if raw.is_empty():
+		raw = _sculpt(id, detail)
+	var out := {}
+	for k: String in raw:
+		if raw[k] is Dictionary and k in ["solid", "glass"]:
+			out[k] = {}
+			for part: int in raw[k]:
+				out[k][part] = (raw[k][part] as MeshBuilder).commit()
+		elif raw[k] is MeshBuilder:
+			out[k] = (raw[k] as MeshBuilder).commit()
+		else:
+			out[k] = raw[k]
+	if raw.has("body"):               # frota: a lataria e, de perto, os vidros são duas superfícies da mesma malha
+		var mesh: ArrayMesh = out.body
+		mesh.surface_set_material(0, fleet_material(id))
+		if raw.has("panes"):
+			(raw.panes as MeshBuilder).commit(fleet_glass(), mesh)
+			out.erase("panes")
+	_kits[key] = out
+	return out
+
+
+## Geometria de um modelo num nível (roda em qualquer thread).
+static func _sculpt(id: String, detail: int) -> Dictionary:
+	var m := model(id)
+	var b := CarBody.build(m, detail)
+	var f := b.form
+	var out := {"dims": b.dims(), "hubs": b.hubs(), "wheel_r": f.wheel_r}
+	var rim := String(m.get("rim", "liga"))
+	if detail == Detail.HERO:
+		out.hinges = b.hinges()
+		for list: Dictionary in [b.shell.solid, b.shell.glass]:
+			for part: int in list:
+				if part != CarShell.Part.BODY:
+					var mb: MeshBuilder = list[part]
+					mb.verts = Transform3D(Basis.IDENTITY, -(out.hinges[part] as Vector3)) * mb.verts
+		out.solid = b.shell.solid
+		out.glass = b.shell.glass
+		var wheel := MeshBuilder.new()
+		CarWheel.build(wheel, Transform3D.IDENTITY, f.wheel_r, f.wheel_w, rim, 0)
+		out.wheel = wheel
+		if m.has("cabin"):
+			var ring := MeshBuilder.new()
+			CarCabin.wheel_ring(ring, Transform3D.IDENTITY)
+			out.steering = ring
+			out.steering_xf = CarCabin.wheel_xf(b)
+		out.hulls = b.collision_hulls()
+		return out
+	var mb := b.shell.builder(CarShell.Part.BODY)
+	for hub: Vector3 in out.hubs:
+		var w := MeshBuilder.new()
+		var xf := Transform3D(Basis(Vector3.UP, PI if hub.x < 0.0 else 0.0), hub)
+		CarWheel.build(w, xf, f.wheel_r, f.wheel_w, rim, 2 if detail == Detail.FAR else 1, Vector2(0.0, 2.0 if hub.z < 0.0 else 1.0))
+		w.uvs.fill(Vector2(hub.z, hub.y))
+		mb.append_builder(w)
+	out.body = mb
+	if b.shell.glass.has(CarShell.Part.BODY):
+		out.panes = b.shell.glass[CarShell.Part.BODY]
+	return out
+
+
+# ------------------------------------------------------------------ materiais
+
+## Pintura de um carro dirigível: cópia própria (cor, luzes e amassados são só dele).
+static func paint_material(id: String, color: Color, plate: int) -> ShaderMaterial:
+	var sm := ShaderMaterial.new()
+	sm.shader = load(PAINT_SHADER)
+	sm.set_shader_parameter("paint", color)
+	sm.set_shader_parameter("plate", float(plate % PLATES))
+	_dress(sm, id)
+	return sm
+
+
+static func glass_material() -> ShaderMaterial:
+	var sm := ShaderMaterial.new()
+	sm.shader = load(GLASS_SHADER)
+	return sm
+
+
+static func fleet_glass() -> ShaderMaterial:
+	if _fleet_glass == null:
+		_fleet_glass = glass_material()
+	return _fleet_glass
+
+
+static func fleet_material(id: String) -> ShaderMaterial:
+	if not _fleet_materials.has(id):
+		var sm := ShaderMaterial.new()
+		sm.shader = load(FLEET_SHADER)
+		_dress(sm, id)
+		sm.set_shader_parameter("palette", palette())
+		_fleet_materials[id] = sm
+	return _fleet_materials[id]
+
+
+## Placas, adesivos e medidas do modelo.
+static func _dress(sm: ShaderMaterial, id: String) -> void:
+	var m := model(id)
+	var f: Dictionary = m.form
+	var l := float(f.length)
+	sm.set_shader_parameter("plates", load(TEXTURES + "placas.png"))
+	sm.set_shader_parameter("half_track", float(f.track) * 0.5)
+	if m.has("livery"):
+		sm.set_shader_parameter("livery", load(TEXTURES + String(m.livery.file) + ".png"))
+		sm.set_shader_parameter("livery_box", Vector4(-l * 0.5, l, float(m.livery.y), l * 0.34))
+		sm.set_shader_parameter("livery_top", Vector2(float(f.width) * 0.5, float(f.width)))
+
+
+static func palette() -> ImageTexture:
+	if _palette == null:
+		var img := Image.create_empty(PAINTS.size(), 1, false, Image.FORMAT_RGB8)
+		for i in PAINTS.size():
+			img.set_pixel(i, 0, Color(PAINTS[i]))
+		_palette = ImageTexture.create_from_image(img)
+	return _palette
+
+
+## Espera as tarefas pendentes e solta malhas e materiais (fim do programa, testes).
+static func clear_cache() -> void:
+	for key: String in _tasks:
+		WorkerThreadPool.wait_for_task_completion(_tasks[key])
+	_tasks.clear()
+	_raw.clear()
+	_kits.clear()
+	_fleet_materials.clear()
+	_fleet_glass = null
+	_palette = null

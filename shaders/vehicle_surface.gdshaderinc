@@ -1,0 +1,80 @@
+// Fragmento comum dos veículos (incluído depois do vertex() de cada variante).
+
+void fragment() {
+	float k = COLOR.a;
+	vec3 col = to_linear(COLOR.rgb);
+	float rough = 0.9;
+	float metal = 0.0;
+	float spec = 0.4;
+	float coat = 0.0;
+	vec3 emit = vec3(0.0);
+	float grime = smoothstep(0.85, 0.2, v_pos.y) * dirt;
+	float speck = vnoise(vec2(v_pos.z * 3.1 + v_pos.x * 1.7, v_pos.y * 5.3) + 7.0) * 0.6 + vnoise(v_pos.zy * 17.0 + v_pos.x * 11.0) * 0.4;
+	if (k < 0.05) {
+		rough = 0.92;
+		spec = 0.2;
+	} else if (k < 0.15) {
+		rough = 0.82;
+		spec = 0.3;
+		col = mix(col, vec3(0.12, 0.105, 0.085), grime * 0.35 * speck);
+	} else if (k < 0.25) {
+		rough = 0.52;
+		spec = 0.45;
+		col = mix(col, vec3(0.2, 0.17, 0.13), grime * 0.4 * speck);
+	} else if (k < 0.35) {
+		rough = 1.0;
+		spec = 0.15;
+	} else if (k < 0.45) {
+		vec4 art = livery_at(v_pos, normalize(v_nor));
+		col *= mix(v_paint, art.rgb, art.a);
+		rough = 0.34;
+		metal = flake * (1.0 - art.a);
+		spec = 0.55;
+		coat = 1.0;
+		float dust = grime * speck;
+		col = mix(col, vec3(0.3, 0.255, 0.2), dust * 0.55);
+		rough = mix(rough, 0.8, dust);
+		coat *= 1.0 - dust;
+#ifdef VEHICLE_SCARS
+		// tinta arrancada: primeiro o fundo claro, no meio da batida a chapa
+		float worn = v_scar * smoothstep(0.42, 0.6, vnoise(v_pos.zy * vec2(26.0, 9.0) + v_pos.x * 13.0));
+		col = mix(col, mix(vec3(0.38), vec3(0.1, 0.095, 0.09), smoothstep(0.45, 0.8, v_scar)), smoothstep(0.12, 0.4, worn));
+		rough = mix(rough, 0.6, smoothstep(0.12, 0.4, worn));
+#endif
+	} else if (k < 0.55) {
+		metal = 1.0;
+		rough = 0.1;
+	} else if (k < 0.65) {
+		metal = 0.85;
+		rough = 0.36;
+		col = mix(col, vec3(0.2, 0.17, 0.13), grime * 0.3 * speck);
+	} else if (k < 0.75) {
+		col *= texture(plates, vec2(UV.x * 0.25 + 0.25 * mod(v_plate, 4.0), UV.y * 0.125 + 0.125 * floor(mod(v_plate, 32.0) / 4.0))).rgb;
+		rough = 0.4;
+	} else if (k < 0.85) {
+		col *= 0.25;
+		rough = 0.05;
+		spec = 0.8;
+		metal = 0.0;
+	} else if (k < 0.95) {
+		rough = 0.08;
+		spec = 0.7;
+	} else {
+		emit = col * v_glow;
+		col *= 0.55;
+		rough = 0.12;
+		spec = 0.7;
+	}
+	float wet = wetness * step(k, 0.75);
+	col *= 1.0 - wet * 0.15;
+	rough = mix(rough, rough * 0.5, wet);
+	ALBEDO = col;
+	ROUGHNESS = rough;
+	METALLIC = metal;
+	SPECULAR = spec;
+#ifdef VEHICLE_COAT
+	CLEARCOAT = coat;
+	CLEARCOAT_ROUGHNESS = 0.06;
+#endif
+	EMISSION = emit;
+}
