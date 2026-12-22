@@ -39,6 +39,7 @@ const SERVICE_COUNTERS := {
 	"conducoes": "Conduções", "apreensoes": "Apreensões", "chamados": "Chamados atendidos",
 	"chamados_perdidos": "Chamados sem resposta", "perseguicoes": "Perseguições", "alcancados": "Pessoas alcançadas", "socorros": "Socorros prestados",
 	"rendicoes": "Rendições sem disparo", "disparos": "Disparos efetuados", "atropelamentos": "Atropelamentos",
+	"batidas": "Batidas com a viatura",
 }
 const SERVICE_LOG_MAX := 40
 

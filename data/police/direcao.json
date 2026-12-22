@@ -37,6 +37,33 @@
     "radio": [
       "Central, Carcará 14. Atropelamento {na_rua}. Fui eu. Preciso de ambulância.",
       "Central, Carcará 14. Atropelei uma pessoa {na_rua}. Manda socorro, rápido."
+    ],
+    "batida_perguntar": [
+      "Antes do carro: {os} se machucou? Bateu a cabeça?",
+      "Primeiro {os}. Tá sentindo alguma dor?",
+      "Deixa o carro um minuto. {Os} tá bem?"
+    ],
+    "batida_assumir": [
+      "Fui eu que bati. Vai registrado assim, e o conserto sai da corporação. Meu nome é Ventura, anota.",
+      "O erro foi meu. Eu escrevo isso com o meu nome embaixo. {Os} não vai pagar por mim.",
+      "Eu não vi {os}. A culpa é minha, e é isso que vai pro papel."
+    ],
+    "batida_registrar": [
+      "Vou anotar o lugar, a hora e as duas versões. A perícia diz quem errou.",
+      "Não vou discutir aqui no meio da rua. Fica tudo anotado, o seu lado e o meu.",
+      "Tiro foto, anoto a placa, e a perícia resolve. O papel vale pros dois."
+    ],
+    "batida_empurrar": [
+      "{Os} entrou na frente da viatura. Vai constar assim.",
+      "Se {os} estivesse prestando atenção, não tinha batido. É isso que eu vou escrever."
+    ],
+    "batida_empurrar_sirene": [
+      "Com a sirene ligada, {os} tinha que ter aberto caminho. Vai constar assim.",
+      "A sirene tava ligada. Quem não abriu foi {os}."
+    ],
+    "batida_chamado": [
+      "Central, Carcará 14. Bati num carro {na_rua}, a caminho do chamado. Ninguém ferido. Manda alguém registrar.",
+      "Central, batida leve {na_rua}, com a viatura. Tô indo pro chamado, preciso que alguém volte lá e resolva com o motorista."
     ]
   },
   "central": {
@@ -47,6 +74,14 @@
     "fuga": [
       "Carcará 14, estão ligando de {na_rua}. Dizem que uma viatura atropelou uma pessoa e não parou. A Corregedoria bloqueou o seu carro.",
       "Carcará 14, atropelamento {na_rua}, e quem ligou anotou o prefixo. É o seu. A viatura foi bloqueada daqui."
+    ],
+    "batida_chamado": [
+      "Copiado, Carcará 14. Mando alguém falar com o motorista. Segue pro chamado.",
+      "Copiado. Fica anotado que você avisou. Pode seguir."
+    ],
+    "batida_fuga": [
+      "Carcará 14, um motorista ligou de {na_rua}. Disse que uma viatura bateu no carro dele e foi embora. O prefixo é o seu.",
+      "Carcará 14, tem batida sem registro {na_rua}, e a placa que me passaram é a da sua viatura. Vai ter que explicar."
     ]
   },
   "vitima": [
@@ -63,28 +98,188 @@
   ],
   "consequencias": {
     "perigosa": {
-      "rep": {"comunidade": -2},
+      "rep": {
+        "comunidade": -2
+      },
       "xp": 0,
-      "plateia": {"comunidade": -1},
+      "plateia": {
+        "comunidade": -1
+      },
       "registro": "Direção perigosa: gente pulando da frente da viatura"
     },
     "socorreu": {
-      "rep": {"comunidade": -3, "corporacao": -2},
+      "rep": {
+        "comunidade": -3,
+        "corporacao": -2
+      },
       "xp": 0,
-      "filmado": {"imprensa": -1},
+      "filmado": {
+        "imprensa": -1
+      },
       "registro": "Atropelamento com a viatura: Ventura parou e prestou socorro"
     },
     "socorreu_grave": {
-      "rep": {"comunidade": -6, "corporacao": -4},
+      "rep": {
+        "comunidade": -6,
+        "corporacao": -4
+      },
       "xp": 0,
-      "filmado": {"imprensa": -3},
+      "filmado": {
+        "imprensa": -3
+      },
       "registro": "Atropelamento em alta velocidade: Ventura prestou socorro, ferido em estado grave"
     },
     "fugiu": {
-      "rep": {"comunidade": -12, "corporacao": -9, "imprensa": -5},
+      "rep": {
+        "comunidade": -12,
+        "corporacao": -9,
+        "imprensa": -5
+      },
       "xp": 0,
-      "filmado": {"imprensa": -4},
+      "filmado": {
+        "imprensa": -4
+      },
       "registro": "Atropelamento sem prestar socorro. A viatura foi bloqueada"
+    },
+    "batida_assumiu": {
+      "rep": {
+        "comunidade": 2,
+        "corporacao": -2
+      },
+      "xp": 10,
+      "plateia": {
+        "comunidade": 1
+      },
+      "registro": "Batida com a viatura: Ventura assumiu a culpa e registrou o conserto"
+    },
+    "batida_registrou": {
+      "rep": {},
+      "xp": 5,
+      "registro": "Batida com a viatura registrada para a perícia"
+    },
+    "batida_empurrou": {
+      "rep": {
+        "comunidade": -3
+      },
+      "xp": 0,
+      "plateia": {
+        "comunidade": -2
+      },
+      "filmado": {
+        "imprensa": -2
+      },
+      "registro": "Batida com a viatura: Ventura pôs a culpa no motorista"
+    },
+    "batida_chamado": {
+      "rep": {
+        "corporacao": -1
+      },
+      "xp": 0,
+      "registro": "Batida a caminho de um chamado: avisou a Central e seguiu"
+    },
+    "batida_fugiu": {
+      "rep": {
+        "comunidade": -5,
+        "corporacao": -4
+      },
+      "xp": 0,
+      "filmado": {
+        "imprensa": -3
+      },
+      "registro": "Batida com a viatura: Ventura foi embora sem falar com o motorista"
+    },
+    "imprudente": {
+      "rep": {
+        "comunidade": -2,
+        "corporacao": -3
+      },
+      "xp": 0,
+      "filmado": {
+        "imprensa": -2
+      },
+      "registro": "Direção imprudente: uma batida atrás da outra com a viatura"
     }
+  },
+  "plateia_batida": [
+    "Bateu! Bateu ali!",
+    "Foi a viatura que bateu, eu vi.",
+    "Todo mundo inteiro aí?",
+    "Olha o trânsito parando..."
+  ],
+  "batida": {
+    "desce": [
+      "Olha o estado do meu carro!",
+      "E agora? Quem é que paga isso?",
+      "Eu vinha na minha, sossegad{o}!",
+      "Meu carro! Eu ainda tô pagando esse carro!"
+    ],
+    "desce_parado": [
+      "Eu tava parad{o}! Parad{o}!",
+      "Como é que bate num carro parado?",
+      "Eu nem tava andando! Meu Deus do céu..."
+    ],
+    "desce_sirene": [
+      "Eu ouvi a sirene, só não tinha pra onde ir!",
+      "Eu ia sair da frente, não deu tempo!",
+      "Eu tava abrindo caminho! Eu juro que tava!"
+    ],
+    "tonto": [
+      "Calma... tô inteir{o}. Acho que tô inteir{o}.",
+      "Que pancada... deixa eu respirar um pouco.",
+      "Minhas pernas tão tremendo. Peraí."
+    ],
+    "fala": [
+      "Eu vinha na minha mão. O carro da polícia é que entrou em mim. E agora, como é que fica?",
+      "Esse carro é o meu ganha-pão, moço. Quem vai resolver isso?",
+      "Olha isso aqui. Amassou tudo. O senhor não me viu, não?"
+    ],
+    "fala_parado": [
+      "Eu tava parad{o}, moço. Parad{o}. Não tem nem o que discutir, tem?",
+      "Eu olhei no retrovisor e a viatura já tava em cima. Eu não fiz nada!",
+      "Bateu em mim parad{o}. Me diz como é que isso é culpa minha."
+    ],
+    "fala_sirene": [
+      "Eu ouvi a sirene e tentei abrir. Mas abrir pra onde, com carro dos dois lados?",
+      "O senhor tava com pressa, eu entendo. Mas olha o que sobrou do meu carro.",
+      "Quando eu vi a luz, já era. Não deu tempo de nada."
+    ],
+    "gesto": [
+      "{Ele} passa a mão no amassado e espera você dizer alguma coisa.",
+      "{Ele} olha pro carro, olha pra viatura, olha pra você.",
+      "Os carros passam devagar, todo mundo querendo ver. {Ele} espera."
+    ],
+    "perguntar": [
+      "Não, não... foi mais o susto. Obrigad{o} por perguntar.",
+      "Tô bem, tô bem. Só o coração que ainda não voltou pro lugar.",
+      "Bati o joelho, mas não é nada. Ninguém tinha me perguntado isso."
+    ],
+    "tonto_responde": [
+      "Fiquei meio tont{o}, mas já tá passando. Obrigad{o} por perguntar primeiro.",
+      "O cinto segurou. Tá doendo aqui, mas eu consigo andar."
+    ],
+    "assumir": [
+      "Olha... eu já tava me preparando pra ouvir que a culpa era minha. Obrigad{o}.",
+      "O senhor sabe que isso não acontece todo dia, né? Vou guardar esse papel.",
+      "Então tá bom. Tá bom. Se é pra resolver, a gente resolve."
+    ],
+    "registrar": [
+      "Papel, papel... e enquanto isso eu ando de quê? Mas tá certo, anota aí.",
+      "Perícia. Tá. Eu espero. Eu tô acostumad{o} a esperar.",
+      "Anota direitinho, por favor. O meu lado também."
+    ],
+    "empurrar": [
+      "Claro que foi. Quem é que vai acreditar em mim contra uma farda?",
+      "O senhor viu o que aconteceu. O senhor sabe que não foi assim.",
+      "Tá bom. Escreve o que quiser. Vocês sempre escrevem."
+    ],
+    "empurrar_sirene": [
+      "Abrir pra onde, moço? Por cima da calçada?",
+      "Então da próxima vez eu voo. Tá bom. Escreve aí.",
+      "Eu tentei. Mas quem é que vai anotar isso, né?"
+    ],
+    "guincho": [
+      "Esse aí não anda mais. Vou ligar pro guincho.",
+      "Morreu de vez. Vou ter que chamar alguém pra rebocar."
+    ]
   }
 }

@@ -7,6 +7,8 @@ extends Node3D
 ## Cruzamento: a conversão é reservada antes da linha de retenção (`claim`) e só por quem não cruza o caminho
 ## de outra reserva. Com sinal, só no verde; sem sinal, passa quem chegou antes.
 
+signal struck(car: TrafficCar, by: Vehicle, strength: float)
+
 const Lane := RoadNetwork.Lane
 const Turn := RoadNetwork.Turn
 const DATA := "res://data/world/transito.json"
@@ -23,6 +25,8 @@ const SIGHT := 320.0
 const LANES_EVERY := 25.0                # refaz a lista de faixas em volta quando o centro anda isto
 const WARM := 1.5                        # depois de um corte de imagem, pode surgir em qualquer lugar (s)
 const MEDIAN := 2.3                      # meia largura do canteiro das avenidas largas
+const LIMP_AWAY := 70.0                  # amassado, longe e fora da vista: volta a ser um carro comum da frota
+const WRECK := 25.0                      # com menos que isto de estado, não anda mais (Vehicle.condition)
 
 static var current: Traffic
 
@@ -94,6 +98,7 @@ func setup(l: CityLayout, f: Fleet, c: Crowd, tod: TimeOfDay) -> void:
 	for i in net.junctions.size():
 		_boxes.append(Box.new())
 	EventBus.player_teleported.connect(func(_p: Vector3) -> void: restart())
+	fleet.crowded_out.connect(_on_crowded_out)
 
 
 func _enter_tree() -> void:
@@ -142,10 +147,15 @@ func advance(delta: float, hour: float) -> void:
 	_warm = maxf(0.0, _warm - delta)
 	for i in range(cars.size() - 1, -1, -1):
 		var c := cars[i]
+		if c.body.awake != null and not (c.limping and c.body.awake.is_parked()):
+			_watch_loose(c, delta)
+			continue
 		if (_tick + c.number) % THINK == 0:
 			_free_boxes(c)
 			c.think(THINK * delta)
 			_reconsider(c)
+			if c.limping and c.position().distance_to(center()) > LIMP_AWAY and not _seen(c.position()):
+				_heal(c)
 		c.step(delta)
 		if c.lane.edge == 1 and c.s > c.lane.length - 1.0:
 			drop(c)
@@ -163,6 +173,154 @@ func _reconsider(c: TrafficCar) -> void:
 		extend(c)
 	if c.waiting > 40.0 and not _signed_red(c) and not _seen(c.position()):
 		drop(c)
+
+
+# ------------------------------------------------------------------ batidas
+
+## Solto na física: sai das faixas e vira obstáculo para os outros. Se ninguém bateu nele, volta logo a andar;
+## se bateram, para, liga o alerta e só segue quando a polícia terminar com ele, ou por conta própria.
+func _watch_loose(c: TrafficCar, delta: float) -> void:
+	var v := c.body.awake
+	if not c.loose:
+		c.loose = true
+		c.loose_t = 0.0
+		c.calm_t = 0.0
+		c.was_still = c.v < 0.6
+		_off_lanes(c)
+		c.mover.hide()
+		v.mover.show()
+		v.set_engine(true)
+		v.headlights = dark
+		if not c.limping:
+			v.crashed.connect(_on_crashed.bind(c))
+		c.limping = false
+		horn(c)
+	c.loose_t += delta
+	c.follow_body()
+	c.waiting = c.waiting + delta if c.v < 0.3 else 0.0
+	if v.condition <= WRECK and v.engine_on:
+		v.set_engine(false)
+	if c.hit <= 0.0:
+		if c.loose_t > 0.5 and not _crowded(v, 0.9):
+			_back_to_lane(c)
+		return
+	if not v.is_parked():
+		return
+	c.calm_t += delta
+	if v.indicator != 2:
+		v.indicator = 2
+		v.refresh_lights()
+	if c.tended:
+		return
+	var away := v.global_position.distance_to(center()) > LIMP_AWAY and not _seen(v.global_position)
+	if c.calm_t > 5.0 + c.patience and v.condition > WRECK and not _crowded(v, 0.6) and _back_to_lane(c):
+		return
+	if away and c.calm_t > 8.0:
+		drop(c)
+
+
+## A frota precisou do lugar deste carro na física: se já andava, volta a ser um carro comum; batido, some.
+func _on_crowded_out(b: FleetCar) -> void:
+	var c := b.owner as TrafficCar
+	if c.limping:
+		_heal(c)
+	else:
+		drop(c)
+
+
+## Amassado que voltou a andar vira de novo um carro da frota (sem os amassados: só longe dos olhos).
+func _heal(c: TrafficCar) -> void:
+	fleet.resume(c.body)
+	c.limping = false
+	c.hit = 0.0
+	c.settle()
+
+
+func _on_crashed(strength: float, _point: Vector3, other: Node, c: TrafficCar) -> void:
+	if not c.loose:
+		return
+	c.hit = maxf(c.hit, strength)
+	stats.batidas += 1
+	var by := other as Vehicle
+	if by == null:
+		for v: Vehicle in Vehicle.loose:
+			if v != c.body.awake and v.driver != null and v.global_position.distance_to(c.position()) < 9.0:
+				by = v
+	if by != null:
+		struck.emit(c, by, strength)
+
+
+## Há outro veículo solto encostado, ou chegando?
+func _crowded(v: Vehicle, gap: float) -> bool:
+	for o: Vehicle in Vehicle.loose:
+		if o == v or not is_instance_valid(o) or o.global_position.distance_to(v.global_position) > 16.0:
+			continue
+		for t: float in [0.0, 0.35, 0.7]:
+			var to := o.global_transform.translated((o.linear_velocity - v.linear_velocity) * t)
+			if Fleet.touching(to, o.dims * 0.5, v.global_transform, v.dims * 0.5, gap):
+				return true
+	return false
+
+
+## Retoma a faixa mais perto, se estiver virado para ela e houver lugar. Amassado, continua sendo o mesmo carro.
+func _back_to_lane(c: TrafficCar) -> bool:
+	var v := c.body.awake
+	var xf := v.global_transform.orthonormalized()
+	var fwd := Vector3(-xf.basis.z.x, 0.0, -xf.basis.z.z).normalized()
+	var best: Lane = null
+	var score := INF
+	for l: Lane in net.lanes_near(xf.origin, 6.0) + net.turns_at(xf.origin):
+		if not l.open or c.long and l.junction == null and l.count < 2:
+			continue
+		var at := net.project(l, xf.origin)
+		if at < 1.0 and l.junction == null or at > l.length - 0.5:
+			continue
+		var gap := l.at(at).distance_to(Vector3(xf.origin.x, 0.0, xf.origin.z))
+		var turn := absf(fwd.angle_to(l.heading(at)))
+		if gap < 3.4 and turn < 1.0 and gap + turn * 3.0 < score:
+			score = gap + turn * 3.0
+			best = l
+	if best == null:
+		return false
+	var s := net.project(best, xf.origin)
+	for o: TrafficCar in _on[best.id]:
+		if absf(o.s - s) < o.half.y + c.half.y + 1.0:
+			return false
+	var dir := best.heading(s)
+	c.lane = best
+	c.prev = best.prev[0] if best.junction != null else null
+	c.s = s
+	c.side = (xf.origin - best.at(s)).dot(Vector3(-dir.z, 0.0, dir.x))
+	c.side_v = 0.0
+	c.yaw_off = angle_difference(CityLayout.yaw_from_dir(dir), CityLayout.yaw_from_dir(fwd))
+	c.v = maxf(v.speed, 0.0)
+	c.a = 0.0
+	c.route.clear()
+	_join(c, best)
+	extend(c)
+	if best.junction != null:
+		_boxes[best.junction.id].claims[c] = best
+		c.claims.append(best)
+	c.loose = false
+	c.waiting = 0.0
+	c.limping = c.hit > 0.0
+	v.indicator = 0
+	if c.limping:
+		v.park()
+		v.mover.hide()
+	else:
+		fleet.resume(c.body)
+	c.settle()
+	c.mover.show()
+	return true
+
+
+## Tiro ou coisa pior perto dali: quem está de frente para, quem já passou acelera.
+func scare(at: Vector3, radius: float) -> void:
+	for c in cars:
+		if c.position().distance_to(at) < radius:
+			c.alarm = rng.randf_range(7.0, 14.0)
+			c.alarm_at = at
 
 
 func _signed_red(c: TrafficCar) -> bool:
@@ -295,6 +453,8 @@ func claim(c: TrafficCar, t: Lane, d: float) -> bool:
 			SignalPlan.Aspect.GREEN:
 				if c.v < 1.0 and plan.since(j, t.group) < c.react + 0.4:
 					return false
+	if not sirens.is_empty() and _siren_due(c, j) and c.can_stop(d, 4.5):
+		return false
 	if not box.queue.has(c):
 		box.queue.append(c)
 	if j.lights and plan.asleep and t.group == 1 and (c.line_t < 0.5 or _avenue_coming(t)) and c.line_t < 15.0:
@@ -314,6 +474,16 @@ func claim(c: TrafficCar, t: Lane, d: float) -> bool:
 	box.claims[c] = t
 	c.claims.append(t)
 	return true
+
+
+## Uma sirene chega a este cruzamento por outra rua? Quem ainda pode parar, para, mesmo no verde.
+func _siren_due(c: TrafficCar, j: RoadNetwork.Junction) -> bool:
+	for m in sirens:
+		var to := Vector3(j.center.x, 0.0, j.center.z) - Vector3(m.pos.x, 0.0, m.pos.z)
+		var ahead := to.dot(m.fwd)
+		if m.speed > 3.0 and ahead > -6.0 and ahead < 16.0 + m.speed * 3.0 and absf(to.dot(m.right)) < 10.0 and absf(m.fwd.dot(c.forward())) < 0.6:
+			return true
+	return false
 
 
 func _unclaim(c: TrafficCar, t: Lane) -> void:
@@ -450,7 +620,7 @@ func _look() -> void:
 			continue
 		others.append(m)
 		var car := m.owner as Vehicle
-		if car != null and car.siren_on:
+		if car != null and car.siren == Vehicle.Siren.SOUND and car.driver != null:
 			sirens.append(m)
 	walkers.clear()
 	if crowd == null:
@@ -528,6 +698,8 @@ func _fill(warm: bool) -> void:
 	var want := target()
 	for i in range(cars.size() - 1, -1, -1):
 		var car := cars[i]
+		if car.tended:
+			continue
 		var d := car.position().distance_to(c)
 		if d > GONE and (d > SIGHT or not _seen(car.position())):
 			drop(car)
@@ -602,14 +774,21 @@ func spawn(kind: String, l: Lane, at: float) -> TrafficCar:
 	return c
 
 
-func drop(c: TrafficCar) -> void:
-	cars.erase(c)
+## Tira o carro das faixas e solta tudo o que ele reservou.
+func _off_lanes(c: TrafficCar) -> void:
 	_on[c.lane.id].erase(c)
 	if c.also != null:
 		_on[c.also.id].erase(c)
+		c.also = null
 	for b in _boxes:
 		b.claims.erase(c)
 		b.queue.erase(c)
+	c.claims.clear()
+
+
+func drop(c: TrafficCar) -> void:
+	cars.erase(c)
+	_off_lanes(c)
 	c.mover.hide()
 	c.body.owner = null
 	fleet.remove(c.body)

@@ -346,7 +346,7 @@ func fits_at(p: Vector3) -> bool:
 	cap.height = 1.4
 	q.shape = cap
 	q.transform = Transform3D(Basis.IDENTITY, p + Vector3(0, 1.05, 0))
-	q.collision_mask = 1 | 8 | 32
+	q.collision_mask = Vehicle.MASK
 	return get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty()
 
 

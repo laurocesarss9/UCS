@@ -16,6 +16,8 @@
 #      evidencias   anotar, ligar, exame em cada formato de tela, caderno por todos os controles
 #      veiculos_*   malha das ruas, entrar e descer, robô ao volante, batida, estacionados, salvamento;
 #                   gente que sai da frente, atropelamento com e sem socorro, carro parado na calçada
+#      transito_*   sinais, motoristas que não batem nem furam o vermelho, pedestre que espera a vez;
+#                   batida com e sem fuga, corredor para a sirene, tiro por perto, Ventura na frente
 #      policia      ficha, reação, revista, custódia, viatura de apoio, folha de serviço
 #      chamados_*   cada tipo de chamado da Central, por todos os caminhos, até o desfecho
 #      perseguicao_* rua, praia, centro e morro; rendição, esconderijo, fuga
@@ -81,6 +83,8 @@ teste chamados_ajuda         calls mal_subito ronda promessa
 teste veiculos_passeio       vehicle _malha _passeio
 teste veiculos_uso           vehicle _entrar _descer _batida _estacionados _interrompido _salvar
 teste veiculos_gente         vehicle _desvio _contorno _socorro _fuga _assalto
+teste transito_reacao        traffic _quase _batida _fuga _sirene _fila _tiro _atropelado
+teste transito_fluxo         traffic _sinais _fluxo _madrugada _travessia _na_frente
 teste chamados_som           calls som_alto discussao central
 teste chamados_furto         calls furto perdida
 teste confronto_tiroteio     combat _with_partner _player_falls _shootout _blowup

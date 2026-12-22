@@ -13,6 +13,7 @@ var spin := 0.0                         # giro das rodas (rad)
 var steer := 0.0
 var lights := 0                         # Vehicle.Light e FleetCar.DRIVER
 var moving := false                     # do trânsito (redesenhado a cada quadro)
+var solid := false                      # do trânsito, parado há um tempo (ver Fleet.set_solid)
 var body := RID()
 var row := PackedFloat32Array()         # linha pronta da MultiMesh (estacionado)
 var cell := Vector2i.ZERO

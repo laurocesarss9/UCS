@@ -703,9 +703,15 @@ func _check_confronts() -> void:
 ## Ao volante (data/police/direcao.json): falas de quem está a pé, do rádio e os desfechos.
 func _check_driving() -> void:
 	for path: String in ["quase", "esbarrao", "queda", "plateia", "ventura/socorro", "ventura/radio", "central/socorro", "central/fuga",
-			"vitima", "vitima_f"]:
+			"vitima", "vitima_f", "plateia_batida", "ventura/batida_chamado", "central/batida_chamado", "central/batida_fuga"]:
 		_check_lines(PoliceText.node("direcao/" + path), "direcao.json: %s" % path)
-	for key: String in ["perigosa", "socorreu", "socorreu_grave", "fugiu"]:
+	for key: String in ["desce", "desce_parado", "desce_sirene", "tonto", "fala", "fala_parado", "fala_sirene", "gesto", "perguntar",
+			"tonto_responde", "assumir", "registrar", "empurrar", "empurrar_sirene", "guincho"]:
+		_check_lines(PoliceText.node("direcao/batida/" + key), "direcao.json: batida/%s" % key)
+	for key: String in ["perguntar", "assumir", "registrar", "empurrar", "empurrar_sirene"]:
+		_check_lines(PoliceText.node("direcao/ventura/batida_" + key), "direcao.json: ventura/batida_%s" % key)
+	for key: String in ["perigosa", "socorreu", "socorreu_grave", "fugiu", "batida_assumiu", "batida_registrou", "batida_empurrou",
+			"batida_chamado", "batida_fugiu", "imprudente"]:
 		var c: Variant = PoliceText.node("direcao/consequencias/" + key)
 		if _expect(c is Dictionary, "direcao.json: sem consequência '%s'" % key):
 			_check_outcome(c, "direcao.json: consequência '%s'" % key)

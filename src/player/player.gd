@@ -23,7 +23,7 @@ const MAX_HEALTH := 100.0
 const MAX_STAMINA := 100.0
 const FALL_DAMAGE_SPEED := 11.0
 const VOID_Y := -12.0             # mais baixo que isto só atravessando o mapa: volta ao último chão firme
-const BODY_MASK := 1 | 4 | 8 | 32     # cenário, pessoas, veículos e objetos
+const BODY_MASK := 4 | Vehicle.MASK    # pessoas, cenário, veículos e objetos
 
 var rig: HumanoidRig
 var interactor: Interactor

@@ -504,6 +504,14 @@ func lanes_near(p: Vector3, r: float) -> Array[Lane]:
 	return out
 
 
+## Conversões do cruzamento onde está `p` (vazio fora de cruzamento).
+func turns_at(p: Vector3) -> Array[Lane]:
+	for j in junctions:
+		if j.rect.grow(1.5).has_point(Vector2(p.x, p.z)):
+			return j.turns
+	return []
+
+
 ## Metros ao longo da faixa do ponto mais próximo de `p`.
 static func project(l: Lane, p: Vector3) -> float:
 	var best := INF

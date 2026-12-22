@@ -19,8 +19,8 @@ const SLIDE := 1.7                       # velocidade máxima para o lado, ao mu
 const PLAN := 3                          # quantas faixas à frente o caminho já está escolhido
 const SAMPLES := [0.0, 0.5, 1.0, 1.6, 2.3]  # instantes em que prevê onde os outros vão estar (s)
 const ROOM_BESIDE := 0.32                # folga ao passar rente a alguma coisa
-
-enum State { DRIVING, STOPPED_BY_CRASH, GONE }
+const CREEP := 2.6                       # quanto passa da linha, no vermelho, para abrir caminho à sirene
+const FED_UP := 14.0                     # sirene parada atrás por mais que isto (s): volta a cuidar da vida
 
 var traffic: Traffic
 var body: FleetCar
@@ -56,13 +56,26 @@ var line_t := 0.0                        # segundos parado na linha de um cruzam
 var why := ""                            # o que está segurando o carro (testes, depuração)
 var held_by: Object = null               # quem está na frente e não é do trânsito
 var blinker := 0
+var siren_t := 0.0                       # há quanto tempo abre caminho para uma sirene
 var alarm := 0.0                         # assustado: foge ou para, por tantos segundos
 var alarm_at := Vector3.ZERO
+
+# Quando bate, ou quase, o carro vira um Vehicle solto e sai das faixas até sossegar (Traffic._watch_loose).
+var loose := false
+var loose_t := 0.0                       # segundos solto
+var calm_t := 0.0                        # e parado, depois da batida
+var hit := 0.0                           # a batida mais forte que levou (m/s)
+var was_still := false                   # estava parado quando bateram nele
+var tended := false                      # a polícia está cuidando da batida: o motorista espera
+var limping := false                     # voltou a andar amassado: ainda é um Vehicle, levado pela faixa
+var yaw_off := 0.0                       # rumo que falta corrigir depois de voltar para a faixa
 
 var _lead: TrafficCar
 var _lead_gap := INF
 var _change_t := 0.0
 var _slow_t := 0.0                       # há quanto tempo o da frente atrapalha
+var _aside := 0                          # sirene por perto: encosta à esquerda (-1) ou à direita (1)
+var _crept := false                      # passou da linha de retenção para abrir caminho
 var _gave := {}                          # faixa de pedestres → segundos que já esperou nela
 var _horn_t := 0.0
 var _place := Vector3.ZERO               # resultado de _locate: (à frente, à direita, 0)
@@ -152,6 +165,7 @@ func think(dt: float) -> void:
 	_horn_t = maxf(0.0, _horn_t - dt)
 	_change_t = maxf(0.0, _change_t - dt)
 	side_to = 0.0
+	_aside = _hear_siren(dt)
 	var top := _top_speed()
 	var press := 0.0                       # quanto os obstáculos mandam frear (m/s²)
 	press = maxf(press, _mind_leader())
@@ -159,13 +173,14 @@ func think(dt: float) -> void:
 	press = maxf(press, _mind_crossings(dt))
 	press = maxf(press, _mind_others())
 	press = maxf(press, _mind_people())
-	top = _mind_siren(top)
+	if _aside != 0:
+		top = _mind_siren(top)
 	if alarm > 0.0:
 		top = _mind_alarm(top)
 	var x := v / maxf(top, 0.2)
-	a = clampf(accel * (1.0 - x * x * x * x) - press, -HARD, accel)
+	a = clampf(maxf(accel * (1.0 - x * x * x * x), -BRAKE * 1.4) - press, -HARD, accel)
 	if top <= 0.0:
-		a = -BRAKE
+		a = minf(a, -BRAKE if alarm <= 0.0 else -HARD * 0.75)
 	if v < 0.05 and a < 0.05:
 		a = 0.0
 		v = 0.0
@@ -257,16 +272,20 @@ func _mind_junctions(dt: float) -> float:
 	var first := lane.junction == null
 	if not first or d > 3.0 or v > 0.5:
 		line_t = 0.0
+	if not first or d > 1.5:
+		_crept = false
 	for l in route:
 		if d > reach:
 			break
 		if l.junction != null:
 			if first and d < 3.0 and v < 0.5:
 				line_t += dt
+			if first and _aside != 0 and d < 1.0:
+				_crept = true
 			# com o bico já além da linha não há mais o que esperar
-			if not (first and d < -0.8) and not traffic.claim(self, l, d):
+			if not (first and d < -0.8 and not _crept) and not traffic.claim(self, l, d):
 				why = "vez"
-				return _press(d + LINE, v, LINE, 0.55)
+				return _press(d + LINE + (minf(CREEP, half.y - 0.3) if first and _aside != 0 else 0.0), v, LINE, 0.55)
 			first = false
 		d += l.length
 	return 0.0
@@ -308,7 +327,7 @@ func _mind_others() -> float:
 	var reach := v * v / (2.0 * BRAKE) + v * 1.2 + 16.0
 	for m in traffic.others:
 		var d := m.pos - _xf.origin
-		if d.length_squared() > (reach + m.half.y) ** 2 or absf(d.y) > 3.0:
+		if d.length_squared() > (reach + m.half.y) ** 2 or absf(d.y) > 3.0 or not is_instance_valid(m.owner):
 			continue
 		var vel := m.velocity()
 		for t: float in SAMPLES:
@@ -385,20 +404,32 @@ func _mind_people() -> float:
 	return out
 
 
-## Sirene por perto: abre um corredor no meio (faixa da esquerda encosta à esquerda; a da direita, à direita).
-func _mind_siren(top: float) -> float:
+## Vem uma sirene por trás, ou de frente na mesma rua? Para que lado encostar (-1, 1), ou 0. Quem está na faixa
+## da esquerda encosta à esquerda e o da direita, à direita: abre-se um corredor no meio.
+func _hear_siren(dt: float) -> int:
 	for m in traffic.sirens:
 		var l := m.local(_xf.origin)
-		if absf(m.speed) < 2.0 or absf(l.x) > 9.0 or l.y < -m.half.y - 3.0 or l.y > 55.0:
+		if absf(l.x) > 9.0 or l.y < -m.half.y - 3.0 or l.y > 55.0:
 			continue
-		var room := traffic.room_of(lane)
-		var left := lane.left == null and lane.right != null
-		side_to = -maxf(0.0, room.x - half.x - 0.15) if left else maxf(0.0, room.y - half.x - 0.15)
-		if lane.junction != null:
-			return minf(top, 5.0)            # não para no meio do cruzamento
-		why = "sirene"
-		return minf(top, 1.6 if absf(side_to - side) > 0.3 else 0.0)
-	return top
+		var same := m.fwd.dot(forward())
+		if absf(same) < 0.5:
+			continue
+		siren_t = siren_t + dt if absf(m.speed) < 1.0 else 0.0
+		if siren_t > FED_UP:
+			continue
+		return -1 if same > 0.0 and lane.left == null and lane.right != null else 1
+	siren_t = maxf(0.0, siren_t - dt)
+	return 0
+
+
+func _mind_siren(top: float) -> float:
+	var room := traffic.room_of(lane)
+	side_to = -maxf(0.0, room.x - half.x - 0.15) if _aside < 0 else maxf(0.0, room.y - half.x - 0.15)
+	if lane.junction != null:
+		return minf(top, 5.0)                # não para no meio do cruzamento
+	why = "sirene"
+	var left := absf(side_to - side)
+	return minf(top, clampf(left * 2.4, 1.2, 4.5) if left > 0.25 else 0.0)
 
 
 ## Tiro ou batida feia perto: para longe do que está à frente, foge do que ficou para trás.
@@ -516,6 +547,12 @@ func _signal() -> void:
 	if blinker != 0:
 		on |= Vehicle.Light.LEFT if blinker < 0 else Vehicle.Light.RIGHT
 	body.lights = on
+	if limping:
+		var car := body.awake
+		car.indicator = blinker
+		car.headlights = traffic.dark
+		car.brake_light = on & Vehicle.Light.STOP != 0
+		car.refresh_lights()
 
 
 # ------------------------------------------------------------------ andar
@@ -558,6 +595,8 @@ func _put(go: float, delta: float) -> void:
 	var yaw := atan2(-dir.x, -dir.z)
 	if v > 0.1:
 		yaw -= atan2(side_v, maxf(v, 2.0))
+	yaw_off *= exp(-go / 2.2)
+	yaw += yaw_off
 	var before := _xf
 	_xf = Transform3D(Basis(Vector3.UP, yaw), Vector3(at.x, 0.0, at.z))
 	var turned := angle_difference(atan2(before.basis.z.x, before.basis.z.z), yaw) if go > 0.004 else 0.0
@@ -566,7 +605,11 @@ func _put(go: float, delta: float) -> void:
 		_steer = Util.damp(_steer, clampf(-atan(curve * base), -0.6, 0.6), 9.0, delta)
 	body.steer = _steer
 	body.spin = fposmod(body.spin - go / wheel_r, TAU)
-	traffic.fleet.carry(body, _xf)
+	if limping:
+		body.awake.follow_road(_xf, go, _steer)
+	else:
+		traffic.fleet.carry(body, _xf)
+		traffic.fleet.set_solid(body, waiting > 1.2)
 	mover.put(_xf, v, curve)
 
 
@@ -575,3 +618,17 @@ func settle() -> void:
 	_put(0.0, 0.016)
 	body.before = _xf
 	mover.put(_xf, v, 0.0)
+
+
+## Encostou em alguém: freia no ato, e o motorista leva um tempo até seguir.
+func bump() -> void:
+	v = minf(v, 0.8)
+	a = -HARD
+	alarm = 2.5
+	alarm_at = _xf.origin + forward() * 4.0
+
+
+## Solto na física: o lugar dele é o do Vehicle.
+func follow_body() -> void:
+	_xf = body.awake.global_transform.orthonormalized()
+	v = maxf(body.awake.speed, 0.0)

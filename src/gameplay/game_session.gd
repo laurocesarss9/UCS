@@ -72,6 +72,7 @@ func setup(w: World, u: UIRoot) -> void:
 	traffic = Traffic.new()
 	world.entities_root.add_child(traffic)
 	traffic.setup(world.layout, world.fleet, crowd, world.time_of_day)
+	traffic.struck.connect(func(c: TrafficCar, by: Vehicle, strength: float) -> void: police.on_car_struck(c, by, strength))
 
 	cinematics = CinematicPlayer.new()
 	cinematics.name = "Cinematicas"

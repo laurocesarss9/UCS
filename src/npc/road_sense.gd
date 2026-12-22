@@ -15,10 +15,13 @@ const HARM := 2.4                       # batida mais lenta que isso só empurra
 const REACT := [0.12, 0.42]             # segundos até sair do lugar
 const FORGET := 1.2
 const MAX_PACE := 4.6
+const TRAFFIC_HORIZON := 0.9            # os carros do trânsito param sozinhos: só assusta o que está em cima
+const RUN_OVER := 3.4                   # vida que Ventura perde por m/s do carro que o pega a pé
 
 var crowd: Crowd
 
 var _minds: Dictionary = {}             # id da instância → {wait, seen, told}
+var _spared := 0.0                      # segundos até um carro poder atingir Ventura de novo
 var _rng := RandomNumberGenerator.new()
 
 
@@ -32,6 +35,7 @@ func tick(delta: float) -> void:
 		var car := m.owner as Vehicle
 		if car != null and absf(m.speed) > 0.9:
 			_watch(m, car, delta)
+	_watch_traffic(delta)
 	for id: int in _minds.keys():
 		_minds[id].seen = float(_minds[id].seen) + delta
 		if float(_minds[id].seen) > FORGET:
@@ -49,22 +53,62 @@ func _people(m: RoadMover, reach: float) -> Array[NPC]:
 
 
 func _watch(m: RoadMover, car: Vehicle, delta: float) -> void:
+	var horizon := LOUD_HORIZON if m.loud else HORIZON
+	for n in _people(m, absf(m.speed) * horizon + m.half.y + 2.0):
+		_mind(n, m, car, delta)
+
+
+func _mind(n: NPC, m: RoadMover, car: Vehicle, delta: float) -> void:
+	if absf(n.global_position.y - m.pos.y) > 2.0:
+		return
 	var v := absf(m.speed)
 	var way := signf(m.speed)
-	var horizon := LOUD_HORIZON if m.loud else HORIZON
-	for n in _people(m, v * horizon + m.half.y + 2.0):
-		if absf(n.global_position.y - m.pos.y) > 2.0:
+	var at := m.local(n.global_position)
+	var ahead := at.y * way
+	if ahead < -m.half.y - 0.4:
+		return
+	var side := at.x - m.bend(at.y)
+	var gap := absf(side) - m.half.x
+	if absf(at.x) - m.half.x < BODY and ahead < m.half.y + BODY:
+		_touch(n, m, car, at)
+	elif gap < CLEAR + minf(v * 0.02, 0.4) and not n.is_dodging():
+		_alarm(n, m, car, side, maxf(ahead - m.half.y, 0.0) / v, delta)
+
+
+## Os motoristas do trânsito freiam para quem está na pista (Traffic.walkers). Sobra quem surge em cima da hora:
+## a pessoa salta de lado; Ventura, se não sair, leva a batida.
+func _watch_traffic(delta: float) -> void:
+	_spared = maxf(0.0, _spared - delta)
+	if Traffic.current == null:
+		return
+	for w in Traffic.current.walkers:
+		if not is_instance_valid(w.who):
 			continue
-		var at := m.local(n.global_position)
-		var ahead := at.y * way
-		if ahead < -m.half.y - 0.4:
-			continue
-		var side := at.x - m.bend(at.y)
-		var gap := absf(side) - m.half.x
-		if absf(at.x) - m.half.x < BODY and ahead < m.half.y + BODY:
-			_touch(n, m, car, at)
-		elif gap < CLEAR + minf(v * 0.02, 0.4) and not n.is_dodging():
-			_alarm(n, m, car, side, maxf(ahead - m.half.y, 0.0) / v, delta)
+		for m in RoadMover.near(w.who.global_position, 11.0):
+			if not (m.owner is TrafficCar) or m.speed < 1.2:
+				continue
+			var n := w.who as NPC
+			if n == null:
+				_run_over(w.who as Player, m)
+				continue
+			if m.local(n.global_position).y - m.half.y < m.speed * TRAFFIC_HORIZON:
+				_mind(n, m, null, delta)
+
+
+func _run_over(p: Player, m: RoadMover) -> void:
+	if p == null or _spared > 0.0 or p.health <= 0.0:
+		return
+	var at := m.local(p.global_position)
+	if absf(at.x) > m.half.x + 0.22 or at.y < -m.half.y or at.y > m.half.y + 0.45 or m.speed < 1.8 or absf(p.global_position.y - m.pos.y) > 1.2:
+		return
+	_spared = 1.5
+	var front := at.y > m.half.y - 0.6
+	var strength := m.speed * (1.0 if front else 0.35)
+	p.damage(strength * RUN_OVER, "carro")
+	p.stagger(clampf(strength * 0.09, 0.2, 0.9))
+	p.rig.flinch(m.fwd if front else m.right * signf(at.x), clampf(strength * 0.12, 0.3, 1.0))
+	AudioManager.play_sfx_3d("batida_leve", p.global_position + Vector3(0, 0.7, 0), clampf(-12.0 + strength, -12.0, -2.0), 0.8, 50.0)
+	(m.owner as TrafficCar).bump()
 
 
 ## A lataria chegou na pessoa.
@@ -74,8 +118,8 @@ func _touch(n: NPC, m: RoadMover, car: Vehicle, at: Vector2) -> void:
 	var way := signf(m.speed)
 	var front := h.y - at.y * way < h.x - absf(at.x) + 0.35
 	var out := m.fwd * way if front else m.right * signf(at.x)
-	var hit := car.linear_velocity.dot(out)
-	if hit >= HARM and n.mode == NPC.Mode.AMBIENT and n.busy_by == null and struck.has_connections():
+	var hit := m.velocity().dot(out) if car == null else car.linear_velocity.dot(out)
+	if car != null and hit >= HARM and n.mode == NPC.Mode.AMBIENT and n.busy_by == null and struck.has_connections():
 		_minds.erase(n.get_instance_id())
 		struck.emit(n, car, car.linear_velocity)
 		return
@@ -110,7 +154,7 @@ func _alarm(n: NPC, m: RoadMover, car: Vehicle, side: float, left: float, delta:
 		return
 	var pace := clampf(n.global_position.distance_to(to) / maxf(left - 0.12, 0.22), 1.3, MAX_PACE)
 	n.dodge(to, pace, m.pos)
-	if pace > 2.6 and absf(m.speed) > 4.0:
+	if car != null and pace > 2.6 and absf(m.speed) > 4.0:
 		scared.emit(n, car, absf(m.speed))
 		_grumble(n, car, "quase")
 
@@ -133,7 +177,7 @@ func _spot(n: NPC, m: RoadMover, s: float, side: float) -> Vector3:
 
 func _grumble(n: NPC, car: Vehicle, what: String) -> void:
 	var player := WorldRegistry.player as Player
-	if player == null or player.ride != car or n.mode != NPC.Mode.AMBIENT or n.busy_by != null or DialogueManager.is_active():
+	if car == null or player == null or player.ride != car or n.mode != NPC.Mode.AMBIENT or n.busy_by != null or DialogueManager.is_active():
 		return
 	var id := n.get_instance_id()
 	if _minds.has(id) and bool(_minds[id].told):

@@ -15,7 +15,8 @@ enum Siren { OFF, LIGHTS, SOUND }
 enum Light { HEAD = 1, STOP = 2, LEFT = 4, RIGHT = 8, REVERSE = 16, SIREN = 32, ON = 64 }
 
 const LAYER := 8
-const MASK := 1 | 8 | 32              # cenário, veículos e objetos. Gente não: quem desvia é a multidão
+const TRAFFIC := 64                   # carros do trânsito andando: colidem, mas não empurram a câmera
+const MASK := 1 | 8 | 32 | TRAFFIC    # cenário, veículos e objetos. Gente não: quem desvia é a multidão
 const MAX_STEER := deg_to_rad(35.0)
 const VOID_Y := -12.0
 const MAX_CONDITION := 100.0
@@ -260,6 +261,14 @@ func carry_to(at: Vector3, distance: float) -> void:
 	mover.put(global_transform, speed)
 	brake_light = speed < before - 0.01 or (speed < 0.1 and engine_on)
 	refresh_lights()
+
+
+## O mesmo para um carro do trânsito que já bateu e segue viagem: vai para `xf`, com as rodas esterçadas.
+func follow_road(xf: Transform3D, distance: float, steer: float) -> void:
+	global_transform = xf
+	speed = distance / maxf(get_physics_process_delta_time(), 0.001)
+	engine.coast(speed)
+	visual.roll(distance, steer)
 
 
 ## Abre e fecha a porta de um assento (quem entra ou sai sem cena própria). `left`: lado, no banco de trás.
@@ -617,7 +626,7 @@ func exit_spot() -> Vector3:
 	body.height = 1.5
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.shape = body
-	q.collision_mask = 1 | 8 | 32
+	q.collision_mask = MASK
 	q.exclude = [get_rid()]
 	var space := get_world_3d().direct_space_state
 	for at: Vector3 in spots:

@@ -28,6 +28,8 @@ static func start(parent: Node, p_crowd: Crowd, at: Vector3, p_radius: float = 4
 	p.center = at
 	p.radius = p_radius
 	parent.add_child(p)
+	if Traffic.current != null:
+		Traffic.current.scare(at, p_radius + 12.0)
 	p._rng.randomize()
 	p._react()
 	return p

@@ -5,7 +5,10 @@ extends Node3D
 ## corpos levados pelo Traffic.
 ##
 ## Um carro prestes a ser atingido por um Vehicle solto acorda: vira ele também um Vehicle, com física,
-## amassados e tudo (no máximo `MAX_AWAKE`). Parado e fora da vista, volta para a frota onde ficou.
+## amassados e tudo (no máximo `MAX_AWAKE`). Parado e fora da vista, volta para a frota onde ficou. Os do
+## trânsito têm dono (`FleetCar.owner`), que decide quando voltam a andar (`resume`).
+
+signal crowded_out(car: FleetCar)        # carros soltos demais: o dono deste precisa desistir dele
 
 const Detail := CarBody.Detail
 const GRID := 32.0                       # malha de busca (m)
@@ -191,13 +194,20 @@ func _add_body(c: FleetCar, kinematic: bool) -> void:
 		return
 	var b := PhysicsServer3D.body_create()
 	PhysicsServer3D.body_set_mode(b, PhysicsServer3D.BODY_MODE_KINEMATIC if kinematic else PhysicsServer3D.BODY_MODE_STATIC)
-	PhysicsServer3D.body_set_collision_layer(b, Vehicle.LAYER)
+	PhysicsServer3D.body_set_collision_layer(b, Vehicle.TRAFFIC if kinematic else Vehicle.LAYER)
 	PhysicsServer3D.body_set_collision_mask(b, 0)
 	for s: Shape3D in VehicleCatalog.hull_shapes(c.kind):
 		PhysicsServer3D.body_add_shape(b, s.get_rid())
 	PhysicsServer3D.body_set_state(b, PhysicsServer3D.BODY_STATE_TRANSFORM, c.at)
 	PhysicsServer3D.body_set_space(b, get_world_3d().space)
 	c.body = b
+
+
+## Carro do trânsito parado há um tempo: passa a segurar também a câmera e quem procura lugar para ficar.
+func set_solid(c: FleetCar, on: bool) -> void:
+	if on != c.solid and c.body.is_valid():
+		c.solid = on
+		PhysicsServer3D.body_set_collision_layer(c.body, Vehicle.TRAFFIC | (Vehicle.LAYER if on else 0))
 
 
 func _drop_body(c: FleetCar) -> void:
@@ -261,7 +271,7 @@ static func touching(a: Transform3D, ha: Vector3, b: Transform3D, hb: Vector3, g
 
 func _physics_process(delta: float) -> void:
 	for v: Vehicle in Vehicle.loose:
-		if is_instance_valid(v) and v.linear_velocity.length_squared() > 0.3:
+		if is_instance_valid(v):
 			_foresee(v)
 	for i in range(awake.size() - 1, -1, -1):
 		_watch_awake(awake[i], delta)
@@ -272,11 +282,19 @@ func _foresee(v: Vehicle) -> void:
 	var speed := v.linear_velocity.length()
 	var h := v.dims * 0.5
 	var here := v.global_transform
-	for c in near(here.origin, 7.5 + speed * LOOKAHEAD):
-		if c.awake != null:
-			continue
-		var steps := 1 + ceili(speed * LOOKAHEAD / 2.0)
+	for c in awake:
+		# já acordou e parou: o corpo congelado seria uma parede
+		if c.awake != v and is_instance_valid(c.awake) and c.awake.is_parked() and speed > 0.5 \
+				and touching(here.translated(v.linear_velocity * 0.1), h, c.awake.global_transform, c.half, 0.15 + minf(speed * 0.03, 0.4)):
+			var push := c.awake.mover.velocity() if c.owner == null else c.awake.speed * -c.awake.global_transform.basis.z
+			c.awake.release()
+			c.awake.start_moving(push)
+	for c in near(here.origin, 7.5 + speed * LOOKAHEAD + (6.0 if not moving.is_empty() else 0.0)):
 		var drift := c.velocity(get_physics_process_delta_time())
+		var closing := (v.linear_velocity - drift).length()
+		if closing < 0.55 or c.at.origin.distance_to(here.origin) > 7.5 + closing * LOOKAHEAD:
+			continue
+		var steps := 1 + ceili(closing * LOOKAHEAD / 2.0)
 		for k in steps + 1:
 			var t := LOOKAHEAD * k / steps
 			var to := Transform3D(here.basis, here.origin + (v.linear_velocity - drift) * t)
@@ -310,13 +328,29 @@ func wake(c: FleetCar) -> Vehicle:
 	return v
 
 
-## O que está parado há mais tempo, ou o mais longe do jogador.
+## O carro do trânsito que tinha acordado volta a ser levado pelo dono, de onde está.
+func resume(c: FleetCar) -> void:
+	var v := c.awake
+	c.at = v.global_transform.orthonormalized()
+	c.before = c.at
+	c.awake = null
+	awake.erase(c)
+	_rest.erase(c)
+	v.queue_free()
+	c.moving = true
+	c.solid = false
+	moving.append(c)
+	_add_body(c, true)
+
+
+## O que está parado há mais tempo, ou o mais longe do jogador (de preferência, um sem dono).
 func _calmest() -> FleetCar:
 	var best := awake[0]
 	var score := -INF
 	var eye := _eye()
 	for c in awake:
-		var s := float(_rest[c]) * 10.0 + c.awake.global_position.distance_to(eye)
+		var s := float(_rest[c]) * 10.0 + c.awake.global_position.distance_to(eye) - (60.0 if c.owner != null else 0.0) \
+			- (150.0 if _in_view(c.awake.global_position) else 0.0)
 		if s > score:
 			score = s
 			best = c
@@ -333,12 +367,15 @@ func _watch_awake(c: FleetCar, delta: float) -> void:
 		_rest[c] = 0.0
 		return
 	_rest[c] = float(_rest[c]) + delta
-	if float(_rest[c]) > REST_AFTER and v.global_position.distance_to(_eye()) > REST_FAR and not _in_view(v.global_position):
+	if c.owner == null and float(_rest[c]) > REST_AFTER and v.global_position.distance_to(_eye()) > REST_FAR and not _in_view(v.global_position):
 		_sleep(c)
 
 
 ## De volta à frota, estacionado onde parou.
 func _sleep(c: FleetCar) -> void:
+	if c.owner != null:
+		crowded_out.emit(c)
+		return
 	var v := c.awake
 	c.at = v.global_transform.orthonormalized()
 	c.spin = v.wheels[2].spin
