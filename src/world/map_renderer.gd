@@ -67,6 +67,12 @@ static func render(layout: CityLayout, px_per_m: float = 1.0, debug: bool = fals
 		if lot.get("special_id", "") != "":
 			c = Color("#D7B45A") if lot.special_id in ["loja_conecta", "base_predio"] else c.lightened(0.1)
 		fill.call((lot.rect as Rect2).grow(-0.4), c)
+	# Pátios murados: piso, construções e muro
+	for y in layout.yards:
+		fill.call(y.inner, C_BUILDING.darkened(0.25))
+		fill.call(y.inner.grow(-0.8), C_SIDEWALK.darkened(0.12))
+		for s in y.shapes:
+			fill.call(s.rect, s.color)
 	# Comunidade: caminhos e casas
 	if layout.favela != null:
 		for p in layout.favela.paths:

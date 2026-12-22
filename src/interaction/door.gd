@@ -1,16 +1,19 @@
 class_name Door
 extends Node3D
-## Porta articulada (dobradiça vertical) instalada na abertura de um interior.
+## Porta articulada (dobradiça vertical) instalada na abertura de um interior, ou portão de correr
+## de um pátio (info.kind = "correr": a folha desliza ao longo do muro, por dentro).
 ## Trancada: o jogador só pode bater — o EventBus.interacted(door_id) avisa a missão.
 ## Destrancada: abre para dentro e fecha com animação; a folha tem colisão própria.
 
 const OPEN_ANGLE := 1.72   # rad (~98°)
 const SPEED := 1.8         # fração da abertura por segundo
+const SLIDE_SPEED := 2.2   # m/s do portão de correr
 
 var door_id := ""
 var locked := false
 var is_open := false
 var label := "porta"
+var sliding := false
 var width := 1.0
 var height := 2.1
 var interactable: Interactable
@@ -19,6 +22,7 @@ var _pivot: Node3D
 var _body: AnimatableBody3D
 var _amount := 0.0
 var _sign := 1.0
+var _article := "a"
 
 
 ## info: dicionário de layout.anchors["<lote>:door_info"] (dobradiça, direção, normal externa).
@@ -29,6 +33,8 @@ func setup(info: Dictionary) -> void:
 	label = str(info.get("label", "porta"))
 	if label == "":
 		label = "porta"
+	_article = "o" if bool(info.get("masc", false)) else "a"
+	sliding = String(info.get("kind", "")) == "correr"
 	width = float(info.get("width", 1.0))
 	height = float(info.get("height", 2.1))
 	var along: Vector3 = (info.get("along", Vector3.RIGHT) as Vector3).normalized()
@@ -38,12 +44,15 @@ func setup(info: Dictionary) -> void:
 	# Abre para dentro (−outn): escolhe o sentido de giro que leva a borda livre para lá.
 	_sign = -signf(z.dot(-outn))
 	var hinge: Vector3 = info.get("hinge", Vector3.ZERO)
-	hinge += -outn * (wall - 0.035)
+	hinge += -outn * (wall + 0.18 if sliding else wall - 0.035)
 	transform = Transform3D(Basis(along, Vector3.UP, z), hinge)
 	_pivot = Node3D.new()
 	_pivot.name = "Dobradica"
 	add_child(_pivot)
-	_build_leaf(Util.color(info.get("color", "#6B4A2E")))
+	if sliding:
+		_build_gate(Util.color(info.get("color", "#6B4A2E")))
+	else:
+		_build_leaf(Util.color(info.get("color", "#6B4A2E")))
 	interactable = Interactable.create(door_id, "", 0.75)
 	interactable.position = Vector3(width * 0.5, 1.1, 0.0)
 	interactable.max_angle_deg = 85.0
@@ -71,6 +80,30 @@ func _build_leaf(col: Color) -> void:
 	for s: float in [-1.0, 1.0]:
 		mb.add_box(Vector3(width - 0.16, 0.98, s * (t + 0.035) - 0.012), Vector3(width - 0.04, 1.01, s * (t + 0.035) + 0.012), metal)
 		mb.add_box(Vector3(width - 0.13, 0.96, s * t - 0.02 if s < 0.0 else s * t), Vector3(width - 0.1, 1.03, s * t if s < 0.0 else s * t + 0.02), metal)
+	_add_leaf(mb, 0.05)
+
+
+## Folha de portão: quadro de aço, chapa ondulada e roldanas.
+func _build_gate(col: Color) -> void:
+	var mb := MeshBuilder.new()
+	var frame := Color(col.darkened(0.3), Materials.K_PLASTIC)
+	var sheet := Color(col, Materials.K_PLASTIC)
+	var low := Color(col.lerp(YardProps.RUST, 0.5), Materials.K_PLASTIC)
+	for s: float in [-1.0, 1.0]:
+		YardProps.corrugated(mb, Transform3D.IDENTITY, Vector3(0.06, 0.12, s * 0.035), Vector3(width - 0.06, 0.12, s * 0.035), height - 0.2,
+			Vector3(0, 0, s), 0.03, 0.26, sheet, low)
+	for y: float in [0.05, height * 0.5, height - 0.12]:
+		mb.add_box(Vector3(0.0, y, -0.05), Vector3(width, y + 0.1, 0.05), frame, Vector2.ZERO, true)
+	var posts := maxi(2, roundi(width / 2.3) + 1)
+	for k in posts:
+		var x := lerpf(0.05, width - 0.05, float(k) / (posts - 1))
+		mb.add_box(Vector3(x - 0.05, 0.05, -0.05), Vector3(x + 0.05, height, 0.05), frame)
+	for x: float in [0.5, width - 0.5]:
+		mb.add_box(Vector3(x - 0.09, 0.0, -0.03), Vector3(x + 0.09, 0.12, 0.03), Color(0.2, 0.2, 0.21, Materials.K_METAL))
+	_add_leaf(mb, 0.1)
+
+
+func _add_leaf(mb: MeshBuilder, thick: float) -> void:
 	var mi := mb.to_instance(Materials.get_material("prop"), "Folha")
 	_pivot.add_child(mi)
 	_body = AnimatableBody3D.new()
@@ -79,7 +112,7 @@ func _build_leaf(col: Color) -> void:
 	_body.collision_mask = 0
 	var cs := CollisionShape3D.new()
 	var box := BoxShape3D.new()
-	box.size = Vector3(width - 0.03, height - 0.02, 0.05)
+	box.size = Vector3(width - 0.03, height - 0.02, thick)
 	cs.shape = box
 	cs.position = Vector3(width * 0.5, height * 0.5, 0.0)
 	_body.add_child(cs)
@@ -88,15 +121,15 @@ func _build_leaf(col: Color) -> void:
 
 func _prompt() -> String:
 	if locked:
-		return "Bater na %s" % label
-	return ("Fechar a %s" if is_open else "Abrir a %s") % label
+		return "Bater n%s %s" % [_article, label]
+	return ("Fechar %s %s" if is_open else "Abrir %s %s") % [_article, label]
 
 
 func _on_interacted(_by: Node) -> void:
 	if locked:
 		AudioManager.play_sfx_3d("porta_batida", global_position + Vector3(0, 1.2, 0), 0.0)
 		if not MissionManager.is_target_active(door_id):
-			EventBus.subtitle_bark.emit("", "Ninguém atende. A %s está trancada." % label, 2.5)
+			EventBus.subtitle_bark.emit("", "Ninguém atende. %s %s está trancad%s." % [_article.to_upper(), label, _article], 2.5)
 		return
 	set_open(not is_open)
 
@@ -122,13 +155,17 @@ func _physics_process(delta: float) -> void:
 	var want := 1.0 if is_open else 0.0
 	if is_equal_approx(_amount, want):
 		return
-	_amount = move_toward(_amount, want, SPEED * delta)
+	_amount = move_toward(_amount, want, (SLIDE_SPEED / width if sliding else SPEED) * delta)
 	_apply()
 
 
 func _apply() -> void:
 	var e := _amount * _amount * (3.0 - 2.0 * _amount)
-	_pivot.rotation = Vector3(0.0, _sign * OPEN_ANGLE * e, 0.0)
+	if sliding:
+		_pivot.position.x = -width * 0.97 * e
+		interactable.position.x = lerpf(width * 0.5, 0.35, e)     # aberto, puxa-se pela ponta que sobra
+	else:
+		_pivot.rotation = Vector3(0.0, _sign * OPEN_ANGLE * e, 0.0)
 
 
 func to_dict() -> Dictionary:

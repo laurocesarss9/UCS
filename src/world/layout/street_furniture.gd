@@ -17,6 +17,7 @@ static func populate(layout: CityLayout) -> void:
 		if not blk.city:
 			continue
 		blk.index = bi
+		var yard: YardLayout = null
 		match blk.special:
 			"base":
 				_base_block(layout, blk)
@@ -24,7 +25,11 @@ static func populate(layout: CityLayout) -> void:
 				_praca_block(layout, blk)
 			"praca_small":
 				_largo_block(layout, blk)
+			"patio":
+				yard = YardLayout.place(layout, blk)
 		_block_edges(layout, blk)
+		if yard != null:
+			yard.clear_curb(layout)
 		_walk_loop(layout, blk)
 	_intersections(layout)
 	_coast(layout)
@@ -102,7 +107,7 @@ static func _block_edges(layout: CityLayout, blk: Dictionary) -> void:
 		# Árvores (amendoeiras na Zona Sul, oitis no Centro)
 		var tree_type := "oiti" if colonial else "amendoeira"
 		var tree_chance := 0.35 if colonial else 0.92
-		if special == "" and _rng.randf() < tree_chance and sd.sw >= 2.9:
+		if special in ["", "patio"] and _rng.randf() < tree_chance and sd.sw >= 2.9:
 			var ts := 9.0
 			while ts < length - 8.0:
 				var near_lamp := false

@@ -1,6 +1,7 @@
 extends Node
 ## Capturas de tela do mundo em pontos de vista fixos (validação visual / documentação).
 ## Uso: xvfb-run godot --path . res://tools/screenshot.tscn -- <pasta_saida> [hora] [clima] [filtro]
+## Perfil de qualidade pela variável de ambiente PERFIL (padrão: o das configurações).
 
 const VIEWS := [
 	{"id": "base", "pos": Vector3(-232, 2.4, -186), "look": Vector3(-246, 3.0, -205)},
@@ -12,6 +13,15 @@ const VIEWS := [
 	{"id": "loja", "pos": Vector3(-160, 1.8, 30), "look": Vector3(-178, 2.0, 18)},
 	{"id": "mirante", "pos": Vector3(206, 0.0, -236), "look": Vector3(80, -40.0, 150), "rel": true},
 	{"id": "aerea", "pos": Vector3(-420, 160, 420), "look": Vector3(0, 0, -100)},
+	{"id": "patio_aereo", "pos": Vector3(-517, 44, -462), "look": Vector3(-515, 0, -508)},
+	{"id": "patio_rua", "pos": Vector3(-509, 1.9, -477.5), "look": Vector3(-522, 2.0, -490)},
+	{"id": "patio_portao", "pos": Vector3(-522.6, 1.9, -489.5), "look": Vector3(-524, 1.6, -515)},
+	{"id": "patio_corredor", "pos": Vector3(-479.5, 1.8, -523.2), "look": Vector3(-505, 1.3, -524)},
+	{"id": "patio_galpao", "pos": Vector3(-527, 1.9, -513.5), "look": Vector3(-543, 1.6, -527)},
+	{"id": "patio_escritorio", "pos": Vector3(-503.5, 1.8, -515.5), "look": Vector3(-510, 1.5, -526)},
+	{"id": "patio_sucata", "pos": Vector3(-507.5, 1.9, -492), "look": Vector3(-488, 2.6, -503)},
+	{"id": "patio_carcacas", "pos": Vector3(-531, 1.9, -500), "look": Vector3(-547, 0.8, -500)},
+	{"id": "patio_sala", "pos": Vector3(-512.2, 1.75, -526.4), "look": Vector3(-506.4, 1.0, -528.8)},
 ]
 
 func _ready() -> void:
@@ -22,6 +32,8 @@ func _ready() -> void:
 	var only: String = args[3] if args.size() > 3 else ""
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	get_window().size = Vector2i(1280, 720)
+	if OS.has_environment("PERFIL"):
+		Settings.profile = QualityProfiles.profile(OS.get_environment("PERFIL")).duplicate()
 	var w := World.new()
 	add_child(w)
 	await w.build_async()
@@ -42,6 +54,7 @@ func _ready() -> void:
 			var gy := w.layout.surface_height(p.x, p.z)
 			p.y = gy + 1.7
 			look.y += gy
+		w.streamer.ensure_loaded(p)
 		cam.global_position = p
 		cam.look_at(look, Vector3.UP)
 		for i in 24:

@@ -72,7 +72,8 @@
   "special_blocks": [
     {"id": "base_carcara", "at": [-245, -195], "type": "base", "name": "Base do Grupamento Carcará"},
     {"id": "praca_rosario", "at": [-335, -280], "type": "praca", "name": "Largo do Rosário", "church": "Igreja do Rosário"},
-    {"id": "largo_arcos", "at": [-60, -440], "type": "praca_small", "name": "Largo dos Arcos"}
+    {"id": "largo_arcos", "at": [-60, -440], "type": "praca_small", "name": "Largo dos Arcos"},
+    {"id": "patio_alfandega", "at": [-515, -510], "type": "patio", "name": "Pátio da Boa Maré", "plan": "res://data/world/patio_alfandega.json"}
   ],
 
   "special_lots": [

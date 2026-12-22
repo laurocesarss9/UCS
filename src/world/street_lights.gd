@@ -10,6 +10,7 @@ const TYPE_LIGHT := {
 	"beach": {"color": Color(0.86, 0.92, 1.0), "energy": 2.4, "range": 14.0},
 	"colonial": {"color": Color(1.0, 0.82, 0.56), "energy": 1.6, "range": 9.0},
 	"favela_wall": {"color": Color(1.0, 0.74, 0.45), "energy": 1.3, "range": 7.5},
+	"yard": {"color": Color(0.9, 0.94, 1.0), "energy": 2.4, "range": 14.0},
 }
 const UPDATE_EVERY := 0.25
 const MAX_DIST := 70.0

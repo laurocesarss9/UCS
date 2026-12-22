@@ -160,6 +160,14 @@ static func _lamp(layout: CityLayout, batcher: CellBatcher, lamp: Dictionary) ->
 				p.box(Vector3(0, 9.52, -2.45 * s), Vector3(0.3, 0.03, 0.64), C_WARM, glow)
 			batcher.cylinder_shape(pos, 0.15, 9.4)
 			pool_r = 9.0
+		"yard":
+			p.box(Vector3(0, 0.3, 0), Vector3(0.42, 0.6, 0.42), Color(0.62, 0.6, 0.55, 0.0))
+			p.cyl(Vector3(0, 0.6, 0), 0.09, 0.06, 6.4, 8, C_METAL_DARK)
+			p.box_r(Vector3(0, 7.0, -0.42), Vector3(0.62, 0.16, 0.42), Basis(Vector3.RIGHT, 0.45), C_METAL_DARK)
+			p.box_r(Vector3(0, 6.91, -0.46), Vector3(0.54, 0.03, 0.34), Basis(Vector3.RIGHT, 0.45), C_WHITE_LIGHT, glow)
+			batcher.cylinder_shape(pos, 0.24, 6.0)
+			pool_r = 8.5
+			pool_c = Color(0.9, 0.92, 0.95) * 0.5
 		"favela_wall":
 			p.tube(Vector3(0, 0, 0), Vector3(0, -0.05, -0.42), 0.02, 0.02, 4, C_METAL_DARK)
 			p.box(Vector3(0, -0.12, -0.45), Vector3(0.12, 0.12, 0.12), Color(1.0, 0.86, 0.6, 1.0), Vector2(6.0, 0.0))

@@ -34,6 +34,13 @@ static func build_house(layout: CityLayout, batcher: CellBatcher, h: Dictionary)
 		_furnish_house(layout, batcher, h.special_id, r, gy + 0.02)
 
 
+## Construção térrea de uma sala só (escritório de pátio, guarita grande): casca com porta, sem mobília.
+static func build_room(layout: CityLayout, batcher: CellBatcher, id: String, r: Rect2, gy: float, room_h: float, height: float,
+		door: Dictionary, wall_col: Color, inner_col: Color) -> void:
+	_shell(layout, batcher, id, r, gy, gy + 0.01, room_h, gy + height - 0.05, gy + height, door, wall_col, 11.0,
+		MeshBuilder.STYLE_PLAIN, inner_col, MeshBuilder.G_TILE, gy - 0.2, 0.0)
+
+
 ## depth: profundidade da sala a partir da porta (0 = casa inteira).
 static func _shell(layout: CityLayout, batcher: CellBatcher, id: String, r: Rect2, gy: float, floor_y: float,
 		room_h: float, ceiling_top: float, top: float, door: Dictionary, wall_col: Color, seed: float,

@@ -36,6 +36,8 @@ const G_DIRT := 8
 ## Piso de interior (sem poças na chuva): lajota cerâmica (cor no vértice) e cimento queimado.
 const G_TILE := 9
 const G_INDOOR := 10
+## Cimentado de pátio industrial: placas com junta, terra solta e manchas de óleo.
+const G_YARD := 11
 
 var verts := PackedVector3Array()
 var normals := PackedVector3Array()

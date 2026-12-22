@@ -144,6 +144,8 @@ static func _block(layout: CityLayout, batcher: CellBatcher, blk: Dictionary) ->
 			center_kind = MeshBuilder.G_GRANITE
 		"base":
 			center_kind = MeshBuilder.G_CONCRETE
+		"patio":
+			center_kind = MeshBuilder.G_YARD
 	var uvw := Vector2(0, walk)
 	var e := 0.2  # faixa de granito do meio-fio
 	# Faixa externa (meio-fio) e calçada
@@ -249,6 +251,7 @@ static func _wall(batcher: CellBatcher, wall: Dictionary) -> void:
 	var col := Color(0.86, 0.84, 0.78) if wall.kind == "muro_base" else Color(0.78, 0.76, 0.7)
 	if wall.kind == "muro_base":
 		col = Color(0.9, 0.88, 0.82)
+	col = wall.get("color", col)
 	var uv := Vector2(mid.x * 0.13, MeshBuilder.STYLE_PLAIN)
 	# o muro fica por dentro da borda (n aponta para fora da quadra)
 	var a_in := a - n * t

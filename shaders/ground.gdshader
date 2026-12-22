@@ -117,6 +117,20 @@ void fragment() {
 		col = COLOR.rgb * (0.84 + 0.22 * fbm3(p * 0.7));
 		rough = 0.55;
 		indoor = 1.0;
+	} else if (kind == 11) {
+		// Pátio industrial: placas de concreto gastas, terra acumulada e manchas de óleo
+		vec2 g = p / 4.2;
+		float joint = 1.0 - rect_aa(fract(g), vec2(0.008), vec2(0.992), fwidth(g) + 1e-4);
+		float tone = hash12(floor(g));
+		float n = fbm3(p * 0.22);
+		col = vec3(0.47, 0.455, 0.425) * (0.8 + 0.14 * tone + 0.16 * n);
+		col = mix(col, col * 0.55, joint * 0.8);
+		float dust = smoothstep(0.46, 0.66, fbm3(p * 0.085 + 11.0));
+		col = mix(col, vec3(0.44, 0.35, 0.26) * (0.85 + 0.25 * n), dust * 0.75);
+		float oil = smoothstep(0.72, 0.8, vnoise(p * 0.55 + 31.0)) * smoothstep(0.35, 0.6, vnoise(p * 1.7 + 5.0));
+		col = mix(col, vec3(0.13, 0.12, 0.11), oil * 0.6);
+		rough = mix(0.92, 0.74, oil);
+		puddle_ok = 1.0;
 	} else {
 		// Terra batida
 		col = vec3(0.45, 0.36, 0.27) * (0.8 + 0.3 * fbm3(p * 0.3));

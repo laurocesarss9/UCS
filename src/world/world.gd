@@ -71,6 +71,7 @@ func build_async(map_path: String = MAP_PATH) -> bool:
 	await _step(0.62, "Orla, avenida e marcos")
 	CoastBuilder.build(layout, batcher)
 	stats.marcos = LandmarkBuilder.build(layout, batcher, static_root)
+	stats.patios = YardBuilder.build(layout, batcher)
 
 	await _step(0.72, "Otimizando a geometria")
 	var range_scale := clampf(float(q.get("detail_distance", 200.0)) / 200.0, 0.3, 1.5)

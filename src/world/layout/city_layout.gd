@@ -65,6 +65,7 @@ var special_lots: Dictionary = {}
 ## Pontos nomeados criados pelos builders (ex.: "loja_conecta:dvr" → Transform3D, ":room" → AABB).
 var anchors: Dictionary = {}
 var block_lots: Dictionary = {}  # índice da quadra -> Array[int] de lotes
+var yards: Array[YardLayout] = []  # pátios murados (quadras especiais "patio")
 var coast: Dictionary = {}
 var player_spawn := Vector3.ZERO
 var player_spawn_yaw := 0.0
@@ -210,6 +211,7 @@ func _generate_grid(g: Dictionary) -> void:
 					blk.special_id = sb.get("id", "")
 					blk.name = sb.get("name", "")
 					blk.church = sb.get("church", "")
+					blk.plan = sb.get("plan", "")
 					blk.city = true
 			blocks.append(blk)
 			_register(_block_buckets, rect, blocks.size() - 1)
@@ -269,9 +271,13 @@ func _register_city_flats() -> void:
 func _generate_lots() -> void:
 	for bi in blocks.size():
 		var blk := blocks[bi]
-		if not blk.city or blk.special != "":
+		if not blk.city or (blk.special != "" and blk.special != "patio"):
 			continue
+		var first := lots.size()
 		_subdivide_block(bi, blk)
+		if blk.special == "patio":
+			# os lotes são sorteados e descartados: assim o resto da cidade continua igual
+			_drop_lots(bi, first)
 	# Lotes especiais fora de quadras (ex.: favela) entram direto
 	for id: String in special_lots:
 		var sl: Dictionary = special_lots[id]
@@ -283,6 +289,16 @@ func _generate_lots() -> void:
 				found = true
 		if not found:
 			push_warning("CityLayout: lote especial %s não coube em nenhuma quadra" % id)
+
+
+func _drop_lots(bi: int, first: int) -> void:
+	lots.resize(first)
+	block_lots.erase(bi)
+	for k: Vector2i in _lot_buckets:
+		var arr: PackedInt32Array = _lot_buckets[k]
+		while not arr.is_empty() and arr[arr.size() - 1] >= first:
+			arr.remove_at(arr.size() - 1)
+		_lot_buckets[k] = arr
 
 
 func _style_params(style: String) -> Dictionary:
