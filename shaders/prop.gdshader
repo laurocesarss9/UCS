@@ -11,6 +11,10 @@ global uniform float night_factor;
 global uniform float wetness;
 // 1 no material "interior" (mobília e tetos de lojas e casas): não molha e a luz do céu entra fraca.
 uniform float indoor = 0.0;
+// 0 no material "exam" (objetos examinados no caderno): nunca molha, mesmo com chuva lá fora.
+uniform float rain = 1.0;
+// Fibra de papel e de tecido nos foscos vistos de perto (UV em metros).
+uniform float grain = 0.0;
 
 void fragment() {
 	float k = COLOR.a;
@@ -21,6 +25,12 @@ void fragment() {
 	vec3 emit = vec3(0.0);
 	if (k < 0.1) {
 		rough = 0.85;
+		if (grain > 0.0) {
+			float texel = max(fwidth(UV.x), fwidth(UV.y));       // cada fibra some quando fica menor que um pixel
+			float fine = (vnoise(UV * 1300.0) - 0.5) * (1.0 - smoothstep(0.5, 1.4, texel * 1300.0));
+			float mid = (vnoise(UV.yx * 470.0) - 0.5) * (1.0 - smoothstep(0.5, 1.4, texel * 470.0));
+			col *= 1.0 + grain * (0.12 * fine + 0.1 * mid + 0.1 * (vnoise(UV * 46.0) - 0.5));
+		}
 	} else if (k < 0.3) {
 		rough = 0.45;
 		spec = 0.5;
@@ -42,7 +52,7 @@ void fragment() {
 		col *= 0.88;
 		rough = 0.3;
 	}
-	float wet = wetness * step(k, 0.85) * (1.0 - indoor);
+	float wet = wetness * rain * step(k, 0.85) * (1.0 - indoor);
 	col *= 1.0 - wet * 0.18;
 	rough = mix(rough, rough * 0.45, wet);
 	ALBEDO = to_linear(col);

@@ -11,6 +11,7 @@ extends Node
 ##               [--abordagem=associacao|direta]
 ##   Capítulo 1: --missao=m01_boa_mare [--plano=cerco|silencio|frente] [--carimbo=relatorio|major|guardado]
 ##               [--cida=sim|nao]
+##   Nos dois:   [--analise=sim|nao] examina as provas no caderno e liga as anotações, clicando nos detalhes
 ## Capturas só com renderização real, ex.: xvfb-run; com --planos=sim, uma de cada plano das cinemáticas
 ## e de cada fala, para conferir enquadramentos. --ate=<objetivo> para ao chegar nele (só para fotos).
 
@@ -18,6 +19,11 @@ const PROLOGUE := "m00_primeiro_plantao"
 const DESFECHOS := {"algemado": 0, "conduzido": 1, "liberado": 2}
 const PLANOS := {"cerco": 0, "silencio": 1, "frente": 2}
 const CARIMBOS := {"relatorio": 0, "major": 1, "guardado": 2}
+## Falas que só quem investigou ouve.
+const INSIGHTS := {
+	"m00_primeiro_plantao": ["dlg_pacheco_pistas:q2x", "dlg_pacheco_pistas:q3a", "dlg_conceicao:c4x", "dlg_diego:d2x", "dlg_diego:d4x"],
+	"m01_boa_mare": ["dlg_m01_carimbo:k2x", "dlg_m01_carimbo:k5x", "dlg_m01_relatorio:t6x", "dlg_m01_relatorio:t7x"],
+}
 
 
 class ErrorCounter extends Logger:
@@ -48,10 +54,11 @@ var notes: Array[String] = []
 var shots_dir := ""
 var plan: Dictionary = {}
 var opts := {"desfecho": "conduzido", "carona": "sim", "conceicao": "sim", "abordagem": "associacao",
-	"missao": PROLOGUE, "plano": "cerco", "carimbo": "relatorio", "cida": "sim", "planos": "nao", "ate": ""}
+	"missao": PROLOGUE, "plano": "cerco", "carimbo": "relatorio", "cida": "sim", "analise": "sim", "planos": "nao", "ate": ""}
 var _logger := ErrorCounter.new()
 var _t0 := 0
 var _shots_taken: Dictionary = {}
+var _spoken: Array[String] = []        # "diálogo:fala" de tudo que já se ouviu
 var _on_foot := false         # sem teletransporte, que desfaria a operação e o que vem depois dela
 
 
@@ -82,6 +89,7 @@ func run(m: Node) -> void:
 		"dlg_m01_duarte:m6": int(PLANOS.get(opts.plano, 0)),
 		"dlg_m01_carimbo:k6": int(CARIMBOS.get(opts.carimbo, 0)),
 	}
+	DialogueManager.line_started.connect(func(l: Dictionary) -> void: _spoken.append("%s:%s" % [DialogueManager.active_id, l.id]))
 	_play.call_deferred()
 
 
@@ -170,6 +178,8 @@ func _mission_loop() -> void:
 			"cinematic":
 				await _do_cinematic(obj)
 			"talk":
+				if bool(obj.get("analise", false)) and opts.analise == "sim":
+					await _investigate()
 				await _do_talk(obj)
 			"goto":
 				await _do_goto(obj)
@@ -195,6 +205,88 @@ func _mission_loop() -> void:
 		_fail("missão não registrada como concluída")
 	else:
 		_log("missão concluída. flags: %s" % JSON.stringify(GameState.flags))
+		_check_insights()
+
+
+## Abre o caderno e investiga pelo caminho da interface: clica em cada detalhe à vista, marca as frases dos
+## relatos e liga as anotações até não sobrar pergunta.
+func _investigate() -> void:
+	await _wait_until(_can_act, 6.0)
+	var book: MissionLog = ui.mission_log
+	main.call("_pause", book)
+	await _wait(0.3)
+	if not book.visible or not book.evidence.is_visible_in_tree():
+		_fail("com prova nova, o caderno devia abrir na aba de evidências")
+	for ev: String in GameState.evidence.duplicate():
+		if CaseFiles.exam(ev).is_empty() or CaseFiles.is_examined(ev):
+			continue
+		book.evidence.select(ev)
+		for p: Dictionary in CaseFiles.points(ev):
+			var point := str(p.id)
+			if book.evidence.viewer.visible:
+				var viewer := book.evidence.viewer
+				viewer.aim_at(point)
+				await _wait(0.12)
+				var at: Vector2 = viewer.visible_points().get(point, Vector2.INF)
+				if at == Vector2.INF:
+					_fail("detalhe '%s:%s' não aparece no exame" % [ev, point])
+					continue
+				await _tap(viewer, at)
+			else:
+				book.evidence.testimony.choose(point)
+			if not CaseFiles.has_note(ev, point):
+				_fail("detalhe '%s:%s' não foi anotado" % [ev, point])
+		await _wait(0.5 if shots_dir != "" else 0.05)
+		await _shot("exame_" + ev)
+	var case_id := CaseFiles.case_in(MissionManager.active_id)
+	book.links.case_id = case_id
+	book.show_tab(MissionLog.TAB_LINKS)
+	await _wait(0.2)
+	var guard := 0
+	while CaseFiles.answerable(case_id) > 0 and guard < 12:
+		guard += 1
+		for q: Dictionary in CaseFiles.questions(case_id):
+			var pair := CaseFiles.answer_of(str(q.id))
+			if not CaseFiles.is_solved(str(q.id)) and CaseFiles.is_open(q) and pair.size() == 2:
+				for key: String in pair:
+					await _tap(book.links.card_button(key), LinksTab.CARD * 0.5)
+				if not CaseFiles.is_solved(str(q.id)):
+					_fail("a ligação '%s' não respondeu à pergunta" % str(q.id))
+				await _wait(0.4 if shots_dir != "" else 0.05)
+				break
+	await _shot("ligacoes_" + case_id)
+	var t := CaseFiles.tally(MissionManager.active_id)
+	_log("  caderno: %d evidências, %d de %d ligações" % [t.evidencias, t.ligacoes, t.ligacoes_total])
+	if t.ligacoes != t.ligacoes_total:
+		_fail("sobrou pergunta sem resposta no caderno")
+	book.back()
+	await _wait(0.3)
+	if get_tree().paused:
+		_fail("o jogo continuou pausado depois de fechar o caderno")
+		main.call("_on_ui_action", "resume", null)
+
+
+## Clique de verdade, pela janela: se algo estiver por cima, o teste percebe.
+func _tap(c: Control, at: Vector2) -> void:
+	for pressed: bool in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+		ev.pressed = pressed
+		ev.position = c.get_global_transform_with_canvas() * at
+		ev.global_position = ev.position
+		get_viewport().push_input(ev, true)
+		await get_tree().process_frame
+
+
+## Quem investigou ouve as falas a mais; quem não investigou não ouve nenhuma.
+func _check_insights() -> void:
+	var want: Array = (INSIGHTS.get(opts.missao, []) as Array).duplicate()
+	if opts.missao != PROLOGUE and opts.carimbo != "guardado":
+		want.append("dlg_m01_relatorio:t8x")
+	for id: String in want:
+		if _spoken.has(id) != (opts.analise == "sim"):
+			_fail("fala '%s' %s" % [id, "não apareceu para quem investigou" if opts.analise == "sim" else "apareceu sem investigação"])
 
 
 func _do_cinematic(obj: Dictionary) -> void:
@@ -530,6 +622,7 @@ func _save_load_test() -> void:
 		_fail("salvamento sem a missão concluída")
 	var flags := GameState.flags.duplicate()
 	var evidence := GameState.evidence.size()
+	var book := [GameState.notes.duplicate(), GameState.deductions.duplicate()]
 	main.call("_quit_to_menu")
 	await _wait(1.6)
 	if not ui.main_menu.visible:
@@ -541,7 +634,7 @@ func _save_load_test() -> void:
 		d, GameState.evidence.size(), str(GameState.flags == flags)])
 	if d > 1.5:
 		_fail("posição não restaurada (%.2f m)" % d)
-	if GameState.evidence.size() != evidence or GameState.flags != flags:
+	if GameState.evidence.size() != evidence or GameState.flags != flags or book != [GameState.notes, GameState.deductions]:
 		_fail("estado do jogo não restaurado")
 	if not MissionManager.completed_missions.has(opts.missao):
 		_fail("missões concluídas não restauradas")

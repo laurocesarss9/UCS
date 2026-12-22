@@ -41,7 +41,7 @@ então a `GameSession`. O mesmo mundo serve ao menu principal (a câmera passeia
 | `EventBus` | sinais globais: notificações, legendas, letterbox, fade, interação, evidência, ações de missão, cinemáticas, reputação |
 | `Settings` | configurações do jogador (`user://settings.cfg`), perfil de qualidade, janela, áudio, escala da interface |
 | `InputConfig` | cria as ações de entrada (teclado, mouse, controle) e detecta o dispositivo em uso para os ícones |
-| `GameState` | flags narrativas, reputação (comunidade, corporação, imprensa), inventário, evidências, XP, patente, tempo de jogo |
+| `GameState` | flags narrativas, reputação (comunidade, corporação, imprensa), inventário, evidências, anotações e conclusões da investigação, XP, patente, tempo de jogo |
 | `WorldRegistry` | pontos de interesse e entidades nomeadas: é por aqui que missões e cinemáticas encontram "npc_rosa" ou "loja_conecta" |
 | `AudioManager` | interface, efeitos (2D e posicionais), música com transição, vozes |
 | `DialogueManager` | executa os grafos de diálogo e aplica efeitos das escolhas |
@@ -99,8 +99,8 @@ anterior (ou de `assume`, quando não há marco). Quem segue na rua depois de co
 próximo capítulo no mapa: a missão com `offer` (`StoryOffer`) começa quando Ventura chega ao lugar, com
 o que ele tem e o que já fez, e nunca interrompe um chamado, uma abordagem ou uma conversa.
 
-Ao concluir a missão, o `MissionManager` monta o resumo (tempo, evidências, XP, variação de reputação e
-as decisões listadas em `summary_flags`) e a UI mostra a tela de missão concluída.
+Ao concluir a missão, o `MissionManager` monta o resumo (tempo, evidências e ligações do caso, XP,
+variação de reputação e as decisões listadas em `summary_flags`) e a UI mostra a tela de missão concluída.
 
 Condições (usadas em `requires`, desvios de diálogo e ações com `if`):
 `{"flag": "desfecho", "equals": "conduzido"}`, `{"flag": "carona"}` (verdadeira se ligada),
@@ -398,7 +398,35 @@ jogador pode chegar por qualquer lado, qualquer que seja o plano. No fim, a oper
 (`patio_como`) e como cada pessoa saiu (`patio_como_<chave>`), e a missão segue. Se Ventura cair, a missão
 roda `on_retry`, volta a `retry_at` e ao objetivo `retry`.
 
-## 9. Interação
+## 9. Investigação
+
+Recolher uma evidência é só o começo. No caderno, cada uma pode ser **examinada de perto**, o que se nota
+vira **anotação** e duas anotações que se respondem viram **conclusão**. Tudo vem de
+`data/narrative/analise.json`:
+
+| Parte | O que diz |
+|---|---|
+| `casos` | um por missão: título e evidências |
+| `exames` | por evidência: `objeto` (modelo e detalhes), `video` (gravação e detalhes) ou `relato` (frases da testemunha, com detalhe ou só um comentário) |
+| `deducoes` | as perguntas do caso: quando aparecem (`abre`), que pares respondem (`liga`), a conclusão, a flag e o XP |
+| `erros` | o que Ventura pensa quando duas fichas não se encaixam |
+
+- `CaseFiles` tem só regra e dado: anotar, listar as fichas, saber que pergunta está aberta, ligar. Uma
+  anotação é `evidência:ponto`; uma conclusão (`ded:pergunta`) também pode ser ligada. Quem guarda é o
+  `GameState` (`notes`, `deductions`). Errar uma ligação não custa nada.
+- `EvidenceModels` monta cada objeto duas vezes: a versão do mundo, leve, e a do exame, com textos legíveis.
+  A de exame traz na meta `pontos` onde fica cada marca, para que lado a face aponta e o tamanho do
+  detalhe. O papel usa o material `exam`: não molha com a chuva e tem fibra de papel.
+- `RecordingScene` refaz a gravação da loja com os personagens de verdade, em 14 s. Cada detalhe só pode
+  ser notado enquanto aparece (`WINDOWS`), e a imagem passa pelo `cctv.gdshader`.
+- Na interface (`src/ui/notebook`): `EvidenceViewer` gira, aproxima e toca a gravação num `SubViewport`
+  que só redesenha quando algo muda; `TestimonyView` é a folha do bloco; `EvidenceTab` e `LinksTab` são as
+  abas do `MissionLog`. Mouse, teclado, controle e toque chegam a tudo.
+- **O que muda na história**: as conclusões acendem flags, e os diálogos têm desvios para elas. Quem
+  investigou chega à conversa sabendo; quem não investigou ouve do outro personagem, e a missão segue do
+  mesmo jeito. O objetivo com `"analise": true` lembra, no HUD, que há prova por analisar antes da conversa.
+
+## 10. Interação
 
 - `Interactable` (Area3D na camada de interação) descreve o que pode ser feito: "Conversar com Dona
   Rosa", "Examinar o DVR", "Bater na porta".
@@ -407,7 +435,7 @@ roda `on_retry`, volta a `retry_at` e ao objetivo `retry`.
 - `Door` (porta articulada), `EvidencePickup` (evidência com cartão de "nova pista"), `ObjectiveMarker`
   (losango âmbar sobre o alvo atual).
 
-## 10. Interface
+## 11. Interface
 
 - `UIRoot` mantém uma pilha de menus e decide quando o HUD e os controles de toque aparecem.
 - `UITheme` centraliza paleta, fontes e o `anchor()`, que prende cada painel a um canto ou borda: a
@@ -419,7 +447,7 @@ roda `on_retry`, volta a `retry_at` e ao objetivo `retry`.
 - Controles de toque: joystick virtual à esquerda, arrastar à direita para a câmera, botões AGIR,
   PULAR, AGACHAR, CORRER, MAPA e pausa. O toque também funciona como clique nos menus e nas falas.
 
-## 11. Configurações, qualidade e plataformas
+## 12. Configurações, qualidade e plataformas
 
 - Perfis `baixo` (celular), `medio`, `alto` e `ultra` em `QualityProfiles`: escala de renderização,
   sombras, distância de visão, densidade de pedestres, figuração de fundo (quantidade, alcance e
@@ -428,12 +456,12 @@ roda `on_retry`, volta a `retry_at` e ao objetivo `retry`.
 - Escala da interface via `content_scale_factor` (só a camada 2D).
 - No celular: orientação paisagem, controles de toque automáticos, salvamento ao ir para segundo plano.
 
-## 12. Salvamento
+## 13. Salvamento
 
 `user://saves/slot_0.json`:
 
 ```
-version · saved_at · game_state (flags, reputação, inventário, evidências, XP, tempo)
+version · saved_at · game_state (flags, reputação, inventário, evidências, anotações, conclusões, XP, tempo)
 mission (missão ativa, objetivo, coletas, missões concluídas)
 player (posição, direção, vida) · world (hora, clima, chão molhado) · entities (NPCs, portas, viaturas)
 ```
@@ -442,14 +470,14 @@ Os sistemas registram provedores (`SaveSystem.register_provider(chave, ler, apli
 novo entra no salvamento sem mexer no `SaveSystem`. Há salvamento automático ao concluir objetivos com
 `checkpoint`, salvamento manual na pausa e salvamento quando o app vai para segundo plano no celular.
 
-## 13. Áudio
+## 14. Áudio
 
 Barramentos `Music`, `SFX`, `Ambience`, `Voice` e `UI`, cada um com volume próprio nas configurações.
 `Ambience` mistura cinco camadas em loop (cidade, praia, morro, noite e chuva) conforme o lugar, a hora e
 o clima. Todos os sons foram sintetizados por `tools/audio/gen_audio.py` e podem ser trocados por
 gravações com o mesmo nome de arquivo.
 
-## 14. Convenções
+## 15. Convenções
 
 - Unidade: metro. Eixos: **x para leste, z para o sul** (o mar fica ao sul), y para cima.
 - Frente de qualquer objeto é o **−Z local**; `yaw = atan2(−dir.x, −dir.z)`.
@@ -466,19 +494,20 @@ gravações com o mesmo nome de arquivo.
 
 - Interpolação de física ligada para corpos que se movem e desligada para o cenário estático.
 
-## 15. Como criar conteúdo
+## 16. Como criar conteúdo
 
 1. **Personagem**: acrescente em `data/narrative/characters.json` (nome, cor, aparência).
 2. **NPC no mapa**: em `data/world/rio_fase1.json` → `npcs` (`id`, `character`, `pos`, `face`, `pose`, `barks`).
 3. **Evidência ou item**: descreva em `data/items.json` e posicione em `evidence` no mapa (por
-   coordenada ou âncora) ou entregue por um diálogo (`effects.evidence`).
+   coordenada ou âncora) ou entregue por um diálogo (`effects.evidence`). Evidência precisa de caso e
+   exame em `data/narrative/analise.json`; se for objeto, também do modelo em `EvidenceModels`.
 4. **Diálogo**: um novo arquivo em `data/dialogues/`, com uma chave `vo` única por fala.
 5. **Missão**: um arquivo em `data/missions/` e, se for abrir um capítulo, a referência em
    `data/narrative/chapters.json`.
 6. Rode `tests/run_all.sh`: o validador acusa alvo inexistente, fala inalcançável, chave de dublagem
    repetida, flag nunca definida, cinemática citando entidade que não existe e outros erros.
 
-## 16. Testes e ferramentas
+## 17. Testes e ferramentas
 
 Ver a seção "Testes" do [`README.md`](../README.md). Resumo: compilação de todos os scripts, validação
 de dados com o mundo montado, testes do streaming (`tests/streaming_test`), do comércio

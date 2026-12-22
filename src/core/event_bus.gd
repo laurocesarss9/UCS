@@ -24,6 +24,9 @@ signal player_teleported(position: Vector3)
 # --- Mundo / jogabilidade ---
 signal interacted(target_id: String)
 signal evidence_collected(item_id: String)
+## Análise no caderno (CaseFiles): um detalhe anotado; uma pergunta do caso respondida.
+signal note_taken(key: String)
+signal deduction_made(question_id: String)
 signal mission_action(action: Dictionary)
 signal time_changed(hour: float)
 signal weather_changed(weather_id: String)

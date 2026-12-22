@@ -19,6 +19,7 @@ var _objective_box: PanelContainer
 var _mission_title: Label
 var _objective_text: Label
 var _objective_dist: Label
+var _objective_note: Label           # há prova por examinar ou por ligar antes da próxima conversa
 var _info_district: Label
 var _info_clock: Label
 var _health: ProgressBar
@@ -39,6 +40,7 @@ var _waypoint: Control
 var _evidence_card: PanelContainer
 var _evidence_title: Label
 var _evidence_desc: Label
+var _evidence_hint: Label
 var _evidence_timer := 0.0
 var _left_bottom: VBoxContainer
 var _top_right: VBoxContainer
@@ -85,6 +87,8 @@ func _ready() -> void:
 	MissionManager.objective_started.connect(func(_o: Dictionary) -> void: _refresh_objective())
 	MissionManager.objective_updated.connect(func(_o: Dictionary) -> void: _refresh_objective())
 	MissionManager.mission_completed.connect(func(_id: String, _s: Dictionary) -> void: _refresh_objective())
+	EventBus.note_taken.connect(func(_key: String) -> void: _refresh_objective())
+	EventBus.deduction_made.connect(func(_id: String) -> void: _refresh_objective())
 	_refresh_objective()
 
 
@@ -116,6 +120,9 @@ func _build_objective() -> void:
 	v.add_child(_objective_text)
 	_objective_dist = UITheme.label("", 18, UITheme.MUTED)
 	v.add_child(_objective_dist)
+	_objective_note = UITheme.label("", 18, UITheme.TEAL, UITheme.FONT_SEMIBOLD)
+	_objective_note.visible = false
+	v.add_child(_objective_note)
 
 
 func _build_top_right() -> void:
@@ -227,6 +234,8 @@ func _build_evidence_card() -> void:
 	_evidence_desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_evidence_desc.custom_minimum_size.x = 400
 	v.add_child(_evidence_desc)
+	_evidence_hint = UITheme.label("", 19, UITheme.TEXT, UITheme.FONT_SEMIBOLD)
+	v.add_child(_evidence_hint)
 
 
 # ------------------------------------------------------------------ atualização
@@ -259,6 +268,10 @@ func _process(delta: float) -> void:
 		if _evidence_timer <= 0.0:
 			_evidence_card.visible = false
 	_prompt_key.text = InputConfig.interact_glyph()
+	if _objective_note.visible:
+		_objective_note.text = "%s · há prova para analisar no caderno" % InputConfig.glyph("mission_log")
+	if _evidence_card.visible:
+		_evidence_hint.text = "%s · examinar de perto" % InputConfig.glyph("mission_log")
 
 
 func _refresh_objective() -> void:
@@ -269,6 +282,7 @@ func _refresh_objective() -> void:
 	_apply_cinematic()
 	_mission_title.text = str(MissionManager.active_mission().get("title", "")).to_upper()
 	_objective_text.text = text
+	_objective_note.visible = bool(obj.get("analise", false)) and CaseFiles.pending(CaseFiles.case_in(MissionManager.active_id)) > 0
 
 
 func _update_objective_distance(player: Node3D) -> void:

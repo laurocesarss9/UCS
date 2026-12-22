@@ -124,6 +124,16 @@ static func get_theme() -> Theme:
 	return t
 
 
+## Letra inclinada, para o que foi escrito à mão (caderno, mural de anotações).
+static func hand_font() -> Font:
+	if not _fonts.has("hand"):
+		var f := FontVariation.new()
+		f.base_font = font(FONT_CONDENSED)
+		f.variation_transform = Transform2D(Vector2(1, 0), Vector2(0.2, 1), Vector2.ZERO)
+		_fonts["hand"] = f
+	return _fonts["hand"]
+
+
 static func box(col: Color, radius: int = 4, pad: int = 0, pad_xy: Vector2 = Vector2(-1, -1)) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
 	sb.bg_color = col

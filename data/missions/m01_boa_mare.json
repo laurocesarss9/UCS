@@ -81,7 +81,7 @@
             "walk": [[-527.4, -512.0], [-523.6, -498.0], [-522.4, -486.0], [-545.0, -485.4]]}]}
       }},
 
-    {"id": "carimbo", "type": "talk", "target": "npc_pacheco", "dialogue": "dlg_m01_carimbo", "setup": "boa_mare",
+    {"id": "carimbo", "type": "talk", "target": "npc_pacheco", "dialogue": "dlg_m01_carimbo", "setup": "boa_mare", "analise": true,
       "text": "Mostre ao Sgt. Pacheco o que você achou"},
 
     {"id": "major", "type": "cinematic", "cinematic": "cin_m01_major", "setup": "boa_mare", "checkpoint": false},

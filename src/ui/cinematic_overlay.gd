@@ -35,6 +35,8 @@ func _ready() -> void:
 	_title_box.grow_vertical = Control.GROW_DIRECTION_BOTH
 	_title_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	_title_box.modulate.a = 0.0
+	_title_box.visible = false
+	_title_box.mouse_filter = Control.MOUSE_FILTER_IGNORE     # esta camada fica acima dos menus: não pode segurar cliques
 	add_child(_title_box)
 	_title = UITheme.title("", 92, UITheme.TEXT)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -45,6 +47,7 @@ func _ready() -> void:
 	_skip_box = UITheme.hbox(10)
 	UITheme.anchor(_skip_box, Control.PRESET_BOTTOM_RIGHT, Vector2(-40, -40))
 	_skip_box.visible = false
+	_skip_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_skip_box)
 	_skip_box.add_child(UITheme.label("Segure para pular", 18, UITheme.MUTED, UITheme.FONT_SEMIBOLD))
 	_skip_bar = ProgressBar.new()
@@ -85,12 +88,13 @@ func _process(delta: float) -> void:
 		_title_timer -= delta
 		var t := _title_total - _title_timer
 		_title_box.modulate.a = clampf(minf(t / 1.2, _title_timer / 1.0), 0.0, 1.0)
+		_title_box.visible = _title_timer > 0.0
 
 
 func show_title(title: String, subtitle: String, duration: float) -> void:
 	if title == "" and subtitle == "":
 		_title_timer = 0.0
-		_title_box.modulate.a = 0.0
+		_title_box.visible = false
 		return
 	_title.text = title
 	_subtitle.text = subtitle.to_upper()

@@ -1,12 +1,19 @@
 class_name MissionLog
 extends MenuScreen
-## Caderno de ocorrências: missão atual, evidências coletadas, inventário, carreira (patente, XP e
-## reputação com Comunidade, Corporação e Imprensa) e folha de serviço (contadores e registros das
-## abordagens, conduções e chamados).
+## Caderno de ocorrências: missão atual, evidências (exame de perto e anotações), ligações entre elas,
+## inventário, carreira (patente, XP e reputação com Comunidade, Corporação e Imprensa) e folha de
+## serviço (contadores e registros das abordagens, conduções e chamados).
 
+const WIDTH := 1700.0
+const TAB_EVIDENCE := 1
+const TAB_LINKS := 2
+
+var evidence: EvidenceTab
+var links: LinksTab
+var _latest := ""                    # evidência recolhida desde a última vez que o caderno foi aberto
 var _tabs: TabContainer
+var _shoulder: Label
 var _mission: VBoxContainer
-var _evidence: VBoxContainer
 var _inventory: VBoxContainer
 var _career: VBoxContainer
 var _service: VBoxContainer
@@ -14,20 +21,107 @@ var _service: VBoxContainer
 const TONES := {"positivo": UITheme.POSITIVE, "negativo": UITheme.DANGER, "neutro": UITheme.MUTED}
 
 
+func _init() -> void:
+	super()
+	dim_alpha = 0.93
+
+
 func build() -> void:
-	var col := content_column(1180)
-	col.add_child(header("CADERNO DE OCORRÊNCIAS", "Soldado Davi Ventura · Grupamento Carcará"))
+	var col := content_column(WIDTH)
+	(col.get_parent() as MarginContainer).add_theme_constant_override("margin_top", 48)
+	(col.get_parent() as MarginContainer).add_theme_constant_override("margin_bottom", 40)
+	col.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	col.add_theme_constant_override("separation", 14)
+	var top := UITheme.hbox(20)
+	col.add_child(top)
+	var head := header("CADERNO DE OCORRÊNCIAS", "Soldado Davi Ventura · Grupamento Carcará")
+	head.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(head)
+	_shoulder = UITheme.label("LB / RB  troca de aba", 19, UITheme.MUTED, UITheme.FONT_SEMIBOLD)
+	_shoulder.size_flags_vertical = Control.SIZE_SHRINK_END
+	top.add_child(_shoulder)
+	var b := UITheme.button("VOLTAR", back, 180)
+	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.size_flags_vertical = Control.SIZE_SHRINK_END
+	top.add_child(b)
 	_tabs = TabContainer.new()
-	_tabs.custom_minimum_size = Vector2(1180, 620)
+	_tabs.custom_minimum_size.x = WIDTH
+	_tabs.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	col.add_child(_tabs)
 	_mission = _tab("MISSÃO")
-	_evidence = _tab("EVIDÊNCIAS")
+	evidence = EvidenceTab.new()
+	links = LinksTab.new()
+	_pad(evidence, "EVIDÊNCIAS")
+	_pad(links, "LIGAÇÕES")
 	_inventory = _tab("INVENTÁRIO")
 	_career = _tab("CARREIRA")
 	_service = _tab("FOLHA DE SERVIÇO")
-	var b := UITheme.button("VOLTAR", func() -> void: ui.pop(), 260)
-	col.add_child(b)
-	set_first_focus(b)
+	evidence.changed.connect(_mark_tabs)
+	links.changed.connect(_mark_tabs)
+	evidence.links_requested.connect(func() -> void:
+		links.case_id = CaseFiles.case_of(evidence.selected)
+		show_tab(TAB_LINKS))
+	_tabs.tab_changed.connect(_on_tab)
+	EventBus.evidence_collected.connect(func(id: String) -> void: _latest = id)
+	set_first_focus(_tabs.get_tab_bar())
+
+
+## Aba de altura cheia, sem rolagem própria.
+func _pad(content: Control, title: String) -> void:
+	var pad := MarginContainer.new()
+	pad.name = title
+	pad.add_theme_constant_override("margin_top", 16)
+	pad.add_child(content)
+	_tabs.add_child(pad)
+
+
+func show_tab(index: int) -> void:
+	_tabs.current_tab = index
+
+
+func _on_tab(index: int) -> void:
+	if index == TAB_EVIDENCE:
+		evidence.refresh(evidence.selected)
+	elif index == TAB_LINKS:
+		links.refresh()
+	_mark_tabs()
+
+
+## Um ponto ao lado do nome avisa que há o que examinar ou o que ligar.
+func _mark_tabs() -> void:
+	_tabs.set_tab_title(TAB_EVIDENCE, "EVIDÊNCIAS" + ("  •" if CaseFiles.unexamined() > 0 else ""))
+	_tabs.set_tab_title(TAB_LINKS, "LIGAÇÕES" + ("  •" if CaseFiles.answerable() > 0 else ""))
+
+
+func _process(_delta: float) -> void:
+	if visible:
+		_shoulder.visible = InputConfig.last_device == "gamepad"
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if visible:
+		if event.is_action_pressed("tab_next") or event.is_action_pressed("tab_prev"):
+			_tabs.current_tab = posmod(_tabs.current_tab + (1 if event.is_action_pressed("tab_next") else -1), _tabs.get_tab_count())
+			_focus_tab()
+			get_viewport().set_input_as_handled()
+			return
+		if event.is_action_pressed("ui_cancel") and _tabs.current_tab == TAB_LINKS and links.let_go():
+			get_viewport().set_input_as_handled()
+			return
+		if event.is_action_pressed("mission_log"):
+			back()
+			get_viewport().set_input_as_handled()
+			return
+	super(event)
+
+
+func _focus_tab() -> void:
+	if _tabs.current_tab == TAB_EVIDENCE and evidence.selected != "":
+		evidence.focus_list()
+	elif _tabs.current_tab == TAB_LINKS:
+		links.focus_first()
+	else:
+		_tabs.get_tab_bar().grab_focus()
 
 
 func _tab(title: String) -> VBoxContainer:
@@ -36,7 +130,7 @@ func _tab(title: String) -> VBoxContainer:
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_tabs.add_child(scroll)
 	var v := UITheme.vbox(12)
-	v.custom_minimum_size.x = 1150
+	v.custom_minimum_size.x = WIDTH - 30.0
 	var pad := MarginContainer.new()
 	pad.add_theme_constant_override("margin_top", 18)
 	pad.add_child(v)
@@ -45,11 +139,17 @@ func _tab(title: String) -> VBoxContainer:
 
 
 func refresh() -> void:
-	for box: VBoxContainer in [_mission, _evidence, _inventory, _career, _service]:
+	for box: VBoxContainer in [_mission, _inventory, _career, _service]:
 		for c in box.get_children():
 			c.queue_free()
 	_fill_mission()
-	_fill_items(_evidence, GameState.evidence, "Nenhuma evidência registrada ainda. Examine locais e converse com testemunhas.")
+	# com prova nova no caderno, ele já abre nela
+	evidence.refresh(_latest)
+	links.refresh()
+	if _latest != "" and evidence.selected == _latest:
+		_tabs.current_tab = TAB_EVIDENCE
+	_latest = ""
+	_mark_tabs()
 	var inv: Array[String] = []
 	for it in GameState.inventory:
 		if str(GameState.item_info(it).get("category", "")) != "evidencia":
@@ -86,7 +186,7 @@ func _fill_items(box: VBoxContainer, ids: Array, empty_text: String) -> void:
 		return
 	for id: Variant in ids:
 		var info := GameState.item_info(str(id))
-		var p := UITheme.panel(Vector2(1120, 0), UITheme.PANEL, 16)
+		var p := UITheme.panel(Vector2(1200, 0), Color(1, 1, 1, 0.05), 16)
 		var v := UITheme.vbox(4)
 		v.add_child(UITheme.title(str(info.get("name", id)), 28))
 		v.add_child(_wrap(str(info.get("description", ""))))

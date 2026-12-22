@@ -40,9 +40,11 @@ Sgt. Pacheco é *"Tático é quem resolve sem precisar dar um tiro."*
   jogo nos capítulos seguintes). Nenhuma escolha agrada a todos.
 - **Carreira**: XP e patente (Soldado no início).
 - **Resumo da missão**: ao final, o jogo lista as decisões tomadas e a variação de reputação.
+- **Investigação**: as evidências podem ser examinadas no caderno, e o que se nota se liga. As conclusões
+  não mudam o rumo da missão: mudam com que cabeça Ventura chega à conversa seguinte, e o que ouve nela.
 - **Caminho da campanha**: ao fim de cada missão o jogo guarda como tudo estava. Rejogar um capítulo
   parte do fim do anterior, sem o que foi decidido depois.
-- **Dublagem**: as 73 falas do Prólogo e as 102 do Capítulo 1 têm chave de voz (`vo`), prontas para
+- **Dublagem**: as 81 falas do Prólogo e as 113 do Capítulo 1 têm chave de voz (`vo`), prontas para
   gravação em PT-BR.
 
 ## 4. Prólogo — Primeiro Plantão (jogável)
@@ -90,6 +92,14 @@ Nos dois primeiros caminhos, Dona Rosa liga: o seguro rastreou um aparelho igual
 ferro-velho do Porto Novo — alguém está encomendando. No terceiro, Ventura já sabe onde procurar.
 Os três terminam com a Central chamando o Carcará 14 de volta à base: a Major Duarte quer o relatório.
 
+### O que o caderno revela
+
+| Pergunta | Quem nota e liga | O que muda |
+|---|---|---|
+| Quem é o rapaz do vídeo? | o escudo no moletom + o crachá | Ventura chega a Pacheco com um nome, não com uma pilha de pistas |
+| Por que só seis aparelhos? | as seis caixas da gravação + o bilhete na mochila | Pacheco entende que é encomenda; Diego confirma quem escreveu; no Capítulo 1, o juiz lê o bilhete como ameaça |
+| Por que ele fez isso? | a receita com três carimbos de "em falta" + a frase de Seu Nonato (ou o olhar para trás) | Dona Conceição percebe que ele olhou; a primeira pergunta para Diego é outra |
+
 ## 5. Capítulo 1 — Ferro-Velho, parte 1: Boa Maré (jogável)
 
 Duração estimada: 15 a 25 minutos. Dois dias depois do Prólogo, no fim da tarde. O nome que Diego deixou
@@ -132,6 +142,16 @@ fica sabendo. Quem se afasta antes de ser notado desiste sem consequência.
 | **O carimbo do depósito** | pôr no relatório / contar só à Major / guardar | define com quem o segredo fica para a parte 2 |
 
 O que cada um faz depois do fim (preso, ferido, fugiu) fica gravado por pessoa (`patio_como_bira`…).
+
+### O que o caderno revela
+
+| Pergunta | Quem nota e liga | O que muda |
+|---|---|---|
+| De onde vieram esses aparelhos? | a etiqueta rasgada + o Lote 14 (no recibo ou no caderno) | Pacheco lembra que ele mesmo carregou aquelas caixas para dentro |
+| Por que as outras equipes acharam o pátio vazio? | as datas riscadas + o que Jô contou | a Major percebe que deve desculpas a duas equipes |
+| É o rádio que avisa o pátio? | a fita "ELES" + "uma hora antes" | Pacheco baixa a voz: uma hora antes, a operação ainda está na sala de reunião |
+| Para onde ia a carga? | o giz "22H" + a última linha do caderno | Ventura conta à Major antes que ela conte a ele |
+| O que essas respostas têm em comum? | duas conclusões entre si | quem mostrou o carimbo diz em voz alta: é gente nossa. E a Major explica por que não escreveu nada (`major_sabe_dentro`) |
 
 ## 6. Capítulos planejados
 

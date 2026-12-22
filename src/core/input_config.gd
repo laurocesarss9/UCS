@@ -43,6 +43,10 @@ func register_actions() -> void:
 	_buttons("map", [JOY_BUTTON_BACK])
 	_keys("mission_log", [KEY_J, KEY_TAB])
 	_buttons("mission_log", [JOY_BUTTON_Y])
+	_keys("tab_prev", [KEY_PAGEUP])
+	_buttons("tab_prev", [JOY_BUTTON_LEFT_SHOULDER])
+	_keys("tab_next", [KEY_PAGEDOWN])
+	_buttons("tab_next", [JOY_BUTTON_RIGHT_SHOULDER])
 
 	_keys("dialogue_advance", [KEY_SPACE, KEY_ENTER, KEY_E])
 	_buttons("dialogue_advance", [JOY_BUTTON_A])

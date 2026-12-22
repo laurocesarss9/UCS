@@ -17,11 +17,13 @@ const SHADERS := {
 	"sky": "res://shaders/sky.gdshader",
 	"prop": "res://shaders/prop.gdshader",
 	"interior": "res://shaders/prop.gdshader",
+	"exam": "res://shaders/prop.gdshader",
 }
 
 ## Parâmetros por material quando dois materiais dividem o mesmo shader.
 const PARAMS := {
 	"interior": {"indoor": 1.0},
+	"exam": {"rain": 0.0, "grain": 1.0},
 }
 
 ## Classes de material codificadas em COLOR.a no shader de props.

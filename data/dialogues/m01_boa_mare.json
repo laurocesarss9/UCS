@@ -10,8 +10,8 @@
       "a2": {"speaker": "duarte", "vo": "m01_dua_002", "text": "A mãe do rapaz esteve aqui ontem. Não reclamou de nada. Só perguntou quem ia buscar a insulina dela enquanto ele responde ao processo.", "choices": [
         {"text": "Eu busco, Major. Fora do meu horário.", "set": {"insulina": "ventura"}, "rep": {"comunidade": 3}, "next": "a3a"},
         {"text": "E o que a senhora respondeu?", "set": {"insulina": "base"}, "next": "a3b"}]},
-      "a3a": {"speaker": "duarte", "vo": "m01_dua_003", "text": "Fora do horário, sem farda e sem foto. ...É uma boa resposta, soldado.", "next": "m1a"},
-      "a3b": {"speaker": "duarte", "vo": "m01_dua_004", "text": "Que esta base tem geladeira e tem viatura. Toda terça, alguém leva. A farda também serve pra isso.", "next": "m1a"},
+      "a3a": {"speaker": "duarte", "vo": "m01_dua_003", "text": "Fora do horário, sem farda e sem foto. ...É uma boa resposta, soldado.", "next": "m0"},
+      "a3b": {"speaker": "duarte", "vo": "m01_dua_004", "text": "Que esta base tem geladeira e tem viatura. Toda terça, alguém leva. A farda também serve pra isso.", "next": "m0"},
       "c1": {"speaker": "duarte", "vo": "m01_dua_005", "text": "Soldado Ventura. O seu relatório diz que o detido desceu o morro sem algemas. Por quê?", "choices": [
         {"text": "Porque ele não oferecia risco a ninguém, Major.", "rep": {"corporacao": 2}, "next": "c2a"},
         {"text": "Porque o morro inteiro estava olhando.", "rep": {"comunidade": 2}, "next": "c2b"}]},
@@ -19,13 +19,17 @@
       "c2b": {"speaker": "duarte", "vo": "m01_dua_007", "text": "Então foi um recado. Recado tem volta, soldado. Espero que você esteja pronto pra ela.", "next": "c3"},
       "c3": {"speaker": "duarte", "vo": "m01_dua_008", "text": "E se ele corresse?", "next": "c4"},
       "c4": {"speaker": "ventura", "vo": "m01_ven_001", "text": "Eu corria atrás, Major.", "next": "c5"},
-      "c5": {"speaker": "pacheco", "vo": "m01_pac_001", "text": "Eu avisei que ela perguntava duas vezes.", "next": "m1a"},
+      "c5": {"speaker": "pacheco", "vo": "m01_pac_001", "text": "Eu avisei que ela perguntava duas vezes.", "next": "m0"},
       "l1": {"speaker": "duarte", "vo": "m01_dua_009", "text": "Soldado Ventura. Seis aparelhos recuperados, nenhum autor. O seu relatório acaba no meio.", "choices": [
         {"text": "Eu soltei o rapaz, Major. Em troca de um nome: Galego.", "set": {"contou_major": true}, "rep": {"corporacao": 5}, "next": "l2a"},
         {"text": "Quando eu cheguei, ele já tinha sumido.", "set": {"contou_major": false}, "rep": {"corporacao": -3}, "next": "l2b"}]},
       "l2a": {"speaker": "duarte", "vo": "m01_dua_010", "text": "Obrigada por me dizer na cara. Não apaga o que você fez: vai pra sua ficha, com a minha assinatura embaixo da sua.", "next": "m1b"},
       "l2b": {"speaker": "duarte", "vo": "m01_dua_011", "text": "Sumiu. Deixou seis celulares numa caixa, e sumiu.", "next": "l3b"},
       "l3b": {"speaker": "duarte", "vo": "m01_dua_012", "text": "Guarda bem essa versão, soldado. Um dia alguém vai pedir pra você repetir.", "next": "m1a"},
+      "m0": {"branch": [
+        {"if": {"flag": "deduziu_encomenda"}, "next": "m0a"},
+        {"next": "m1a"}]},
+      "m0a": {"speaker": "duarte", "vo": "m01_dua_037", "text": "E tem o bilhete que você anexou. \"Seis, na caixa, até sexta.\" O juiz leu hoje cedo e viu ameaça, não combinado. O rapaz vai responder em casa.", "effects": {"rep": {"corporacao": 2}}, "next": "m1a"},
       "m1a": {"speaker": "duarte", "vo": "m01_dua_013", "text": "O seguro da Conecta Cell rastreou um aparelho igual àqueles. Deu num nome: Galego. Ferro-velho no Porto Novo, nota fiscal de tudo, nunca um problema.", "next": "m2"},
       "m1b": {"speaker": "duarte", "vo": "m01_dua_014", "text": "E bate. O seguro da loja rastreou um aparelho igual, e deu no mesmo Galego. Ferro-velho no Porto Novo, nota fiscal de tudo, nunca um problema.", "next": "m2"},
       "m2": {"speaker": "duarte", "vo": "m01_dua_015", "text": "Só que o ferro-velho é a vitrine. O estoque fica num pátio aqui no Centro, alugado há oito meses: Boa Maré Reciclagem.", "next": "m3"},
@@ -152,14 +156,24 @@
     }},
 
     "dlg_m01_carimbo": {"start": "k1", "lines": {
-      "k1": {"speaker": "pacheco", "vo": "m01_pac_015", "text": "Celular, placa, bateria... dá pra encher dois caminhões. Que foi? Que cara é essa?", "next": "k2"},
+      "k1": {"speaker": "pacheco", "vo": "m01_pac_015", "text": "Celular, placa, bateria... dá pra encher dois caminhões. Que foi? Que cara é essa?", "next": "k1z"},
+      "k1z": {"branch": [
+        {"if": {"flag": "deduziu_deposito"}, "next": "k2x"},
+        {"next": "k2"}]},
+      "k2x": {"speaker": "ventura", "vo": "m01_ven_014", "text": "O rádio do escritório tá na nossa frequência, sargento. E isso tudo já foi nosso. É o Lote 14: saiu do nosso depósito com carimbo e voltou pra rua.", "next": "k3x"},
+      "k3x": {"speaker": "pacheco", "vo": "m01_pac_024", "text": "Deixa eu ver. ...Lote 14. Eu carreguei essas caixas, Ventura. Em março, na chuva. Carreguei pra dentro.", "next": "k4"},
       "k2": {"speaker": "ventura", "vo": "m01_ven_009", "text": "O rádio do escritório tá na nossa frequência, sargento. E esse recibo tem o carimbo do nosso depósito.", "next": "k3"},
       "k3": {"speaker": "pacheco", "vo": "m01_pac_016", "text": "Deixa eu ver. ...Lote 14. Isso aqui já foi apreendido uma vez, Ventura. Por nós. E voltou pra rua.", "next": "k4"},
       "k4": {"branch": [
         {"if": {"flag": "dica_carimbo"}, "next": "k5"},
-        {"next": "k6"}]},
+        {"next": "k5z"}]},
       "k5": {"speaker": "ventura", "vo": "m01_ven_010", "text": "O Bira disse que o carimbo já vem no papel, junto com o caminhão.", "next": "k5b"},
-      "k5b": {"speaker": "pacheco", "vo": "m01_pac_017", "text": "Então alguém carimba antes de carregar. Do lado de dentro do nosso portão.", "next": "k6"},
+      "k5b": {"speaker": "pacheco", "vo": "m01_pac_017", "text": "Então alguém carimba antes de carregar. Do lado de dentro do nosso portão.", "next": "k5z"},
+      "k5z": {"branch": [
+        {"if": {"flag": "deduziu_aviso"}, "next": "k5x"},
+        {"next": "k6"}]},
+      "k5x": {"speaker": "ventura", "vo": "m01_ven_015", "text": "E não é o rádio que avisa. O rádio só ouve a viatura quando ela sai. Aqui, eles esvaziavam uma hora antes.", "next": "k5y"},
+      "k5y": {"speaker": "pacheco", "vo": "m01_pac_025", "text": "Uma hora antes, a gente ainda tá na sala de reunião. ...Fala baixo, novato.", "next": "k6"},
       "k6": {"speaker": "pacheco", "vo": "m01_pac_018", "text": "Esse papel não pesa nada e vai pesar muito. Se entrar no relatório, amanhã o depósito inteiro já leu. O que você faz com ele?", "choices": [
         {"text": "Vai pro relatório, como tudo que a gente achou aqui.", "set": {"carimbo": "relatorio"}, "rep": {"corporacao": 3}, "next": "k7a"},
         {"text": "Vai direto pra mão da Major.", "set": {"carimbo": "major"}, "next": "k7b"},
@@ -193,14 +207,30 @@
         {"if": {"flag": "carimbo", "equals": "major"}, "next": "t4b"},
         {"next": "t4c"}]},
       "t4a": {"speaker": "ventura", "vo": "m01_ven_011", "text": "Tem um recibo com o carimbo do nosso depósito, Major. Está no relatório.", "next": "t5a"},
-      "t5a": {"speaker": "duarte", "vo": "m01_dua_030", "text": "Eu vi. Amanhã às oito, todo mundo naquele depósito também vai ter visto. Não sei se foi coragem ou pressa. Mas agora eles sabem que a gente sabe.", "next": "t7"},
+      "t5a": {"speaker": "duarte", "vo": "m01_dua_030", "text": "Eu vi. Amanhã às oito, todo mundo naquele depósito também vai ter visto. Não sei se foi coragem ou pressa. Mas agora eles sabem que a gente sabe.", "next": "t6z"},
       "t4b": {"speaker": "ventura", "vo": "m01_ven_012", "text": "Isso aqui eu quis entregar na sua mão, Major.", "next": "t5b"},
-      "t5b": {"speaker": "duarte", "vo": "m01_dua_031", "text": "...Lote 14. Fui eu que assinei essa apreensão, em março. Ninguém mais vê esse papel, soldado. Ninguém.", "next": "t7"},
+      "t5b": {"speaker": "duarte", "vo": "m01_dua_031", "text": "...Lote 14. Fui eu que assinei essa apreensão, em março. Ninguém mais vê esse papel, soldado. Ninguém.", "next": "t6z"},
       "t4c": {"speaker": "duarte", "vo": "m01_dua_032", "text": "Mais alguma coisa que eu precise saber?", "next": "t5c"},
       "t5c": {"speaker": "ventura", "vo": "m01_ven_013", "text": "Não, Major.", "next": "t6c"},
-      "t6c": {"speaker": "duarte", "vo": "m01_dua_033", "text": "O sargento está olhando pro chão. Ele faz isso desde recruta. ...Quando você lembrar, a minha porta fica aberta. Por enquanto.", "next": "t7"},
+      "t6c": {"speaker": "duarte", "vo": "m01_dua_033", "text": "O sargento está olhando pro chão. Ele faz isso desde recruta. ...Quando você lembrar, a minha porta fica aberta. Por enquanto.", "next": "t6z"},
+      "t6z": {"branch": [
+        {"if": {"flag": "deduziu_varrido"}, "next": "t6x"},
+        {"next": "t7z"}]},
+      "t6x": {"speaker": "ventura", "vo": "m01_ven_016", "text": "As duas equipes não chegaram tarde, Major. O caderno tem as datas riscadas: limparam o pátio antes de a viatura sair.", "next": "t6y"},
+      "t6y": {"speaker": "duarte", "vo": "m01_dua_038", "text": "Então eu devo desculpas a duas equipes. ...Vou pedir amanhã. Uma por uma.", "effects": {"rep": {"corporacao": 2}}, "next": "t7z"},
+      "t7z": {"branch": [
+        {"if": {"flag": "deduziu_porto"}, "next": "t7x"},
+        {"next": "t7"}]},
+      "t7x": {"speaker": "ventura", "vo": "m01_ven_017", "text": "E o caminhão ia pro Porto Novo hoje, às dez da noite. Tá no caderno, e a giz embaixo das bandejas.", "next": "t7y"},
+      "t7y": {"speaker": "duarte", "vo": "m01_dua_039", "text": "Eu ia te contar isso agora. Gosto quando não preciso. ...O Galego está esperando uma carga que não vai chegar.", "next": "t8"},
       "t7": {"speaker": "duarte", "vo": "m01_dua_034", "text": "Aquele caminhão ia pro Porto Novo hoje, às dez. O Galego está esperando uma carga que não vai chegar.", "next": "t8"},
-      "t8": {"speaker": "duarte", "vo": "m01_dua_035", "text": "Quando der falta, ele vai ligar pra alguém. Eu quero saber quem atende.", "next": "t9"},
+      "t8": {"speaker": "duarte", "vo": "m01_dua_035", "text": "Quando der falta, ele vai ligar pra alguém. Eu quero saber quem atende.", "next": "t8z"},
+      "t8z": {"branch": [
+        {"if": [{"flag": "deduziu_dentro"}, {"flag": "carimbo", "equals": "relatorio"}], "next": "t8x"},
+        {"if": [{"flag": "deduziu_dentro"}, {"flag": "carimbo", "equals": "major"}], "next": "t8x"},
+        {"next": "t9"}]},
+      "t8x": {"speaker": "ventura", "vo": "m01_ven_018", "text": "Quem atende é gente nossa, Major. Quem carimba tem a chave do depósito, e quem avisa conhece o plano uma hora antes.", "next": "t8y"},
+      "t8y": {"speaker": "duarte", "vo": "m01_dua_040", "text": "Uma hora antes de cada operação, soldado, o plano só existe em um lugar: a minha mesa. Por que você acha que hoje eu não escrevi nada?", "effects": {"set": {"major_sabe_dentro": true}, "rep": {"corporacao": 3}}, "next": "t9"},
       "t9": {"speaker": "pacheco", "vo": "m01_pac_023", "text": "Então a gente vai pro Porto.", "next": "t10"},
       "t10": {"speaker": "duarte", "vo": "m01_dua_036", "text": "Hoje vocês vão pra casa, sargento. O Porto espera.", "next": "end"}
     }}

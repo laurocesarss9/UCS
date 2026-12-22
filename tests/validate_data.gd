@@ -16,6 +16,7 @@ const CIVIL_POSES := ["idle", "arms_crossed", "phone", "radio", "talk", "sit", "
 const CINEMATIC_DIR := "res://data/cinematics"
 const AUDIO_DIR := "res://assets/audio"
 const MAX_LINE := 240                     # acima disso a fala pode não caber na caixa
+const MAX_NOTE_TITLE := 32      # duas linhas da ficha no mural
 
 var errors: PackedStringArray = []
 var warnings: PackedStringArray = []
@@ -31,6 +32,7 @@ func _ready() -> void:
 	_collect_flags()
 	_check_characters()
 	_check_items()
+	_check_analysis()
 	_check_dialogues()
 	_check_chapters()
 	_check_police()
@@ -111,6 +113,8 @@ func _collect_flags() -> void:
 			for n: String in (obj.get("npc_dialogues", {}) as Dictionary):
 				if obj.npc_dialogues[n] is Dictionary:
 					all_actions.append_array(obj.npc_dialogues[n].get("then", []))
+	for q: Dictionary in CaseFiles.data().deducoes:
+		flags_set[str(q.flag)] = true
 	for op: String in _operations():
 		var o: Dictionary = StoryFight.data()[op]
 		flags_set[str(o.flag)] = true
@@ -171,6 +175,91 @@ func _check_items() -> void:
 
 
 # ------------------------------------------------------------------ diálogos
+## Análise das evidências (data/narrative/analise.json): cada prova tem exame, cada detalhe existe no modelo (ou na
+## gravação) e cada pergunta tem resposta com o que o caso oferece. Conclusão que ninguém comenta é conclusão inútil.
+func _check_analysis() -> void:
+	var data := CaseFiles.data()
+	var in_case := {}
+	for c: Dictionary in data.casos:
+		_expect(MissionManager.missions.has(str(c.missao)), "caso %s: missão '%s' não existe" % [c.id, c.missao])
+		_expect(str(c.get("titulo", "")) != "", "caso %s: sem título" % c.id)
+		for ev: String in c.evidencias:
+			_expect(GameState.items_db.has(ev), "caso %s: evidência '%s' não existe em items.json" % [c.id, ev])
+			_expect(not in_case.has(ev), "evidência '%s' em dois casos" % ev)
+			_expect((data.exames as Dictionary).has(ev), "evidência '%s' sem exame" % ev)
+			in_case[ev] = str(c.id)
+	for ev: String in data.exames:
+		var e: Dictionary = data.exames[ev]
+		_expect(in_case.has(ev), "exame de '%s', que não é de caso nenhum" % ev)
+		var ids: Array[String] = []
+		for p: Dictionary in CaseFiles.points(ev):
+			var where := "%s:%s" % [ev, p.id]
+			_expect(not ids.has(str(p.id)), "%s: detalhe repetido" % where)
+			ids.append(str(p.id))
+			_expect(str(p.get("titulo", "")) != "" and str(p.titulo).length() <= MAX_NOTE_TITLE, "%s: título vazio ou longo demais para a ficha" % where)
+			_expect(str(p.get("texto", "")) != "" and str(p.texto).length() <= MAX_LINE, "%s: texto vazio ou longo demais" % where)
+		_expect(ids.size() >= 2, "%s: exame com menos de dois detalhes" % ev)
+		match str(e.get("tipo", "")):
+			"objeto":
+				if not _expect(EvidenceModels.VIEW.has(e.modelo), "%s: modelo '%s' sem enquadramento" % [ev, e.modelo]):
+					continue
+				var model := EvidenceModels.build_close(str(e.modelo))
+				var marks: Dictionary = model.get_meta("pontos", {})
+				_expect(_same_ids(marks.keys(), ids), "%s: detalhes do modelo %s, no texto %s" % [ev, str(marks.keys()), str(ids)])
+				for id: String in marks:
+					var m: Array = marks[id]
+					_expect(m.size() == 4 and is_equal_approx((m[1] as Vector3).length(), 1.0) and (m[3] as Vector2).x > 0.0, "%s:%s: marca mal definida" % [ev, id])
+				model.free()
+			"video":
+				_expect(_same_ids(RecordingScene.WINDOWS.keys(), ids), "%s: detalhes da gravação %s, no texto %s" % [ev, str(RecordingScene.WINDOWS.keys()), str(ids)])
+			"relato":
+				_expect(str(e.get("quem", "")) != "" and str(e.get("onde", "")) != "", "%s: relato sem quem ou onde" % ev)
+				for s: Dictionary in e.trechos:
+					_expect(str(s.get("fala", "")) != "" and (s.has("id") or str(s.get("comentario", "")) != ""), "%s: trecho sem fala ou sem o que dizer dela" % ev)
+			_:
+				_expect(false, "%s: tipo de exame desconhecido '%s'" % [ev, e.get("tipo", "")])
+	var read := _flags_read()
+	var known := {}
+	for q: Dictionary in data.deducoes:
+		_expect(not known.has(q.id), "pergunta '%s' repetida" % q.id)
+		known[q.id] = true
+		_expect(str(q.pergunta).ends_with("?") and str(q.titulo).length() <= MAX_NOTE_TITLE and str(q.conclusao).length() <= MAX_LINE, "pergunta '%s': texto vazio ou longo demais" % q.id)
+		_expect(int(q.get("xp", 0)) > 0 and not (q.liga as Array).is_empty(), "pergunta '%s': sem recompensa ou sem resposta" % q.id)
+		_expect(read.has(str(q.flag)), "pergunta '%s': ninguém no jogo comenta a conclusão ('%s')" % [q.id, q.flag])
+		var keys: Array = (q.abre as Array).duplicate()
+		for p: Array in q.liga:
+			_expect(p.size() == 2 and p[0] != p[1], "pergunta '%s': par inválido %s" % [q.id, str(p)])
+			keys.append_array(p)
+		for k: String in keys:
+			if k.begins_with(CaseFiles.DEDUCTION):
+				_expect(known.has(k.trim_prefix(CaseFiles.DEDUCTION)), "pergunta '%s' depende de '%s', que não vem antes" % [q.id, k])
+			else:
+				var ev := k.get_slice(":", 0)
+				_expect(in_case.get(ev, "") == q.caso, "pergunta '%s': '%s' não é deste caso" % [q.id, k])
+				_expect(not k.contains(":") or CaseFiles.points(ev).any(func(p: Dictionary) -> bool: return p.id == k.get_slice(":", 1)), "pergunta '%s': '%s' não existe" % [q.id, k])
+	_expect((data.erros as Array).size() >= 2, "faltam comentários para quando a ligação não encaixa")
+
+
+func _same_ids(a: Array, b: Array) -> bool:
+	var x := a.duplicate()
+	var y := b.duplicate()
+	x.sort()
+	y.sort()
+	return str(x) == str(y)
+
+
+## Flags que alguma fala consulta.
+func _flags_read() -> Dictionary:
+	var out := {}
+	for did: String in DialogueManager.dialogues.keys():
+		var lines: Dictionary = DialogueManager.dialogues[did].get("lines", {})
+		for lid: String in lines:
+			for b: Dictionary in (lines[lid] as Dictionary).get("branch", []):
+				for c: Dictionary in (b["if"] if b.get("if") is Array else [b.get("if", {})]):
+					out[str(c.get("flag", ""))] = true
+	return out
+
+
 func _check_dialogues() -> void:
 	var vo_keys: Dictionary = {}
 	_expect(not DialogueManager.dialogues.is_empty(), "nenhum diálogo carregado")

@@ -46,8 +46,14 @@ func build() -> void:
 
 func show_summary(s: Dictionary) -> void:
 	_title.text = str(s.get("title", ""))
-	_stats.text = "Tempo: %s   ·   Evidências: %d   ·   +%d XP   ·   Patente: %s" % [
-		Util.format_duration(float(s.get("time", 0.0))), int(s.get("evidence", 0)), int(s.get("xp", 0)), str(s.get("rank", ""))]
+	var stats: Array[String] = ["Tempo: " + Util.format_duration(float(s.get("time", 0.0)))]
+	var tally: Dictionary = s.get("case", {})
+	if not tally.is_empty():
+		stats.append("Evidências: %d de %d" % [tally.evidencias, tally.evidencias_total])
+		stats.append("Ligações: %d de %d" % [tally.ligacoes, tally.ligacoes_total])
+	stats.append("+%d XP" % int(s.get("xp", 0)))
+	stats.append("Patente: " + str(s.get("rank", "")))
+	_stats.text = "   ·   ".join(stats)
 	for c in _decisions.get_children():
 		c.queue_free()
 	for d: Variant in s.get("decisions", []):

@@ -1,0 +1,126 @@
+{
+  "_doc": "Análise das evidências no caderno (CaseFiles). 'casos' agrupa as evidências; 'exames' diz o que há para notar em cada uma; 'deducoes' são as perguntas do caso, respondidas ligando duas anotações. tipo: objeto (girar o modelo), video (voltar e adiantar a gravação) ou relato (sublinhar trechos). O lugar de cada ponto no modelo está em EvidenceModels/RecordingScene, com o mesmo id. 'liga' aceita qualquer um dos pares; 'ded:<id>' é uma conclusão já tirada. Uma pergunta só aparece quando 'abre' está cumprido.",
+  "casos": [
+    {"id": "conecta", "missao": "m00_primeiro_plantao", "titulo": "Conecta Cell", "evidencias": ["ev_gravacao", "ev_mochila", "ev_depoimento"]},
+    {"id": "boa_mare", "missao": "m01_boa_mare", "titulo": "Boa Maré", "evidencias": ["ev_lote_celulares", "ev_caderno_entregas", "ev_radio_base", "ev_papel_carimbo", "ev_depoimento_patio"]}
+  ],
+  "exames": {
+    "ev_gravacao": {
+      "tipo": "video", "modelo": "recording",
+      "pontos": [
+        {"id": "escudo", "titulo": "Escudo do Sabiá FC", "texto": "Nas costas do moletom, o escudo do Sabiá FC. Camisa do time qualquer um compra. O moletom, só quem jogou."},
+        {"id": "seis", "titulo": "Levou seis, deixou quatro", "texto": "Ele conta com a cabeça e para no seis. Na prateleira ficaram quatro caixas iguais às outras."},
+        {"id": "olhar", "titulo": "Olhou para trás", "texto": "Antes de correr, ele para e olha pra Dona Rosa. Um segundo inteiro. Quem faz isso sempre não olha."}
+      ]
+    },
+    "ev_mochila": {
+      "tipo": "objeto", "modelo": "backpack",
+      "pontos": [
+        {"id": "cracha", "titulo": "Crachá: Diego S.", "texto": "Projeto Sabiá Social, turma de informática. Na foto ele sorri. O cordão está gasto de tanto uso."},
+        {"id": "bilhete", "titulo": "\"6, na caixa. Até sexta.\"", "texto": "Papel dobrado no bolso da frente, letra de forma, sem assinatura. Não é a letra de quem assinou o crachá."},
+        {"id": "receita", "titulo": "Receita de insulina", "texto": "Em nome de Lúcia Santos, uso contínuo. O posto carimbou três vezes: 'em falta'."}
+      ]
+    },
+    "ev_depoimento": {
+      "tipo": "relato", "quem": "Seu Nonato", "onde": "Banca da Rua das Amendoeiras",
+      "trechos": [
+        {"fala": "Vi o rapaz passar correndo bem aqui na frente da banca.", "comentario": "Bate com o que a Dona Rosa contou."},
+        {"fala": "Subiu a rua e pegou a Escadaria do Sabiá.", "id": "rota", "titulo": "Subiu para o Sabiá", "texto": "Não foi pro ônibus nem pra praia. Quem foge vai pra longe. Ele foi pra casa."},
+        {"fala": "Esse menino eu conheço.", "comentario": "Trinta e oito anos de banca. Ele conhece todo mundo."},
+        {"fala": "Não é ruim, não. Alguma coisa aconteceu.", "id": "algo", "titulo": "\"Alguma coisa aconteceu\"", "texto": "Seu Nonato viu esse rapaz crescer. Ele não se espantou com o rapaz: se espantou com o furto."}
+      ]
+    },
+    "ev_lote_celulares": {
+      "tipo": "objeto", "modelo": "phone_tray",
+      "pontos": [
+        {"id": "etiqueta", "titulo": "Etiqueta rasgada: \"TE 14\"", "texto": "Sobrou um canto de etiqueta branca, dessas que rasgam em vez de descolar. Dá pra ler o final: 'TE 14'."},
+        {"id": "foto", "titulo": "Um ainda acende", "texto": "Tela bloqueada, a foto de uma criança de uniforme. Vinte e três chamadas perdidas. Alguém ainda liga pra esse telefone."},
+        {"id": "giz", "titulo": "Embaixo, a giz: \"22H\"", "texto": "Debaixo da bandeja, escrito a giz: '22H'. As outras bandejas da pilha têm a mesma marca."}
+      ]
+    },
+    "ev_caderno_entregas": {
+      "tipo": "objeto", "modelo": "notebook",
+      "pontos": [
+        {"id": "datas", "titulo": "Duas datas riscadas", "texto": "Riscadas de vermelho, com a mesma anotação do lado: 'limpar até meio-dia'. Só essas duas."},
+        {"id": "lote14", "titulo": "Lote 14, às 3h10", "texto": "Lote 14, descarregado às três e dez da manhã. Na coluna da nota fiscal, só um traço."},
+        {"id": "porto", "titulo": "Hoje: Porto Novo", "texto": "A última linha é de hoje. Caminhão cheio, destino Porto Novo. A hora ficou em branco."}
+      ]
+    },
+    "ev_radio_base": {
+      "tipo": "objeto", "modelo": "desk_radio",
+      "pontos": [
+        {"id": "fita", "titulo": "Fita no botão: \"ELES\"", "texto": "Uma fita marca a posição do botão, com uma palavra a caneta: 'ELES'. É a nossa Central: dá pra ouvir cada viatura na hora em que ela sai."},
+        {"id": "placa", "titulo": "Plaqueta raspada", "texto": "Atrás, uma plaqueta de patrimônio raspada com chave de fenda. Sobrou um pedaço do brasão. Esse rádio já foi nosso."}
+      ]
+    },
+    "ev_papel_carimbo": {
+      "tipo": "objeto", "modelo": "receipt",
+      "pontos": [
+        {"id": "lote14", "titulo": "\"Lote 14, liberado\"", "texto": "'Lote 14, liberado para reciclagem.' Apreensão não vira sucata sem ordem de juiz, e aqui não tem nenhuma."},
+        {"id": "carimbo", "titulo": "Carimbo do nosso depósito", "texto": "Depósito de Bens Apreendidos. Esse carimbo dorme trancado. A assinatura está borrada pra direita, como a de quem escreve com a mão esquerda."},
+        {"id": "verso", "titulo": "Verso: \"metade agora\"", "texto": "No verso, a lápis: 'G. — metade agora, metade na entrega.' Alguém recebeu pra carimbar."}
+      ]
+    },
+    "ev_depoimento_patio": {
+      "tipo": "relato", "quem": "Joana Batista, a Jô", "onde": "Galpão da Boa Maré",
+      "trechos": [
+        {"fala": "Vi um papel no ponto de ônibus: reciclagem, começa hoje.", "comentario": "Contratação na rua, por dia. Ninguém fica tempo bastante pra fazer pergunta."},
+        {"fala": "Quando um deles acendeu na minha mão. Tinha a foto de uma criança na tela.", "comentario": "Foi aí que ela entendeu o que estava desmontando."},
+        {"fala": "Toda vez que ia ter operação, mandavam a gente pra casa uma hora antes.", "id": "uma_hora", "titulo": "Uma hora antes", "texto": "Uma hora antes de cada operação, a nossa viatura ainda está na garagem."},
+        {"fala": "Foram duas vezes.", "id": "duas_vezes", "titulo": "Foram duas vezes", "texto": "Duas vezes: as mesmas duas equipes que acharam o pátio varrido."},
+        {"fala": "Todo mundo aqui já sabia, menos vocês.", "comentario": "Essa doeu."}
+      ]
+    }
+  },
+  "deducoes": [
+    {"id": "quem", "caso": "conecta", "pergunta": "Quem é o rapaz do vídeo?", "abre": ["ev_gravacao", "ev_mochila"],
+      "liga": [["ev_gravacao:escudo", "ev_mochila:cracha"], ["ev_depoimento:rota", "ev_mochila:cracha"]],
+      "titulo": "É o Diego S., do Sabiá",
+      "conclusao": "O moletom do time e o crachá do projeto são da mesma pessoa: Diego S., do Morro do Sabiá.",
+      "flag": "deduziu_diego", "xp": 15},
+    {"id": "encomenda", "caso": "conecta", "pergunta": "Por que só seis aparelhos?", "abre": ["ev_gravacao", "ev_mochila"],
+      "liga": [["ev_gravacao:seis", "ev_mochila:bilhete"]],
+      "titulo": "Foi encomenda",
+      "conclusao": "Seis no bilhete, seis na vitrine, todos na caixa. Ele não escolheu o que levar: cumpriu um pedido. Tem alguém por trás dele.",
+      "flag": "deduziu_encomenda", "xp": 20},
+    {"id": "motivo", "caso": "conecta", "pergunta": "Por que ele fez isso?", "abre": ["ev_mochila", "ev_depoimento"],
+      "liga": [["ev_mochila:receita", "ev_depoimento:algo"], ["ev_mochila:receita", "ev_gravacao:olhar"]],
+      "titulo": "Falta remédio em casa",
+      "conclusao": "Falta insulina no posto e falta dinheiro em casa. Não apaga o que ele fez, mas explica como um rapaz assim foi parar naquela loja.",
+      "flag": "deduziu_motivo", "xp": 20},
+
+    {"id": "deposito", "caso": "boa_mare", "pergunta": "De onde vieram esses aparelhos?", "abre": ["ev_lote_celulares", "ev_papel_carimbo"],
+      "liga": [["ev_lote_celulares:etiqueta", "ev_papel_carimbo:lote14"], ["ev_lote_celulares:etiqueta", "ev_papel_carimbo:carimbo"],
+        ["ev_lote_celulares:etiqueta", "ev_caderno_entregas:lote14"], ["ev_caderno_entregas:lote14", "ev_papel_carimbo:lote14"],
+        ["ev_caderno_entregas:lote14", "ev_papel_carimbo:carimbo"]],
+      "titulo": "Saíram do nosso depósito",
+      "conclusao": "É o Lote 14. A polícia já apreendeu tudo isso uma vez. Saiu do nosso depósito e voltou pra rua.",
+      "flag": "deduziu_deposito", "xp": 20},
+    {"id": "varrido", "caso": "boa_mare", "pergunta": "Por que as outras equipes acharam o pátio vazio?", "abre": ["ev_caderno_entregas", "ev_depoimento_patio"],
+      "liga": [["ev_caderno_entregas:datas", "ev_depoimento_patio:duas_vezes"], ["ev_caderno_entregas:datas", "ev_depoimento_patio:uma_hora"]],
+      "titulo": "Limparam antes",
+      "conclusao": "As datas riscadas são as das duas operações. O pátio foi limpo antes de a polícia sair da base.",
+      "flag": "deduziu_varrido", "xp": 20},
+    {"id": "aviso", "caso": "boa_mare", "pergunta": "É o rádio que avisa o pátio?", "abre": ["ev_radio_base", "ev_depoimento_patio"],
+      "liga": [["ev_radio_base:fita", "ev_depoimento_patio:uma_hora"]],
+      "titulo": "Quem avisa conhece o plano",
+      "conclusao": "Só o rádio não explica. Ele entrega a viatura quando ela sai, e o pátio esvaziava uma hora antes. Quem avisa conhece o plano.",
+      "flag": "deduziu_aviso", "xp": 25},
+    {"id": "porto", "caso": "boa_mare", "pergunta": "Para onde ia a carga de hoje?", "abre": ["ev_lote_celulares", "ev_caderno_entregas"],
+      "liga": [["ev_lote_celulares:giz", "ev_caderno_entregas:porto"]],
+      "titulo": "Porto Novo, dez da noite",
+      "conclusao": "Hoje, às dez da noite, para o Porto Novo. O Galego está esperando esse caminhão.",
+      "flag": "deduziu_porto", "xp": 20},
+    {"id": "dentro", "caso": "boa_mare", "pergunta": "O que essas respostas têm em comum?", "abre": ["ded:deposito", "ded:aviso"],
+      "liga": [["ded:deposito", "ded:aviso"], ["ded:aviso", "ev_papel_carimbo:carimbo"], ["ded:aviso", "ev_papel_carimbo:verso"]],
+      "titulo": "É gente nossa",
+      "conclusao": "Quem avisa conhece o plano. Quem carimba tem a chave do depósito. Os dois estão do lado de cá do portão. Ou são um só.",
+      "flag": "deduziu_dentro", "xp": 40}
+  ],
+  "erros": [
+    "Uma coisa não explica a outra.",
+    "São verdade, as duas. Só que não se encostam.",
+    "Falta alguma coisa entre essas duas.",
+    "Não é por aí. Olha de novo."
+  ]
+}

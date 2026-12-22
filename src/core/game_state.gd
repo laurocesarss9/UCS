@@ -22,6 +22,8 @@ var flags: Dictionary = {}
 var reputation: Dictionary = {}
 var inventory: Array[String] = []
 var evidence: Array[String] = []
+var notes: Array[String] = []          # o que foi anotado ao examinar evidências ("evidência:ponto", ver CaseFiles)
+var deductions: Array[String] = []     # perguntas de caso já respondidas
 var xp := 0
 var chapter := 0
 var play_time := 0.0
@@ -60,6 +62,8 @@ func reset() -> void:
 		reputation[f] = 0
 	inventory = STARTING_ITEMS.duplicate()
 	evidence = []
+	notes = []
+	deductions = []
 	xp = 0
 	chapter = 0
 	play_time = 0.0
@@ -194,6 +198,8 @@ func to_dict() -> Dictionary:
 		"reputation": reputation.duplicate(true),
 		"inventory": Array(inventory),
 		"evidence": Array(evidence),
+		"notes": Array(notes),
+		"deductions": Array(deductions),
 		"xp": xp,
 		"chapter": chapter,
 		"play_time": play_time,
@@ -214,6 +220,10 @@ func from_dict(d: Dictionary) -> void:
 	evidence.clear()
 	for e: Variant in d.get("evidence", []):
 		evidence.append(str(e))
+	for n: Variant in d.get("notes", []):
+		notes.append(str(n))
+	for q: Variant in d.get("deductions", []):
+		deductions.append(str(q))
 	xp = int(d.get("xp", 0))
 	chapter = int(d.get("chapter", 0))
 	play_time = float(d.get("play_time", 0.0))

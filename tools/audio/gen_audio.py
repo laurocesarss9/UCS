@@ -255,6 +255,41 @@ def ui_objetivo():
     return fade(normalize(x, -6.0), 0.0005, 0.25)
 
 
+def ui_anotar():
+    """Lápis no papel: duas voltas rápidas em torno de um detalhe."""
+    x = np.zeros(int(0.5 * SR))
+    for at, d, g in ((0.0, 0.17, 1.0), (0.15, 0.2, 0.8)):
+        n = int(d * SR)
+        t = np.arange(n) / SR
+        grain = 0.55 + 0.45 * np.abs(np.repeat(RNG.standard_normal(n // 60 + 1), 60)[:n]).clip(0, 1.6)
+        turn = 0.65 + 0.35 * np.sin(2 * np.pi * 7.5 * t + at * 9.0)
+        add_at(x, bandpass(noise(n), 1700, 6200) * grain * turn * np.hanning(n) ** 0.6 * g, int(at * SR))
+    add_at(x, mallet(1174.7, 0.25, 0.06) * 0.12, int(0.2 * SR))
+    return fade(normalize(x, -10.0), 0.002, 0.08)
+
+
+def ui_ligar():
+    """Duas pontas que se encontram: a batida do alfinete, a linha esticando e o acorde da conclusão."""
+    x = np.zeros(int(1.7 * SR))
+    knock = lowpass(noise(int(0.09 * SR)), 420) * env_exp(int(0.09 * SR), 0.018)
+    add_at(x, normalize(knock, -5.0), 0)
+    n = int(0.3 * SR)
+    t = np.arange(n) / SR
+    add_at(x, np.sin(2 * np.pi * (240 * t + 210 * t ** 2)) * np.hanning(n) * 0.16, int(0.03 * SR))
+    for i, f in enumerate((440.0, 554.4, 659.3, 987.8)):
+        s = mallet(f, 1.4, 0.5) + mallet(f * 1.003, 1.4, 0.5) * 0.4
+        add_at(x, s * (0.62 - i * 0.08), int((0.2 + i * 0.045) * SR))
+    return fade(normalize(x, -5.0), 0.0005, 0.3)
+
+
+def ui_erro():
+    """Não encosta: duas batidas surdas, sem castigo."""
+    x = np.zeros(int(0.42 * SR))
+    add_at(x, mallet(233.1, 0.3, 0.05), 0)
+    add_at(x, mallet(207.7, 0.3, 0.07) * 0.85, int(0.11 * SR))
+    return fade(normalize(x, -9.0), 0.0005, 0.06)
+
+
 # ---------------------------------------------------------------- ambientes (loops)
 # ---------------------------------------------------------------- trabalho policial
 def radio_chiado():
@@ -878,6 +913,9 @@ CATALOG = {
     "ui_confirm": (ui_confirm, False),
     "ui_evidencia": (ui_evidencia, False),
     "ui_objetivo": (ui_objetivo, False),
+    "ui_anotar": (ui_anotar, False),
+    "ui_ligar": (ui_ligar, False),
+    "ui_erro": (ui_erro, False),
     "radio_chiado": (radio_chiado, False),
     "radio_chamado": (radio_chamado, False),
     "algema": (algema, False),

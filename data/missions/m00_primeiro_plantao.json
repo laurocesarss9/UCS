@@ -29,7 +29,7 @@
       "text": "Investigue: gravação da câmera, rota de fuga e testemunhas ({count}/{total})",
       "npc_dialogues": {"npc_nonato": {"dialogue": "dlg_nonato", "evidence": "ev_depoimento"}}},
 
-    {"id": "pacheco_pistas", "type": "talk", "target": "npc_pacheco", "dialogue": "dlg_pacheco_pistas",
+    {"id": "pacheco_pistas", "type": "talk", "target": "npc_pacheco", "dialogue": "dlg_pacheco_pistas", "analise": true,
       "text": "Conte ao Sgt. Pacheco o que você descobriu",
       "on_complete": [
         {"action": "npc", "id": "npc_pacheco", "place": [97.6, -48.6], "face": [99.5, -55.0], "when_hidden": true, "pose": "radio"},
@@ -94,6 +94,7 @@
       "associacao": "Você procurou a Associação de Moradores antes de agir.",
       "direta": "Você subiu o morro sem consultar a comunidade."}},
     {"flag": "conceicao_acompanha", "labels": {"true": "Dona Conceição subiu com você até a casa de Diego."}},
+    {"flag": "deduziu_encomenda", "labels": {"true": "Você ligou as provas: o furto foi encomendado."}},
     {"flag": "desfecho", "labels": {
       "algemado": "Diego foi algemado e levado à delegacia.",
       "conduzido": "Diego desceu sem algemas, acompanhado, e foi ouvido na delegacia.",

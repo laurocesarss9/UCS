@@ -305,7 +305,7 @@ func _complete_mission() -> void:
 	var summary := {
 		"title": str(m.get("title", id)),
 		"time": elapsed,
-		"evidence": GameState.evidence.size(),
+		"case": CaseFiles.tally(id),
 		"decisions": decisions,
 		"reputation": rep_delta,
 		"xp": GameState.xp - _start_xp,

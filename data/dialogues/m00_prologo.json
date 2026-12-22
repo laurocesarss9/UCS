@@ -61,9 +61,14 @@
     "dlg_pacheco_pistas": {
       "start": "q1",
       "lines": {
-        "q1": {"speaker": "pacheco", "vo": "m00_pac_010", "text": "E aí, novato? O que a gente tem?", "next": "q2"},
+        "q1": {"speaker": "pacheco", "vo": "m00_pac_010", "text": "E aí, novato? O que a gente tem?", "next": "q1z"},
+        "q1z": {"branch": [{"if": {"flag": "deduziu_diego"}, "next": "q2x"}, {"next": "q2"}]},
+        "q2x": {"speaker": "ventura", "vo": "m00_ven_016", "text": "É o Diego S., do Morro do Sabiá. O moletom do time na câmera e o crachá na mochila são da mesma pessoa.", "next": "q3"},
         "q2": {"speaker": "ventura", "vo": "m00_ven_004", "text": "A câmera pegou um rapaz com moletom do Sabiá FC. A mochila dele estava atrás da lixeira, com um crachá: Diego S., Projeto Sabiá Social.", "next": "q3"},
-        "q3": {"speaker": "ventura", "vo": "m00_ven_005", "text": "E o Seu Nonato viu ele subir a Escadaria do Sabiá.", "next": "q4"},
+        "q3": {"speaker": "ventura", "vo": "m00_ven_005", "text": "E o Seu Nonato viu ele subir a Escadaria do Sabiá.", "next": "q3z"},
+        "q3z": {"branch": [{"if": {"flag": "deduziu_encomenda"}, "next": "q3a"}, {"next": "q4"}]},
+        "q3a": {"speaker": "ventura", "vo": "m00_ven_017", "text": "E ele não escolheu seis por acaso, sargento. Tinha um bilhete na mochila: seis, na caixa, até sexta. A letra não é dele.", "next": "q3b"},
+        "q3b": {"speaker": "pacheco", "vo": "m00_pac_027", "text": "Encomenda. ...Então o rapaz é a ponta, e tem alguém segurando o resto da linha. Guarda esse papel, novato.", "next": "q4"},
         "q4": {"speaker": "pacheco", "vo": "m00_pac_011", "text": "Sabiá... É o seu morro, não é?", "next": "q5"},
         "q5": {"speaker": "ventura", "vo": "m00_ven_006", "text": "Cresci lá. O Diego jogava bola com o meu irmão no campinho.", "next": "q6"},
         "q6": {"speaker": "pacheco", "vo": "m00_pac_012", "text": "Então você sabe que subir de farda chamando atenção é pedir confusão. Como você quer fazer?",
@@ -94,7 +99,10 @@
         "c1b": {"speaker": "conceicao", "vo": "m00_con_002", "text": "Davi? É você mesmo? Vi a viatura parada lá embaixo e já sabia que vinha pergunta.", "effects": {"rep": {"comunidade": -3}}, "next": "c2"},
         "c2": {"speaker": "ventura", "vo": "m00_ven_007", "text": "Bom dia, Dona Conceição. Eu tô procurando o Diego, filho da Dona Lúcia.", "next": "c3"},
         "c3": {"speaker": "conceicao", "vo": "m00_con_003", "text": "O Diego... Fez o curso de informática aqui no projeto. Foi dos melhores. Perdeu a vaga quando o projeto perdeu a verba.", "next": "c4"},
-        "c4": {"speaker": "conceicao", "vo": "m00_con_004", "text": "A Lúcia tá doente, meu filho. Diabetes, remédio caro. Esse menino tá carregando a casa nas costas.", "next": "c5"},
+        "c4": {"speaker": "conceicao", "vo": "m00_con_004", "text": "A Lúcia tá doente, meu filho. Diabetes, remédio caro. Esse menino tá carregando a casa nas costas.", "next": "c4z"},
+        "c4z": {"branch": [{"if": {"flag": "deduziu_motivo"}, "next": "c4x"}, {"next": "c5"}]},
+        "c4x": {"speaker": "ventura", "vo": "m00_ven_018", "text": "Eu achei a receita dela na mochila. O posto carimbou \"em falta\". Três vezes.", "next": "c4y"},
+        "c4y": {"speaker": "conceicao", "vo": "m00_con_011", "text": "Você olhou. ...Quase ninguém olha, Davi.", "effects": {"rep": {"comunidade": 2}}, "next": "c5"},
         "c5": {"speaker": "ventura", "vo": "m00_ven_008", "text": "Ele levou seis celulares de uma loja na Princesa. Eu preciso falar com ele.", "next": "c6"},
         "c6": {"speaker": "conceicao", "vo": "m00_con_005", "text": "Tá em casa. A de porta azul, subindo a escadaria, depois da curva. Se vocês subirem gritando, ele corre. Se você subir como gente, ele te escuta.",
           "choices": [
@@ -126,10 +134,15 @@
     "dlg_diego": {
       "start": "d1",
       "lines": {
-        "d1": {"speaker": "diego", "vo": "m00_die_003", "text": "Eu sei por que você veio. Tão ali na caixa, os seis. Nem abri.", "next": "d2"},
+        "d1": {"speaker": "diego", "vo": "m00_die_003", "text": "Eu sei por que você veio. Tão ali na caixa, os seis. Nem abri.", "next": "d1z"},
+        "d1z": {"branch": [{"if": {"flag": "deduziu_motivo"}, "next": "d2x"}, {"next": "d2"}]},
+        "d2x": {"speaker": "ventura", "vo": "m00_ven_019", "text": "Eu vi a receita, Diego. Três carimbos de \"em falta\". Foi por isso?", "next": "d3"},
         "d2": {"speaker": "ventura", "vo": "m00_ven_010", "text": "Por quê, Diego? Você tinha o curso, tinha um caminho.", "next": "d3"},
         "d3": {"speaker": "diego", "vo": "m00_die_004", "text": "O curso acabou, Davi. A minha mãe precisa de insulina todo mês. Eu peguei dinheiro emprestado com um cara do Porto.", "next": "d4"},
-        "d4": {"speaker": "diego", "vo": "m00_die_005", "text": "Agora ele quer de volta, com juros. Disse que seis aparelhos quitavam tudo. Se eu não levasse até sexta, ia cobrar da minha mãe.", "next": "d5"},
+        "d4": {"speaker": "diego", "vo": "m00_die_005", "text": "Agora ele quer de volta, com juros. Disse que seis aparelhos quitavam tudo. Se eu não levasse até sexta, ia cobrar da minha mãe.", "next": "d4z"},
+        "d4z": {"branch": [{"if": {"flag": "deduziu_encomenda"}, "next": "d4x"}, {"next": "d5"}]},
+        "d4x": {"speaker": "ventura", "vo": "m00_ven_020", "text": "O bilhete na sua mochila. Foi ele que escreveu?", "next": "d4y"},
+        "d4y": {"speaker": "diego", "vo": "m00_die_011", "text": "Foi. Enfiou no bolso dela na frente da minha mãe. Disse que era a lista da feira.", "next": "d5"},
         "d5": {"branch": [
           {"if": {"flag": "conceicao_acompanha"}, "next": "d5c"},
           {"next": "d6"}

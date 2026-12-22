@@ -18,7 +18,7 @@
     "ev_gravacao": {"name": "Gravação da câmera", "category": "evidencia",
       "description": "O DVR da loja mostra um rapaz de moletom escuro com o escudo do Sabiá FC. Ele pega seis celulares da vitrine e sai correndo em direção ao morro."},
     "ev_mochila": {"name": "Mochila abandonada", "category": "evidencia",
-      "description": "Mochila preta com chaveiro amarelo, largada atrás da lixeira. Dentro: caixas vazias de celular e um crachá do Projeto Sabiá Social em nome de 'Diego S.'"},
+      "description": "Mochila preta com chaveiro amarelo, largada atrás da lixeira. Dentro, um crachá do Projeto Sabiá Social em nome de 'Diego S.' e uns papéis dobrados."},
     "ev_depoimento": {"name": "Depoimento de Seu Nonato", "category": "evidencia",
       "description": "O jornaleiro viu o rapaz correr pela Rua das Amendoeiras e subir a Escadaria do Sabiá. 'Esse menino eu conheço. Não é ruim, não.'"},
     "ev_lote_celulares": {"name": "Lote de celulares", "category": "evidencia",

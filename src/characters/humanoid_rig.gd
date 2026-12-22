@@ -10,7 +10,7 @@ signal footstep(left: bool)
 
 const BLEND_RATE := 9.0
 const UPPER_POSES := ["arms_crossed", "phone", "hands_up", "cuffed", "resist", "talk", "point", "radio", "umbrella",
-	"halt", "hands_head", "palms", "film", "search", "cuffing", "peek", "grab", "bandage"]
+	"halt", "hands_head", "palms", "film", "search", "cuffing", "peek", "grab", "bandage", "carry", "carry_reach"]
 const FULL_POSES := ["sit", "sit_floor", "kneel", "tend", "dance", "tired", "cower", "wounded", "sit_cuffed", "stunned"]
 const ARM_LAYERS := ["armed", "aim", "aim_one", "ready_high", "reload"]
 const DANCE_TEMPO := 2.1          # batidas por segundo (126 bpm, o tempo da música das festas)
@@ -166,6 +166,12 @@ func snap_walk(phase: float) -> void:
 	_phase = fposmod(phase - speed / stride, 1.0)   # _animate(1.0) avança um segundo
 	_animate(1.0)
 	_accum = 0.0
+
+
+## Anima um passo de tempo por fora do ciclo normal (cena que controla o próprio relógio, com
+## set_process(false)).
+func step(dt: float) -> void:
+	_animate(dt)
 
 
 func _process(delta: float) -> void:
@@ -366,6 +372,15 @@ func _pose_target(p: String, breathe: float) -> Dictionary:
 				HumanoidMesh.UARM_R: _q(-0.62 - 0.16 * pull, 0.0, 0.2 - 0.14 * pull), HumanoidMesh.LARM_R: _q(0.55, 0.0, -0.5),
 				HumanoidMesh.SPINE: _q(-0.14, 0.16 * pull, 0.06 * pull), HumanoidMesh.CHEST: _q(-0.06, 0.2 * pull, 0.07 * pull),
 				HumanoidMesh.HEAD: _q(0.05, 0.28 * pull),
+			}
+		"carry", "carry_reach":
+			# caixas empilhadas nos antebraços; em "carry_reach", a mão direita alcança a próxima
+			var reach := pose == "carry_reach"
+			return {
+				HumanoidMesh.UARM_L: _q(0.42, 0.0, 0.05), HumanoidMesh.LARM_L: _q(1.0, 0.0, 0.5),
+				HumanoidMesh.UARM_R: _q(1.0, 0.0, 0.12) if reach else _q(0.42, 0.0, -0.05),
+				HumanoidMesh.LARM_R: _q(0.3) if reach else _q(1.0, 0.0, -0.5),
+				HumanoidMesh.SPINE: _q(-0.1 if reach else 0.05),
 			}
 		"cuffing":
 			var t := sin(_time * 5.0) * 0.05

@@ -245,6 +245,61 @@ func add_box_xf(xf: Transform3D, size: Vector3, col: Color, uv2: Vector2 = Vecto
 			Vector2(0, 0), Vector2(1, 0), Vector2(1, 1), Vector2(0, 1), uv2)
 
 
+## Caixa de cantos e quinas arredondados, centrada em `xf` (objetos vistos de perto). `seg` = faixas por canto.
+func add_rounded_box(xf: Transform3D, size: Vector3, radius: float, col: Color, seg: int = 3, uv2: Vector2 = Vector2.ZERO) -> void:
+	var half := size * 0.5
+	var r := minf(radius, minf(half.x, minf(half.y, half.z)))
+	var inner := half - Vector3.ONE * r
+	var steps := PackedFloat32Array()              # de −1 (quina) a 0 (início do canto), em tangente
+	for i in seg + 1:
+		steps.append(tan(PI * 0.25 * (1.0 - float(i) / seg)))
+	var nb := xf.basis.inverse().transposed()
+	var n := (seg + 1) * 2
+	for axis in 3:
+		var u := (axis + 1) % 3
+		var v := (axis + 2) % 3
+		for s: float in [-1.0, 1.0]:
+			var start := verts.size()
+			for j in n:
+				for i in n:
+					var p := Vector3.ZERO
+					p[axis] = s * half[axis]
+					p[u] = -(inner[u] + r * steps[i]) if i <= seg else inner[u] + r * steps[n - 1 - i]
+					p[v] = -(inner[v] + r * steps[j]) if j <= seg else inner[v] + r * steps[n - 1 - j]
+					var q := p.clamp(-inner, inner)
+					var d := (p - q).normalized() if r > 0.0 else Vector3.ZERO
+					if r <= 0.0:
+						d[axis] = s
+					_push(xf * (q + d * r), (nb * d).normalized(), col, Vector2(p[u], p[v]), uv2)
+			for j in n - 1:
+				for i in n - 1:
+					var a := start + j * n + i
+					if s > 0.0:
+						indices.append_array([a, a + n + 1, a + 1, a, a + n, a + n + 1])
+					else:
+						indices.append_array([a, a + 1, a + n + 1, a, a + n + 1, a + n])
+
+
+## Peça torneada em volta do eixo Y de `xf`: `profile` traz pares (raio, altura) em sequência. Liso em volta,
+## com quina viva entre um trecho do perfil e o outro (botões, lentes, parafusos).
+func add_lathe(xf: Transform3D, profile: Array, segments: int, col: Color, uv2: Vector2 = Vector2.ZERO) -> void:
+	var nb := xf.basis.inverse().transposed()
+	for k in profile.size() - 1:
+		var p0: Vector2 = profile[k]
+		var p1: Vector2 = profile[k + 1]
+		var slope := Vector2(p1.y - p0.y, p0.x - p1.x).normalized()      # normal do trecho, no plano (raio, altura)
+		var start := verts.size()
+		for i in segments + 1:
+			var a := TAU * i / segments
+			var d := Vector3(cos(a), 0, sin(a))
+			var n := (nb * (d * slope.x + Vector3.UP * slope.y)).normalized()
+			_push(xf * (d * p0.x + Vector3.UP * p0.y), n, col, Vector2(a * p0.x, p0.y), uv2)
+			_push(xf * (d * p1.x + Vector3.UP * p1.y), n, col, Vector2(a * p1.x, p1.y), uv2)
+		for i in segments:
+			var a := start + i * 2
+			indices.append_array([a, a + 3, a + 1, a, a + 2, a + 3])
+
+
 ## Cilindro vertical (ou cone se r_top difere) com base em `base`.
 func add_cylinder(base: Vector3, r_bottom: float, r_top: float, height: float, segments: int,
 		col: Color, uv2: Vector2 = Vector2.ZERO, cap_top: bool = true, cap_bottom: bool = false) -> void:
