@@ -78,6 +78,13 @@ static func _shell(b: CarBody, c: Dictionary) -> void:
 		return CarShell.HOLE if i == 1 and j == 0 else CarShell.code(Mat.IN_WALL), b.new_group(), Vector3.FORWARD)
 
 
+## Altura do degrau de baixo nas portas de um modelo (para quem sobe e desce).
+static func low_step(model: Dictionary) -> float:
+	var f: Dictionary = model.form
+	var g: Array = f.tall.gates[0]
+	return CarForm.Profile.new(f.sill).at((float(g[0]) + float(g[1])) * 0.5) + 0.03
+
+
 ## Dois degraus da porta ao corredor, com a borda amarela.
 static func _steps(b: CarBody, c: Dictionary, g: Vector2) -> void:
 	var f := b.form

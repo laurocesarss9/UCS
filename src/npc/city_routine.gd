@@ -18,6 +18,7 @@ const MAX_NEW_PATHS := 12       # caminhos novos calculados por tique (os outros
 const PATH_CACHE_MAX := 800
 const HURRY := 1.4              # chuva ou operação policial
 const MIN_STAY := 0.08          # h de jogo (~10 s) no lugar antes de seguir, mesmo atrasado
+const BACK_BY_BUS := 0.8        # h depois da volta marcada em que ainda pode descer de um ônibus
 
 var crowd: Crowd
 var citizens: Citizens
@@ -27,6 +28,8 @@ var agents: Dictionary = {}
 var stats := {"agentes": 0, "candidatos": 0, "caminhos": 0}
 var away: Dictionary = {}       # moradores fora da rua por algum acontecimento (conduzidos, em cena)
 
+var _rides: Dictionary = {}     # quem já subiu no ônibus → hora em que a agenda também o dá por embarcado
+var _returns: Dictionary = {}   # ponto de ônibus → [[hora da volta, morador], ...]
 var _grid: Dictionary = {}      # Vector2i → PackedInt32Array (moradores cuja área toca a célula)
 var _paths: Dictionary = {}     # Vector2i(nó menor, nó maior) → PackedVector3Array
 var _new_paths := 0
@@ -48,12 +51,22 @@ func setup(c: Crowd, cit: Citizens) -> void:
 				var arr: PackedInt32Array = _grid.get(k, PackedInt32Array())
 				arr.append(int(p.id))
 				_grid[k] = arr
+		for seg: Array in p.plan:
+			if cit.is_away(seg):
+				var stop := int(cit.places[int(seg[3])].stop)
+				if not _returns.has(stop):
+					_returns[stop] = []
+				(_returns[stop] as Array).append([float(seg[1]), int(p.id)])
 
 
 ## Um tique. `budget`: quantos moradores podem estar materializados agora. Devolve quantos estão.
 func tick(center: Vector3, h: float, rain: bool, alerts: Dictionary, budget: int) -> int:
 	_new_paths = 0
 	_hour = h
+	for cid: int in _rides.keys():
+		var left := float(_rides[cid]) - Citizens._unwrap(h)
+		if left < 0.0 or left > 4.0:
+			_rides.erase(cid)
 	_update_agents(center, h, rain, alerts, budget)
 	if agents.size() < budget:
 		_spawn(center, h, rain, alerts, budget)
@@ -83,12 +96,56 @@ func take_back(npc: NPC) -> void:
 	var p: Dictionary = citizens.people[cid]
 	agents[cid] = {"npc": npc, "goal": int(p.home), "arrived": false, "stay": 0.0, "hurry": false}
 	npc.set_pose("idle")
-	_go(cid, citizens.target_place(p, _hour), false)
+	var to := citizens.target_place(p, _hour)
+	if int(citizens.places[to].stop) >= 0 and citizens.bus_trip_at(p, _hour) == Vector2.ZERO:
+		to = int(p.home)         # acabou de voltar de ônibus: já pode ir para casa
+	_go(cid, to, false)
 
 
 ## Lugar para onde o morador está indo ou onde está (−1 se não estiver na rua).
 func goal_of(cid: int) -> int:
 	return int(agents[cid].goal) if agents.has(cid) else -1
+
+
+# ------------------------------------------------------------------ de ônibus (BusBoarding)
+
+## Ponto em que o morador espera um ônibus agora, ou −1. Quem acabou de voltar não está esperando.
+func stop_of(cid: int) -> int:
+	if not agents.has(cid) or not agents[cid].arrived:
+		return -1
+	var stop := int(citizens.places[int(agents[cid].goal)].stop)
+	return stop if stop >= 0 and citizens.bus_trip_at(citizens.people[cid], _hour) != Vector2.ZERO else -1
+
+
+## Subiu: não aparece mais no ponto, mesmo que pela agenda ainda fosse esperar um pouco.
+func board(cid: int) -> void:
+	agents.erase(cid)
+	_rides[cid] = citizens.bus_trip_at(citizens.people[cid], _hour).x
+
+
+## Quem pela agenda voltou há pouco por este ponto e ninguém viu: pode descer do ônibus que chega.
+func back_at_stop(stop: int) -> Array[int]:
+	var out: Array[int] = []
+	var hh := Citizens._unwrap(_hour)
+	for r: Array in _returns.get(stop, []):
+		var cid := int(r[1])
+		if hh >= float(r[0]) and hh < float(r[0]) + BACK_BY_BUS and not agents.has(cid) and not away.has(cid):
+			out.append(cid)
+	return out
+
+
+## Desce do ônibus em `pos`; quem chamou leva a pessoa até a calçada e a devolve com Crowd.reattach(). Nulo se ela já
+## apareceu por outro caminho.
+func alight(cid: int, pos: Vector3, yaw: float) -> NPC:
+	if agents.has(cid) or away.has(cid):
+		return null
+	var npc := _embody(cid, pos, yaw)
+	agents[cid] = {"npc": npc, "goal": int(citizens.people[cid].home), "arrived": false, "stay": 0.0, "hurry": false}
+	return npc
+
+
+func look_of(cid: int) -> Dictionary:
+	return _appearance(citizens.people[cid])
 
 
 func agent_npc(cid: int) -> NPC:
@@ -139,11 +196,14 @@ func _update_agents(center: Vector3, h: float, rain: bool, alerts: Dictionary, b
 			if not seen and d > 30.0:
 				_release(cid)
 				continue
+			var at_stop := int(goal_place.stop) >= 0
+			if at_stop and a.arrived and not alerts.has(goal_place.district) and stop_of(cid) >= 0:
+				continue   # o ônibus atrasou: ninguém some do ponto à vista
 			var urgent: bool = rain or alerts.has(p.district) or alerts.has(goal_place.district)
 			if a.arrived and not urgent and Citizens._unwrap(h) < float(a.stay):
 				continue
 			var tp := citizens.target_place(p, h)
-			_go(cid, tp if citizens.places[tp].hidden else int(p.home), urgent)
+			_go(cid, tp if citizens.places[tp].hidden and not at_stop else int(p.home), urgent)
 			continue
 		var want := int(st.place)
 		if want == int(a.goal) or walking:
@@ -215,7 +275,7 @@ func _spawn(center: Vector3, h: float, rain: bool, alerts: Dictionary, budget: i
 	var cands: Array = []
 	var c2 := Vector2(center.x, center.z)
 	for cid in ids:
-		if agents.has(cid) or away.has(cid):
+		if agents.has(cid) or away.has(cid) or _rides.has(cid):
 			continue
 		var p: Dictionary = citizens.people[cid]
 		var st := citizens.state_at(p, h, rain, alerts)
@@ -281,10 +341,7 @@ func _try_spawn(cid: int, st: Dictionary, center: Vector3) -> bool:
 	if not HumanoidMesh.request(look) and not crowd._warm_now:
 		_asked += 1
 		return false          # a malha fica pronta numa thread; a pessoa entra no próximo tique
-	var npc := crowd._acquire(look, String(p.group))
-	npc.citizen_id = cid
-	npc.person_seed = int(p.seed)
-	npc.place(pos, yaw, false)
+	var npc := _embody(cid, pos, yaw)
 	var a := {"npc": npc, "goal": dest, "arrived": int(st.kind) == Citizens.EM, "stay": 0.0, "hurry": false}
 	agents[cid] = a
 	if int(st.kind) == Citizens.EM:
@@ -298,6 +355,16 @@ func _try_spawn(cid: int, st: Dictionary, center: Vector3) -> bool:
 		npc.set_pose("idle")
 		_walk(cid, pts)
 	return true
+
+
+## O corpo do morador, no lugar dado.
+func _embody(cid: int, pos: Vector3, yaw: float) -> NPC:
+	var p: Dictionary = citizens.people[cid]
+	var npc := crowd._acquire(_appearance(p), String(p.group))
+	npc.citizen_id = cid
+	npc.person_seed = int(p.seed)
+	npc.place(pos, yaw, false)
+	return npc
 
 
 func _release(cid: int) -> void:

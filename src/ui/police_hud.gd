@@ -109,7 +109,9 @@ func _build_card() -> void:
 	_card = UITheme.panel(Vector2(330, 0), Color(0.05, 0.06, 0.08, 0.8), 12)
 	add_child(_card)
 	# à direita de quem é observado, sem encostar nos avisos quando a tela é estreita
-	resized.connect(func() -> void: UITheme.anchor(_card, Control.PRESET_CENTER, Vector2(minf(400.0, size.x * 0.5 - 480.0), 60)))
+	var place := func() -> void: UITheme.anchor(_card, Control.PRESET_CENTER, Vector2(minf(400.0, size.x * 0.5 - 480.0), 60))
+	resized.connect(place)
+	place.call()
 	var v := UITheme.vbox(3)
 	_card.add_child(v)
 	_card_title = UITheme.label("", 22, UITheme.TEXT, UITheme.FONT_TITLE)

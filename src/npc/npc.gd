@@ -33,6 +33,7 @@ var spot_index := -1            # ponto de ambiente ocupado (Crowd)
 var talk_enabled := true
 var appearance_row := -1        # aparência numerada da multidão (Crowd): vira figurante e volta igual
 var route_loop := -1            # rota de calçada (layout.walk_loops) que está seguindo
+var route_lane := 0.0           # e a que distância da linha dela anda, para o lado (m)
 var citizen_id := -1            # morador da agenda (Citizens), ou −1
 var person_seed := 0            # semente da ficha (PersonFile)
 var person: PersonFile = null   # ficha de quem já foi abordado ou envolvido num chamado
@@ -48,6 +49,7 @@ var _path_i := 0
 var _path_closed := false
 var _path_dir := 1
 var _route_mode := false        # rota de ambiente sem fim (follow_route): não "chega"
+var _sides := PackedVector3Array()  # em cada ponto da rota, um metro para o lado (Crowd.sides_of)
 var _notice_timer := 0.0
 var _notice_point := Vector3.ZERO
 var _arrive_pose := ""
@@ -167,6 +169,7 @@ func walk_path(points: PackedVector3Array, closed: bool = false, speed: float = 
 	_path_i = 0
 	_path_dir = 1
 	_route_mode = false
+	_sides = PackedVector3Array()
 	_curb = null
 	walk_speed = speed
 	_arrive_pose = arrive_pose
@@ -182,9 +185,12 @@ func walk_to(target: Vector3, speed: float = 1.3, arrive_pose: String = "", arri
 	walk_path(PackedVector3Array([target]), false, speed, arrive_pose, arrive_yaw)
 
 
-## Segue uma rota de ambiente a partir do ponto mais próximo (pedestres).
-func follow_route(points: PackedVector3Array, closed: bool, start_index: int, direction: int, speed: float) -> void:
+## Segue uma rota de ambiente a partir do ponto mais próximo (pedestres), `lane` metros para o lado da linha dela.
+func follow_route(points: PackedVector3Array, closed: bool, start_index: int, direction: int, speed: float,
+		sides: PackedVector3Array = PackedVector3Array(), lane: float = 0.0) -> void:
 	_path = points
+	_sides = sides
+	route_lane = lane
 	_path_closed = closed
 	_path_i = clampi(start_index, 0, points.size() - 1)
 	_path_dir = 1 if direction >= 0 else -1
@@ -605,6 +611,8 @@ func _step_path(delta: float, player: Node3D) -> void:
 		_moving = false
 		return
 	var target := _path[_path_i]
+	if not _sides.is_empty():
+		target += _sides[_path_i] * route_lane
 	var pos := global_position
 	var to := target - pos
 	var flat := Vector3(to.x, 0.0, to.z)

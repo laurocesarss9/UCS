@@ -273,6 +273,11 @@ func _apply_lights() -> void:
 	var head := lights & Vehicle.Light.HEAD != 0
 	var profile := Settings.profile
 	_spot.visible = head
+	if head != Vehicle.lit.has(_car):
+		if head:
+			Vehicle.lit.append(_car)
+		else:
+			Vehicle.lit.erase(_car)
 	_spot.light_energy = lerpf(1.2, 5.5, TimeOfDay.night) if head else 0.0
 	_spot.shadow_enabled = head and _car.driver == WorldRegistry.player and _car.driver != null and bool(profile.get("car_light_shadows", false))
 	for o in _beacons:

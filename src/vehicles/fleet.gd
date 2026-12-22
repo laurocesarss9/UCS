@@ -71,6 +71,7 @@ var _t := 0.0
 var _last_eye := Vector3.INF
 var _scale := 1.0
 var _reach := AABB()
+var _lights := FleetLights.new()
 
 
 # ------------------------------------------------------------------ montagem
@@ -88,6 +89,8 @@ func setup(l: CityLayout) -> void:
 	layout = l
 	physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_reach = AABB(Vector3(l.bounds.position.x, -5.0, l.bounds.position.y), Vector3(l.bounds.size.x, 60.0, l.bounds.size.y))
+	add_child(_lights)
+	_lights.setup(_reach)
 	for car: Dictionary in l.cars:
 		if String(car.get("id", "")) == "":
 			park(car)
@@ -98,6 +101,7 @@ func setup(l: CityLayout) -> void:
 func _on_settings() -> void:
 	_scale = clampf(float(Settings.profile.get("detail_distance", 160.0)) / 160.0, 0.5, 1.4)
 	_last_eye = Vector3.INF
+	_lights.apply_profile()
 	var on := bool(Settings.profile.get("shadows", true))
 	for k: String in _batches:
 		(_batches[k] as Batch).node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if on and not k.contains("/%d/" % Detail.FAR) \
@@ -447,7 +451,7 @@ func _process(delta: float) -> void:
 				remove(c)
 		_draw_parked(eye, zoom)
 	if not moving.is_empty() or _drew_moving:
-		_draw_moving(eye, zoom)
+		_draw_moving(eye, zoom, delta)
 
 
 var _drew_moving := false
@@ -469,12 +473,19 @@ func _draw_parked(eye: Vector3, zoom: float) -> void:
 			(_batches[k] as Batch).flush()
 
 
-func _draw_moving(eye: Vector3, zoom: float) -> void:
+func _draw_moving(eye: Vector3, zoom: float, delta: float) -> void:
 	var f := Engine.get_physics_interpolation_fraction()
 	for c in moving:
-		var level := _level_for(c.at.origin.distance_to(eye) * zoom / c.bulk)
-		if level >= 0:
-			c.write(_batch(c.kind, level, true).buf, c.before.interpolate_with(c.at, f))
+		var d := c.at.origin.distance_to(eye) * zoom
+		var level := _level_for(d / c.bulk)
+		if level < 0:
+			continue
+		var xf := c.before.interpolate_with(c.at, f)
+		c.write(_batch(c.kind, level, true).buf, xf)
+		if c.lights & Vehicle.Light.HEAD:
+			_lights.add(c, xf, d)
+	_lights.add_vehicles(eye)
+	_lights.flush(delta)
 	_drew_moving = not moving.is_empty()
 	for k: String in _batches:
 		if k.ends_with("anda"):

@@ -259,7 +259,7 @@ class W:
 			indices.append_array([a, b, c])
 
 	## Anéis horizontais empilhados (em pose de repouso todos os membros são verticais).
-	## ring = [centro: Vector3, rx: float, rz: float, cor: Color, pesos: Dictionary]
+	## ring = [centro: Vector3, rx: float, rz: float, cor: Color, pesos: Dictionary, ou função do lado (−1..1) que os dá]
 	func loft(rings: Array, segs: int, cap_bottom: bool = false, cap_top: bool = false) -> void:
 		var start := verts.size()
 		for r: Array in rings:
@@ -270,7 +270,7 @@ class W:
 				var a := TAU * j / segs
 				var p := c + Vector3(cos(a) * rx, 0.0, sin(a) * rz)
 				var n := Vector3(cos(a) / maxf(rx, 0.001), 0.0, sin(a) / maxf(rz, 0.001)).normalized()
-				push(p, n, r[3], r[4])
+				push(p, n, r[3], r[4] if r[4] is Dictionary else r[4].call(cos(a)))
 		for i in rings.size() - 1:
 			var ca: Vector3 = rings[i][0]
 			var cb: Vector3 = rings[i + 1][0]
@@ -466,6 +466,12 @@ static func _w(a: int, wa: float = 1.0, b: int = -1, wb: float = 0.0) -> Diction
 	return d
 
 
+## Pano da saia: `k` do quanto segue as pernas, cada lado (−1..1) a sua; no meio, metade de cada.
+static func _skirt(side: float, k: float) -> Dictionary:
+	var right := smoothstep(-0.55, 0.55, side)
+	return {HIPS: 1.0 - k, ULEG_L: k * (1.0 - right), ULEG_R: k * right}
+
+
 # --- Pescoço ---------------------------------------------------------------------------------------
 
 # mais largo na base; em cima, encosta na nuca e deixa o queixo na frente: [y, z do centro, rx, rz]
@@ -605,11 +611,14 @@ static func _geometry(a: Dictionary) -> W:
 		var leg_r := 0.9 + 0.14 * s
 		var leg_col := bottom
 		var lower_leg := bottom if not (shorts or dress) else skin
-		var thigh_low := bottom if not dress else skin
+		var hip_r := leg_r * (1.0 if not dress else 0.84)       # sob a saia, o quadril não aparece
 		var leg_rings := [
-			[Vector3(x, 0.9, 0), 0.086 * leg_r, 0.09 * leg_r, leg_col if not dress else skin, _w(ul, 0.7, HIPS, 0.3)],
-			[Vector3(x, 0.78, 0), 0.077 * leg_r, 0.081 * leg_r, thigh_low, _w(ul)],
+			[Vector3(x, 0.9, 0), 0.086 * hip_r, 0.09 * hip_r, leg_col, _w(ul, 0.7, HIPS, 0.3)],
+			[Vector3(x, 0.78, 0), 0.077 * leg_r, 0.081 * leg_r, leg_col, _w(ul)],
 		]
+		if dress:                                               # o forro vai com a perna, até quase o joelho
+			leg_rings.append([Vector3(x, 0.585, 0), 0.066 * leg_r, 0.07 * leg_r, bottom, _w(ul)])
+			leg_rings.append([Vector3(x, 0.585, 0), 0.06 * leg_r, 0.064 * leg_r, skin, _w(ul)])
 		if shorts:
 			leg_rings.append([Vector3(x, 0.64, 0), 0.07 * leg_r, 0.073 * leg_r, bottom, _w(ul)])
 			leg_rings.append([Vector3(x, 0.64, 0), 0.064 * leg_r, 0.067 * leg_r, skin, _w(ul)])
@@ -630,14 +639,15 @@ static func _geometry(a: Dictionary) -> W:
 			w.ellipsoid(Vector3(x, 0.05, -0.048), Vector3(0.05, 0.05, 0.135), shoes, _w(ft))
 			if not hero:
 				w.box(Vector3(x, 0.013, -0.045), Vector3(0.096, 0.026, 0.275), _c("#1A1A1A", K_LEATHER), _w(ft))
-	# Saia / vestido
+	# Saia / vestido: para baixo, cada lado acompanha a perna dele
 	if dress:
 		w.loft([
 			[Vector3(0, 1.0, 0), 0.158 * s, 0.113 * s, bottom, _w(HIPS, 0.8, SPINE, 0.2)],
-			[Vector3(0, 0.86, 0), 0.19 * s, 0.15 * s, bottom, _w(HIPS)],
-			[Vector3(0, 0.62, 0.0), 0.22 * s, 0.18 * s, bottom, _w(HIPS)],
-			[Vector3(0, 0.52, 0.0), 0.225 * s, 0.185 * s, bottom, _w(HIPS)],
-		], 16)
+			[Vector3(0, 0.9, 0), 0.184 * s, 0.143 * s, bottom, _skirt.bind(0.12)],
+			[Vector3(0, 0.8, 0), 0.2 * s, 0.162 * s, bottom, _skirt.bind(0.4)],
+			[Vector3(0, 0.68, 0.0), 0.213 * s, 0.176 * s, bottom, _skirt.bind(0.66)],
+			[Vector3(0, 0.52, 0.0), 0.225 * s, 0.185 * s, bottom, _skirt.bind(0.8)],
+		], 18)
 	# Moletom com capuz: barra mais larga
 	if outfit == "hoodie":
 		w.loft([

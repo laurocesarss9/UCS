@@ -27,6 +27,7 @@ var stats := {"surgiram": 0, "viraram_npc": 0, "vieram_da_multidao": 0}
 
 var _mmi: MultiMeshInstance3D
 var _loops: Array[PackedVector3Array] = []
+var _sides: Array[PackedVector3Array] = []   # em cada ponto delas, um metro para o lado
 var _closed := PackedByteArray()
 # figurantes ativos: índices 0..count-1 (compactos; quem sai troca de lugar com o último)
 var _pos := PackedVector3Array()
@@ -34,6 +35,7 @@ var _yaw := PackedFloat32Array()
 var _loop := PackedInt32Array()
 var _target := PackedInt32Array()
 var _dir := PackedInt32Array()
+var _lane := PackedFloat32Array()    # metros para o lado da linha da rota
 var _speed := PackedFloat32Array()
 var _phase := PackedFloat32Array()
 var _walk := PackedFloat32Array()
@@ -56,12 +58,14 @@ func setup(c: Crowd) -> void:
 	_rng.seed = c.layout.seed_value + 991
 	for loop: Dictionary in c.layout.walk_loops:
 		_loops.append(loop["points"])
+		_sides.append(loop["sides"])
 		_closed.append(1 if bool(loop.get("closed", false)) else 0)
 	_pos.resize(MAX)
 	_yaw.resize(MAX)
 	_loop.resize(MAX)
 	_target.resize(MAX)
 	_dir.resize(MAX)
+	_lane.resize(MAX)
 	_speed.resize(MAX)
 	_phase.resize(MAX)
 	_walk.resize(MAX)
@@ -189,8 +193,7 @@ func _move(delta: float, center: Vector3) -> void:
 		else:
 			var w := move_toward(_walk[k], 1.0, delta * 2.0)
 			_walk[k] = w
-			var pts := _loops[_loop[k]]
-			var t := pts[_target[k]]
+			var t := _loops[_loop[k]][_target[k]] + _sides[_loop[k]][_target[k]] * _lane[k]
 			var to := t - p
 			var dist := Vector2(to.x, to.z).length()
 			var step := _speed[k] * w * delta
@@ -224,7 +227,7 @@ func _next_point(k: int) -> void:
 
 ## Vira NPC completo. Com a multidão cheia, dá meia-volta (ou, perto demais, entra assim mesmo).
 func _promote(k: int, force: bool) -> bool:
-	var ok := crowd.adopt_far(_row[k], _district[k], _pos[k], _yaw[k], _loop[k], _target[k], _dir[k],
+	var ok := crowd.adopt_far(_row[k], _district[k], _pos[k], _yaw[k], _loop[k], _target[k], _dir[k], _lane[k],
 		_speed[k] * maxf(_walk[k], 0.3), _phase[k], _umb[k] > 0, _umbrella_color(k), force)
 	if ok:
 		stats.viraram_npc += 1
@@ -285,7 +288,8 @@ func _tick(center: Vector3) -> void:
 		var r := crowd.route_sample(cand[_rng.randi() % cand.size()])
 		if not crowd.route_weight_ok(r, Crowd.FAR_BLOCK_WEIGHT):
 			continue
-		var p := crowd.route_spread(r, _rng)
+		var lane := crowd.route_lane(r, _rng)
+		var p: Vector3 = r.pos + r.side * lane
 		var d := p.distance_to(center)
 		if d < min_d or d > far - 8.0 or absf(p.y - center.y) > 40.0:
 			continue
@@ -296,7 +300,7 @@ func _tick(center: Vector3) -> void:
 			continue
 		if not _force_fill and d < VIEW_POP and _in_view(cam, p):
 			continue
-		_spawn(r, p, district, raining)
+		_spawn(r, p, lane, district, raining)
 		budget -= 1
 	_force_fill = false
 
@@ -305,7 +309,7 @@ func _in_view(cam: Camera3D, p: Vector3) -> bool:
 	return cam != null and cam.is_position_in_frustum(p + Vector3(0, 1.0, 0))
 
 
-func _spawn(r: Dictionary, p: Vector3, district: String, raining: bool) -> void:
+func _spawn(r: Dictionary, p: Vector3, lane: float, district: String, raining: bool) -> void:
 	var k := count
 	count += 1
 	var dir := 1 if _rng.randf() < 0.5 else -1
@@ -318,6 +322,7 @@ func _spawn(r: Dictionary, p: Vector3, district: String, raining: bool) -> void:
 	_loop[k] = int(r.loop)
 	_target[k] = target
 	_dir[k] = dir
+	_lane[k] = lane
 	_speed[k] = _rng.randf_range(1.05, 1.5)
 	_phase[k] = _rng.randf()
 	_walk[k] = 1.0
@@ -347,6 +352,7 @@ func adopt(npc: NPC) -> bool:
 	_loop[k] = npc.route_loop
 	_target[k] = int(st[0])
 	_dir[k] = int(st[1])
+	_lane[k] = npc.route_lane
 	_speed[k] = float(st[2])
 	_phase[k] = npc.walk_phase()
 	_walk[k] = 1.0
@@ -380,6 +386,7 @@ func _remove(k: int) -> void:
 		_loop[k] = _loop[last]
 		_target[k] = _target[last]
 		_dir[k] = _dir[last]
+		_lane[k] = _lane[last]
 		_speed[k] = _speed[last]
 		_phase[k] = _phase[last]
 		_walk[k] = _walk[last]

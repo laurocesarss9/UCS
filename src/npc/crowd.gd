@@ -45,7 +45,7 @@ var sense: RoadSense                     # quem está a pé diante de um carro
 var alerts: Dictionary = {}             # bairro → true (operação policial em andamento)
 
 var _pool: Array[NPC] = []
-var _routes: Array[Dictionary] = []      # amostras de rota: {pos, loop, next, district}
+var _routes: Array[Dictionary] = []      # amostras de rota: {pos, loop, next, prev, district, side, width}
 var _spots: Array[Dictionary] = []
 var _spot_taken: Dictionary = {}
 var _appearances: Dictionary = {}
@@ -73,6 +73,7 @@ func setup(l: CityLayout, tod: TimeOfDay, w: Weather) -> void:
 		var pts: PackedVector3Array = loop["points"]
 		var closed := bool(loop.get("closed", false))
 		var count := pts.size() if closed else pts.size() - 1
+		loop["sides"] = sides_of(pts, closed)
 		for i in count:
 			var j := (i + 1) % pts.size()
 			var seg := pts[j] - pts[i]
@@ -81,7 +82,7 @@ func setup(l: CityLayout, tod: TimeOfDay, w: Weather) -> void:
 			for k in n:
 				_routes.append({"pos": pts[i] + seg * (float(k) / n), "loop": li, "next": j,
 					"prev": i, "district": str(loop.get("district", "")), "closed": closed,
-					"side": side * float(loop.get("width", 1.0)) * 0.5})
+					"side": side, "width": float(loop.get("width", 0.8))})
 	_spots = layout.ambient_spots
 	for i in _routes.size():
 		_grid_add(_route_grid, _routes[i].pos, i)
@@ -146,9 +147,23 @@ func route_weight_ok(r: Dictionary, block_weight: float = BLOCK_WEIGHT) -> bool:
 	return not bool(r.get("closed", true)) or _rng.randf() < block_weight
 
 
-## Ponto de partida na rota, espalhado pela largura da calçada (o calçadão é largo).
-func route_spread(r: Dictionary, rng: RandomNumberGenerator) -> Vector3:
-	return (r["pos"] as Vector3) + (r["side"] as Vector3) * rng.randf_range(-1.0, 1.0)
+## Em cada ponto de uma rota, o vetor de um metro para o lado dela, para quem anda em paralelo (nas quinas, mais
+## comprido: a paralela dobra junto).
+static func sides_of(pts: PackedVector3Array, closed: bool) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	var n := pts.size()
+	for i in n:
+		var into := pts[i] - pts[posmod(i - 1, n)] if i > 0 or closed else pts[1] - pts[0]
+		var on := pts[(i + 1) % n] - pts[i] if i + 1 < n or closed else into
+		var a := Vector3(into.z, 0.0, -into.x).normalized()
+		var b := Vector3(on.z, 0.0, -on.x).normalized()
+		out.append((a + b) / maxf(1.0 + a.dot(b), 0.5))
+	return out
+
+
+## Faixa da calçada em que uma pessoa anda: tantos metros para o lado da linha da rota (o calçadão é largo).
+func route_lane(r: Dictionary, rng: RandomNumberGenerator) -> float:
+	return rng.randf_range(-0.5, 0.5) * float(r["width"])
 
 
 ## Moradores com agenda na rua agora.
@@ -309,7 +324,8 @@ func _spawn_on_route(center: Vector3, near_routes: PackedInt32Array) -> bool:
 		var r: Dictionary = _routes[near_routes[_rng.randi() % near_routes.size()]]
 		if not route_weight_ok(r):
 			continue
-		var p := route_spread(r, _rng)
+		var lane := route_lane(r, _rng)
+		var p: Vector3 = r["pos"] + r["side"] * lane
 		if not _valid_spawn(p, center, str(r.get("district", ""))):
 			continue
 		var loop: Dictionary = layout.walk_loops[int(r["loop"])]
@@ -323,7 +339,7 @@ func _spawn_on_route(center: Vector3, near_routes: PackedInt32Array) -> bool:
 		var npc := _take(str(r.get("district", "")))
 		npc.place(p, 0.0, false)
 		npc.set_pose("idle")
-		npc.follow_route(pts, closed, target_i, dir, _rng.randf_range(1.05, 1.5))
+		npc.follow_route(pts, closed, target_i, dir, _rng.randf_range(1.05, 1.5), loop["sides"], lane)
 		npc.route_loop = int(r["loop"])
 		_update_umbrella(npc, true)
 		return true
@@ -407,7 +423,7 @@ func route_sample(i: int) -> Dictionary:
 
 ## Figurante que chegou perto: vira NPC completo com a mesma aparência, rota e passo. Com a
 ## multidão cheia só entra se `force` (perto demais para continuar figurante).
-func adopt_far(row: int, district: String, pos: Vector3, yaw: float, loop: int, target_i: int, dir: int,
+func adopt_far(row: int, district: String, pos: Vector3, yaw: float, loop: int, target_i: int, dir: int, lane: float,
 		speed: float, phase: float, umbrella: bool, umbrella_col: Color, force: bool) -> bool:
 	if not enabled or (not force and active.size() >= _filler + 3):
 		return false
@@ -417,7 +433,7 @@ func adopt_far(row: int, district: String, pos: Vector3, yaw: float, loop: int, 
 	active.append(npc)
 	npc.place(pos, yaw, false)
 	npc.set_pose("idle")
-	npc.follow_route(l["points"], bool(l.get("closed", false)), target_i, dir, maxf(speed, 1.0))
+	npc.follow_route(l["points"], bool(l.get("closed", false)), target_i, dir, maxf(speed, 1.0), l["sides"], lane)
 	npc.route_loop = loop
 	npc.set_current_speed(speed)
 	npc.set_umbrella(umbrella, umbrella_col)
@@ -625,7 +641,9 @@ func send_walking(npc: NPC, speed: float = 1.35) -> void:
 		return
 	var r: Dictionary = _routes[best]
 	var loop: Dictionary = layout.walk_loops[int(r["loop"])]
-	npc.follow_route(loop["points"], bool(loop.get("closed", false)), int(r["next"]), 1, speed)
+	var half := float(r["width"]) * 0.5
+	npc.follow_route(loop["points"], bool(loop.get("closed", false)), int(r["next"]), 1, speed, loop["sides"],
+		clampf((npc.global_position - (r["pos"] as Vector3)).dot(r["side"]), -half, half))
 	npc.route_loop = int(r["loop"])
 
 
@@ -714,6 +732,11 @@ func _update_umbrella(npc: NPC, walker: bool) -> void:
 	var raining := weather != null and weather.rain > 0.25
 	var want := raining and walker and _rng.randf() < 0.7
 	npc.set_umbrella(want, UMBRELLA_COLORS[_rng.randi() % UMBRELLA_COLORS.size()])
+
+
+## Abre ou fecha o guarda-chuva de quem começou ou parou de andar.
+func refresh_umbrella(npc: NPC) -> void:
+	_update_umbrella(npc, npc.is_walking())
 
 
 func _refresh_umbrellas() -> void:

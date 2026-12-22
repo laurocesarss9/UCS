@@ -63,6 +63,7 @@ var airborne := 0.0                   # segundos sem nenhuma roda no chão
 var firm := Transform3D.IDENTITY      # último lugar bom (volta para cá se cair do mapa ou capotar)
 
 static var loose: Array[Vehicle] = []  # os que estão soltos na física (a frota se prepara para eles)
+static var lit: Array[Vehicle] = []    # os que estão de farol aceso (FleetLights desenha o facho no chão)
 
 var _car: Dictionary = {}
 var _query := PhysicsShapeQueryParameters3D.new()
@@ -211,6 +212,7 @@ func _enter_tree() -> void:
 
 func _exit_tree() -> void:
 	loose.erase(self)
+	lit.erase(self)
 	mover.hide()
 
 

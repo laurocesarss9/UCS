@@ -24,6 +24,7 @@ const FAST := 14.5                    # nas avenidas
 const TURN_SPEED := 4.8
 const GRID := 32.0
 const CROSS_GAP := 2.4                # conversões que passam a menos disto uma da outra se cruzam
+const SWEEP := 3.6                    # e a menos disto, se um dos dois for um ônibus: ele varre mais rua ao virar
 
 
 class Lane:
@@ -41,6 +42,7 @@ class Lane:
 	var turn := Turn.STRAIGHT
 	var group := 0                           # faixa: a que fase do sinal obedece
 	var conflicts: Array[Lane] = []
+	var tight: Array[Lane] = []              # conversões que passam rente: com um ônibus, também conflitam
 	var forks: Dictionary = {}               # conversões que saem da mesma faixa → metros até se separarem
 	var walks: Array[Vector3] = []           # faixas de pedestres no caminho: (entra, sai, índice em `crossings`)
 	var dir := Vector3.FORWARD               # sentido (nas conversões, o de quem entra)
@@ -321,9 +323,14 @@ func _turns(j: Junction) -> void:
 				var apart := _fork(j.turns[i], j.turns[k])
 				j.turns[i].forks[j.turns[k]] = apart
 				j.turns[k].forks[j.turns[i]] = apart
-			elif _cross(j.turns[i], j.turns[k]):
+				continue
+			var gap := _gap(j.turns[i], j.turns[k])
+			if gap < CROSS_GAP:
 				j.turns[i].conflicts.append(j.turns[k])
 				j.turns[k].conflicts.append(j.turns[i])
+			elif gap < SWEEP:
+				j.turns[i].tight.append(j.turns[k])
+				j.turns[k].tight.append(j.turns[i])
 
 
 func _turn(j: Junction, a: Lane, b: Lane, turn: int) -> void:
@@ -387,17 +394,18 @@ static func _fork(a: Lane, b: Lane) -> float:
 	return s
 
 
-static func _cross(a: Lane, b: Lane) -> bool:
+## A quantos metros um do outro dois caminhos passam (zero se acabam na mesma faixa).
+static func _gap(a: Lane, b: Lane) -> float:
 	if a.next[0] == b.next[0]:
-		return true
+		return 0.0
 	var n := int(ceilf(a.length / 1.5))
 	var m := int(ceilf(b.length / 1.5))
+	var best := INF
 	for i in n + 1:
 		var p := a.at(a.length * i / n)
 		for k in m + 1:
-			if p.distance_squared_to(b.at(b.length * k / m)) < CROSS_GAP * CROSS_GAP:
-				return true
-	return false
+			best = minf(best, p.distance_squared_to(b.at(b.length * k / m)))
+	return sqrt(best)
 
 
 # ------------------------------------------------------------------ o que fica de pé

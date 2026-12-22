@@ -1,20 +1,29 @@
 class_name MapScreen
 extends MenuScreen
 ## Mapa da cidade em tela cheia: arrastar/rolar (mouse), analógicos ou WASD/+/- e dois dedos para mover
-## e aproximar. Mostra bairros, ruas, pontos de interesse, objetivo e a posição do jogador.
+## e aproximar. Mostra bairros, ruas, pontos de interesse e de ônibus, objetivo, a rota e a posição do jogador.
+## Um clique (ou toque) sem arrastar marca o destino; de novo em cima dele, desmarca. No controle e no teclado,
+## quem marca é a mira do centro da tela.
 
 const MARGIN_TL := Vector2(280, 170)    # quanto o mapa pode ceder ao título e à legenda, em pixels
 const MARGIN_BR := Vector2(330, 90)
-const TIPS := {"keyboard": "Arraste para mover · roda do mouse aproxima · Esc ou M fecha",
-	"gamepad": "Analógicos movem · gatilhos aproximam · B fecha", "touch": "Arraste para mover · dois dedos aproximam"}
+const TIPS := {"keyboard": "Clique marca o destino · arraste para mover · roda do mouse aproxima · Esc ou M fecha",
+	"gamepad": "A marca o destino · analógicos movem · gatilhos aproximam · B fecha",
+	"touch": "Toque marca o destino · arraste para mover · dois dedos aproximam"}
+const CLICK := 9.0                      # andou menos que isto, foi um clique
+const ON_MARK := 26.0                   # clicar a esta distância da marca a apaga
+const LINES_FROM := 1.7                 # daqui para perto, os pontos dizem que linhas param neles
 
 var world: World
+var guide: RouteGuide
 var _canvas: Control
 var _texture: Texture2D
 var _origin := Vector2.ZERO
 var _center := Vector2.ZERO     # mundo (x, z) no centro da tela
 var _zoom := 0.9                # pixels de tela por metro
 var _dragging := false
+var _moved := 0.0                       # quanto o cursor andou desde que o botão desceu
+var _aim := false                       # movendo pelo controle ou teclado: mostra a mira do centro
 var _pinch := Pinch.new()
 var _legend: VBoxContainer
 var _tip: Label
@@ -76,6 +85,7 @@ func setup(w: World) -> void:
 func refresh() -> void:
 	_pinch.clear()
 	_dragging = false
+	_aim = InputConfig.last_device == "gamepad"
 	_tip.text = TIPS.get(InputConfig.last_device, TIPS.keyboard)
 	var p := WorldRegistry.player
 	if p != null:
@@ -91,7 +101,10 @@ func _process(delta: float) -> void:
 	var pan := move + look
 	if pan.length() > 0.05:
 		_center += pan * delta * 420.0 / _zoom
+		_aim = true
 		_redraw()
+	elif guide != null and not guide.line.is_empty():
+		_canvas.queue_redraw()
 	if Input.is_action_pressed("map_zoom_in"):
 		_set_zoom(_zoom * (1.0 + delta * 1.5))
 	elif Input.is_action_pressed("map_zoom_out"):
@@ -122,13 +135,40 @@ func _unhandled_input(event: InputEvent) -> void:
 		back()
 		get_viewport().set_input_as_handled()
 		return
+	if visible and _aim and event.is_action_pressed("ui_accept") and get_viewport().gui_get_focus_owner() == null:
+		mark_at(_canvas.size * 0.5)
+		get_viewport().set_input_as_handled()
+		return
 	super(event)
+
+
+## Marca o destino neste ponto da tela, ou apaga a marca se for em cima dela.
+func mark_at(p: Vector2) -> void:
+	if guide == null:
+		return
+	var old := guide.marked()
+	if old.is_finite() and _w2s(old.x, old.z).distance_to(p) < ON_MARK:
+		guide.unmark()
+		AudioManager.play_ui("hover")
+	else:
+		var at := _center + (p - _canvas.size * 0.5) / _zoom
+		if not world.layout.bounds.has_point(at):
+			return
+		guide.mark(at.x, at.y)
+		AudioManager.play_ui("objetivo")
+	guide.update()
+	_redraw()
 
 
 func _on_canvas_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.button_index == MOUSE_BUTTON_LEFT:
+			if mb.pressed:
+				_moved = 0.0
+				_aim = false
+			elif _dragging and _moved < CLICK and _pinch.fingers() < 2:
+				mark_at(mb.position)
 			_dragging = mb.pressed
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
 			_set_zoom(_zoom * 1.15, mb.position)
@@ -137,10 +177,12 @@ func _on_canvas_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion and _dragging and _pinch.fingers() < 2:
 		# um dedo só também chega aqui, como movimento de mouse
 		_center -= (event as InputEventMouseMotion).relative / _zoom
+		_moved += (event as InputEventMouseMotion).relative.length()
 		_redraw()
 	elif event is InputEventScreenTouch or event is InputEventScreenDrag:
 		var p := _pinch.feed(event)
 		if not p.is_empty():
+			_moved = INF                 # dois dedos: não é um toque no mapa
 			_set_zoom(_zoom * float(p.factor), p.center)
 	elif event is InputEventMagnifyGesture:
 		_set_zoom(_zoom * (event as InputEventMagnifyGesture).factor, (event as InputEventMagnifyGesture).position)
@@ -175,6 +217,12 @@ func _draw_map() -> void:
 					_canvas.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
 				else:
 					_shadow_text(f_semi, sp, text, fs2, Color(1, 1, 1, 0.75), true)
+	if guide != null and not guide.line.is_empty():
+		var way := PackedVector2Array()
+		for q in guide.line:
+			way.append(_w2s(q.x, q.z))
+		MapIcons.draw_route(_canvas, way, guide.color, clampf(4.0 * _zoom, 3.5, 8.0))
+	_draw_stops(f_semi)
 	# Pontos de interesse com nome
 	for id: String in WorldRegistry.pois:
 		var poi: Dictionary = WorldRegistry.pois[id]
@@ -200,6 +248,21 @@ func _draw_map() -> void:
 	if player != null:
 		var pp := _w2s(player.global_position.x, player.global_position.z)
 		MapIcons.draw_player(_canvas, pp, -player.global_rotation.y, 13.0)
+	if _aim:
+		var c := _canvas.size * 0.5
+		for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+			_canvas.draw_line(c + d * 7.0, c + d * 20.0, Color(0, 0, 0, 0.6), 5.0)
+			_canvas.draw_line(c + d * 7.0, c + d * 20.0, Color.WHITE, 2.0)
+
+
+func _draw_stops(f: Font) -> void:
+	if world == null or _zoom < 0.7:
+		return
+	for st in world.layout.bus.stops:
+		var q := _w2s(st.pos.x, st.pos.z)
+		MapIcons.draw_bus(_canvas, q, clampf(5.0 * _zoom, 5.0, 9.0))
+		if _zoom >= LINES_FROM:
+			_shadow_text(f, q + Vector2(15, 6), " · ".join(st.lines.map(func(l: BusNetwork.Line) -> String: return str(l.id))), 14, Color("#9CC4FF"), false)
 
 
 func _shadow_text(f: Font, p: Vector2, text: String, fs: int, col: Color, centered: bool) -> void:

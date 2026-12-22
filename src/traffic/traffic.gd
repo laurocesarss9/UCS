@@ -53,6 +53,8 @@ var clock: TimeOfDay
 var plan := SignalPlan.new()
 var crosswalks: Crosswalks
 var lights: TrafficLights
+var buses: BusService                    # as linhas de ônibus
+var sound := TrafficSound.new()
 var cars: Array[TrafficCar] = []
 var others: Array[RoadMover] = []        # veículos de fora do trânsito, por perto
 var sirens: Array[RoadMover] = []
@@ -92,11 +94,14 @@ func setup(l: CityLayout, f: Fleet, c: Crowd, tod: TimeOfDay) -> void:
 	lights = TrafficLights.new()
 	add_child(lights)
 	lights.setup(l, plan)
+	add_child(sound)
+	sound.setup(self)
 	_data = Util.load_json(DATA)
 	for i in net.lanes.size():
 		_on.append([])
 	for i in net.junctions.size():
 		_boxes.append(Box.new())
+	buses = BusService.new(self)
 	EventBus.player_teleported.connect(func(_p: Vector3) -> void: restart())
 	fleet.crowded_out.connect(_on_crowded_out)
 
@@ -143,6 +148,7 @@ func advance(delta: float, hour: float) -> void:
 	_fill_t -= delta
 	if _fill_t <= 0.0 or _warm > 0.0:
 		_fill_t = TICK
+		buses.show(_warm > 0.0)
 		_fill(_warm > 0.0)
 	_warm = maxf(0.0, _warm - delta)
 	for i in range(cars.size() - 1, -1, -1):
@@ -154,11 +160,12 @@ func advance(delta: float, hour: float) -> void:
 			_free_boxes(c)
 			c.think(THINK * delta)
 			_reconsider(c)
-			if c.limping and c.position().distance_to(center()) > LIMP_AWAY and not _seen(c.position()):
+			if c.limping and c.position().distance_to(center()) > LIMP_AWAY and not sees(c):
 				_heal(c)
 		c.step(delta)
 		if c.lane.edge == 1 and c.s > c.lane.length - 1.0:
 			drop(c)
+	buses.tick(delta, hour)
 
 
 ## Quem está preso há muito tempo tenta outro caminho; fora da vista, some.
@@ -171,7 +178,7 @@ func _reconsider(c: TrafficCar) -> void:
 			and not _signed_red(c):
 		c.route.clear()
 		extend(c)
-	if c.waiting > 40.0 and not _signed_red(c) and not _seen(c.position()):
+	if c.waiting > 40.0 and not _signed_red(c) and not sees(c):
 		drop(c)
 
 
@@ -212,7 +219,7 @@ func _watch_loose(c: TrafficCar, delta: float) -> void:
 		v.refresh_lights()
 	if c.tended:
 		return
-	var away := v.global_position.distance_to(center()) > LIMP_AWAY and not _seen(v.global_position)
+	var away := v.global_position.distance_to(center()) > LIMP_AWAY and not sees(c)
 	if c.calm_t > 5.0 + c.patience and v.condition > WRECK and not _crowded(v, 0.6) and _back_to_lane(c):
 		return
 	if away and c.calm_t > 8.0:
@@ -270,7 +277,7 @@ func _back_to_lane(c: TrafficCar) -> bool:
 	var best: Lane = null
 	var score := INF
 	for l: Lane in net.lanes_near(xf.origin, 6.0) + net.turns_at(xf.origin):
-		if not l.open or c.long and l.junction == null and l.count < 2:
+		if not l.open or l.junction == null and not _fits_street(l, c):
 			continue
 		var at := net.project(l, xf.origin)
 		if at < 1.0 and l.junction == null or at > l.length - 0.5:
@@ -291,6 +298,7 @@ func _back_to_lane(c: TrafficCar) -> bool:
 	c.prev = best.prev[0] if best.junction != null else null
 	c.s = s
 	c.side = (xf.origin - best.at(s)).dot(Vector3(-dir.z, 0.0, dir.x))
+	c.tail = c.side
 	c.side_v = 0.0
 	c.yaw_off = angle_difference(CityLayout.yaw_from_dir(dir), CityLayout.yaw_from_dir(fwd))
 	c.v = maxf(v.speed, 0.0)
@@ -342,6 +350,17 @@ func _join(c: TrafficCar, l: Lane) -> void:
 	list.insert(i, c)
 
 
+## Lugar do carro na fila da faixa. Quem passou por um ônibus encostado no ponto troca de lugar com ele.
+func place_in(l: Lane, c: TrafficCar) -> int:
+	var list := _on[l.id]
+	var i := list.find(c)
+	while i >= 0 and i < list.size() - 1 and (list[i + 1] as TrafficCar).s < c.s:
+		list[i] = list[i + 1]
+		i += 1
+		list[i] = c
+	return i
+
+
 ## Passou do fim da faixa: entra na próxima do caminho.
 func next_lane(c: TrafficCar) -> void:
 	_on[c.lane.id].erase(c)
@@ -374,7 +393,12 @@ func left_lane(c: TrafficCar) -> void:
 ## Esta conversão serve para este carro?
 func _may_take(t: Lane, c: TrafficCar) -> bool:
 	var to := t.next[0]
-	return t.open and to.open and not (c.long and to.count < 2) and not _is_closed(to)
+	return t.open and to.open and _fits_street(to, c) and not is_closed(to)
+
+
+## Ônibus só anda em avenida, a não ser nas ruas por onde passa a linha dele.
+func _fits_street(l: Lane, c: TrafficCar) -> bool:
+	return not c.long or l.count > 1 or c.trip != null and c.trip.line.start.has(l.id)
 
 
 ## Há saída no fim desta faixa?
@@ -387,7 +411,7 @@ func leads_on(l: Lane, c: TrafficCar) -> bool:
 	return false
 
 
-func _is_closed(l: Lane) -> bool:
+func is_closed(l: Lane) -> bool:
 	for r in closed:
 		if r.has_point(Vector2(l.pts[0].x, l.pts[0].z)) or r.has_point(Vector2(l.pts[1].x, l.pts[1].z)) \
 				or r.has_point(Vector2((l.pts[0].x + l.pts[1].x) * 0.5, (l.pts[0].z + l.pts[1].z) * 0.5)):
@@ -415,6 +439,10 @@ func extend(c: TrafficCar) -> void:
 
 
 func _pick_turn(l: Lane, c: TrafficCar) -> Lane:
+	if c.trip != null and c.trip.line.turns.has(l.id):
+		var way: Lane = c.trip.line.turns[l.id]
+		if _may_take(way, c) and float(_blocked.get(way.next[0].id, 0.0)) <= now:
+			return way
 	var ways: Array[Lane] = []
 	var weights := PackedFloat32Array()
 	for t in l.next:
@@ -439,10 +467,14 @@ func claim(c: TrafficCar, t: Lane, d: float) -> bool:
 	var j := t.junction
 	var box := _boxes[j.id]
 	var signed := j.lights and not plan.asleep
+	# uma sirene vem pela outra rua: quem ainda pode parar, para, mesmo no verde e já com a vez
+	var yields := d > 0.2 and not sirens.is_empty() and _siren_due(c, j) and c.can_stop(d, 4.5)
 	if c.claims.has(t):
-		if not signed or plan.aspect(j, t.group) == SignalPlan.Aspect.GREEN or d < 0.2 or not c.can_stop(d, 3.0):
+		if not yields and (not signed or plan.aspect(j, t.group) == SignalPlan.Aspect.GREEN or d < 0.2 or not c.can_stop(d, 3.0)):
 			return true
-		_unclaim(c, t)                        # demorou demais e o sinal fechou
+		_unclaim(c, t)                        # ou demorou demais e o sinal fechou
+	if yields:
+		return false
 	if signed:
 		match plan.aspect(j, t.group):
 			SignalPlan.Aspect.RED:
@@ -453,8 +485,6 @@ func claim(c: TrafficCar, t: Lane, d: float) -> bool:
 			SignalPlan.Aspect.GREEN:
 				if c.v < 1.0 and plan.since(j, t.group) < c.react + 0.4:
 					return false
-	if not sirens.is_empty() and _siren_due(c, j) and c.can_stop(d, 4.5):
-		return false
 	if not box.queue.has(c):
 		box.queue.append(c)
 	if j.lights and plan.asleep and t.group == 1 and (c.line_t < 0.5 or _avenue_coming(t)) and c.line_t < 15.0:
@@ -462,13 +492,13 @@ func claim(c: TrafficCar, t: Lane, d: float) -> bool:
 	if not _room_beyond(c, t, box):
 		return false
 	for o: TrafficCar in box.claims:
-		if o != c and t.conflicts.has(box.claims[o]):
+		if o != c and _clash(c, t, o, box.claims[o]):
 			return false
 	for o in box.queue:
 		if o == c:
 			break
 		var way := o.next_turn()
-		if way != null and way.junction == j and o.line_t > (10.0 if signed else 0.3) and t.conflicts.has(way) and _room_beyond(o, way, box):
+		if way != null and way.junction == j and o.line_t > (10.0 if signed else 0.3) and _clash(c, t, o, way) and _room_beyond(o, way, box):
 			return false                      # chegou antes
 	box.queue.erase(c)
 	box.claims[c] = t
@@ -476,7 +506,12 @@ func claim(c: TrafficCar, t: Lane, d: float) -> bool:
 	return true
 
 
-## Uma sirene chega a este cruzamento por outra rua? Quem ainda pode parar, para, mesmo no verde.
+## Os dois não podem fazer estas conversões ao mesmo tempo?
+func _clash(c: TrafficCar, t: Lane, o: TrafficCar, other: Lane) -> bool:
+	return t.conflicts.has(other) or (c.long or o.long) and t.tight.has(other)
+
+
+## Uma sirene chega a este cruzamento por outra rua?
 func _siren_due(c: TrafficCar, j: RoadNetwork.Junction) -> bool:
 	for m in sirens:
 		var to := Vector3(j.center.x, 0.0, j.center.z) - Vector3(m.pos.x, 0.0, m.pos.z)
@@ -701,9 +736,9 @@ func _fill(warm: bool) -> void:
 		if car.tended:
 			continue
 		var d := car.position().distance_to(c)
-		if d > GONE and (d > SIGHT or not _seen(car.position())):
+		if d > GONE and (d > SIGHT or not sees(car)):
 			drop(car)
-		elif cars.size() > want + 3 and d > NEAR_SPAWN and not _seen(car.position()):
+		elif cars.size() > want + 3 and d > NEAR_SPAWN and not sees(car) and (car.trip == null or want == 0):
 			drop(car)
 	if cars.size() >= want:
 		return
@@ -715,14 +750,19 @@ func _fill(warm: bool) -> void:
 		tries -= 1
 		var l := _lanes[rng.rand_weighted(_weights)]
 		var at := rng.randf_range(3.0, maxf(l.length - 6.0, 4.0))
-		var p := l.at(at)
-		var d := p.distance_to(c)
-		if warm:
-			if d < 16.0 or d > FAR_SPAWN:
-				continue
-		elif d > OPEN_SPAWN + 20.0 or d < NEAR_SPAWN or d < OPEN_SPAWN and _seen(p):
-			continue
-		spawn(_pick_kind(l), l, at)
+		if may_appear(l.at(at), l.dir, 0.0, warm):
+			spawn(_pick_kind(l), l, at)
+
+
+## Pode surgir um carro aqui? Longe e fora da vista (`reach`: até onde vai de cada lado do meio dele); depois de um
+## corte de imagem, em qualquer lugar que não seja em cima do jogador.
+func may_appear(p: Vector3, dir: Vector3, reach: float, warm: bool) -> bool:
+	var d := p.distance_to(center())
+	if warm:
+		return d > 16.0 + reach and d < FAR_SPAWN
+	if d > OPEN_SPAWN + 20.0 or d < NEAR_SPAWN + reach:
+		return false
+	return d > OPEN_SPAWN or not _any_seen(p, dir, reach)
 
 
 func _find_lanes(c: Vector3) -> void:
@@ -732,7 +772,7 @@ func _find_lanes(c: Vector3) -> void:
 	_lanes.clear()
 	_weights.clear()
 	for l in net.lanes_near(c, FAR_SPAWN + 30.0):
-		if l.length < 12.0 or _is_closed(l):
+		if l.length < 12.0 or is_closed(l):
 			continue
 		_lanes.append(l)
 		_weights.append(l.length * (AVENUE_WEIGHT if l.count > 1 else 1.0))
@@ -745,9 +785,10 @@ func _pick_kind(_l: Lane) -> String:
 	return kinds[rng.rand_weighted(weights)]
 
 
-## Põe um carro na faixa. Nulo se não houver espaço para ele ali.
-func spawn(kind: String, l: Lane, at: float) -> TrafficCar:
-	var c := TrafficCar.new(self, kind, rng.randf())
+## Põe um carro na faixa (`trip`: ônibus em serviço numa linha). Nulo se não houver espaço para ele ali.
+func spawn(kind: String, l: Lane, at: float, trip: BusTrip = null) -> TrafficCar:
+	var c := TrafficCar.new(self, kind, rng.randf() * (1.0 if trip == null else 0.55))
+	c.trip = trip
 	if at < c.half.y or at > l.length - c.half.y:
 		at = clampf(at, c.half.y, maxf(l.length - c.half.y - 0.5, c.half.y))
 	for list: Array in [_on[l.id]] + l.next.map(func(t: Lane) -> Array: return _on[t.id]) + l.prev.map(func(t: Lane) -> Array: return _on[t.id]):
@@ -762,7 +803,8 @@ func spawn(kind: String, l: Lane, at: float) -> TrafficCar:
 	c.v = minf(l.speed * 0.7, sqrt(2.0 * 2.0 * maxf(c.to_line(), 0.0)))
 	var m := VehicleCatalog.model(kind)
 	var paint := VehicleCatalog.paint_index(Color(String(m.color))) if m.has("color") else rng.randi() % VehicleCatalog.PAINTS.size()
-	c.body = fleet.add_moving(kind, paint, rng.randi() % VehicleCatalog.PLATES, Transform3D(Basis.IDENTITY, l.at(at)))
+	var plate := trip.plate() if trip != null else rng.randi() % VehicleCatalog.PLATES
+	c.body = fleet.add_moving(kind, paint, plate, Transform3D(Basis.IDENTITY, l.at(at)))
 	c.body.owner = c
 	stats.surgiram += 1
 	c.number = stats.surgiram
@@ -787,12 +829,23 @@ func _off_lanes(c: TrafficCar) -> void:
 
 
 func drop(c: TrafficCar) -> void:
+	if c.trip != null:
+		c.trip.leave_street()
 	cars.erase(c)
 	_off_lanes(c)
 	c.mover.hide()
 	c.body.owner = null
 	fleet.remove(c.body)
 	stats.sumiram += 1
+
+
+## Algum pedaço deste carro aparece na imagem agora?
+func sees(c: TrafficCar) -> bool:
+	return _any_seen(c.position(), c.forward(), c.half.y if c.long else 0.0)
+
+
+func _any_seen(p: Vector3, dir: Vector3, reach: float) -> bool:
+	return _seen(p) or reach > 0.0 and (_seen(p + dir * reach) or _seen(p - dir * reach))
 
 
 ## Está na imagem agora? (dentro do quadro e sem prédio na frente)

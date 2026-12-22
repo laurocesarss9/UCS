@@ -160,12 +160,12 @@ func _clean(test: String) -> void:
 	await _until(func() -> bool: return police.find_children("Panico*", "", false, false).is_empty(), 28.0)
 	_check(WorldRegistry.markers.is_empty(), "%s: marcadores sobrando %s" % [test, WorldRegistry.markers.keys()])
 	_check(not DialogueManager.is_active() and player.control_enabled, "%s: controle preso" % test)
-	var stuck := 0
-	for n in session.crowd.active + session.crowd.guests:
-		if n.busy_by != null or n.held:
-			stuck += 1
-	_check(stuck == 0, "%s: %d pessoas presas" % [test, stuck])
-	_check(session.crowd.guests.is_empty(), "%s: %d figurantes de cena esquecidos" % [test, session.crowd.guests.size()])
+	# quem está subindo ou descendo de um ônibus é assunto da linha, não da cena
+	var bus := session.traffic.buses
+	var stuck := (session.crowd.active + session.crowd.guests).filter(func(n: NPC) -> bool: return (n.busy_by != null or n.held) and n.busy_by != bus)
+	_check(stuck.is_empty(), "%s: %d pessoas presas" % [test, stuck.size()])
+	var left := session.crowd.guests.filter(func(n: NPC) -> bool: return n.busy_by != bus)
+	_check(left.is_empty(), "%s: %d figurantes de cena esquecidos" % [test, left.size()])
 	_check(player.rig.pose == "idle", "%s: pose do Ventura: %s" % [test, player.rig.pose])
 
 

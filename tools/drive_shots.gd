@@ -123,6 +123,35 @@ func _descer() -> void:
 	await _shot("descer_2_a_pe")
 
 
+## O guia da rota: a pé, ao volante (seguindo a linha) e no mapa da cidade, de longe e de perto.
+func _rota() -> void:
+	var guide := session.guide
+	ui.show_hud(true)
+	guide.mark(-60.0, 212.0)
+	await _seconds(0.6)
+	await _shot("rota_1_a_pe")
+	await _board()
+	await _seconds(0.5)
+	var bot := DriveBot.new(driving)
+	bot.follow(guide.line)
+	var t := 0.0
+	while t < 40.0 and not bot.done and not (guide.next_turn().get("dist", 0.0) < 35.0 and car.speed > 6.0):
+		bot.tick(get_physics_process_delta_time())
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+	await _shot("rota_2_volante")
+	bot.stop()
+	_drive(0.0, 0.0, true)
+	ui.push(ui.map_screen)
+	ui.map_screen._set_zoom(0.9)
+	await _seconds(0.3)
+	await _shot("rota_3_mapa")
+	ui.map_screen._set_zoom(2.0)
+	await _seconds(0.3)
+	await _shot("rota_4_mapa_perto")
+	ui.pop()
+
+
 ## A rua com os carros parados, de perto e de longe.
 func _rua() -> void:
 	var i := 0

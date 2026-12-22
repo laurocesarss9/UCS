@@ -11,15 +11,20 @@ const STYLES := {
 	"plaza": {"color": Color("#4CC38A"), "glyph": "L"},
 	"beach": {"color": Color("#E0A21B"), "glyph": "~"},
 	"landmark": {"color": Color("#B08A5A"), "glyph": "H"},
+	"bus": {"color": Color("#1E57A8"), "glyph": ""},
 }
 
 const LEGEND := [
 	["police", "Polícia"], ["hospital", "Saúde"], ["shop", "Comércio"], ["community", "Comunidade"],
 	["view", "Mirante"], ["plaza", "Praça"], ["beach", "Praia"], ["landmark", "Marco histórico"],
+	["bus", "Ponto de ônibus"],
 ]
 
 
 static func draw_icon(ci: CanvasItem, p: Vector2, icon: String, radius: float, font: Font) -> void:
+	if icon == "bus":
+		draw_bus(ci, p, radius * 0.8)
+		return
 	var st: Dictionary = STYLES.get(icon, {"color": Color("#9AA4AF"), "glyph": "•"})
 	ci.draw_circle(p, radius + 2.0, Color(0, 0, 0, 0.55))
 	ci.draw_circle(p, radius, st["color"])
@@ -27,6 +32,24 @@ static func draw_icon(ci: CanvasItem, p: Vector2, icon: String, radius: float, f
 	var fs := int(radius * 1.45)
 	var w := font.get_string_size(glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 	ci.draw_string(font, p + Vector2(-w * 0.5, fs * 0.36), glyph, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, Color.WHITE)
+
+
+## Plaquinha azul com um ônibus de frente.
+static func draw_bus(ci: CanvasItem, p: Vector2, r: float) -> void:
+	ci.draw_rect(Rect2(p - Vector2(r, r) * 1.16, Vector2(r, r) * 2.32), Color(0, 0, 0, 0.55))
+	ci.draw_rect(Rect2(p - Vector2(r, r), Vector2(r, r) * 2.0), STYLES.bus.color)
+	ci.draw_rect(Rect2(p + Vector2(-0.6, -0.66) * r, Vector2(1.2, 1.14) * r), Color.WHITE)
+	ci.draw_rect(Rect2(p + Vector2(-0.44, -0.46) * r, Vector2(0.88, 0.42) * r), STYLES.bus.color)
+	for s: float in [-1.0, 1.0]:
+		ci.draw_rect(Rect2(p + Vector2(0.36 * s - 0.14, 0.48) * r, Vector2(0.28, 0.22) * r), Color.WHITE)
+
+
+## A linha da rota, com contorno para aparecer sobre qualquer rua. `pts` já em coordenadas da tela.
+static func draw_route(ci: CanvasItem, pts: PackedVector2Array, col: Color, width: float) -> void:
+	if pts.size() < 2:
+		return
+	ci.draw_polyline(pts, Color(0, 0, 0, 0.5), width + 3.0, true)
+	ci.draw_polyline(pts, col, width, true)
 
 
 static func draw_waypoint(ci: CanvasItem, p: Vector2, r: float, col: Color = UITheme.ACCENT) -> void:

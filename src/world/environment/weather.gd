@@ -11,6 +11,8 @@ const PRESETS := {
 	"tempestade": {"clouds": 1.0, "dark": 0.78, "fog": 0.48, "rain": 1.0, "wind": 1.0, "sun": 0.12, "lightning": true},
 	"neblina": {"clouds": 0.6, "dark": 0.22, "fog": 1.0, "rain": 0.0, "wind": 0.1, "sun": 0.4},
 }
+const RAIN_DAY := Color(0.78, 0.83, 0.9, 0.32)
+const RAIN_NIGHT := Color(0.5, 0.55, 0.66, 0.2)
 const LABELS := {
 	"limpo": "Céu limpo", "nublado": "Nublado", "chuva_leve": "Garoa", "chuva": "Chuva",
 	"tempestade": "Tempestade", "neblina": "Neblina",
@@ -101,6 +103,7 @@ func _update_rain() -> void:
 	if _rain_fx.emitting != on:
 		_rain_fx.emitting = on
 	_rain_fx.amount_ratio = clampf(rain, 0.05, 1.0)
+	(_rain_fx.draw_pass_1 as QuadMesh).material.set("albedo_color", RAIN_DAY.lerp(RAIN_NIGHT, TimeOfDay.night))
 	var pm := _rain_fx.process_material as ParticleProcessMaterial
 	pm.direction = Vector3(wind * 0.25, -1.0, wind * 0.1).normalized()
 
@@ -147,7 +150,10 @@ func _make_rain(amount: int) -> GPUParticles3D:
 	var mat := StandardMaterial3D.new()
 	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.albedo_color = Color(0.78, 0.83, 0.9, 0.32)
+	mat.albedo_color = RAIN_DAY
+	mat.distance_fade_mode = BaseMaterial3D.DISTANCE_FADE_PIXEL_ALPHA      # colados na câmera, os pingos somem
+	mat.distance_fade_min_distance = 0.9
+	mat.distance_fade_max_distance = 3.6
 	mat.billboard_mode = BaseMaterial3D.BILLBOARD_FIXED_Y
 	mat.billboard_keep_scale = true
 	mat.cull_mode = BaseMaterial3D.CULL_DISABLED

@@ -54,6 +54,7 @@ func _ready() -> void:
 	_check_confronts()
 	_check_driving()
 	_check_operations(world.layout)
+	_check_buses(world.layout)
 	for w in warnings:
 		print("  aviso: " + w)
 	for e in errors:
@@ -715,6 +716,33 @@ func _check_driving() -> void:
 		var c: Variant = PoliceText.node("direcao/consequencias/" + key)
 		if _expect(c is Dictionary, "direcao.json: sem consequência '%s'" % key):
 			_check_outcome(c, "direcao.json: consequência '%s'" % key)
+
+
+## Linhas de ônibus (data/world/onibus.json): cada uma achou caminho e pontos na malha, e os letreiros
+## desenhados são os de agora.
+func _check_buses(layout: CityLayout) -> void:
+	var d: Dictionary = Util.load_json(BusNetwork.DATA)
+	var defs: Array = d.get("linhas", [])
+	var drawn: Array = JSON.parse_string(FileAccess.get_file_as_string("res://tools/vehicles/letreiros.json"))
+	_expect(str(d.get("empresa", "")) != "", "onibus.json: sem empresa")
+	_expect(defs.size() >= 1 and defs.size() <= 8, "onibus.json: %d linhas (a arte dos letreiros tem 8 fileiras)" % defs.size())
+	var seen := {}
+	for i in defs.size():
+		var def: Dictionary = defs[i]
+		var where := "onibus.json: linha %s" % str(def.get("id", "?"))
+		_expect(str(def.get("id", "")).is_valid_int() and not seen.has(def.id), "%s: número repetido ou inválido" % where)
+		seen[def.id] = true
+		_expect(str(def.get("nome", "")).contains("×"), "%s: o nome diz as duas pontas (A × B)" % where)
+		_expect(i < drawn.size() and drawn[i] == "%s %s" % [def.id, def.letreiro],
+			"%s: o letreiro mudou; rode tools/vehicles/gen_liveries.py letreiros" % where)
+		var cars: Array = def.get("carros", [])
+		_expect(cars.size() == 2 and int(cars[0]) >= int(cars[1]) and int(cars[1]) >= 1, "%s: carros de dia e de noite" % where)
+		var l := layout.bus.line(str(def.id))
+		if _expect(l != null, "%s: sem caminho pelas ruas" % where):
+			_expect(l.length > 600.0, "%s: só %.0f m" % [where, l.length])
+			_expect(l.stops.size() >= 3, "%s: só %d pontos" % [where, l.stops.size()])
+	for at: Array in d.get("pontos", []):
+		_expect(layout.bus.stop_near(Vector3(at[0], 0, at[1]), 30.0) != null, "onibus.json: o ponto %s não coube na calçada" % str(at))
 
 
 func _check_lines(list: Variant, where: String, limit: int = MAX_LINE) -> void:

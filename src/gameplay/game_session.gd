@@ -33,6 +33,7 @@ var police: PoliceDirector
 var driving: Driving
 var ambience: Ambience
 var next_chapter: StoryOffer
+var guide: RouteGuide
 var playing := false
 
 var _district := ""
@@ -95,6 +96,9 @@ func setup(w: World, u: UIRoot) -> void:
 		var v: Vehicle = entities.vehicles[id]
 		if v.drivable:
 			v.add_handles(driving.can_enter, driving.enter)
+	guide = RouteGuide.new()
+	add_child(guide)
+	guide.setup(world.layout, driving)
 	ambience = Ambience.new()
 	add_child(ambience)
 	ambience.setup(world)
@@ -110,7 +114,11 @@ func setup(w: World, u: UIRoot) -> void:
 	ui.hud.struggle.setup(police)
 	ui.hud.drive.setup(driving)
 	ui.hud.drive.touch = ui.touch
+	ui.hud.drive.guide = guide
+	ui.hud.minimap.guide = guide
+	ui.hud.minimap.driving = driving
 	ui.map_screen.setup(world)
+	ui.map_screen.guide = guide
 	ui.perf.crowd = crowd
 	ui.perf.streamer = world.streamer
 	ui.perf.fleet = world.fleet

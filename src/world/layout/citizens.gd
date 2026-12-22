@@ -6,14 +6,14 @@ extends RefCounted
 ## materializa como NPC quem estiver por perto.
 ##
 ## Lugares (places): {kind, pos, yaw, pose, hidden, node, shop, route, route_len, spot, district,
-## outdoor, cap}
+## outdoor, cap, stop}
 ##   casa    porta de prédio ou de casa da comunidade (some ao entrar)
 ##   porta   trabalho dentro de prédio (escritório, loja de rua; work = true) ou "fora" (ônibus para
 ##           outro bairro)
 ##   balcao  atrás do balcão de uma loja com interior (fica visível pela porta)
 ##   cliente ponto de clientela de loja (balcão, mesa, gôndola)
 ##   banco   ponto de convivência: banco de praça, areia, escadaria, quiosque, birosca
-##   ponto   ponto de ônibus (espera alguns minutos e embarca)
+##   ponto   lugar num ponto de ônibus (espera e embarca); `stop` é o ponto (BusNetwork)
 ##
 ## Morador: {id, seed, group, district, home, job, profile, plan, bbox}. O plano cobre um dia de
 ## DAY0 a DAY0 + 24 h em pedaços [t0, t1, tipo, lugar, de, ot0, ot1, desloc]:
@@ -35,6 +35,7 @@ const JOB_RADIUS := 500.0       # trabalho no bairro; mais longe que isso, vai d
 const RADIUS := {"padaria": 300.0, "farmacia": 450.0, "botequim": 350.0, "praca": 360.0, "morro": 320.0,
 	"praia": 700.0, "quiosque": 700.0, "ponto": 600.0}
 const HILL_STOP_RADIUS := 900.0 # do alto do morro se desce até o asfalto para pegar ônibus
+const BUS_WAIT := [0.4, 1.5]    # quanto se espera no ponto (h)
 const HOME_BUCKET := 64.0
 const LIST_CELL := 64.0
 const SHOP_KINDS: Array[String] = ["padaria", "botequim", "farmacia"]
@@ -125,6 +126,22 @@ func target_place(p: Dictionary, h: float) -> int:
 	return int(seg[3]) if not seg.is_empty() else int(p.home)
 
 
+## Viagem de ônibus da hora h: (quando a agenda já o dá por embarcado, quando volta), ou zero. Vale desde a chegada
+## ao ponto na ida até a volta.
+func bus_trip_at(p: Dictionary, h: float) -> Vector2:
+	var hh := _unwrap(h)
+	for seg: Array in p.plan:
+		if hh > float(seg[0]) - BUS_WAIT[1] - 0.3 and hh < float(seg[1]) and is_away(seg):
+			return Vector2(seg[0], seg[1])
+	return Vector2.ZERO
+
+
+## O trecho do plano é uma ida de ônibus para fora do bairro?
+func is_away(seg: Array) -> bool:
+	var place: Dictionary = places[int(seg[3])]
+	return int(seg[2]) == EM and place.hidden and int(place.stop) >= 0
+
+
 ## Algum morador marcado neste ponto de convivência (índice em layout.ambient_spots) na hora h?
 func spot_booked(spot_index: int, h: float) -> bool:
 	var id: int = _place_key.get("spot:%d" % spot_index, -1)
@@ -196,7 +213,7 @@ func _add_place(key: String, d: Dictionary) -> int:
 		return _place_key[key]
 	var place := {"kind": "casa", "pos": Vector3.ZERO, "yaw": 0.0, "pose": "idle", "hidden": true, "node": -1,
 		"shop": -1, "route": PackedVector3Array(), "spot": -1, "district": "", "outdoor": false, "cap": 1,
-		"work": false}
+		"work": false, "stop": -1}
 	place.merge(d, true)
 	if int(place.node) < 0:
 		var link := float(d.get("link_max", 25.0))
@@ -320,25 +337,18 @@ func _collect() -> void:
 	for i in _homes.size():
 		acc += float(_homes[i][2])
 		_home_cum[i] = acc
-	# pontos de convivência e de ônibus
-	var stops: Array[Vector3] = []
-	for pr: Dictionary in layout.props:
-		if pr.type == "bus_stop":
-			stops.append(pr.pos)
+	# pontos de convivência e de ônibus (os lugares de um abrigo contam como um ponto só)
 	for si in layout.ambient_spots.size():
 		var s: Dictionary = layout.ambient_spots[si]
-		var at_stop := false
-		for sp in stops:
-			if (s.pos as Vector3).distance_to(sp) < 4.0:
-				at_stop = true
+		var at_stop := s.has("stop")
 		var district := String(s.get("district", ""))
 		var id := _add_place("spot:%d" % si, {"kind": "ponto" if at_stop else "banco", "pos": s.pos, "yaw": float(s.yaw),
 			"pose": String(s.pose), "hidden": false, "spot": si, "district": district, "outdoor": not at_stop,
-			"cap": 4 if at_stop else 1, "link_max": 70.0 if district == "praia" else 25.0})
+			"link_max": 70.0 if district == "praia" else 25.0, "stop": int(s.get("stop", -1))})
 		if id < 0:
 			continue
 		if at_stop:
-			_list_add("ponto", id)
+			_list_add("ponto", id, str(s.stop))
 		elif district == "sabia":
 			_list_add("morro", id)
 		elif district == "praia":
@@ -650,7 +660,7 @@ func _residents() -> void:
 					_add_leisure(visits, "praia", after, _rng.randf_range(0.8, 1.6), home)
 			"estudante":
 				var s0 := (6.75 if _rng.randf() < 0.6 else 12.25) + _rng.randf_range(-0.4, 0.4)
-				var stop := _pick_free("ponto", home, s0, s0 + 0.3, HILL_STOP_RADIUS if hill else -1.0)
+				var stop := _pick_free("ponto", home, s0, s0 + BUS_WAIT[1], HILL_STOP_RADIUS if hill else -1.0)
 				if stop >= 0:
 					p.job = stop
 					_bus_trip(visits, stop, s0, s0 + 5.5)
@@ -687,7 +697,7 @@ func _residents() -> void:
 					t += 2.2
 			"noturno":
 				var s0 := _rng.randf_range(18.0, 19.5)
-				var stop := _pick_free("ponto", home, s0, s0 + 0.3, HILL_STOP_RADIUS if hill else -1.0)
+				var stop := _pick_free("ponto", home, s0, s0 + BUS_WAIT[1], HILL_STOP_RADIUS if hill else -1.0)
 				if stop >= 0:
 					p.job = stop
 					_bus_trip(visits, stop, s0, s0 + 11.0)
@@ -714,22 +724,35 @@ func _pick_job(home: int, start: float, hill: bool) -> int:
 				"work": true, "district": String(layout.lots[li].district)})
 			if id >= 0:
 				return id
-	return _pick_free("ponto", home, start, start + 0.3, HILL_STOP_RADIUS if hill else -1.0)
+	return _pick_free("ponto", home, start, start + BUS_WAIT[1], HILL_STOP_RADIUS if hill else -1.0)
 
 
-## Ida de ônibus: espera no ponto, embarca (some) e volta no fim do dia pelo mesmo ponto.
+## Ida de ônibus: espera no ponto, embarca (some) e volta no fim do dia pelo mesmo ponto. A espera é a de quem não
+## vê passar ônibus nenhum; se um para ali antes, sobe nele (CityRoutine.board).
 func _bus_trip(visits: Array, stop: int, t_out: float, t_back: float) -> void:
 	var away := _away_place(stop)
-	visits.append([stop, t_out, t_out + _rng.randf_range(0.12, 0.3), true])
-	visits.append([away, t_out + 0.3, t_back, true])
-	visits.append([stop, t_back, t_back + 0.06, true])
+	var wait := _rng.randf_range(BUS_WAIT[0], BUS_WAIT[1])
+	visits.append([stop, t_out, t_out + wait, true])
+	visits.append([away, t_out + wait + 0.01, t_back, true])
+	visits.append([_spot_to_alight(stop, t_back), t_back, t_back + 0.06, true])
+
+
+## Lugar para descer do ônibus às `t`, no mesmo ponto: outro, se nesse houver gente esperando.
+func _spot_to_alight(stop: int, t: float) -> int:
+	var ids: PackedInt32Array = _sites["ponto:%d" % int(places[stop].stop)][1]
+	var first := ids.find(stop)
+	for j in ids.size():
+		var id := ids[(first + j) % ids.size()]
+		if _is_free(id, t - 0.03, t + 0.1):
+			return id
+	return stop
 
 
 ## Lugar invisível "fora do bairro" ligado a um ponto de ônibus (some no ponto e volta por ele).
 func _away_place(stop: int) -> int:
 	var s: Dictionary = places[stop]
 	return _add_place("fora:%d" % stop, {"kind": "porta", "pos": s.pos, "yaw": s.yaw, "hidden": true, "node": s.node,
-		"district": s.district})
+		"district": s.district, "stop": s.stop})
 
 
 ## Programa de lazer ou compra: escolhe um lugar livre do tipo pedido e o põe na agenda (a reserva

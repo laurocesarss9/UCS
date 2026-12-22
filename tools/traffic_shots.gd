@@ -94,3 +94,78 @@ func _travessia() -> void:
 	await _until(func() -> bool: return people.all(func(n: NPC) -> bool: return n.is_crossing()), 60.0)
 	await _seconds(1.6)
 	await _shot("travessia_2_vai")
+
+
+## Uma parada de ônibus: chegando, com as portas abertas e gente subindo e descendo, e saindo. PONTO escolhe qual.
+func _ponto() -> void:
+	var net := world.layout.bus
+	var st := net.stops[int(OS.get_environment("PONTO")) if OS.has_environment("PONTO") else 9]
+	var d := st.lane.dir
+	var out := Vector3(d.z, 0, -d.x)                      # da calçada para a rua
+	var at := st.pos - d * 9.0 - out * 0.4
+	await _place(at, st.pos + d * 7.0 + out * 1.0 + Vector3(0, 1.75, 0), st.pos - d * 7.0 + out * 2.6 + Vector3(0, 0.9, 0), 62.0, 3.0)
+	for c in traffic.cars.duplicate():
+		if c.lane == st.lane:
+			traffic.drop(c)
+	for n in session.crowd.people_near(st.pos, 7.0):
+		session.crowd.dismiss(n, false)
+	var l := st.lines[0]
+	for i: int in [0, 1, 2, 3, 4]:
+		var spot: Dictionary = world.layout.ambient_spots[st.first_spot + i]
+		var n := session.crowd.borrow(session.crowd.appearance_of_row(20 + i * 11), "centro")
+		n.person_seed = st.lines.size() * (100 + i) + (i % st.lines.size() if i > 2 else 0)
+		n.place(spot.pos, float(spot.yaw), false)
+		n.set_pose(String(spot.pose))
+		session.crowd.claim_spot(st.first_spot + i, n)
+	await _seconds(0.5)
+	await _shot("ponto_1_espera")
+	var trip := BusTrip.new(traffic.buses, l, 0, 0.0)
+	trip.at = fposmod(float(l.start[st.lane.id]) + st.door - net.front_door - 34.0, l.length)
+	traffic.buses.trips.append(trip)
+	var car := traffic.spawn(BusNetwork.MODEL, st.lane, st.door - net.front_door - 34.0, trip)
+	if car == null:
+		push_error("fotos] sem ônibus")
+		return
+	trip.enter_street(car)
+	await _until(func() -> bool: return trip._boarding != null, 5.0)
+	trip._boarding._coming = [{"row": 5}, {"row": 30}]
+	await _until(func() -> bool: return trip.gap() < 9.0, 20.0)
+	await _shot("ponto_2_chega")
+	await _until(func() -> bool: return trip.phase == BusTrip.Phase.OPEN, 20.0)
+	await _seconds(2.6)
+	await _shot("ponto_3_embarque")
+	var door := car.transform() * Vector3(net.half.x, 1.1, -net.front_door)
+	session.camera_rig.set_shot(door - out * 3.4 + d * 1.5 + Vector3(0, 0.55, 0), door + Vector3(0, -0.05, 0), 0.0, true, 58.0)
+	await _seconds(0.4)
+	await _shot("ponto_4_porta")
+	session.camera_rig.set_shot(st.pos + d * 13.0 + out * 13.0 + Vector3(0, 5.0, 0), st.pos + out * 2.0 + Vector3(0, 0.8, 0), 0.0, true, 52.0)
+	await _seconds(0.4)
+	await _shot("ponto_5_rua")
+	await _until(func() -> bool: return trip.phase == BusTrip.Phase.ROAD, 30.0)
+	await _seconds(2.4)
+	await _shot("ponto_6_sai")
+
+
+## O ônibus andando no meio do trânsito, visto da calçada e de quem vem atrás.
+func _onibus() -> void:
+	var net := world.layout.bus
+	var lane: RoadNetwork.Lane = traffic.net.nearest(Vector3(-60, 0, -145), Vector3.RIGHT).lane
+	while lane.right != null:
+		lane = lane.right
+	await _place(Vector3(-75, 0.2, -139.5), Vector3(-52, 1.9, -141.0), Vector3(-72, 1.3, -146.5), 60.0, 5.0)
+	for c in traffic.cars.duplicate():
+		if c.lane == lane or c.lane == lane.left:
+			traffic.drop(c)
+	for i in 2:
+		var l := net.lines[[0, 0][i]]
+		var trip := BusTrip.new(traffic.buses, l, i, fposmod(float(l.start[lane.id]) + 8.0 + i * 26.0, l.length))
+		traffic.buses.trips.append(trip)
+		var car := traffic.spawn(BusNetwork.MODEL, lane, 8.0 + i * 26.0, trip)
+		if car != null:
+			trip.enter_street(car)
+			trip._asked = true
+	await _seconds(1.2)
+	await _shot("onibus_1_frente")
+	session.camera_rig.set_shot(Vector3(-86, 2.4, -148.6), Vector3(-60, 1.2, -145.4), 0.0, true, 60.0)
+	await _seconds(0.8)
+	await _shot("onibus_2_atras")

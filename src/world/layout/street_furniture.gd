@@ -6,6 +6,7 @@ extends RefCounted
 
 const CAR_COLORS := ["#F2F2F0", "#C9CCCF", "#8E9399", "#1E2226", "#7A1E22", "#24415F", "#5E6B5C", "#B9B1A3"]
 const TAXI_YELLOW := "#F2C230"
+const LAMP_HEAD := {"street": Vector2(1.7, 7.4), "tall": Vector2(3.1, 9.4), "colonial": Vector2(0.0, 4.1)}   # braço e altura da luz (m)
 
 static var _rng := RandomNumberGenerator.new()
 
@@ -96,14 +97,17 @@ static func _block_edges(layout: CityLayout, blk: Dictionary) -> void:
 		# Postes
 		var spacing := 24.0 if colonial or special != "" else 30.0
 		var lamp_type := "colonial" if colonial or special == "praca" else "street"
+		if float(rd.get("width", 9.0)) >= RoadNetwork.NARROW:
+			lamp_type = "tall"
+		var arm: Vector2 = LAMP_HEAD[lamp_type]
 		var lamp_ts: Array[float] = []
 		var t := 6.0 + (spacing * 0.5 if s % 2 == 1 else 0.0)
 		while t < length - 5.0:
 			lamp_ts.append(t)
 			var p := a + dir * t - out * 0.55
-			var head := p + out * (1.7 if lamp_type == "street" else 0.0)
+			var head := p + out * arm.x
 			layout.lamps.append({"pos": Vector3(p.x, y, p.y), "yaw": yaw_out, "type": lamp_type,
-				"head": Vector3(head.x, y + (7.4 if lamp_type == "street" else 4.1), head.y)})
+				"head": Vector3(head.x, y + arm.y, head.y)})
 			t += spacing
 		# Árvores (amendoeiras na Zona Sul, oitis no Centro)
 		var tree_type := "oiti" if colonial else "amendoeira"
@@ -131,9 +135,7 @@ static func _block_edges(layout: CityLayout, blk: Dictionary) -> void:
 		var rw := float(rd.get("width", 9.0))
 		if rw >= 16.0 and length > 60.0 and _rng.randf() < 0.6:
 			var p: Vector2 = a + dir * length * 0.5 - out * (float(sd.sw) * 0.55)
-			layout.props.append({"type": "bus_stop", "pos": Vector3(p.x, y, p.y), "yaw": yaw_out})
-			layout.ambient_spots.append({"pos": Vector3(p.x, y, p.y) - Vector3(out.x, 0, out.y) * 0.2 + Vector3(dir.x, 0, dir.y) * 1.2,
-				"yaw": yaw_out, "pose": "phone", "district": blk.district})
+			layout.props.append({"type": "bus_stop", "pos": Vector3(p.x, y, p.y), "yaw": yaw_out})     # BusNetwork ajeita
 		# Carros estacionados junto ao meio-fio
 		if rd.get("kind", "") == "segment" and special != "base" and _rng.randf() < 0.62:
 			var yaw_car := CityLayout.yaw_from_dir(RoadNetwork.parking_dir(rd, Vector3(out.x, 0, out.y)))
@@ -416,7 +418,7 @@ static func _coast(layout: CityLayout) -> void:
 		if lx < x1 - 4.0:
 			layout.lamps.append({"pos": Vector3(lx, y, med_c), "yaw": 0.0, "type": "avenue",
 				"head": Vector3(lx, y + 9.5, med_c - 2.4), "head2": Vector3(lx, y + 9.5, med_c + 2.4)})
-		x += 38.0
+		x += 30.0
 	# Postes da orla e coqueiros na borda do calçadão
 	x = x0 + 10.0
 	while x < x1:

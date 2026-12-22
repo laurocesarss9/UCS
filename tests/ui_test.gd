@@ -4,7 +4,7 @@ extends "res://tests/game_test.gd"
 ##
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/ui_test.tscn [-- _buttons _panels ...]
 
-const CASES := ["_behind_menus", "_buttons", "_panels", "_cutout", "_touches", "_wheel", "_menus", "_ways_out", "_map"]
+const CASES := ["_behind_menus", "_buttons", "_panels", "_cutout", "_touches", "_wheel", "_menus", "_ways_out", "_map", "_mark"]
 ## Em unidades da interface: monitor, 4:3, celular comprido, e os três com a escala no máximo (130%).
 const SIZES := [Vector2i(1920, 1080), Vector2i(1920, 1440), Vector2i(2400, 1080), Vector2i(1477, 831), Vector2i(1477, 1108), Vector2i(1846, 831)]
 
@@ -400,6 +400,63 @@ func _map() -> void:
 	_finger(spot, false, 1)
 	_check(map._pinch.fingers() == 0, "sem dedos na tela, nada fica preso")
 	ui.clear_menus()
+
+
+## Marcar o destino: um toque marca, arrastar não, tocar na marca apaga, e a mira faz o mesmo no controle.
+func _mark() -> void:
+	InputConfig.last_device = "keyboard"
+	ui.push(ui.map_screen)
+	await _frames(2)
+	var map := ui.map_screen
+	var guide := session.guide
+	map._set_zoom(1.0)
+	await _frames(2)
+	_check(not guide.marked().is_finite(), "o mapa já abriu com destino marcado")
+	var spot: Vector2 = map._canvas.size * 0.5 + Vector2(120, -90)
+	_tap(spot)
+	await _frames(2)
+	if _check(guide.marked().is_finite(), "clicou e não marcou"):
+		_check(map._w2s(guide.marked().x, guide.marked().z).distance_to(spot) < 2.0, "marcou longe do clique")
+		_check(guide.line.size() > 1, "marcou, mas sem rota")
+	# arrastar move o mapa, sem marcar outro lugar
+	var was := guide.marked()
+	_press(Vector2(700, 500), true)
+	for i in 8:
+		var m := InputEventMouseMotion.new()
+		m.position = Vector2(700 + i * 12, 500)
+		m.global_position = m.position
+		m.relative = Vector2(12, 0)
+		m.button_mask = MOUSE_BUTTON_MASK_LEFT
+		vp.push_input(m)
+	_press(Vector2(790, 500), false)
+	await _frames(2)
+	_check(guide.marked().distance_to(was) < 0.1, "arrastar o mapa mudou o destino")
+	_tap(map._w2s(was.x, was.z) + Vector2(6, 4))
+	await _frames(2)
+	_check(not guide.marked().is_finite() and guide.line.is_empty(), "clicar na marca não apagou")
+	# no controle, a mira do centro
+	InputConfig.last_device = "gamepad"
+	ui.pop()
+	ui.push(ui.map_screen)
+	await _frames(2)
+	var a := InputEventAction.new()
+	a.action = "ui_accept"
+	a.pressed = true
+	vp.push_input(a)
+	await _frames(2)
+	_check(guide.marked().is_finite() and Vector2(guide.marked().x, guide.marked().z).distance_to(map._center) < 1.0, "a mira não marcou o centro do mapa")
+	guide.unmark()
+	InputConfig.last_device = "keyboard"
+	ui.clear_menus()
+
+
+func _press(at: Vector2, down: bool) -> void:
+	var b := InputEventMouseButton.new()
+	b.button_index = MOUSE_BUTTON_LEFT
+	b.position = at
+	b.global_position = at
+	b.pressed = down
+	vp.push_input(b)
 
 
 func _tap(at: Vector2) -> void:

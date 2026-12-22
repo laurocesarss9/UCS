@@ -26,6 +26,7 @@ static var _tasks: Dictionary = {}          # "modelo/nível" → tarefa em segu
 static var _lock := Mutex.new()
 static var _fleet_materials: Dictionary = {}
 static var _fleet_glass: ShaderMaterial
+static var _crowding := 0.6
 static var _palette: ImageTexture
 static var _hulls: Dictionary = {}          # modelo → volumes de colisão, os mesmos para todos os carros
 
@@ -211,6 +212,12 @@ static func fleet_material(id: String) -> ShaderMaterial:
 	return _fleet_materials[id]
 
 
+## Quanto dos lugares dos ônibus vai ocupado (0 a 1): muda com a hora.
+static func set_crowding(id: String, k: float) -> void:
+	_crowding = k
+	fleet_material(id).set_shader_parameter("crowding", k)
+
+
 ## Placas, adesivos e medidas do modelo.
 static func _dress(sm: ShaderMaterial, id: String) -> void:
 	var m := model(id)
@@ -226,6 +233,7 @@ static func _dress(sm: ShaderMaterial, id: String) -> void:
 			sm.set_shader_parameter("livery_split", 0.36)
 	if f.has("tall"):
 		sm.set_shader_parameter("signs", load(TEXTURES + "letreiros.png"))
+		sm.set_shader_parameter("crowding", _crowding)
 
 
 static func palette() -> ImageTexture:

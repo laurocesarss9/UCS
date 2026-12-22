@@ -5,7 +5,8 @@ extends "res://tests/game_test.gd"
 ## O fluxo é simulado sem esperar os quadros (Traffic.advance direto): minutos de cidade em segundos.
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/traffic_test.tscn [-- _fluxo minutos=3 ...]
 
-const CASES := ["_sinais", "_fluxo", "_madrugada", "_travessia", "_na_frente", "_quase", "_batida", "_fuga", "_sirene", "_fila", "_tiro", "_atropelado"]
+const CASES := ["_sinais", "_fluxo", "_madrugada", "_travessia", "_na_frente", "_quase", "_batida", "_fuga", "_a_caminho",
+	"_imprudente", "_sirene", "_cruzamento", "_fila", "_tiro", "_atropelado"]
 const STEP := 1.0 / 60.0
 
 var traffic: Traffic
@@ -342,7 +343,7 @@ func _batida() -> void:
 		await _seconds(0.4)
 
 
-## Bate e vai embora: a Central liga. Com a sirene, a caminho de um chamado, só avisa.
+## Bate e vai embora: a Central liga.
 func _fuga() -> void:
 	var st := await _stage_drive(24.0, 12.0)
 	var o: TrafficCar = st.other
@@ -361,6 +362,52 @@ func _fuga() -> void:
 	car.place(Vector3(-100, 0.1, 25.5), PI * 0.5)
 	await _until(func() -> bool: return police.crash == null, 12.0)
 	_check(police.last_outcome == "batida_fugiu" and int(GameState.reputation.comunidade) < before, "ir embora não teve consequência (%s)" % police.last_outcome)
+	_end_drive()
+
+
+## Bateu a caminho de um chamado, com a sirene: seguir viagem é aviso à Central, não fuga.
+func _a_caminho() -> void:
+	var st := await _stage_drive(24.0, 12.0)
+	var car: Vehicle = st.car
+	var o: TrafficCar = st.other
+	if not _check(o != null, "não surgiu carro"):
+		return
+	if not _check(police.calls.offer("ronda"), "a Central não achou chamado para o teste"):
+		_end_drive()
+		return
+	police.calls.accept()
+	car.set_siren_mode(Vehicle.Siren.SOUND)
+	o.v = 0.0
+	o.alarm = 30.0
+	o.alarm_at = o.position() + o.forward() * 5.0
+	session.driving.autopilot = {"accel": 0.7, "steer": 0.0, "handbrake": false}
+	await _until(func() -> bool: return o.hit > 0.0, 6.0)
+	_check(police.crash != null and police.calls.state == CallDirector.State.ACTIVE, "a batida não começou, ou derrubou o chamado")
+	await _seconds(1.0)
+	var before := int(GameState.reputation.comunidade)
+	session.driving.autopilot = {"accel": 0.0, "steer": 0.0, "handbrake": false}
+	car.place(Vector3(-100, 0.1, 25.5), PI * 0.5)
+	await _until(func() -> bool: return police.crash == null, 12.0)
+	_check(police.last_outcome == "batida_chamado", "seguiu para o chamado e virou '%s'" % police.last_outcome)
+	_check(int(GameState.reputation.comunidade) >= before, "avisar a Central custou %d com a comunidade" % (int(GameState.reputation.comunidade) - before))
+	_check(police.calls.state == CallDirector.State.ACTIVE, "o chamado se perdeu no caminho")
+	_end_drive()
+
+
+## Três batidas em pouco tempo: a corregedoria anota.
+func _imprudente() -> void:
+	var st := await _stage_drive(24.0, 0.0)
+	var car: Vehicle = st.car
+	var before := int(GameState.reputation.corporacao)
+	var logged := GameState.service_total("batidas")
+	var l: RoadNetwork.Lane = st.lane
+	for i in 3:
+		var o: TrafficCar = st.other if i == 0 else traffic.spawn("hatch", l, 28.0 + i * 24.0)
+		if _check(o != null, "não surgiu o carro %d" % i):
+			o.v = 0.0
+			police.on_car_struck(o, car, 3.0)
+			_check((int(GameState.reputation.corporacao) < before) == (i == 2), "com %d batidas, a corporação foi de %d a %d" % [i + 1, before, int(GameState.reputation.corporacao)])
+	_check(GameState.service_total("batidas") == logged + 3, "a folha de serviço não contou as batidas")
 	_end_drive()
 
 
@@ -388,6 +435,76 @@ func _sirene() -> void:
 		_check(absf(o.side) < 0.3 and o.v > 3.0, "não retomou o meio da faixa depois da sirene (%.2f m, %.1f m/s, %s)" % [o.side, o.v, o.why])
 		_end_drive()
 		await _seconds(0.3)
+
+
+## Sirene furando o vermelho num cruzamento: quem vem pela outra rua, no verde, espera ela passar.
+func _cruzamento() -> void:
+	# avenida e rua compridas o bastante para os dois chegarem embalados
+	var l: RoadNetwork.Lane = null
+	var side: RoadNetwork.Lane = null
+	for j in traffic.net.junctions:
+		var from := j.into.filter(func(o: RoadNetwork.Lane) -> bool: return o.open and not o.next.is_empty() and o.edge == 0)
+		var big := from.filter(func(o: RoadNetwork.Lane) -> bool: return o.group == 0 and o.length > 66.0 and o.next.any(func(t: RoadNetwork.Lane) -> bool: return t.turn == RoadNetwork.Turn.STRAIGHT))
+		var small := from.filter(func(o: RoadNetwork.Lane) -> bool: return o.group == 1 and o.length > 45.0)
+		if j.lights and not big.is_empty() and not small.is_empty() and (l == null or j.center.distance_to(AVENUE) < l.to.center.distance_to(AVENUE)):
+			l = big[0]
+			side = small[0]
+	if not _check(l != null, "nenhum cruzamento serve para o teste"):
+		return
+	var st := await _stage_drive(0.0, 0.0, l.at(l.length * 0.5))
+	var car: Vehicle = st.car
+	if st.other != null:
+		traffic.drop(st.other)
+	for siren: bool in [false, true]:
+		# verde para a outra rua durante a passagem inteira
+		var t := 0.0
+		while traffic.plan.aspect(l.to, side.group) != SignalPlan.Aspect.GREEN or _aspect_in(12.0, l.to, side.group) != SignalPlan.Aspect.GREEN:
+			traffic.plan.time = fposmod(traffic.plan.time + 0.5, SignalPlan.CYCLE)
+			t += 0.5
+			if not _check(t < SignalPlan.CYCLE * 2.0, "sem verde de 12 s para a rua"):
+				_end_drive()
+				return
+		var o := traffic.spawn("sedan", side, side.length - 40.0)
+		if not _check(o != null, "não surgiu carro na rua"):
+			break
+		o.v = 8.0
+		car.set_siren_mode(Vehicle.Siren.SOUND if siren else Vehicle.Siren.OFF)
+		car.place(l.at(l.length - 62.0) + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir(l.dir))
+		car.release()
+		car.start_moving(l.dir * 12.0)
+		var near := INF
+		var into := INF                       # quando o carro da rua entrou no cruzamento
+		var passed := INF                     # e quando a viatura chegou ao meio dele
+		var gone := -1.0
+		t = 0.0
+		while t < 15.0 and gone < 0.0:
+			await get_tree().physics_frame
+			t += STEP
+			# sem a sirene, a viatura para no vermelho como todo mundo
+			var line := l.length - RoadNetwork.project(l, car.global_position) - car.dims.z * 0.5
+			var want := 12.0 if siren else (minf(12.0, sqrt(maxf(line - 1.0, 0.0) * 5.0)))
+			session.driving.autopilot = {"accel": clampf((want - car.speed) * 0.5, -1.0, 1.0), "steer": 0.0, "handbrake": want < 0.3 and car.speed < 0.5}
+			near = minf(near, o.position().distance_to(car.global_position))
+			if o.lane.junction == l.to:
+				into = minf(into, t)
+			if (car.global_position - l.to.center).dot(l.dir) > 0.0:
+				passed = minf(passed, t)
+			if gone < 0.0 and o.lane != side and o.lane.junction != l.to:
+				gone = t
+		_check(not o.loose and near > 3.0, "a viatura e o carro se encostaram (%.1f m)" % near)
+		_check((into > passed) == siren, "%s sirene, o carro da rua entrou aos %.1f s e a viatura aos %.1f s" % ["com" if siren else "sem", into, passed])
+		_check(gone > 0.0, "o carro da rua não seguiu depois (%s)" % o.why)
+		print("  %s sirene: passou aos %.1f s, a %.1f m da viatura" % ["com" if siren else "sem", gone, near])
+		traffic.drop(o)
+	_end_drive()
+
+
+func _aspect_in(seconds: float, j: RoadNetwork.Junction, group: int) -> SignalPlan.Aspect:
+	var now := traffic.plan.time
+	traffic.plan.time = now + seconds
+	var a := traffic.plan.aspect(j, group)
+	traffic.plan.time = now
+	return a
 
 
 ## A viatura vem atrás de `o` sem encostar.

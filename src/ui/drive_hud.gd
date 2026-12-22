@@ -1,14 +1,18 @@
 class_name DriveHud
 extends Control
-## Painel de quem dirige: velocidade, giro e marcha, sirene, farol, freio de mão e estado do carro; e, nas
-## primeiras vezes, os comandos. No toque, troca os botões de andar pelos pedais. Só lê o Driving.
+## Painel de quem dirige: velocidade, giro e marcha, sirene, farol, freio de mão e estado do carro; a próxima
+## conversão da rota; e, nas primeiras vezes, os comandos. No toque, troca os botões de andar pelos pedais. Só lê o
+## Driving e o RouteGuide.
 
 const SIZE := Vector2(236, 214)
 const RADIUS := 92.0
 const START := deg_to_rad(150.0)         # o arco do giro abre para baixo
 const SWEEP := deg_to_rad(240.0)
 
+const TURN_SOON := 230.0                 # mais longe que isto, manda seguir em frente (m)
+
 var driving: Driving
+var guide: RouteGuide
 var touch: TouchControls
 var cinematic := false
 
@@ -20,6 +24,11 @@ var _lights: Label
 var _park: Label
 var _hints: HBoxContainer
 var _view: Label
+var _turn_box: PanelContainer
+var _arrow: Control
+var _turn_dist: Label
+var _turn_street: Label
+var _side := 0                           # RoadNetwork.Turn da seta; 9 = chegada
 var _view_t := 0.0
 var _speed := 0.0                        # mostrada, já suavizada
 var _rpm := 0.0
@@ -57,7 +66,26 @@ func _ready() -> void:
 	_view = UITheme.over_world(UITheme.label("", 22, UITheme.TEXT, UITheme.FONT_TITLE))
 	_view.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	add_child(_view)
+	_build_turn()
 	visible = false
+
+
+func _build_turn() -> void:
+	_turn_box = PanelContainer.new()
+	_turn_box.add_theme_stylebox_override("panel", UITheme.box(Color(0.05, 0.06, 0.08, 0.82), 8, 0, Vector2(14, 8)))
+	var h := UITheme.hbox(14)
+	_arrow = Control.new()
+	_arrow.custom_minimum_size = Vector2(46, 46)
+	_arrow.draw.connect(_draw_arrow)
+	h.add_child(_arrow)
+	var v := UITheme.vbox(0)
+	_turn_dist = UITheme.label("", 27, UITheme.TEXT, UITheme.FONT_TITLE)
+	_turn_street = UITheme.label("", 18, UITheme.MUTED, UITheme.FONT_SEMIBOLD)
+	v.add_child(_turn_dist)
+	v.add_child(_turn_street)
+	h.add_child(v)
+	_turn_box.add_child(h)
+	add_child(_turn_box)
 
 
 func _chip(text: String, col: Color) -> Label:
@@ -97,6 +125,7 @@ func _process(delta: float) -> void:
 		_siren_box.bg_color = Color(0.75, 0.08, 0.07, 0.85) if red else Color(0.07, 0.2, 0.75, 0.85)
 		_siren.add_theme_color_override("font_color", Color.WHITE)
 	_place()
+	_update_turn()
 	_update_hints()
 	_view.visible = _view_t > 0.0
 	_view.modulate.a = clampf(_view_t / 0.5, 0.0, 1.0)
@@ -118,6 +147,54 @@ func _place() -> void:
 	_chips.position = Vector2(right - _chips.size.x - (room.x - _chips.size.x) * 0.5 if small else right - _chips.size.x, _gauge.position.y - 36.0)
 	_view.reset_size()
 	_view.position = Vector2((size.x - _view.size.x) * 0.5, size.y * 0.72)
+
+
+## A próxima conversão, ao lado do minimapa.
+func _update_turn() -> void:
+	var t := guide.next_turn() if guide != null else {}
+	_turn_box.visible = not t.is_empty()
+	if t.is_empty():
+		return
+	var side := int(t.side)
+	var d := float(t.dist)
+	if side == RoadNetwork.Turn.STRAIGHT:
+		_turn_street.text = "até o destino"
+		side = 9 if d < TURN_SOON else side
+	elif d > TURN_SOON:
+		_turn_street.text = "em frente"
+		side = RoadNetwork.Turn.STRAIGHT
+	else:
+		_turn_street.text = String(t.street)
+	_turn_dist.text = "AGORA" if d < 12.0 and side != 9 else ("%d m" % (roundi(d / 10.0) * 10) if d < 995.0 else ("%.1f km" % (d / 1000.0)).replace(".", ","))
+	if side != _side:
+		_side = side
+		_arrow.queue_redraw()
+	_turn_box.reset_size()
+	_turn_box.position = Vector2(size.x - 330.0 - _turn_box.size.x, 40.0)
+
+
+func _draw_arrow() -> void:
+	var col := guide.color if guide != null else UITheme.ACCENT
+	var c := _arrow.custom_minimum_size * 0.5
+	if _side == 9:
+		_arrow.draw_line(c + Vector2(-9, 19), c + Vector2(-9, -19), Color.WHITE, 4.0, true)
+		_arrow.draw_colored_polygon(PackedVector2Array([c + Vector2(-7, -19), c + Vector2(17, -10), c + Vector2(-7, -1)]), col)
+		return
+	var stem := PackedVector2Array([c + Vector2(0, 20), c + Vector2(0, -8)])
+	var tip := c + Vector2(0, -21)
+	var way := Vector2.UP
+	if _side == RoadNetwork.Turn.BACK:
+		stem = PackedVector2Array([c + Vector2(11, 20), c + Vector2(11, -8), c + Vector2(7, -15), c + Vector2(0, -17), c + Vector2(-7, -15), c + Vector2(-11, -8), c + Vector2(-11, 4)])
+		tip = c + Vector2(-11, 18)
+		way = Vector2.DOWN
+	elif _side != RoadNetwork.Turn.STRAIGHT:
+		var s := float(_side)
+		stem = PackedVector2Array([c + Vector2(-8 * s, 20), c + Vector2(-8 * s, -2), c + Vector2(-5 * s, -8), c + Vector2(5 * s, -9)])
+		tip = c + Vector2(20 * s, -9)
+		way = Vector2(s, 0)
+	_arrow.draw_polyline(stem, col, 7.0, true)
+	var across := Vector2(-way.y, way.x)
+	_arrow.draw_colored_polygon(PackedVector2Array([tip, tip - way * 15.0 + across * 12.0, tip - way * 15.0 - across * 12.0]), col)
 
 
 func _update_hints() -> void:

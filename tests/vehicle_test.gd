@@ -5,8 +5,8 @@ extends "res://tests/game_test.gd"
 ##
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/vehicle_test.tscn [-- _malha _passeio ... vezes=N]
 
-const CASES := ["_malha", "_entrar", "_descer", "_passeio", "_batida", "_estacionados", "_interrompido", "_salvar",
-	"_desvio", "_contorno", "_socorro", "_fuga", "_assalto"]
+const CASES := ["_malha", "_entrar", "_descer", "_passeio", "_batida", "_estacionados", "_empurrao", "_interrompido", "_salvar",
+	"_desvio", "_contorno", "_socorro", "_fuga", "_assalto", "_rota"]
 
 var driving: Driving
 var car: Vehicle
@@ -181,6 +181,104 @@ func _passeio() -> void:
 	bot.stop()
 
 
+## O guia do minimapa: traça pela mão das ruas, avisa as conversões antes de cada uma, encolhe conforme se anda,
+## refaz quando se sai do caminho, e a pé vai pela calçada.
+func _rota() -> void:
+	var guide := session.guide
+	var net := world.layout.streets
+	_check(guide.target().is_empty() and guide.line.is_empty(), "plantão sem destino já com rota")
+	# a pé, pela calçada
+	guide.mark(-96.0, -38.0)
+	guide.update()
+	if not _check(guide.line.size() > 2 and not guide.driving_route, "sem caminho a pé"):
+		return
+	var on_road := 0.0
+	for i in range(1, guide.line.size() - 1):
+		var a := guide.line[i]
+		var b := guide.line[i + 1]
+		var n := maxi(int(a.distance_to(b)), 1)
+		for k in n:
+			var q := a.lerp(b, float(k) / n)
+			on_road += a.distance_to(b) / n if world.layout.is_carriageway(q.x, q.z) else 0.0
+	_check(on_road < guide.left * 0.35, "a pé, %.0f de %.0f m no meio da rua" % [on_road, guide.left])
+	_check(guide.next_turn().is_empty(), "a pé, sem aviso de conversão")
+	# o chamado e o ponto marcado: vale o que a pessoa marcou
+	WorldRegistry.set_marker("chamado", Vector3(-400, 0, -300))
+	_check(guide.target().position.distance_to(guide.marked()) < 0.1, "o chamado passou na frente do ponto marcado")
+	guide.unmark()
+	_check(guide.target().position.distance_to(Vector3(-400, 0, -300)) < 0.1, "sem marca, o destino é o chamado")
+	WorldRegistry.clear_marker("chamado")
+	guide.update()
+	_check(guide.line.is_empty(), "sem destino, a linha some")
+	# por toda a cidade: o caminho segue a mão e não atravessa quadra
+	for c: Array in [[Vector3(-178, 0, 26), Vector3(100, 0, -40)], [Vector3(-245, 0, -150), Vector3(-405, 0, 106)], [Vector3(400, 0, 215), Vector3(-516, 0, -480)]]:
+		var at := net.nearest(c[0])
+		var way := RouteGuide.by_street(net, c[0], (at.lane as RoadNetwork.Lane).heading(at.s), c[1])
+		if not _check(not way.is_empty(), "sem rota de %s a %s" % [str(c[0]), str(c[1])]):
+			continue
+		var pts: PackedVector3Array = way.points
+		_check(pts[pts.size() - 1].distance_to(c[1]) < 45.0, "a rota acaba a %.0f m do destino" % pts[pts.size() - 1].distance_to(c[1]))
+		for i in pts.size() - 1:
+			var n := maxi(int(pts[i].distance_to(pts[i + 1]) / 2.0), 1)
+			for k in n:
+				var q := pts[i].lerp(pts[i + 1], float(k) / n)
+				_check(world.layout.is_carriageway(q.x, q.z), "a rota passa por fora da rua em %s" % str(q))
+		print("  %s → %s: %.0f m, %d conversões" % [str(c[0]), str(c[1]), way.length, way.turns.size()])
+	# dirigindo
+	if not await _board():
+		return
+	var goal := Vector3(-60, 0, 215)
+	guide.mark(goal.x, goal.z)
+	guide.update()
+	if not _check(guide.driving_route and guide.line.size() > 2, "ao volante, sem rota pelas ruas"):
+		return
+	var bot := DriveBot.new(driving)
+	bot.follow(guide.line)
+	var warned := {}
+	var last := guide.left
+	var start := guide.left
+	var t := 0.0
+	var told := [false]
+	var on := func(text: String, _k: String) -> void: told[0] = told[0] or text.contains("destino")
+	EventBus.notification_requested.connect(on)
+	var turns := guide._turns.size()
+	while not bot.done and t < 200.0 and bot.stuck < 6.0 and guide.marked().is_finite():
+		bot.tick(get_physics_process_delta_time())
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+		_check(guide.left < last + 3.0, "faltavam %.0f m e passaram a faltar %.0f" % [last, guide.left])
+		last = guide.left
+		var next := guide.next_turn()
+		if not next.is_empty() and next.dist < 60.0 and next.side != RoadNetwork.Turn.STRAIGHT:
+			for i in guide._turns.size():
+				if absf(guide._turns[i].at - guide._at - next.dist) < 0.5:
+					warned[i] = next.street
+	EventBus.notification_requested.disconnect(on)
+	bot.stop()
+	print("  %.0f m em %.0f s, %d conversões, avisadas: %s" % [start, t, turns, str(warned)])
+	_check(warned.size() == turns, "%d conversões, %d avisos" % [turns, warned.size()])
+	_check(told[0] and not guide.marked().is_finite(), "chegou (a %.0f m) e a marca continua no mapa" % car.global_position.distance_to(goal))
+	guide.update()
+	_check(guide.line.is_empty(), "chegou e a linha continua")
+	# destino logo atrás, na mesma faixa: dá a volta na quadra em vez de mandar de ré
+	var here := net.nearest(car.global_position, -car.global_transform.basis.z)
+	var lane: RoadNetwork.Lane = here.lane
+	if here.s > 24.0 and lane.road.kind == "segment":
+		var behind := lane.at(here.s - 18.0)
+		var back := RouteGuide.by_street(net, car.global_position, -car.global_transform.basis.z, behind)
+		_check(not back.is_empty() and back.length > 60.0, "18 m para trás: rota de %.0f m" % back.get("length", 0.0))
+	# saiu do caminho: refaz
+	guide.mark(-400.0, -404.0)
+	guide.update()
+	var goal_line := guide.line.size()
+	var other := net.nearest(Vector3(-245, 0, -152), Vector3.RIGHT)
+	car.place((other.lane as RoadNetwork.Lane).at(other.s) + Vector3(0, 0.2, 0), CityLayout.yaw_from_dir((other.lane as RoadNetwork.Lane).heading(other.s)))
+	car.release()
+	await _seconds(2.4)
+	_check(guide.line.size() > 1 and guide._path[0].distance_to(car.global_position) < 20.0, "saiu do caminho e a rota não mudou (%d pontos antes)" % goal_line)
+	guide.unmark()
+
+
 func _batida() -> void:
 	if not await _board():
 		return
@@ -227,6 +325,46 @@ func _estacionados() -> void:
 	_check(c.awake == null, "não voltou a dormir")
 	_check(c.at.origin.distance_to(before) > 0.1 and c.at.origin.y < 0.3, "acordado em %s, dorme em %s" % [str(before), str(c.at.origin)])
 	world.fleet.remove(c)
+
+
+## Fila de carros junto ao meio-fio, levando empurrão e pancada por trás, em cheio, de quina e de lado: ninguém
+## sobe em ninguém.
+func _empurrao() -> void:
+	if not await _board():
+		return
+	var kinds := ["hatch", "sedan", "picape"]
+	for hit: Dictionary in [{"side": 0.0, "v": 3.0}, {"side": 0.0, "v": 9.0}, {"side": 0.7, "v": 5.0}, {"side": -0.7, "v": 12.0}, {"side": -2.2, "v": 7.0, "yaw": 0.35}, {"side": 0.0, "v": 16.0}]:
+		var row: Array[FleetCar] = []
+		var x := -192.0
+		for i in kinds.size():
+			row.append(world.fleet.park({"kind": kinds[i], "pos": Vector3(x, 0, 26.0), "yaw": PI * 0.5, "color": Color.WHITE}))
+			x -= VehicleCatalog.half_size(kinds[i]).z + VehicleCatalog.half_size(kinds[mini(i + 1, 2)]).z + 0.7
+		car.repair()
+		car.place(Vector3(-186.0 + float(hit.v) * 0.5, 0.1, 26.0 + float(hit.side)), PI * 0.5 + float(hit.get("yaw", 0.0)))
+		car.release()
+		await _seconds(0.3)
+		car.start_moving(-car.global_transform.basis.z * float(hit.v))
+		_drive(0.55, 0.0)
+		var worst := 0.0
+		var up := 0.0
+		var who := ""
+		for k in 150:
+			await get_tree().physics_frame
+			for c in row + [null]:
+				var v: Vehicle = car if c == null else c.awake
+				if v == null:
+					continue
+				var tilt := rad_to_deg(acos(clampf(v.global_transform.basis.y.y, -1.0, 1.0)))
+				if tilt > worst:
+					worst = tilt
+					who = v.kind if c != null else "viatura"
+				up = maxf(up, v.global_position.y)
+		_drive(0.0, 0.0, true)
+		_check(worst < 9.0 and up < 0.4, "%s: %s inclinou %.0f graus, subiu %.2f m" % [str(hit), who, worst, up])
+		print("  %s: até %.1f graus (%s), %.2f m do chão, %d acordados" % [str(hit), worst, who, up, row.filter(func(c: FleetCar) -> bool: return c.awake != null).size()])
+		for c in row:
+			world.fleet.remove(c)
+		await _seconds(0.3)
 
 
 ## Teletransporte e cinemática tiram Ventura do carro na hora.

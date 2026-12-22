@@ -4,13 +4,16 @@ extends Node3D
 ## perfil de qualidade) é redistribuído entre os postes mais próximos da câmera, com fade, à noite.
 ## No resto da cidade a luz é simulada pelas manchas no chão (light_pool) e pelas lentes emissivas.
 
+## Nas ruas e avenidas, LED de tom quente; no casario do Centro e no morro, a luz amarela de antes.
 const TYPE_LIGHT := {
-	"street": {"color": Color(1.0, 0.78, 0.52), "energy": 2.2, "range": 13.0},
-	"avenue": {"color": Color(1.0, 0.8, 0.55), "energy": 2.6, "range": 15.0},
+	"street": {"color": Color(1.0, 0.92, 0.8), "energy": 2.2, "range": 13.0},
+	"avenue": {"color": Color(1.0, 0.92, 0.8), "energy": 3.6, "range": 18.0},
+	"tall": {"color": Color(1.0, 0.92, 0.8), "energy": 3.6, "range": 18.0},
 	"beach": {"color": Color(0.86, 0.92, 1.0), "energy": 2.4, "range": 14.0},
 	"colonial": {"color": Color(1.0, 0.82, 0.56), "energy": 1.6, "range": 9.0},
 	"favela_wall": {"color": Color(1.0, 0.74, 0.45), "energy": 1.3, "range": 7.5},
 	"yard": {"color": Color(0.9, 0.94, 1.0), "energy": 2.4, "range": 14.0},
+	"shelter": {"color": Color(0.93, 0.97, 1.0), "energy": 1.5, "range": 5.5},
 }
 const UPDATE_EVERY := 0.25
 const MAX_DIST := 70.0
@@ -32,6 +35,11 @@ func setup(layout: CityLayout, count: int, tod: Node) -> void:
 			if lamp.has(key):
 				_heads.append(lamp[key])
 				_types.append(lamp.type)
+	for pr in layout.props:
+		if pr.type == "bus_stop":
+			_heads.append(pr.pos + Basis(Vector3.UP, float(pr.yaw)) * BusShelter.LAMP)
+			_types.append("shelter")
+	(Materials.get_material("light_pool") as ShaderMaterial).set_shader_parameter("near_dim", 0.6 if count > 0 else 1.0)
 	for i in count:
 		var l := OmniLight3D.new()
 		l.name = "Poste%d" % i

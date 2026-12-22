@@ -350,6 +350,10 @@ def main():
         elif name == "letreiros":
             path = os.path.join(OUT, "letreiros.png")
             letreiros().save(path, optimize=True)
+            # o que está desenhado, para o teste dos dados notar quando onibus.json mudar (tests/validate_data.gd)
+            signs = ["%s %s" % (l["id"], l["letreiro"]) for l in json.load(open(LINES, encoding="utf-8"))["linhas"]]
+            with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "letreiros.json"), "w", encoding="utf-8") as out:
+                out.write(json.dumps(signs, ensure_ascii=False, indent="\t") + "\n")
         else:
             path = os.path.join(OUT, "adesivo_%s.png" % name)
             arts[name]().resize((SIZE, SIZE), Image.LANCZOS).save(path, optimize=True)

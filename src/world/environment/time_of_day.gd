@@ -120,7 +120,7 @@ func _apply(update_sky: bool) -> void:
 		env.ambient_light_sky_contribution = lerpf(0.85, 0.45, night_factor)
 		# com o sol baixo, o olho se acostuma: a sombra clareia antes de a noite chegar
 		var low_sun := (1.0 - smoothstep(0.12, 0.6, e)) * (1.0 - night_factor)
-		env.ambient_light_energy = lerpf(1.0, 1.35, night_factor) * lerpf(1.0, LOW_SUN_SHADE, low_sun) * lerpf(1.0, 0.8, w_dark) + w_flash
+		env.ambient_light_energy = lerpf(1.0, 1.75, night_factor) * lerpf(1.0, LOW_SUN_SHADE, low_sun) * lerpf(1.0, 0.8, w_dark) + w_flash
 		env.tonemap_exposure = lerpf(1.0, 1.55, night_factor) * lerpf(1.0, LOW_SUN_EXPOSURE, low_sun) * lerpf(1.0, 1.12, w_dark)
 		env.fog_light_color = horizon.lerp(Color(0.62, 0.64, 0.66), w_fog * 0.6)
 		env.fog_density = 0.00016 + w_fog * 0.0045 + w_dark * 0.0006

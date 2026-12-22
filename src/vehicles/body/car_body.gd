@@ -26,6 +26,7 @@ const LEVELS := [
 		"rows": [0.0, 0.27, 0.6, 1.0], "glass": [0.0, 1.0], "tint": [0.0, 0.9, 1.0]},
 ]
 const GAP := 0.009               # folga das portas e do capô
+const BUMPER_WALL := 0.92        # altura da parede do para-choque, na física (m)
 
 var model: Dictionary
 var form: CarForm
@@ -572,7 +573,8 @@ func hinges() -> Dictionary:
 
 
 ## Dois volumes convexos para a física: a carroceria (com a parte de baixo recuada nas pontas, para subir
-## rampas e meios-fios) e a cabine.
+## rampas e meios-fios) e a cabine. Na frente e atrás, a parede do para-choque é mais alta que a lataria: num
+## empurrão, um carro encosta no outro em vez de subir pelo capô.
 func collision_hulls() -> Array[PackedVector3Array]:
 	var low := PackedVector3Array()
 	var high := PackedVector3Array()
@@ -580,10 +582,12 @@ func collision_hulls() -> Array[PackedVector3Array]:
 	for s: float in [0.0, 0.45, 0.85, 1.35, 1.7, 2.15, 2.55, 3.0]:
 		var z := form.z_at(s)
 		var top := form.belt.at(z)
-		var a := form.hull(s, minf(foot + 0.24, top - 0.1))
+		var end := s < 0.9 or s > 2.1
+		var a := form.hull(s, minf(foot + (0.07 if end else 0.24), top - 0.1))
+		var brow := form.hull(s, top - 0.03)
 		low.append(a)
-		low.append(form.hull(s, top - 0.03))
-		low.append(Vector3(maxf(a.x - 0.1, 0.0), foot, a.z - signf(a.z) * (0.42 if s < 0.9 or s > 2.1 else 0.0)))
+		low.append(Vector3(brow.x, maxf(brow.y, BUMPER_WALL) if end else brow.y, brow.z))
+		low.append(Vector3(maxf(a.x - 0.1, 0.0), foot, a.z - signf(a.z) * (0.42 if end else 0.0)))
 	if form.tall:
 		for s: float in [0.0, 0.5, 0.8, 1.02, 1.98, 2.2, 2.5, 3.0]:
 			high.append(form.wall(s, form.belt.at(form.z_at(s)) - 0.05))

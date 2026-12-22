@@ -21,6 +21,7 @@ const SAMPLES := [0.0, 0.5, 1.0, 1.6, 2.3]  # instantes em que prevê onde os ou
 const ROOM_BESIDE := 0.32                # folga ao passar rente a alguma coisa
 const CREEP := 2.6                       # quanto passa da linha, no vermelho, para abrir caminho à sirene
 const FED_UP := 14.0                     # sirene parada atrás por mais que isto (s): volta a cuidar da vida
+const LONG_TURN := 0.78                  # quanto da velocidade de um carro o ônibus faz nas conversões
 
 var traffic: Traffic
 var body: FleetCar
@@ -29,7 +30,8 @@ var kind := "sedan"
 var half := Vector2(0.9, 2.2)            # meia largura e meio comprimento
 var base := 2.6                          # entre-eixos
 var wheel_r := 0.31
-var long := false                        # ônibus: só avenida, sem pressa
+var long := false                        # ônibus: só avenida ou a linha dele, sem pressa
+var trip: BusTrip = null                 # em serviço numa linha: por onde segue e onde para
 
 var lane: Lane
 var s := 0.0
@@ -39,7 +41,8 @@ var route: Array[Lane] = []              # conversões e faixas seguintes
 var claims: Array[Lane] = []             # conversões reservadas (Traffic.claim), até a traseira sair delas
 var v := 0.0
 var a := 0.0
-var side := 0.0
+var side := 0.0                          # para a direita do meio da faixa, no eixo da frente
+var tail := 0.0                          # e no de trás, que vai aonde o da frente o puxa
 var side_to := 0.0
 var side_v := 0.0
 
@@ -165,12 +168,13 @@ func think(dt: float) -> void:
 	_horn_t = maxf(0.0, _horn_t - dt)
 	_change_t = maxf(0.0, _change_t - dt)
 	side_to = 0.0
-	_aside = _hear_siren(dt)
+	_aside = _hear_siren(dt) if trip == null or not trip.is_docked() else 0
 	var top := _top_speed()
 	var press := 0.0                       # quanto os obstáculos mandam frear (m/s²)
 	press = maxf(press, _mind_leader())
 	press = maxf(press, _mind_junctions(dt))
 	press = maxf(press, _mind_crossings(dt))
+	press = maxf(press, _mind_stop())
 	press = maxf(press, _mind_others())
 	press = maxf(press, _mind_people())
 	if _aside != 0:
@@ -192,17 +196,24 @@ func think(dt: float) -> void:
 
 ## Limite da rua, do temperamento e das curvas que vêm.
 func _top_speed() -> float:
-	var top := lane.speed * (pace if lane.junction == null else minf(pace, 1.05))
+	var top := _limit(lane)
 	var d := lane.length - s
 	var reach := v * v / (2.0 * 1.6) + 6.0
 	for l in route:
 		if d > reach:
 			break
-		var most := l.speed * minf(pace, 1.05)
+		var most := _limit(l)
 		if most < top:
 			top = minf(top, sqrt(most * most + 2.0 * 1.6 * maxf(d - 1.0, 0.0)))
 		d += l.length
 	return top
+
+
+## Até quanto ele anda em `l`. Nas conversões a pressa conta pouco, e o ônibus vai mais devagar.
+func _limit(l: Lane) -> float:
+	if l.junction == null:
+		return l.speed * pace
+	return l.speed * minf(pace, 1.05) * (LONG_TURN if long and l.turn != Turn.STRAIGHT else 1.0)
 
 
 ## Freada pedida por algo a `gap` metros, do qual se aproxima a `closing` m/s.
@@ -223,9 +234,11 @@ func _mind_leader() -> float:
 		if l == null:
 			continue
 		var list: Array = traffic.on_lane(l)
-		var i := list.find(self)
-		if i >= 0 and i + 1 < list.size():
-			var c: TrafficCar = list[i + 1]
+		var i := traffic.place_in(l, self) + 1
+		while i > 0 and i < list.size() and _is_beside(list[i], l):
+			i += 1
+		if i > 0 and i < list.size():
+			var c: TrafficCar = list[i]
 			var gap := c.s - s - c.half.y - half.y
 			if gap < _lead_gap:
 				_lead_gap = gap
@@ -237,10 +250,11 @@ func _mind_leader() -> float:
 			if d > look:
 				break
 			var l := route[k]
-			var list: Array = traffic.on_lane(l)
-			if not list.is_empty():
-				_lead = list[0]
-				_lead_gap = d + _lead.s - _lead.half.y - half.y
+			for c: TrafficCar in traffic.on_lane(l):
+				if not _is_beside(c, l):
+					_lead = c
+					_lead_gap = d + _lead.s - _lead.half.y - half.y
+					break
 			_mind_forks(l, d + s)
 			if _lead != null:
 				break
@@ -250,6 +264,24 @@ func _mind_leader() -> float:
 		if out > accel * 0.8:
 			why = "carro"
 	return out
+
+
+## Encostado (o ônibus na baia do ponto): dá para passar por ele sem sair da faixa `l`? Tem de haver espaço de onde
+## este carro está até o meio da faixa para onde vai: quem está mudando de faixa aparece nas duas, com o lado medido
+## da nova.
+func _is_beside(c: TrafficCar, l: Lane) -> bool:
+	if c.v >= 0.5:
+		return false
+	var to := _across(l, lane) if l == lane or l == also else 0.0
+	var from := to + side if l == lane or l == also else 0.0
+	var at := c.side + _across(l, c.lane)
+	var room := c.half.x + half.x + ROOM_BESIDE
+	return at - maxf(from, to) > room or minf(from, to) - at > room
+
+
+## Quantos metros à direita do meio de `l` corre a faixa vizinha `other`.
+static func _across(l: Lane, other: Lane) -> float:
+	return (other.pts[0] - l.pts[0]).dot(Vector3(-l.dir.z, 0.0, l.dir.x)) if other != l else 0.0
 
 
 ## Quem saiu da mesma faixa para outro lado: enquanto os caminhos correm juntos, também está à frente.
@@ -267,6 +299,8 @@ func _mind_forks(l: Lane, d: float) -> void:
 ## Linhas de retenção dentro da distância de freada: reserva cada cruzamento ou para antes dele. Dois podem
 ## estar tão perto que, ao entrar no primeiro, já é preciso saber se o segundo está aberto.
 func _mind_junctions(dt: float) -> float:
+	if trip != null and trip.stops_here():
+		return 0.0                          # para no ponto antes: ainda não é hora de pedir a vez
 	var reach := v * v / (2.0 * BRAKE) + v * 0.6 + 4.0
 	var d := to_line()
 	var first := lane.junction == null
@@ -319,6 +353,15 @@ func _mind_crossings(dt: float) -> float:
 	if _gave.size() > 6:
 		_gave.clear()
 	return out
+
+
+## Ônibus: o ponto em que vai parar.
+func _mind_stop() -> float:
+	var left := trip.think() if trip != null else INF
+	if left > v * v / (2.0 * BRAKE) + v * 2.0 + 10.0:
+		return 0.0
+	why = "ponto"
+	return _press(left + LINE, v, LINE, 0.55)
 
 
 ## Veículos fora da malha (a viatura do jogador, o apoio, um carro batido): cede, segue ou passa ao lado.
@@ -469,7 +512,8 @@ func _consider_lanes(dt: float) -> void:
 	if lane.junction != null or lane.left == null and lane.right == null or also != null:
 		return
 	var left_m := lane.length - s
-	var must := not traffic.leads_on(lane, self)
+	var goal := trip.lane_wanted() if trip != null else null
+	var must := goal != lane if goal != null else not traffic.leads_on(lane, self)
 	if must:
 		why = why if why != "" else "sem saída"
 	# o da frente atrapalha há algum tempo
@@ -477,10 +521,10 @@ func _consider_lanes(dt: float) -> void:
 	_slow_t = _slow_t + dt if slow or held_by is Vehicle or alarm > 0.0 else 0.0
 	if _change_t > 0.0 or v < 1.2 or left_m < half.y + 12.0 + v * 2.2 or s < half.y or has_right():
 		return
-	if not must and _slow_t < (0.8 if held_by is Vehicle else 1.6 + patience * 0.2):
+	if not must and _slow_t < (0.8 if held_by is Vehicle else 1.6 + patience * 0.2 + (6.0 if goal != null else 0.0)):
 		return
 	for to: Lane in [lane.left, lane.right]:
-		if to == null or not to.open or not traffic.leads_on(to, self):
+		if to == null or not to.open or not traffic.leads_on(to, self) or must and goal != null and signi(to.index - lane.index) != signi(goal.index - lane.index):
 			continue
 		if _fits(to, must):
 			_move_to(to)
@@ -507,9 +551,10 @@ func _fits(to: Lane, must: bool) -> bool:
 
 
 func _move_to(to: Lane) -> void:
-	var gap := (to.pts[0] - lane.pts[0]).dot(Vector3(-lane.dir.z, 0.0, lane.dir.x))
+	var gap := _across(lane, to)
 	traffic.switch_lane(self, to)
 	side -= gap
+	tail -= gap
 	_change_t = 5.0
 	_slow_t = 0.0
 
@@ -539,6 +584,8 @@ func _signal() -> void:
 		var t := next_turn()
 		if t != null and t.turn != Turn.STRAIGHT and (lane.junction != null or lane.length - s < 38.0):
 			blinker = 1 if t.turn == Turn.RIGHT else -1
+	if trip != null and trip.blinker != 0:
+		blinker = trip.blinker
 	var on := FleetCar.DRIVER | Vehicle.Light.ON
 	if traffic.dark:
 		on |= Vehicle.Light.HEAD
@@ -580,6 +627,7 @@ func _slide(delta: float) -> void:
 	if v < 0.05:
 		side_v = 0.0
 	side += side_v * delta
+	tail += (side - tail) * (1.0 - exp(-v * delta / base))
 	if also != null and absf(side) < 1.35:
 		traffic.left_lane(self)
 
@@ -591,10 +639,8 @@ func _put(go: float, delta: float) -> void:
 	dir.y = 0.0
 	dir = dir.normalized() if dir.length_squared() > 0.001 else lane.heading(s)
 	var right := Vector3(-dir.z, 0.0, dir.x)
-	var at := (front + back) * 0.5 + right * side
-	var yaw := atan2(-dir.x, -dir.z)
-	if v > 0.1:
-		yaw -= atan2(side_v, maxf(v, 2.0))
+	var at := (front + back) * 0.5 + right * (side + tail) * 0.5
+	var yaw := atan2(-dir.x, -dir.z) - atan2(side - tail, base)
 	yaw_off *= exp(-go / 2.2)
 	yaw += yaw_off
 	var before := _xf

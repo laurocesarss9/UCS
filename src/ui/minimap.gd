@@ -4,7 +4,11 @@ extends Control
 ## de interesse, marcador de objetivo (preso à borda quando está longe) e seta do jogador.
 
 const RADIUS_M := 95.0
+const WIDER := 2.0                  # quanto o alcance cresce com a velocidade de quem dirige (m por m/s)
+const WIDEST := 165.0
 
+var guide: RouteGuide
+var driving: Driving
 var map_texture: Texture2D
 var map_origin := Vector2.ZERO      # mundo (x, z) do pixel (0, 0)
 var px_per_m := 1.0
@@ -43,9 +47,11 @@ func _ready() -> void:
 	add_child(_overlay)
 
 
-func _process(_delta: float) -> void:
+func _process(delta: float) -> void:
 	if not is_visible_in_tree():
 		return
+	var fast := absf(driving.car.speed) if driving != null and driving.is_driving() else 0.0
+	radius_m = Util.damp(radius_m, minf(RADIUS_M + fast * WIDER, WIDEST), 1.6, delta)
 	_layer.queue_redraw()
 	_overlay.queue_redraw()
 
@@ -78,6 +84,9 @@ func _draw_map() -> void:
 		var origin_px := (Vector2(p.x, p.z) - map_origin) * px_per_m
 		_layer.draw_texture(map_texture, -origin_px, Color(1, 1, 1, 0.92))
 		_layer.draw_set_transform(Vector2.ZERO, 0.0, Vector2.ONE)
+	if guide != null and not guide.line.is_empty():
+		MapIcons.draw_route(_layer, _route_on_screen(v), guide.color, 5.0 if guide.driving_route else 3.5)
+	_draw_stops(v)
 	# Pontos de interesse
 	var f := UITheme.font(UITheme.FONT_TITLE)
 	for id: String in WorldRegistry.pois:
@@ -99,6 +108,29 @@ func _draw_map() -> void:
 		var ar := float(wpt.get("radius", 20.0)) * float(v["s"])
 		_layer.draw_circle(sp, ar, Color(col, 0.18))
 		_layer.draw_arc(sp, ar, 0, TAU, 48, Color(col, 0.7), 2.0, true)
+
+
+## A rota até sair do círculo (o que passa dele não se desenha).
+func _route_on_screen(v: Dictionary) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var beyond := 0
+	for p in guide.line:
+		var q := _to_screen(v, p.x, p.z)
+		out.append(q)
+		beyond = beyond + 1 if q.distance_to(v["c"]) > float(v["r"]) * 1.6 else 0
+		if beyond > 2:
+			break
+	return out
+
+
+func _draw_stops(v: Dictionary) -> void:
+	var layout := WorldRegistry.layout as CityLayout
+	if layout == null or layout.bus == null:
+		return
+	for st in layout.bus.stops:
+		var q := _to_screen(v, st.pos.x, st.pos.z)
+		if q.distance_to(v["c"]) < float(v["r"]) - 6.0:
+			MapIcons.draw_bus(_layer, q, 5.5)
 
 
 ## Marcadores da missão e do trabalho policial (WorldRegistry.markers).

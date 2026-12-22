@@ -56,6 +56,8 @@ var walk_loops: Array[Dictionary] = []
 var ped: PedGraph
 ## Malha das ruas para quem dirige (faixas, mão, cruzamentos).
 var streets: RoadNetwork
+## Linhas de ônibus: caminho de cada uma e os pontos em que param.
+var bus: BusNetwork
 ## Moradores com casa, trabalho e agenda (rotina da cidade).
 var citizens: Citizens
 var ambient_spots: Array[Dictionary] = []
@@ -125,6 +127,7 @@ func build(d: Dictionary) -> void:
 	StreetFurniture.populate(self)
 	streets.link_crossings(crossings)
 	var doorways := ShopLayout.assign(self)
+	bus = BusNetwork.build(self)
 	ped = PedGraph.build(self)
 	_collect_entities()
 	_build_map_labels()
