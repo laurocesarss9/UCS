@@ -358,7 +358,7 @@ func _check_battery() -> void:
 		var named := {}
 		var whole := false
 		var found := false
-		for m in RegEx.create_from_string("(?m)^teste +\\S+ +%s\\b *(.*)$" % name).search_all(script):
+		for m in RegEx.create_from_string("(?m)^(?:LIMITE=\\d+ +)?teste +\\S+ +%s\\b *(.*)$" % name).search_all(script):
 			found = true
 			whole = whole or m.get_string(1) == ""
 			for word in m.get_string(1).split(" ", false):

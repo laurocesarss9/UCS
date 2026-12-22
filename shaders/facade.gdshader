@@ -14,9 +14,13 @@ global uniform float wetness;
 global uniform float world_hour;
 
 varying vec3 v_wpos;
+// A semente entra em sorteios (hash): interpolada, o último bit muda de um pixel para o outro e o que
+// foi sorteado vira pontilhado. Constante no triângulo, vale o mesmo em todos eles.
+varying flat float v_seed;
 
 void vertex() {
 	v_wpos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	v_seed = UV2.x;
 }
 
 vec3 window_light(vec2 cell, float seed, float ratio) {
@@ -111,7 +115,7 @@ vec3 brick_color(vec2 uv, float seed, out float mortar) {
 
 void fragment() {
 	int style = int(UV2.y + 0.5);
-	float seed = UV2.x;
+	float seed = v_seed;
 	vec3 wall = COLOR.rgb;
 	vec2 uv = UV;
 	vec2 fw = fwidth(uv) * 0.7 + vec2(1e-4);

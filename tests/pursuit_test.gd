@@ -7,7 +7,7 @@ extends "res://tests/game_test.gd"
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/pursuit_test.tscn [-- _sabia _hide ...]
 ## ("vezes=N" repete, com pessoas e caminhos diferentes; "detalhes" conta a corrida passo a passo)
 
-const CASES := ["_princesa", "_centro", "_praia", "_sabia", "_surrender", "_hide", "_escape", "_warrant", "_theft", "_interrupted", "_curb", "_void"]
+const CASES := ["_princesa", "_centro", "_praia", "_sabia", "_surrender", "_point_blank", "_hide", "_escape", "_warrant", "_theft", "_interrupted", "_curb", "_void"]
 const PLACES := {
 	"princesa": Vector3(-20, 0, 110), "centro": Vector3(-60, 0, -150), "praia": Vector3(60, 0, 205), "sabia": Vector3(238, 0, -20),
 }
@@ -107,9 +107,12 @@ func _run_in(id: String) -> void:
 	if n == null:
 		return
 	var caught := GameState.service_total("alcancados")
+	var calm := _greetings()
 	var p := await _flee(n)
 	if p == null:
 		return
+	await get_tree().process_frame
+	_check(_greetings() == 0, "%s: no meio da corrida, o jogo não oferece cumprimentar quem passa" % id)
 	var runner := p.runner
 	var r := await _chase(p, 110.0)
 	print("  %s: %.0f s, %.0f m, %s, folga %.1f m, %d pessoas abriram caminho, fora do lugar %.1f%%" % [
@@ -127,6 +130,13 @@ func _run_in(id: String) -> void:
 		return
 	_check(GameState.service_total("alcancados") == caught + 1, "%s: a folha de serviço conta quem foi alcançado" % id)
 	await _after_capture(n, "liberar", "liberar_gentil", "fuga_conversa_gentil")
+	if calm > 0:
+		_check(_greetings() > 0, "%s: acabada a corrida, volta a oferecer" % id)
+
+
+## Quantas pessoas por perto oferecem só um cumprimento.
+func _greetings() -> int:
+	return police.crowd.people_near(player.global_position, 80.0).filter(func(n: NPC) -> bool: return n._prompt() == "Cumprimentar").size()
 
 
 ## Depois de alcançar: a pessoa explica por que correu e é liberada; segue a pé dali mesmo.
@@ -194,6 +204,31 @@ func _surrender() -> void:
 	_check(police.encounter != null and police.encounter.phase == Encounter.Phase.HELD, "e espera Ventura chegar")
 	_check(n.rig.pose == "hands_up", "com as mãos à vista (%s)" % n.rig.pose)
 	await _after_capture(n, "liberar", "liberar_seco", "fuga_conversa_seca")
+
+
+## Quem sai correndo do lado de Ventura (acabou de se soltar da algema) ganha uns passos, mesmo com o
+## jogador já correndo e apertando o botão; depois é alcançado como qualquer um.
+func _point_blank() -> void:
+	var n := await _runner_at(PLACES.praia)
+	if n == null:
+		return
+	var p := await _flee(n)
+	if p == null:
+		return
+	p.forced_answer = 0
+	var back := (player.global_position - n.global_position) * Vector3(1, 0, 1)
+	_put(n.global_position + back.normalized() * 0.75)
+	player.stagger(Struggle.STAGGER)
+	var bot := ChaseBot.new(player, n)
+	while p.time < Pursuit.LEAP + 0.05 and p.phase == Pursuit.Phase.RUN:
+		bot.tick(get_physics_process_delta_time())
+		police.give_order()
+		await get_tree().physics_frame
+	bot.stop()
+	_check(p.phase == Pursuit.Phase.RUN, "quem se solta não é segurado antes do primeiro passo")
+	_check(p.distance() > Pursuit.GRAB, "e fica fora do alcance da mão (%.1f m)" % p.distance())
+	var r := await _chase(p, 110.0)
+	_check(r.outcome == "alcancada", "depois é alcançado como qualquer um (deu '%s')" % r.outcome)
 
 
 ## Some de vista, se mistura; quem viu aponta; chegando devagar por trás, Ventura segura.
@@ -416,8 +451,13 @@ func _runner_at(at: Vector3) -> NPC:
 	var dir := player.global_position - best.global_position
 	dir.y = 0.0
 	dir = dir.normalized() if dir.length() > 0.1 else Vector3(0, 0, 1)
-	if best.global_position.distance_to(player.global_position) > 8.0:
-		_put(best.global_position + dir * 7.0)
+	var gap := best.global_position.distance_to(player.global_position)
+	if gap > 8.0 or gap < 5.0:
+		for k in 8:
+			var q := best.global_position + dir.rotated(Vector3.UP, TAU * k / 8.0) * 7.0
+			if WalkProbe.clear(player.get_world_3d().direct_space_state, best.global_position, q):
+				_put(q)
+				break
 	_look_at(best)
 	await _seconds(0.2)
 	return best

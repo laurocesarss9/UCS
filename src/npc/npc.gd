@@ -429,7 +429,8 @@ func _prompt() -> String:
 		return str(who.call("npc_prompt", self)) if who.has_method("npc_prompt") else ""
 	if mode == Mode.STORY:
 		return "Conversar com %s" % display_name
-	return "Cumprimentar"
+	var p := WorldRegistry.player as Player
+	return "" if p != null and p.urgent else "Cumprimentar"
 
 
 ## Quem responde pela interação: o sistema no comando ou o chamado de que a pessoa faz parte.

@@ -397,7 +397,7 @@ func free_near(p: Vector3, reach: float = 2.4, on_road: bool = false) -> Vector3
 		for k in n:
 			var a := TAU * k / n + 0.3
 			var q := ground(p + Vector3(cos(a), 0.0, sin(a)) * r)
-			if absf(q.y - p.y) < 0.6 and (on_road or layout.road_at(q.x, q.z).is_empty()) and _fits(q):
+			if absf(q.y - p.y) < 0.6 and (on_road or not layout.is_carriageway(q.x, q.z)) and _fits(q):
 				return q
 		r += 0.6
 	return ground(p)

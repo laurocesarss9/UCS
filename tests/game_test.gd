@@ -7,6 +7,7 @@ var tag := "teste"
 var failures: PackedStringArray = []
 var checks := 0
 var ui: UIRoot
+var ui_host: Node             # onde a interface fica (padrão: o próprio teste); outra janela, para testar formatos de tela
 var world: World
 var session: GameSession
 var police: PoliceDirector
@@ -20,7 +21,7 @@ func _start_shift(hour: float = -1.0) -> bool:
 	SaveSystem.save_dir = "user://teste_%s_%d" % [tag, OS.get_process_id()]     # dois testes podem rodar juntos
 	SaveSystem.delete_save(SaveSystem.SHIFT)
 	ui = UIRoot.new()
-	add_child(ui)
+	(ui_host if ui_host != null else self).add_child(ui)
 	world = World.new()
 	add_child(world)
 	if not await world.build_async():
@@ -155,6 +156,7 @@ func _fail(msg: String) -> void:
 
 func _finish() -> void:
 	print("[%s] %d verificações, %d falhas" % [tag, checks, failures.size()])
+	SaveSystem.delete_save(SaveSystem.CAMPAIGN)
 	SaveSystem.delete_save(SaveSystem.SHIFT)
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(SaveSystem.save_dir))
 	get_tree().quit(0 if failures.is_empty() else 1)

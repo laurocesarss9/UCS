@@ -5,7 +5,8 @@ extends CallScene
 ## levado é comida ou remédio, e o que fazer com isso é decisão do jogador. No fim, a vítima espera
 ## uma resposta.
 
-const HEAD_START := 46.0              # metros de vantagem de quem levou
+const HEAD_START := 46.0              # metros de vantagem de quem levou, pelo caminho
+const AWAY := 32.0                    # e em linha reta: o caminho pode dar a volta no quarteirão
 const LIMIT_TIME := 230.0
 const LIMIT_DIST := 190.0
 const LOOKALIKES := 3
@@ -143,6 +144,8 @@ func _start_hunt() -> void:
 	var at := HEAD_START
 	if crowd._in_view(_point_at(_route, at)):
 		at += 14.0
+	while _point_at(_route, at).distance_to(place) < AWAY and at < 130.0:
+		at += 6.0
 	_walk_on("suspeito", at, true)
 	for i in LOOKALIKES:
 		_walk_on("parecido%d" % i, at + [-20.0, 16.0, 34.0][i], i != 1)

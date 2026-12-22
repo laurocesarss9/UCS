@@ -4,6 +4,7 @@ extends Control
 ## aviso de interação, legendas de falas curtas, notificações, nome do bairro ao entrar,
 ## marcador do objetivo no mundo e cartão de evidência.
 
+const MAX_NOTICES := 3
 const NOTIFY_COLORS := {
 	"objective": UITheme.ACCENT, "positive": UITheme.POSITIVE, "negative": UITheme.DANGER,
 	"xp": UITheme.TEAL, "rank": UITheme.ACCENT, "item": UITheme.TEAL, "info": UITheme.MUTED,
@@ -136,9 +137,9 @@ func _build_top_right() -> void:
 	minimap.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 	_top_right.add_child(minimap)
 	var info := UITheme.vbox(0)
-	_info_district = UITheme.label("", 22, UITheme.TEXT, UITheme.FONT_TITLE)
+	_info_district = UITheme.over_world(UITheme.label("", 22, UITheme.TEXT, UITheme.FONT_TITLE))
 	_info_district.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_info_clock = UITheme.label("", 18, UITheme.MUTED, UITheme.FONT_SEMIBOLD)
+	_info_clock = UITheme.over_world(UITheme.label("", 18, UITheme.MUTED, UITheme.FONT_SEMIBOLD))
 	_info_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	info.add_child(_info_district)
 	info.add_child(_info_clock)
@@ -152,7 +153,7 @@ func _build_vitals() -> void:
 	_left_bottom = UITheme.vbox(6)
 	UITheme.anchor(_left_bottom, Control.PRESET_BOTTOM_LEFT, Vector2(40, -44))
 	add_child(_left_bottom)
-	_rank = UITheme.label("", 18, UITheme.MUTED, UITheme.FONT_TITLE)
+	_rank = UITheme.over_world(UITheme.label("", 18, UITheme.MUTED, UITheme.FONT_TITLE))
 	_left_bottom.add_child(_rank)
 	_health = _bar(Color("#E5484D"), 300, 12)
 	_left_bottom.add_child(_health)
@@ -212,9 +213,9 @@ func _build_district_toast() -> void:
 	_district_box.alignment = BoxContainer.ALIGNMENT_CENTER
 	_district_box.modulate.a = 0.0
 	add_child(_district_box)
-	_district_title = UITheme.title("", 64, UITheme.TEXT)
+	_district_title = UITheme.over_world(UITheme.title("", 64, UITheme.TEXT))
 	_district_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_district_sub = UITheme.label("", 24, UITheme.ACCENT, UITheme.FONT_TITLE)
+	_district_sub = UITheme.over_world(UITheme.label("", 24, UITheme.ACCENT, UITheme.FONT_TITLE))
 	_district_sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_district_box.add_child(_district_title)
 	_district_box.add_child(_district_sub)
@@ -240,6 +241,10 @@ func _build_evidence_card() -> void:
 
 # ------------------------------------------------------------------ atualização
 func _process(delta: float) -> void:
+	# no toque, os avisos param antes dos botões: sai o mais antigo
+	if _notify_list.get_child_count() > 1 and Settings.touch_controls_enabled() \
+			and _top_right.position.y + _notify_list.position.y + _notify_list.get_combined_minimum_size().y > size.y - TouchControls.CLUSTER:
+		_drop_oldest_notice()
 	var player := WorldRegistry.player
 	if world != null and world.time_of_day != null:
 		var wlabel := ""
@@ -260,7 +265,8 @@ func _process(delta: float) -> void:
 	if _district_timer > 0.0:
 		_district_timer -= delta
 		var t := _district_timer
-		_district_box.modulate.a = clampf(minf(t, 4.2 - t) / 0.6, 0.0, 1.0)
+		# o alto da tela é da perseguição e do confronto: neles, o bairro só aparece embaixo do minimapa
+		_district_box.modulate.a = 0.0 if police.fills_top() or combat.fills_top() else clampf(minf(t, 4.2 - t) / 0.6, 0.0, 1.0)
 	if _evidence_timer > 0.0 and not _cinematic:
 		# o cartão espera a conversa/cinemática acabar para contar o tempo
 		_evidence_timer -= delta
@@ -391,9 +397,8 @@ func notify(text: String, kind: String = "info") -> void:
 	h.add_child(l)
 	p.add_child(h)
 	_notify_list.add_child(p)
-	while _notify_list.get_child_count() > 3:
-		_notify_list.get_child(0).queue_free()
-		_notify_list.remove_child(_notify_list.get_child(0))
+	while _notify_list.get_child_count() > MAX_NOTICES:
+		_drop_oldest_notice()
 	p.modulate.a = 0.0
 	var tw := p.create_tween()
 	tw.tween_property(p, "modulate:a", 1.0, 0.25)
@@ -402,6 +407,12 @@ func notify(text: String, kind: String = "info") -> void:
 	tw.tween_callback(p.queue_free)
 	if kind == "objective":
 		AudioManager.play_ui("objetivo", -2.0)
+
+
+func _drop_oldest_notice() -> void:
+	var first := _notify_list.get_child(0)
+	_notify_list.remove_child(first)
+	first.queue_free()
 
 
 ## Em cinemáticas e conversas (faixas de cinema), só legendas e avisos continuam na tela.

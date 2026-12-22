@@ -4,7 +4,8 @@ extends "res://tools/shot_stage.gd"
 ##           prancha com cada pose de frente e de lado, no estúdio;
 ##   cena:   xvfb-run godot --fixed-fps 20 --path . res://tools/police_shots.tscn -- <pasta> cena [hora]
 ##           uma abordagem completa no plantão livre: observar, ordem, conversa, revista, algemas,
-##           custódia e entrega na viatura.
+##           custódia e entrega na viatura;
+##   disputa: (como `cena`) a pessoa resiste à algema: a disputa começando, com acerto, com erro e no fim.
 
 const POSES := ["halt", "hands_up", "hands_head", "palms", "film", "search", "cuffing", "cuffed", "peek", "radio"]
 const CELL := Vector2i(230, 420)
@@ -15,6 +16,8 @@ func _ready() -> void:
 	_open_dir(args)
 	if args.size() > 1 and args[1] == "cena":
 		await _scene(float(args[2]) if args.size() > 2 else 16.0)
+	elif args.size() > 1 and args[1] == "disputa":
+		await _resist(float(args[2]) if args.size() > 2 else 16.0)
 	else:
 		await _poses(Array(args[2].split(",", false)) if args.size() > 2 else POSES)
 	get_tree().quit(0)
@@ -131,12 +134,51 @@ func _scene(hour: float) -> void:
 		player.input_override = Vector2(0, -0.6)
 		await get_tree().physics_frame
 		t += get_physics_process_delta_time()
-		if t > 2.0 and not shot:
+		if t > 0.9 and not shot:
 			shot = true
 			await _shot("11_conducao")
 	player.use_input_override = false
 	await _seconds(0.8)
 	await _shot("12_entrega")
+
+
+# ------------------------------------------------------------------ disputa
+func _resist(hour: float) -> void:
+	await _start_shift(hour)
+	var n := _pick()
+	var e := police.start_encounter(n)
+	e.forced_reaction = "coopera"
+	await _until(func() -> bool: return e.phase == Encounter.Phase.HELD, 4.0)
+	var dir := player.global_position - n.global_position
+	dir.y = 0.0
+	player.global_position = n.global_position + dir.normalized() * 1.8 + Vector3(0, 0.05, 0)
+	await _seconds(0.7)
+	n._on_interacted(player)
+	await _to_choice()
+	Struggle.forced = 1
+	_choose("conduzir")
+	await _until(func() -> bool: return police.struggle != null, 12.0, true)
+	var s := police.struggle
+	if s == null:
+		print("[fotos] ninguém resistiu")
+		return
+	await _seconds(0.7)
+	await _shot("disputa_1_comeco")
+	await _until(func() -> bool: return s.in_zone(), 4.0)
+	s.attempt()
+	await _seconds(0.15)
+	await _shot("disputa_2_acerto")
+	s.calm()
+	await _until(func() -> bool: return not s.in_zone(), 4.0)
+	s.attempt()
+	await _seconds(0.15)
+	await _shot("disputa_3_tranco")
+	while is_instance_valid(s) and not s.over:
+		if s.in_zone():
+			s.attempt()
+		await get_tree().process_frame
+	await _seconds(0.5)
+	await _shot("disputa_4_contida")
 
 
 func _pick() -> NPC:

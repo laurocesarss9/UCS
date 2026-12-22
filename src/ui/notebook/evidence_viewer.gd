@@ -40,7 +40,7 @@ var _dirty := 0                      # quadros que ainda faltam redesenhar
 var _drag := false
 var _moved := 0.0
 var _hover := Vector2(-1, -1)
-var _touches := {}
+var _pinch := Pinch.new()
 var _time := 0.0
 var _jump := 0.0
 var _circled := {}                   # ponto → instante em que foi anotado, para desenhar o círculo aos poucos
@@ -163,7 +163,7 @@ func show_exam(id: String) -> void:
 		_pivot = null
 	recording = null
 	_circled.clear()
-	_touches.clear()
+	_pinch.clear()
 	_drag = false
 	zoom = 1.0
 	_pan = Vector2.ZERO
@@ -388,7 +388,7 @@ func _gui_input(event: InputEvent) -> void:
 				_moved = 0.0
 				grab_focus()
 			else:
-				if _drag and _moved < 10.0 and _touches.size() < 2:
+				if _drag and _moved < 10.0 and _pinch.fingers() < 2:
 					_click(mb.position)
 				_drag = false
 			accept_event()
@@ -398,19 +398,16 @@ func _gui_input(event: InputEvent) -> void:
 	elif event is InputEventMouseMotion:
 		var mm := event as InputEventMouseMotion
 		_hover = mm.position if InputConfig.last_device != "touch" else Vector2(-1, -1)
-		if _drag and _touches.size() < 2:
+		if _drag and _pinch.fingers() < 2:
 			_moved += mm.relative.length()
 			if _moved >= 10.0 and recording == null:
 				turn_by(mm.relative * 0.42 / sqrt(zoom))
 		_marks.queue_redraw()
-	elif event is InputEventScreenTouch:
-		var st := event as InputEventScreenTouch
-		if st.pressed:
-			_touches[st.index] = st.position
-		else:
-			_touches.erase(st.index)
-	elif event is InputEventScreenDrag:
-		_pinch(event as InputEventScreenDrag)
+	elif event is InputEventScreenTouch or event is InputEventScreenDrag:
+		var p := _pinch.feed(event)
+		if not p.is_empty():
+			zoom_by(p.factor, p.center)
+			_moved = 99.0
 	elif event is InputEventMagnifyGesture:
 		zoom_by((event as InputEventMagnifyGesture).factor, (event as InputEventMagnifyGesture).position)
 		accept_event()
@@ -436,23 +433,6 @@ func _click(at: Vector2) -> void:
 		_pick(id)
 	elif recording != null:
 		set_playing(not playing)
-
-
-## Dois dedos: aproximar e afastar.
-func _pinch(event: InputEventScreenDrag) -> void:
-	if not _touches.has(event.index):
-		return
-	if _touches.size() == 2:
-		var other: Vector2 = Vector2.ZERO
-		for i: int in _touches:
-			if i != event.index:
-				other = _touches[i]
-		var before := (_touches[event.index] as Vector2).distance_to(other)
-		var now := event.position.distance_to(other)
-		if before > 8.0:
-			zoom_by(now / before, (event.position + other) * 0.5)
-		_moved = 99.0
-	_touches[event.index] = event.position
 
 
 func _process(delta: float) -> void:

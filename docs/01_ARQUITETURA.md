@@ -1,12 +1,13 @@
-# UCS: Rio Underworld — Arquitetura (versão 0.2.0)
+# UCS: Rio Underworld — Arquitetura (versão 0.3.0)
 
 Este documento descreve o que **está implementado** e como as peças conversam. O planejamento original
 está em [`00_ANALISE_TECNICA.md`](00_ANALISE_TECNICA.md).
 
 - Engine: Godot 4.8 (Forward+ no PC, Mobile no celular, Compatibilidade como alternativa), física Jolt.
 - Linguagem: GDScript com tipagem estática. Identificadores em inglês, comentários e textos em português.
-- Cerca de 83 scripts e 14,6 mil linhas de código. Nenhum asset externo além da fonte Barlow:
-  geometria, personagens, materiais e áudio são gerados por código.
+- 167 scripts e cerca de 40 mil linhas no jogo, mais 41 scripts e 9,3 mil linhas de testes e ferramentas.
+  Nenhum asset externo além da fonte Barlow: geometria, personagens, materiais e áudio são gerados por
+  código.
 - **Conteúdo fora do código**: mapa, missões, diálogos, cinemáticas, personagens, itens e capítulos
   ficam em `data/*.json`. Criar uma missão nova não exige programar.
 
@@ -26,11 +27,12 @@ Main (src/main.gd)            estados: CARREGANDO → MENU → JOGANDO ⇄ PAUSA
 │   │                          perto; figuração de fundo numa MultiMesh só, longe)
 │   ├── Oceano · IluminacaoPublica · Ambiente (WorldEnvironment) · Sol
 │   └── CicloDiaNoite · Clima
-└── GameSession                câmera (CameraRig), cinemáticas, diretores de missão e de diálogo,
-                               ambiente sonoro e o ciclo de vida da partida
+└── GameSession                câmera (CameraRig), cinemáticas, diretores de missão, de diálogo e da
+                               polícia (abordagem, chamados, perseguição, confronto), oferta do próximo
+                               capítulo, ambiente sonoro e o ciclo de vida da partida
 ```
 
-`Main` monta a UI, depois o mundo (com barra de progresso na tela de carregamento, cerca de 3,5 s) e
+`Main` monta a UI, depois o mundo (com barra de progresso na tela de carregamento, cerca de 4,5 s) e
 então a `GameSession`. O mesmo mundo serve ao menu principal (a câmera passeia pela cidade ao fundo) e
 à partida.
 
@@ -39,7 +41,7 @@ então a `GameSession`. O mesmo mundo serve ao menu principal (a câmera passeia
 | Autoload | Responsabilidade |
 |---|---|
 | `EventBus` | sinais globais: notificações, legendas, letterbox, fade, interação, evidência, ações de missão, cinemáticas, reputação |
-| `Settings` | configurações do jogador (`user://settings.cfg`), perfil de qualidade, janela, áudio, escala da interface |
+| `Settings` | configurações do jogador (`user://settings.cfg`), perfil de qualidade, janela, áudio, escala da interface; ao fechar o jogo, espera a fila de segundo plano da engine (sem isso, a janela podia travar) |
 | `InputConfig` | cria as ações de entrada (teclado, mouse, controle) e detecta o dispositivo em uso para os ícones |
 | `GameState` | flags narrativas, reputação (comunidade, corporação, imprensa), inventário, evidências, anotações e conclusões da investigação, XP, patente, tempo de jogo |
 | `WorldRegistry` | pontos de interesse e entidades nomeadas: é por aqui que missões e cinemáticas encontram "npc_rosa" ou "loja_conecta" |
@@ -173,10 +175,14 @@ data/world/rio_fase1.json
 - `TerrainField` é a fonte única de altura: terreno, casas do morro, escadarias, NPCs e câmera usam a mesma função.
 - Materiais compartilhados (`Materials`) e shaders próprios (`shaders/`): fachada com janelas acesas à
   noite, chão molhado, vegetação ao vento, água, céu, terreno e personagens. Três parâmetros globais
-  ligam tudo ao tempo e ao clima: `night_factor`, `wetness` e `wind_strength`.
+  ligam tudo ao tempo e ao clima: `night_factor`, `wetness` e `wind_strength`. Semente que entra em sorteio
+  dentro de um shader vai em `varying flat`: interpolada, muda no último bit de um pixel para o outro e o
+  que foi sorteado vira pontilhado.
 - `MapRenderer` desenha o minimapa e o mapa da cidade a partir do mesmo layout.
-- Números da versão atual: 221 ruas, 80 quadras, 1158 lotes, 1157 prédios, 914 casas na comunidade,
-  3042 degraus, 846 postes, 690 árvores, 1006 carros estacionados.
+- `CityLayout.roads` são as ruas da malha; a avenida da orla fica em `avenue`, como duas pistas de mão
+  única. `is_carriageway(x, z)` diz se um ponto é asfalto de qualquer uma delas.
+- Números da versão atual: 221 ruas, 80 quadras, 1140 lotes, 1139 prédios, 914 casas na comunidade,
+  3042 degraus, 850 postes, 690 árvores, 1006 carros estacionados.
 
 ### Streaming por células
 
@@ -194,7 +200,7 @@ detalhes das casas do morro, postes e fios, letreiros e a mobília das lojas) é
 
 ### Comércio com interior
 
-`ShopLayout` escolhe 86 lotes comerciais pelo letreiro (padaria, botequim, farmácia) e define, só com
+`ShopLayout` escolhe 85 lotes comerciais pelo letreiro (padaria, botequim, farmácia) e define, só com
 dados, a porta de enrolar num vão da fachada, a sala, o horário de funcionamento e os pontos de
 trabalho e de clientela, cada um com o trajeto da porta até ele contornando o balcão. `ShopBuilder`
 monta a casca na camada base e a mobília na de detalhe. `ShopDirector` abre e fecha as portas
@@ -244,17 +250,17 @@ câmera e chão que molha e seca aos poucos.
     confronto ou a reação a uma abordagem.
   - A mais de 14 m da câmera o rosto descansa, e só o relógio da fala continua. Custo: cerca de 20 µs por
     rosto por quadro.
-  - `HeroBody`: mãos com quatro dedos dobrados, polegar e unhas (luva tática sem unhas), gola, bainha
-    das mangas, cós com cinto e fivela, braguilha e bolsos, solado e cadarço, bolso e cordões do
-    moletom, joelheiras, bolsos de carga, emblema no braço e tarja de nome no colete.
-  - Custo: 15 a 21 mil vértices por personagem principal, contra 3 a 5 mil de um pedestre.
+- **Corpo dos personagens principais** (`HeroBody`): mãos com quatro dedos dobrados, polegar e unhas (luva
+  tática sem unhas), gola, bainha das mangas, cós com cinto e fivela, braguilha e bolsos, solado e cadarço,
+  bolso e cordões do moletom, joelheiras, bolsos de carga, emblema no braço e tarja de nome no colete. Com a
+  cabeça, são 15 a 21 mil vértices, contra 3 a 5 mil de um pedestre.
 - **Montagem fora do quadro**: a geometria é feita no `WorkerThreadPool` e só a entrega da malha à GPU
   fica no thread principal. Na carga, `HumanoidMesh.prebuild` monta em paralelo o elenco e as 80
   aparências da multidão de passagem, que ficam guardados. Morador e gente de chamado são pedidos um
   pouco antes de entrar em cena (`HumanoidMesh.request`), e só as 64 malhas mais recentes ficam na memória.
-- `HumanoidRig` anima por código: parado, andar, correr, agachar, sentar (cadeira e chão), poses
-  (rádio, braços cruzados, guarda-chuva), cabeça que acompanha um alvo e gesto de fala.
-  Usa a mesma API de ossos de um modelo importado, então trocar por arte final não muda o controle.
+- `HumanoidRig` anima por código: parado, andar para qualquer lado, correr, agachar, cabeça que acompanha
+  um alvo, gesto de fala, 30 poses (rádio, algemado, mãos à vista, sentado, ferido, enfaixando) e as camadas
+  de quem está armado. Só as poses em uso entram na conta de cada quadro. Usa a mesma API de ossos de um modelo importado, então trocar por arte final não muda o controle.
 - `Player`: movimento relativo à câmera, com aceleração, degraus de até 0,42 m, pulo, agachar, fôlego,
   vida e queda. Ao "morrer", a tela escurece e Ventura acorda na UPA.
 - `CameraRig`: câmera sobre o ombro sem SpringArm; a cada quadro faz duas varreduras de esfera (pivô →
@@ -280,11 +286,11 @@ Crowd (tique de 0,5 s; lotação = perfil de qualidade × hora × clima)
 ```
 
 - `PedGraph`: calçadas em volta das quadras, faixas de pedestre, calçadão e os becos e escadarias da
-  comunidade num `AStar3D` (cerca de 4,9 mil nós, todos ligados). Becos vizinhos do morro sem casa no
+  comunidade num `AStar3D` (cerca de 5,9 mil nós, todos ligados). Becos vizinhos do morro sem casa no
   meio ganham passagens laterais, e cada nó do morro guarda a distância pela rede até o asfalto para
   estimar viagens sem rodar o A*. Portas, bancos e pontos de ônibus entram como nós de entrada.
-- `Citizens`: cerca de 1.080 pessoas. São 174 funcionários das lojas (em turnos), os donos das
-  biroscas e 900 moradores com perfil: trabalhador, estudante, aposentado, em casa, ambulante e
+- `Citizens`: cerca de 1.080 pessoas. São 172 funcionários das lojas (em turnos), os donos das
+  10 biroscas e 900 moradores com perfil: trabalhador, estudante, aposentado, em casa, ambulante e
   noturno. A agenda cobre 24 h em trechos *parado no lugar* e *a caminho*. As distâncias são medidas
   a pé pela rede, não em linha reta. A agenda inclui padaria antes do trabalho, almoço no botequim,
   praça, praia, ônibus para outro bairro e bar à noite.
@@ -384,9 +390,15 @@ PoliceDirector ── quem está na mira do olhar, a ordem de parada, uma ocorr�
 - **Fugitivo** (`Runner`): compara destinos da rede de pedestres pelo tempo (um trecho em que o
   perseguidor chegaria antes conta como perigo), corta esquinas, dá arranques e cansa. Sem fôlego, perde o
   passo aos poucos. Fora da vista, diminui e se mistura: aí valem a descrição da roupa e as testemunhas.
+  Quem sai correndo do lado de Ventura não é segurado no primeiro instante (`Pursuit.LEAP`), e quem se solta
+  da algema ainda o deixa sem equilíbrio (`Player.stagger`).
 - **Descrição é de roupa e de direção**, nunca de cor da pele (`Descriptor`).
-- **Viatura de apoio** (`SupportUnit`): vem em linha reta pela via, de fora da vista; no morro espera na
-  boca da comunidade. A mesma classe faz a ambulância.
+- **Viatura de apoio** (`SupportUnit`): vem em linha reta pela via, de fora da vista, e nunca na contramão
+  na avenida da orla. Para onde a caminhada é menor: compara as oito ruas mais próximas, nos dois sentidos,
+  pelo caminho das calçadas (a mais perto em linha reta pode ficar do outro lado do quarteirão), e aceita uns
+  metros a mais por uma chegada melhor. No morro, onde não entra carro, espera na boca da comunidade, e o
+  policial sobe para buscar a pessoa. Se alguém estiver parado na frente na hora de sair, dá um toque de
+  sirene e espera. A mesma classe faz a ambulância.
 
 ### Chamados da Central
 
@@ -410,6 +422,8 @@ DEPOIS    algemar quem se rendeu, socorrer quem caiu; viatura e ambulância vêm
 - **Quem ameaça só é ameaça enquanto está armado e de pé.** Ventura não aponta para quem não ameaça
   ninguém: com um morador, um rendido ou um ferido na mira, a arma abaixa sozinha. Balas só acertam quem
   faz parte do confronto. Ninguém morre: quem cai fica ferido e, sem socorro, piora.
+- **Com as mãos** (`ConfrontHands`): render pelas costas, algemar, socorrer e levantar Ventura são
+  encenações curtas em que o jogador fica sem o controle. O parceiro livre ajuda, mas deixa a vez para ele.
 - **Nervo** (`Opponent.nerve`): cai com susto, perda de companhia, falta de munição e cerco. Sem nervo, a
   pessoa larga a arma. Dá para vencer um tiroteio sem acertar ninguém.
 - **Conversa** (`Parley`): cada um tem um temperamento (medo, orgulho ou cabeça fria) que aparece nos
@@ -471,13 +485,22 @@ vira **anotação** e duas anotações que se respondem viram **conclusão**. Tu
 
 - `UIRoot` mantém uma pilha de menus e decide quando o HUD e os controles de toque aparecem.
 - `UITheme` centraliza paleta, fontes e o `anchor()`, que prende cada painel a um canto ou borda: a
-  interface se adapta a qualquer proporção de tela.
+  interface se adapta a qualquer proporção de tela. Se ainda assim falta espaço (escala da interface no
+  alto), `UIRoot.place_hud()` e `MenuScreen` encolhem o HUD e a tela só o bastante para caber. No celular, o
+  HUD também recua do recorte da câmera.
 - Durante cinemáticas e conversas (letterbox), o HUD some e ficam só legendas; o cartão de evidência
   espera a cena acabar.
 - Telas: menu principal, capítulos, configurações (vídeo, áudio, controles, jogo), pausa, mapa,
   caderno de ocorrências, resumo da missão, créditos, confirmação, carregamento e painel de desempenho (F3).
-- Controles de toque: joystick virtual à esquerda, arrastar à direita para a câmera, botões AGIR,
-  PULAR, AGACHAR, CORRER, MAPA e pausa. O toque também funciona como clique nos menus e nas falas.
+- **HUD do trabalho policial**: três painéis que só leem o `PoliceDirector` e não decidem nada. `PoliceHud`
+  mostra o chamado da Central, quem está sendo observado, a perseguição, a plateia e a custódia; `CombatHud`,
+  a mira, a munição, de onde veio o tiro, a tensão do impasse e a desconfiança de cada vigia; `StruggleHud`,
+  a disputa da algema. A tensão e a disputa continuam na tela durante a conversa.
+- Controles de toque: joystick virtual à esquerda, arrastar à direita para a câmera e botões que aparecem
+  quando servem: AGIR, PULAR, AGACHAR, CORRER, ABORDAR (o rótulo muda com a situação), OLHAR, pausa, MAPA,
+  CADERNO e RÁDIO; no confronto, ARMA, FOGO, RECARGA, TROCAR e KIT, com a munição escrita neles. O toque
+  também funciona como clique nos menus e nas falas, dois dedos (`Pinch`) aproximam o mapa e as provas, e o
+  gesto de "voltar" do Android fecha a tela aberta ou pausa a partida.
 
 ## 12. Configurações, qualidade e plataformas
 
@@ -490,13 +513,22 @@ vira **anotação** e duas anotações que se respondem viram **conclusão**. Tu
 
 ## 13. Salvamento
 
-`user://saves/slot_0.json`:
+`user://saves/slot_0.json` é a campanha; `slot_1.json`, a carreira do plantão livre.
 
 ```
-version · saved_at · game_state (flags, reputação, inventário, evidências, anotações, conclusões, XP, tempo)
+version · saved_at · game_state (flags, reputação, inventário, evidências, anotações, conclusões, XP, tempo,
+                                 folha de serviço, promessas e o marco do fim de cada missão)
 mission (missão ativa, objetivo, coletas, missões concluídas)
 player (posição, direção, vida) · world (hora, clima, chão molhado) · entities (NPCs, portas, viaturas)
 ```
+
+- **Gravar não arrisca o que já existe.** O arquivo novo é escrito à parte e só então trocado: se o celular
+  encerrar o jogo no meio, o anterior continua inteiro. O penúltimo fica em `slot_N.bak.json` e abre
+  sozinho se o último não puder ser lido. Arquivo ilegível, ou de uma versão mais nova, é guardado em
+  `slot_N.ilegivel.json` em vez de apagado.
+- **Versões anteriores abrem nesta.** O que não existia na época começa vazio. O objetivo é salvo pelo nome,
+  além do número, para continuar certo se uma atualização puser outro no meio da missão. `tests/saves` tem
+  partidas gravadas pela 0.1.0 e pela 0.2.0, e o `save_test` abre todas.
 
 Os sistemas registram provedores (`SaveSystem.register_provider(chave, ler, aplicar)`), então um sistema
 novo entra no salvamento sem mexer no `SaveSystem`. Há salvamento automático ao concluir objetivos com
@@ -543,14 +575,27 @@ gravações com o mesmo nome de arquivo.
 
 ## 17. Testes e ferramentas
 
-Ver a seção "Testes" do [`README.md`](../README.md). Resumo: compilação de todos os scripts, validação
-de dados com o mundo montado, testes do streaming (`tests/streaming_test`), do comércio
-(`tests/shops_test`), da rotina da cidade (`tests/routine_test`), da multidão com nível de detalhe
-(`tests/crowd_test`), do gerador de personagens (`tests/characters_test`) e dos rostos vivos
-(`tests/faces_test`), e três partidas completas
-do Prólogo jogadas por um bot, tudo sem janela. Capturas de conferência: `tools/screenshot`,
-`tools/shop_shots`, `tools/routine_shots`, `tools/crowd_shots` e `tools/character_shots` (estúdio
-com corpo inteiro e rosto de frente e de três-quartos, ou a fila dos personagens no mundo) e
-`tools/face_shots` (rostos de perto: ângulos, formas da boca, humores, olhar, gente da rua e uma fala)
-e `tools/talk_shots` (as falas de qualquer diálogo, enquadradas como no jogo).
-Medição de desempenho da multidão: `tools/crowd_bench`.
+Ver as seções "Testes" e "Ferramentas" do [`README.md`](../README.md). Tudo roda sem janela, com
+`tests/run_all.sh`, vários de cada vez.
+
+| Teste | O que cobra |
+|---|---|
+| `validate_data` | missões, diálogos, cinemáticas, casos, itens, sons e mapa coerentes entre si; e que nenhum teste ficou fora da bateria |
+| `save_test` | salvamentos da 0.1.0 e da 0.2.0 abrem; arquivo cortado ou de versão mais nova não se perde |
+| `streaming_test`, `shops_test`, `routine_test`, `crowd_test` | mapa por células, comércio, agenda dos moradores, multidão com nível de detalhe |
+| `characters_test`, `faces_test` | malhas válidas e no orçamento; boca, olhar, piscada e expressões |
+| `police_test`, `calls_test`, `pursuit_test` | abordagem até a entrega na viatura, cada tipo de chamado por todos os caminhos, perseguição em cada bairro |
+| `combat_test`, `chapter_test` | cobertura, impasse, tiroteio e socorro; a operação do Capítulo 1 nos três planos |
+| `evidence_test` | exame, anotação e ligação, por mouse, teclado, controle e toque |
+| `ui_test` | menus, HUD e botões de toque em cada formato de tela: nada cortado, nada sobreposto, tudo responde |
+| `--bot` | o Prólogo e o Capítulo 1 jogados do menu ao fim, com escolhas diferentes, e um jogo salvo na 0.1.0 |
+
+- `tests/game_test.gd` é a base dos testes que jogam de verdade: monta o mundo, começa um plantão e traz os
+  gestos de quem testa. Os robôs dividem o mesmo jeito de andar (`BotStick`): empurram a direção como um
+  jogador e desviam quando empacam. `ErrorCounter` reprova qualquer erro de script ou da engine.
+- As ferramentas de foto (`tools/*_shots`, base comum em `shot_stage`) montam a cena pedida e gravam imagens
+  para conferência. Entre uma foto e outra o 3D fica desligado (`Photo`), o que as deixa rápidas mesmo sem
+  placa de vídeo. O robô usa o mesmo recurso.
+- Medição de desempenho: `tools/build_world` (montagem do mapa), `tools/crowd_bench` (multidão) e
+  `tools/police_bench` (abordagem, conversa, perseguição e tiroteio), com o tempo real de cada quadro
+  (`FrameCost`).

@@ -23,14 +23,11 @@ signal ended(result: Dictionary)
 enum Phase { SNEAK, STANDOFF, SHOOTOUT, AFTERMATH, OVER }
 
 const ORDER_RANGE := 26.0
-const TALK_RANGE := 24.0
+const TALK_RANGE := 30.0            # de um lado ao outro de um pátio, aos gritos
 const LEFT_RANGE := 75.0            # Ventura foi embora
 const NEAR_MISS := 1.4
 const ANNOUNCED := 0.3              # tensão de quando Ventura se mostra por conta própria
-const STAGE_TIME := {"algemar": 2.0, "socorrer": 2.8, "render": 1.7}
 const SHOUT_EVERY := 3.6
-const LIFTED_HEALTH := 50.0
-const HELP_DELAY := {"algemar": 4.0, "socorrer": 9.0}      # o parceiro espera: a vez é de Ventura
 
 var id := ""
 var director: PoliceDirector
@@ -49,11 +46,11 @@ var exits: Array[Vector3] = []
 var tension := 0.35
 var parley: Parley
 var panic: Panic
+var hands: ConfrontHands            # algemar, socorrer, render e levantar
 var lied := false                   # prometeu que ninguém seria preso
 var shots := 0                      # disparos de Ventura
 var hits := 0
 var first_shot := false             # o primeiro disparo foi da polícia
-var fell := 0                       # vezes em que Ventura caiu
 var fought := false                 # chegou a haver tiroteio
 var time := 0.0
 var note := ""                      # recado da cena para a HUD ("Apoio chega em 20 s")
@@ -66,10 +63,7 @@ var _by_npc: Dictionary = {}        # id da instância → Opponent
 var _leader_role := ""
 var _fire_hold := 0.0
 var _shout_cd := 0.0
-var _stage: Dictionary = {}         # {kind, foe, t, arrived}: algemando, socorrendo...
-var _assign_t := 0.0
 var _calm_t := 0.0                  # segundos desde que ninguém mais ameaça
-var _lift_t := 0.0
 var _whizz := 0.0
 var _heard := false                 # alguém ouviria Ventura se ele se anunciasse agora
 var _heard_t := 0.0
@@ -82,6 +76,7 @@ func begin(p_director: PoliceDirector, spec: Dictionary) -> void:
 	gunplay = director.gunplay
 	camera_rig = director.camera_rig
 	fx = CombatFx.of(director.world_root)
+	hands = ConfrontHands.new(self)
 	rng.randomize()
 	id = String(spec.get("id", ""))
 	center = spec.center
@@ -99,7 +94,7 @@ func begin(p_director: PoliceDirector, spec: Dictionary) -> void:
 		add_foe(d)
 	for d: Dictionary in spec.get("allies", []):
 		add_ally(d.npc, String(d.name))
-	player.catch_fall = _on_player_fall
+	player.catch_fall = hands.on_player_fall
 	_set_phase(spec.get("phase", Phase.STANDOFF))
 	if phase == Phase.STANDOFF:
 		_face_everyone()
@@ -285,7 +280,7 @@ func _physics_process(delta: float) -> void:
 		o.tick(delta)
 	for a in allies:
 		a.tick(delta)
-	_step_stage(delta)
+	hands.tick(delta)
 	match phase:
 		Phase.SNEAK:
 			_heard_t -= delta
@@ -294,19 +289,11 @@ func _physics_process(delta: float) -> void:
 				_heard = _within_earshot()
 		Phase.STANDOFF:
 			_hold_off(delta)
-		Phase.SHOOTOUT:
-			if player.downed:
-				_wait_for_help(delta)
 		Phase.AFTERMATH:
 			_calm_t += delta
 	if phase in [Phase.STANDOFF, Phase.SHOOTOUT, Phase.SNEAK] and active_foes().is_empty():
 		_settle_down()
-	if phase in [Phase.SHOOTOUT, Phase.AFTERMATH]:
-		_assign_t -= delta
-		if _assign_t <= 0.0:
-			_assign_t = 0.5
-			_assign_help()
-	if phase == Phase.AFTERMATH and _stage.is_empty() and _nobody_waiting():
+	if phase == Phase.AFTERMATH and not hands.busy() and _nobody_waiting():
 		_finish()
 	elif phase != Phase.OVER and is_far() and not (waits and phase == Phase.SNEAK):
 		_abandon()
@@ -480,6 +467,11 @@ func open_fire(by_police: bool) -> void:
 		allies[0].say("abriram")
 
 
+## Ninguém dispara contra a polícia por alguns segundos (Ventura acabou de ser levantado).
+func hold_fire(seconds: float) -> void:
+	_fire_hold = maxf(_fire_hold, seconds)
+
+
 ## Quem pode disparar agora: poucos por vez, e ninguém logo depois de Ventura ser atingido.
 func may_fire(o: Opponent) -> bool:
 	if phase != Phase.SHOOTOUT or _fire_hold > 0.0:
@@ -586,7 +578,7 @@ func _noise(at: Vector3, reach: float) -> void:
 # ------------------------------------------------------------------ ordem ("Larga a arma!")
 
 func verb() -> String:
-	if not _stage.is_empty() or player.downed:
+	if hands.busy() or player.downed:
 		return ""
 	if phase == Phase.SNEAK:
 		return "Se anunciar" if can_announce() else ""
@@ -598,7 +590,7 @@ func verb() -> String:
 
 
 func order() -> void:
-	if can_announce() and _stage.is_empty():
+	if can_announce() and not hands.busy():
 		DialogueManager.bark("ventura", PoliceText.line("confronto/ventura/anuncia"))
 		announce(ANNOUNCED)
 	elif phase == Phase.STANDOFF and can_talk():
@@ -712,215 +704,17 @@ func drop_gun(kind: String, at: Vector3) -> void:
 
 # ------------------------------------------------------------------ algemar, socorrer, render
 
+## O que aparece ao chegar perto de alguém (a pessoa pergunta à cena de que faz parte).
 func npc_prompt(n: NPC) -> String:
-	var o := foe_of(n)
-	if o == null or not _stage.is_empty() or player.downed or DialogueManager.is_active():
-		return ""
-	match o.state:
-		Opponent.State.SURRENDER:
-			return "Algemar"
-		Opponent.State.STUNNED:
-			return "Algemar antes que se recupere"
-		Opponent.State.WOUNDED:
-			return "Socorrer" if phase == Phase.AFTERMATH or not _under_fire() else ""
-		Opponent.State.POST:
-			return "Render em silêncio" if _behind(o) else ""
-	return ""
+	return hands.prompt(foe_of(n))
 
 
 func npc_interacted(n: NPC, _by: Node) -> void:
-	var o := foe_of(n)
-	if npc_prompt(n) == "":
-		return
-	match o.state:
-		Opponent.State.SURRENDER, Opponent.State.STUNNED:
-			start_stage("algemar", o)
-		Opponent.State.WOUNDED:
-			start_stage("socorrer", o)
-		Opponent.State.POST:
-			start_stage("render", o)
-
-
-func _under_fire() -> bool:
-	for o in foes:
-		if o.is_armed() and o.position().distance_to(player.global_position) < 40.0:
-			return true
-	return false
-
-
-## Ventura está nas costas de alguém que ainda não percebeu nada?
-func _behind(o: Opponent) -> bool:
-	if phase != Phase.SNEAK or o.aware >= 0.6:
-		return false
-	var to := player.global_position - o.position()
-	to.y = 0.0
-	return to.length() < 2.3 and (-o.npc.global_transform.basis.z).angle_to(to) > deg_to_rad(95.0)
-
-
-func start_stage(kind: String, o: Opponent) -> void:
-	# quem se rendeu não resiste; quem foi pego de surpresa ou atordoado, às vezes
-	_stage = {"kind": kind, "foe": o, "t": 0.0, "walk": 0.0, "resists": kind != "socorrer"
-		and o.state != Opponent.State.SURRENDER and Struggle.resists(o.person, true, "reclama")}
-	gunplay.holster(true)
-	player.cover.leave()
-	player.crouching = false
-	player.set_control(false)
-	var b := o.npc.global_transform.basis
-	var spots: Array[Vector3] = [b.z * 0.64, b.x * 0.72, -b.x * 0.72, -b.z * 0.72]
-	if kind == "socorrer":
-		spots = [b.x * 0.72, -b.x * 0.72, -b.z * 0.78, b.z * 0.7]
-	var at := player.global_position
-	for s in spots:
-		if o.npc.fits_at(o.position() + s):
-			at = o.position() + s
-			break
-	player.glide_to(at, 2.8)
-	o.caught = kind != "socorrer"
-	if kind == "render":
-		o.npc.rig.pose = "hands_up"
-		o.npc.rig.look_target = null
-		o.npc.hold()
-	DialogueManager.bark("ventura", PoliceText.line("confronto/ventura/" + {"algemar": "algema", "socorrer": "socorro", "render": "silencio"}[kind], o.person))
-
-
-func _step_stage(delta: float) -> void:
-	if _stage.is_empty():
-		return
-	var o: Opponent = _stage.foe
-	if player.downed or player.health <= 0.0:
-		_stage = {}
-		o.caught = false
-		director.end_struggle()
-		return
-	if director.struggle != null:
-		player.face_towards(o.position())
-		return
-	_stage.walk = float(_stage.walk) + delta
-	if player.is_gliding() and float(_stage.walk) < 1.6:
-		return
-	player.glide_to(null)
-	player.face_towards(o.position())
-	player.rig.pose = "tend" if _stage.kind == "socorrer" else "cuffing"
-	if _stage.kind != "socorrer" and o.npc.rig.pose in ["kneel", "hands_up", "stunned"] and float(_stage.t) > 0.5:
-		o.npc.rig.pose = "cuffed"
-	_stage.t = float(_stage.t) + delta
-	if bool(_stage.resists) and float(_stage.t) > 0.6:
-		_stage.resists = false
-		director.start_struggle(o.npc, o.person).ended.connect(_on_struggle.bind(o))
-		return
-	if float(_stage.t) < float(STAGE_TIME[_stage.kind]):
-		return
-	var kind := String(_stage.kind)
-	_stage = {}
-	o.caught = false
-	player.rig.pose = "idle"
-	player.set_control(player.health > 0.0)
-	match kind:
-		"socorrer":
-			o.aid()
-			bark(o, "socorrido")
-		"render":
-			o.show_gun(false)
-			o.cuff()
-			bark(o, "render_quieto")
-			GameState.service_count("rendicoes")
-		_:
-			o.show_gun(false)
-			o.cuff()
-			bark(o, "algemado")
-
-
-## A pessoa resistiu à algema: foi contida ou se soltou (sem a arma, que ficou no chão).
-func _on_struggle(held: bool, o: Opponent) -> void:
-	if _stage.is_empty():
-		return
-	if held:
-		o.npc.rig.pose = "cuffed"
-		return
-	_stage = {}
-	o.caught = false
-	player.rig.pose = "idle"
-	player.set_control(player.health > 0.0)
-	o.break_free()
-	if phase == Phase.SNEAK:
-		alarm(o)
+	hands.interact(foe_of(n))
 
 
 func is_staging() -> bool:
-	return not _stage.is_empty()
-
-
-## Parceiros livres cuidam de quem espera (dando a Ventura a chance de ir primeiro).
-func _assign_help() -> void:
-	if allies.is_empty() or player.downed:
-		return
-	for o in foes:
-		if not o.needs_police() or (not _stage.is_empty() and _stage.foe == o):
-			o.waited = 0.0
-			continue
-		var kind := "socorrer" if o.state == Opponent.State.WOUNDED else "algemar"
-		o.waited += 0.5
-		if phase == Phase.SHOOTOUT and (kind == "socorrer" or _threat_near(o.position(), 13.0)):
-			continue
-		if o.waited < float(HELP_DELAY[kind]) or _helper_of(o) != null:
-			continue
-		for a in allies:
-			if a.is_free():
-				a.give_task(kind, o)
-				break
-
-
-func _threat_near(p: Vector3, reach: float) -> bool:
-	var l := foe_points(p)
-	return not l.is_empty() and l[0].distance_to(p) < reach
-
-
-func _helper_of(o: Opponent) -> Ally:
-	for a in allies:
-		if a.state == Ally.State.TASK and a.task.get("foe") == o:
-			return a
-	return null
-
-
-# ------------------------------------------------------------------ Ventura cai
-
-## Chamado pelo Player quando a vida acaba. Verdadeiro: alguém vai levantá-lo.
-func _on_player_fall() -> bool:
-	fell += 1
-	if phase != Phase.SHOOTOUT or allies.is_empty() or fell > 1:
-		return false
-	player.downed = true
-	_stage = {}
-	gunplay.holster(true)
-	player.set_control(false)
-	player.cover.leave()
-	player.glide_to(null)
-	player.rig.pose = "wounded"
-	TimeWarp.pulse(0.35, 0.9)
-	_lift_t = 0.0
-	var best := allies[0]
-	for a in allies:
-		if a.position().distance_to(player.global_position) < best.position().distance_to(player.global_position):
-			best = a
-	best.give_task("levantar")
-	return true
-
-
-func _wait_for_help(delta: float) -> void:
-	_lift_t += delta
-	if _lift_t > 14.0:
-		lift_player()          # o parceiro não achou caminho: não deixa a cena presa
-
-
-func lift_player() -> void:
-	if not player.downed:
-		return
-	player.downed = false
-	player.health = LIFTED_HEALTH
-	player.health_changed.emit(player.health, Player.MAX_HEALTH)
-	player.rig.pose = "idle"
-	player.set_control(true)
-	_fire_hold = 2.0
+	return hands.busy()
 
 
 # ------------------------------------------------------------------ fim
@@ -943,8 +737,7 @@ func _settle_down() -> void:
 		a.show_gun(true)
 	if not allies.is_empty() and (was_shooting or needs_someone()):
 		allies[0].say("fim" if fought or shots > 0 else "fim_conversa")
-	if player.downed:
-		lift_player()
+	hands.lift()
 
 
 ## Como terminou, em uma palavra (chave de confronto.json/consequencias).
@@ -970,7 +763,7 @@ func result(how: String) -> Dictionary:
 	return {
 		"id": id, "how": how, "foes": foes.size(), "cuffed": count_state([Opponent.State.CUFFED]),
 		"wounded": count_state([Opponent.State.WOUNDED, Opponent.State.AIDED]), "fled": count_state([Opponent.State.GONE, Opponent.State.FLEE]),
-		"shots": shots, "hits": hits, "foe_shots": foes.reduce(func(n: int, o: Opponent) -> int: return n + o.shots, 0), "first_shot": first_shot, "fell": fell, "lied": lied, "time": time,
+		"shots": shots, "hits": hits, "foe_shots": foes.reduce(func(n: int, o: Opponent) -> int: return n + o.shots, 0), "first_shot": first_shot, "fell": hands.fell, "lied": lied, "time": time,
 	}
 
 
@@ -1005,7 +798,7 @@ func _abandon() -> void:
 
 func _close() -> void:
 	_set_phase(Phase.OVER)
-	_stage = {}
+	hands.clear()
 	if panic != null and is_instance_valid(panic):
 		panic.calm()
 	AudioManager.stop_music(3.0)
@@ -1027,7 +820,7 @@ func _close() -> void:
 func cancel() -> void:
 	if phase == Phase.OVER:
 		return
-	var had_stage := not _stage.is_empty()
+	var had_stage := hands.busy()
 	_close()
 	TimeWarp.reset()
 	if DialogueManager.active_id == Parley.DIALOGUE:

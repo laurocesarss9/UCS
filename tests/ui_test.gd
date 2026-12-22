@@ -1,0 +1,381 @@
+extends "res://tests/game_test.gd"
+## Teste das telas: em cada formato (monitor, 4:3 e celular comprido, com e sem recorte de câmera), nada
+## sai da tela nem fica por cima de outra coisa, os botões de toque respondem e o HUD some atrás dos menus.
+##
+## Uso: godot --headless --fixed-fps 60 --path . res://tests/ui_test.tscn [-- _buttons _panels ...]
+
+const CASES := ["_behind_menus", "_buttons", "_panels", "_cutout", "_touches", "_menus", "_ways_out", "_map"]
+## Em unidades da interface: monitor, 4:3, celular comprido, e os três com a escala no máximo (130%).
+const SIZES := [Vector2i(1920, 1080), Vector2i(1920, 1440), Vector2i(2400, 1080), Vector2i(1477, 831), Vector2i(1477, 1108), Vector2i(1846, 831)]
+
+var vp: SubViewport
+
+
+func _ready() -> void:
+	tag = "telas"
+	vp = SubViewport.new()
+	vp.size = SIZES[0]
+	vp.handle_input_locally = true
+	add_child(vp)
+	ui_host = vp
+	if not await _start_shift(12.0):
+		return
+	ui.loading.visible = false
+	Settings.values["controls/touch"] = "sempre"
+	ui.show_hud(true)
+	var only := Array(OS.get_cmdline_user_args()).filter(func(a: String) -> bool: return a.begins_with("_"))
+	for test: String in CASES:
+		if only.is_empty() or only.has(test):
+			var t0 := Time.get_ticks_msec()
+			await call(test)
+			await _resize(SIZES[0])
+			print("· %s: %.1f s" % [test, (Time.get_ticks_msec() - t0) / 1000.0])
+	_finish()
+
+
+func _frames(n: int) -> void:
+	for i in n:
+		await get_tree().process_frame
+
+
+func _resize(s: Vector2i) -> void:
+	vp.size = s
+	await _frames(3)
+
+
+## Com a arma na mão, os botões mudam.
+func _arm(on: bool) -> void:
+	if police.gunplay.drawn != on:
+		police.gunplay.toggle()
+	player.health = 40.0 if on else Player.MAX_HEALTH      # ferido, aparece também o do curativo
+	await _until(func() -> bool: return police.gunplay.drawn == on, 3.0)
+	await _frames(3)
+
+
+# ------------------------------------------------------------------ casos
+
+func _behind_menus() -> void:
+	_check(ui.hud.visible and ui.touch.visible, "jogando, o HUD e os botões aparecem")
+	ui.push(ui.pause_menu)
+	_check(not ui.hud.visible and not ui.touch.visible, "atrás da pausa, não")
+	ui.push(ui.settings)
+	ui.pop()
+	_check(not ui.hud.visible and not ui.touch.visible, "de volta das configurações à pausa, também não")
+	ui.pop()
+	_check(ui.hud.visible and ui.touch.visible, "sem menu, voltam")
+	ui.push(ui.map_screen)
+	ui.clear_menus()
+	_check(ui.hud.visible and ui.touch.visible, "e voltam quando tudo fecha de uma vez")
+	ui.show_hud(false)
+	ui.push(ui.main_menu)
+	ui.clear_menus()
+	_check(not ui.hud.visible, "fora da partida, fechar um menu não mostra o HUD")
+	ui.show_hud(true)
+
+
+func _buttons() -> void:
+	for s: Vector2i in SIZES:
+		await _resize(s)
+		for armed: bool in [false, true]:
+			await _arm(armed)
+			_check_buttons("%s %s" % [s, "armado" if armed else "a pé"], Rect2(Vector2.ZERO, Vector2(s)))
+	await _arm(false)
+
+
+func _check_buttons(where: String, screen: Rect2) -> void:
+	var all := ui.touch.shown_buttons()
+	var f := UITheme.font(UITheme.FONT_TITLE)
+	_check(all.size() >= 9, "%s: poucos botões (%s)" % [where, str(all.keys())])
+	for a: String in all:
+		var c: Vector2 = all[a].center
+		var r: float = all[a].radius
+		_check(screen.grow(-r - 20.0).has_point(c), "%s: o botão %s está cortado ou na borda (%s)" % [where, a, str(c)])
+		var lines := str(all[a].text).split("\n")
+		for t in lines:
+			var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, TouchControls.label_size(r, lines.size())).x
+			_check(w < r * 1.86, "%s: '%s' não cabe no botão %s" % [where, t, a])
+		for b: String in all:
+			if b > a:
+				_check(c.distance_to(all[b].center) > r + float(all[b].radius) + 4.0, "%s: os botões %s e %s se tocam" % [where, a, b])
+
+
+## Os painéis do HUD, com tudo ligado de uma vez, cabem na tela, não se cobrem nem ficam debaixo de um botão.
+func _panels() -> void:
+	var hud := ui.hud
+	for mode: String in ["sempre", "nunca"]:
+		Settings.values["controls/touch"] = mode
+		EventBus.settings_changed.emit()
+		for i in 3:
+			EventBus.notify("Uma notificação comprida o bastante para ocupar duas linhas do painel", "positive")
+		for s: Vector2i in SIZES:
+			await _resize(s)
+			for armed: bool in [false, true]:
+				await _arm(armed)
+				_fill_panels(armed)
+				await get_tree().process_frame
+				_fill_panels(armed)
+				var where := "%s %s, toque %s" % [s, "armado" if armed else "a pé", mode]
+				hud._on_district("", "Morro do Sabiá", "Comunidade")
+				await get_tree().process_frame
+				_check(hud._district_box.modulate.a == 0.0, "%s: o nome do bairro aparece por cima do painel do alto" % where)
+				_fill_panels(armed)
+				var boxes := {"minimapa": hud.minimap, "relógio": hud._info_clock, "avisos": hud._notify_list, "objetivo": hud._objective_box,
+					"vida": hud._left_bottom, "munição": hud.combat._ammo, "perseguição": hud.police._chase, "confronto": hud.combat._panel,
+					"observado": hud.police._card, "custódia": hud.police._status, "pista": hud._evidence_card, "aviso de ação": hud._prompt_box,
+					"legenda": hud._subtitle_box}
+				var seen := {}
+				for name: String in boxes:
+					var box: Control = boxes[name]
+					if not box.is_visible_in_tree():
+						continue
+					var r := box.get_global_rect()
+					_check_box("%s: %s" % [where, name], r, Vector2(s))
+					for other: String in seen:
+						if name == "pista" and other == "custódia":
+							continue        # prova achada enquanto se conduz alguém: raro, e o cartão some em segundos
+						_check(not r.grow(-1.0).intersects(seen[other]), "%s: %s em cima de %s" % [where, name, other])
+					seen[name] = r
+	Settings.values["controls/touch"] = "sempre"
+	EventBus.settings_changed.emit()
+	for box: Control in [hud._objective_box, hud._evidence_card, hud._subtitle_box, hud.police._chase, hud.police._card, hud.police._status, hud.combat._panel]:
+		box.visible = false
+	hud.set_process(true)
+	hud.police.set_process(true)
+	hud.combat.set_process(true)
+	await _arm(false)
+	_check(not hud.combat._ammo.visible, "no toque, a munição vai escrita nos botões")
+	hud._on_district("", "Morro do Sabiá", "Comunidade")
+	await _seconds(1.0)
+	_check(hud._district_box.modulate.a > 0.9, "andando à toa, o nome do bairro aparece")
+
+
+## Liga os painéis que podem aparecer juntos, com os textos mais compridos. As atualizações param, para não
+## desligá-los de novo.
+func _fill_panels(armed: bool) -> void:
+	var hud := ui.hud
+	for part: Control in [hud.police, hud.combat]:
+		part.set_process(false)
+	hud._objective_box.visible = true
+	hud._objective_text.text = "Recolha as provas: bancada, escritório e quem trabalhava ali (3/5)"
+	hud._prompt_box.visible = true
+	hud._prompt_text.text = "Perguntar para onde foi"
+	hud._subtitle_box.visible = true
+	hud._subtitle_timer = 9.0
+	hud._subtitle.text = "[b]Ventura:[/b] Ventura na rede: perseguição a pé na Rua das Amendoeiras. Um homem de moletom azul-claro e calça azul, com capuz na cabeça e bolsa a tiracolo."
+	hud._evidence_card.visible = true
+	hud._evidence_timer = 9.0
+	hud._evidence_title.text = "Depoimento de Seu Nonato"
+	hud._evidence_desc.text = "O jornaleiro viu o rapaz correr pela Rua das Amendoeiras e subir a Escadaria do Sabiá. 'Esse menino eu conheço. Não é ruim, não.'"
+	hud.police._status.visible = not armed
+	hud.police._status_text.text = "Leve até o Cabo Nogueira, na Rua das Amendoeiras"
+	hud.police.place_status()
+	hud.police._chase.visible = not armed
+	hud.police._chase_title.text = "PERDEU DE VISTA"
+	hud.police._chase_text.visible = true
+	hud.police._chase_text.text = "Procure um homem de moletom azul-claro e calça azul, com capuz na cabeça e bolsa a tiracolo"
+	hud.police._chase_note.text = "Quem estava na rua pode ter visto. Chegando devagar, a pessoa não percebe."
+	hud.police._card.visible = not armed
+	hud.police._card_title.text = "HOMEM · 12 m"
+	hud.police._card_text.visible = true
+	hud.police._card_text.text = "Moletom azul-claro e calça azul, com capuz na cabeça e bolsa a tiracolo"
+	hud.combat._panel.visible = armed
+	hud.combat._title.text = "SITUAÇÃO CONTROLADA"
+	hud.combat._text.visible = true
+	hud.combat._text.text = "Socorra os 2 feridos e algeme os 3 que se renderam."
+
+
+func _check_box(what: String, box: Rect2, screen: Vector2) -> void:
+	_check(Rect2(Vector2.ZERO, screen).encloses(box), "%s sai da tela (%s)" % [what, str(box)])
+	if not ui.touch.visible:
+		return
+	var all := ui.touch.shown_buttons()
+	all["joystick"] = {"center": ui.touch.get_global_transform() * ui.touch.idle_stick(), "radius": TouchControls.STICK_RADIUS * ui.touch.scale.x}
+	for a: String in all:
+		var c: Vector2 = all[a].center
+		var near := c.clamp(box.position, box.end)
+		_check(c.distance_to(near) > float(all[a].radius), "%s fica debaixo de %s" % [what, a])
+
+
+## Celular com recorte de um lado: nada do HUD debaixo dele, a mira no centro e a vinheta até a borda.
+func _cutout() -> void:
+	var s := SIZES[2] as Vector2i
+	await _resize(s)
+	ui.cutout = Vector2(100, 40) / Vector2(s)
+	ui.place_hud()
+	await _frames(2)
+	var free := Rect2(Vector2.ZERO, Vector2(s)).grow_individual(-100, -40, -100, -40)
+	_check_buttons("recorte", free)
+	for box: Control in [ui.hud._objective_box, ui.hud.minimap, ui.hud._left_bottom]:
+		_check(free.encloses(box.get_global_rect()), "%s debaixo do recorte" % box.get_class())
+	var aim := ui.hud.combat._draw_area
+	_check((aim.global_position + aim.size * 0.5).distance_to(Vector2(s) * 0.5) < 0.5, "a mira saiu do centro")
+	_check(ui.hud.combat._vignette.get_global_rect().is_equal_approx(Rect2(Vector2.ZERO, Vector2(s))), "a vinheta não chega à borda")
+	ui.cutout = Vector2.ZERO
+	ui.place_hud()
+
+
+## Um dedo em cada botão liga a ação, e tirar o dedo desliga (correr e olhar ficam ligados até outro toque).
+func _touches() -> void:
+	for s: Vector2i in [SIZES[0], SIZES[5]]:
+		await _resize(s)
+		for armed: bool in [false, true]:
+			await _arm(armed)
+			var all := ui.touch.shown_buttons()
+			for a: String in all:
+				if a in ["interact", "pause", "map", "weapon_toggle", "radio"]:
+					continue
+				var at: Vector2 = all[a].center + Vector2(0, float(all[a].radius) * 0.9)      # perto da borda do botão
+				_finger(at, true)
+				_check(Input.is_action_pressed(a), "%s: o toque em %s não funciona" % [s, a])
+				_finger(at, false)
+				if TouchControls.TOGGLES.has(a):
+					_check(Input.is_action_pressed(a), "%s devia continuar ligado" % a)
+					_finger(at, true)
+					_finger(at, false)
+				_check(not Input.is_action_pressed(a), "%s não desliga" % a)
+				await _frames(1)
+	await _arm(false)
+	await _resize(SIZES[0])
+	# abrir um menu com o dedo na tela solta tudo
+	_finger(Vector2(260, 860), true)
+	_drag(Vector2(260, 760))
+	_check(Input.is_action_pressed("move_forward"), "o joystick não anda")
+	ui.push(ui.pause_menu)
+	_check(not Input.is_action_pressed("move_forward"), "abrir um menu devia parar o jogador")
+	ui.clear_menus()
+
+
+func _finger(at: Vector2, down: bool, index: int = 0) -> void:
+	var t := InputEventScreenTouch.new()
+	t.index = index
+	t.position = at
+	t.pressed = down
+	vp.push_input(t)
+
+
+func _drag(at: Vector2, index: int = 0) -> void:
+	var d := InputEventScreenDrag.new()
+	d.index = index
+	d.position = at
+	vp.push_input(d)
+
+
+## Todas as telas, em cada formato: textos e botões inteiros dentro da tela.
+func _menus() -> void:
+	for ev: String in ["ev_gravacao", "ev_mochila", "ev_depoimento"]:
+		GameState.add_evidence(ev)
+	_fill_summary()
+	for s: Vector2i in SIZES:
+		await _resize(s)
+		for m: MenuScreen in [ui.main_menu, ui.pause_menu, ui.map_screen, ui.settings, ui.chapters, ui.credits, ui.mission_log, ui.summary, ui.confirm_dialog]:
+			ui.push(m)
+			await _frames(3)
+			var tabs := m.find_children("*", "TabContainer", true, false)
+			for i in ((tabs[0] as TabContainer).get_tab_count() if not tabs.is_empty() else 1):
+				if not tabs.is_empty():
+					(tabs[0] as TabContainer).current_tab = i
+					await _frames(2)
+				_check_screen("%s %s%s" % [s, m.name, " aba %d" % (i + 1) if not tabs.is_empty() else ""], m, Vector2(s))
+			ui.clear_menus()
+
+
+## O resumo mais comprido: dez decisões, reputação e o próximo capítulo.
+func _fill_summary() -> void:
+	var done: Array[String] = []
+	for i in 10:
+		done.append("Uma decisão contada numa frase inteira, com o que ela mudou para quem estava ali e para a cidade (%d)" % i)
+	ui.summary.show_summary({"title": "Capítulo 1 — Ferro-Velho", "time": 1234.0, "xp": 350, "rank": "Soldado", "decisions": done,
+		"case": {"evidencias": 5, "evidencias_total": 5, "ligacoes": 5, "ligacoes_total": 5},
+		"reputation": {"comunidade": 12, "corporacao": -4, "imprensa": 2}, "next": "A parte 2 depende do Porto Novo.", "next_mission": "m01_boa_mare"})
+	ui.confirm_dialog.setup("Voltar ao menu principal?", "O progresso desde o último salvamento automático será perdido.", func() -> void: pass)
+
+
+## De toda tela se sai com um toque, e também com o gesto de "voltar" do celular.
+func _ways_out() -> void:
+	var asked: Array[String] = []
+	var watch := func(a: String, _d: Variant) -> void: asked.append(a)
+	ui.action.connect(watch)
+	_fill_summary()
+	for m: MenuScreen in [ui.pause_menu, ui.map_screen, ui.settings, ui.chapters, ui.credits, ui.mission_log, ui.summary, ui.confirm_dialog]:
+		for by_gesture: bool in [false, true]:
+			asked.clear()
+			ui.push(m)
+			await _frames(3)
+			if by_gesture:
+				_check(ui.go_back(), "%s: o gesto de voltar não faz nada" % m.name)
+			else:
+				var exits := m.find_children("*", "Button", true, false).filter(func(b: Button) -> bool:
+					return b.is_visible_in_tree() and b.text in ["VOLTAR", "CONTINUAR", "CONTINUAR EXPLORANDO", "CANCELAR"])
+				if _check(not exits.is_empty(), "%s: não há botão para sair" % m.name):
+					_tap((exits[0] as Button).get_global_rect().get_center())
+			await _frames(2)
+			_check(not ui.has_menu() or asked.has("resume"), "%s: não dá para sair com %s" % [m.name, "o gesto" if by_gesture else "um toque"])
+			ui.clear_menus()
+	_check(not ui.go_back(), "sem menu aberto, o gesto fica para quem controla a partida")
+	ui.push(ui.main_menu)
+	_check(not ui.go_back(), "no menu principal, também")
+	ui.clear_menus()
+	ui.action.disconnect(watch)
+
+
+## Mapa no celular: um dedo arrasta, dois aproximam em volta do ponto entre eles.
+func _map() -> void:
+	InputConfig.last_device = "touch"
+	ui.push(ui.map_screen)
+	await _frames(2)
+	var map := ui.map_screen
+	_check(map._tip.text.contains("dois dedos"), "a dica do mapa fala do toque")
+	var spot := Vector2(1100, 500)
+	var under := func() -> Vector2: return map._center + (spot - map._canvas.size * 0.5) / map._zoom
+	map._set_zoom(1.6)
+	var z0: float = map._zoom
+	var before: Vector2 = under.call()
+	_finger(spot - Vector2(100, 0), true, 0)
+	_finger(spot + Vector2(100, 0), true, 1)
+	for i in 10:
+		_drag(spot - Vector2(100 + i * 10, 0), 0)
+		_drag(spot + Vector2(100 + i * 10, 0), 1)
+	_check(absf(map._zoom / z0 - 1.9) < 0.05, "abrir os dedos quase ao dobro da distância aproxima o mapa na mesma medida (%.2f)" % (map._zoom / z0))
+	_check(before.distance_to(under.call()) < 6.0, "o ponto entre os dedos fica no lugar (andou %.1f m)" % before.distance_to(under.call()))
+	_finger(spot, false, 0)
+	_finger(spot, false, 1)
+	_check(map._pinch.fingers() == 0, "sem dedos na tela, nada fica preso")
+	ui.clear_menus()
+
+
+func _tap(at: Vector2) -> void:
+	for down: bool in [true, false]:
+		var b := InputEventMouseButton.new()
+		b.button_index = MOUSE_BUTTON_LEFT
+		b.position = at
+		b.global_position = at
+		b.pressed = down
+		vp.push_input(b)
+
+
+func _check_screen(where: String, m: MenuScreen, screen: Vector2) -> void:
+	var seen := 0
+	for c: Control in m.find_children("*", "Control", true, false):
+		if not c.is_visible_in_tree() or not (c is Label or c is Button or c is RichTextLabel) or c.size.x < 1.0:
+			continue
+		if c is Label and (c as Label).text == "" or c is Button and (c as Button).text == "":
+			continue
+		seen += 1
+		var r := c.get_global_rect()
+		_check(r.position.x >= 0.0 and r.end.x <= screen.x, "%s: '%s' sai da tela pelo lado" % [where, _text_of(c)])
+		if not _scrolls(c):
+			_check(r.position.y >= 0.0 and r.end.y <= screen.y, "%s: '%s' sai da tela por cima ou por baixo" % [where, _text_of(c)])
+	_check(seen > 2, "%s: tela vazia" % where)
+
+
+func _text_of(c: Control) -> String:
+	return str(c.get("text")).left(40)
+
+
+func _scrolls(c: Control) -> bool:
+	var p := c.get_parent()
+	while p is Control:
+		if p is ScrollContainer:
+			return true
+		p = p.get_parent()
+	return false

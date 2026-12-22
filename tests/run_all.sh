@@ -4,25 +4,30 @@
 #   2. compila todos os scripts GDScript
 #   3. testa cada sistema, cada um num processo próprio:
 #      dados        integridade de missões, diálogos, cinemáticas, itens, sons e mapa
+#      sair         fechar com trabalho em segundo plano não deixa o programa preso
+#      salvar       salvamentos da 0.1.0 e da 0.2.0 abrem nesta versão; arquivo cortado não se perde
 #      streaming    carregamento do mapa por células
 #      lojas        comércio com interior (salas, portas de enrolar, horários)
 #      rotina       moradores com agenda, rede de pedestres, chuva, operação policial
 #      multidao     nível de detalhe (figurantes de fundo, troca com NPCs, perfis)
 #      personagens  gerador de personagens (malhas válidas, rosto no lugar, orçamento, cache)
 #      rostos       rostos vivos (boca, piscada, olhar, expressões, leitura labial das falas)
+#      telas        menus, HUD e botões de toque em cada formato de tela: nada cortado nem sobreposto
 #      evidencias   anotar, ligar, exame em cada formato de tela, caderno por todos os controles
 #      policia      ficha, reação, revista, custódia, viatura de apoio, folha de serviço
 #      chamados_*   cada tipo de chamado da Central, por todos os caminhos, até o desfecho
 #      perseguicao_* rua, praia, centro e morro; rendição, esconderijo, fuga
 #      confronto_*  equipamento, cobertura, impasse conversado, tiroteio com robô, socorro
 #      capitulo_*   Capítulo 1: operação nos três planos, queda, desistência, jogo salvo, rejogar
-#   4. joga o Prólogo inteiro com o bot, nos três desfechos, investigando ou não
+#   4. joga o Prólogo inteiro com o bot, nos três desfechos, investigando ou não, e termina um que
+#      foi salvo na 0.1.0
 #   5. joga o Capítulo 1 inteiro com o bot, com planos diferentes, investigando ou não
 #
 # Uso: tests/run_all.sh
 #   JOBS=3                    quantos testes ao mesmo tempo (padrão: núcleos menos um, até 4; JOBS=1, um por vez)
 #   GODOT=/caminho/do/godot   outro executável
 #   LOG_DIR=/pasta            onde ficam os registros
+#   LIMITE=600                segundos por etapa: programa preso reprova, em vez de segurar a bateria
 # Sai com código 1 se qualquer etapa falhar.
 set -u
 cd "$(dirname "$0")/.."
@@ -30,15 +35,20 @@ GODOT="${GODOT:-godot}"
 LOG_DIR="${LOG_DIR:-$(mktemp -d)}"
 CORES="$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)"
 JOBS="${JOBS:-$((CORES > 5 ? 4 : CORES > 1 ? CORES - 1 : 1))}"
+LIMITE="${LIMITE:-600}"
 mkdir -p "$LOG_DIR"
 rm -f "$LOG_DIR"/*.falhou
+
+com_limite() {
+	if command -v timeout >/dev/null; then timeout -k 10 "$LIMITE" "$@"; else "$@"; fi
+}
 
 # passo NOME COMANDO...: roda, guarda o registro e diz como foi
 passo() {
 	local name="$1"; shift
 	local log="$LOG_DIR/$name.log"
 	local t0=$SECONDS
-	if "$@" >"$log" 2>&1; then
+	if com_limite "$@" >"$log" 2>&1; then
 		printf '  [ok]    %-34s %4ds\n' "$name" $((SECONDS - t0))
 	else
 		touch "$LOG_DIR/$name.falhou"
@@ -69,7 +79,7 @@ teste chamados_ajuda         calls mal_subito ronda promessa
 teste chamados_som           calls som_alto discussao central
 teste chamados_furto         calls furto perdida
 teste confronto_tiroteio     combat _with_partner _player_falls _shootout _blowup
-teste perseguicao_lugares    pursuit _princesa _centro _praia _sabia _surrender
+teste perseguicao_lugares    pursuit _princesa _centro _praia _sabia _surrender _point_blank
 teste perseguicao_desfechos  pursuit _hide _escape _warrant _theft _interrupted _curb _void
 teste confronto_sistemas     combat _equipment _grid_and_cover _player_cover _gunplay _sneak _seen _parley
 teste policia                police
@@ -82,10 +92,14 @@ teste multidao               crowd
 teste rotina                 routine
 teste rostos                 faces
 teste streaming              streaming
+teste salvar                 save
+LIMITE=60 teste sair         exit
 teste lojas                  shops
 teste evidencias             evidence
+teste telas                  ui
 robo  bot_algemado_direta    --desfecho=algemado --carona=nao --conceicao=nao --abordagem=direta --analise=nao
 robo  bot_liberado           --desfecho=liberado --carona=sim --conceicao=nao
+robo  bot_salvo_antigo       --salvo=res://tests/saves/0.1.0.json#04
 robo  bot_cap1_cerco         --missao=m01_boa_mare --plano=cerco
 robo  bot_cap1_silencio      --missao=m01_boa_mare --plano=silencio --carimbo=major --cida=nao --analise=nao
 robo  bot_cap1_frente        --missao=m01_boa_mare --plano=frente --carimbo=guardado

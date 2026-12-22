@@ -8,51 +8,92 @@ O jogador é **Davi Ventura**, soldado recém-chegado ao Grupamento Tático Carc
 Morro do Sabiá. A história é original, com tom dramático, decisões que mudam o desfecho e confrontos
 resolvidos com abordagem, rendição e prisão, sem conteúdo operacional real.
 
-> **Estado atual: versão 0.2.0, fim da Fase 2 (Primeiro bairro).** Dá para jogar o Prólogo,
-> *Primeiro Plantão*, do começo ao fim, com três desfechos, numa cidade que agora tem lojas com
-> interior, moradores com rotina, calçadas cheias e personagens principais detalhados.
-> Detalhes em [`docs/PROGRESSO.md`](docs/PROGRESSO.md).
+> **Estado atual: versão 0.3.0, fim da Fase 3 (Gameplay policial).** Dá para jogar o Prólogo,
+> *Primeiro Plantão*, e a primeira parte do Capítulo 1, *Ferro-Velho*, do começo ao fim, e também o plantão
+> livre: abordar, atender chamados da Central, perseguir a pé, investigar, negociar e, quando não há
+> outro jeito, enfrentar. Detalhes em [`docs/PROGRESSO.md`](docs/PROGRESSO.md).
 
 ## Capturas
+
+**História**
 
 | | |
 |---|---|
 | ![Menu principal sobre a cidade](docs/capturas/01_menu_principal.jpg) | ![Início do Prólogo na base do Carcará](docs/capturas/02_jogo_base.jpg) |
-| ![Conversa com Dona Rosa](docs/capturas/03_dialogo_rosa.jpg) | ![Escolha decisiva com Diego](docs/capturas/04_dialogo_diego.jpg) |
-| ![Orla à noite](docs/capturas/05_orla_noite.jpg) | ![Tempestade no Morro do Sabiá](docs/capturas/06_morro_tempestade.jpg) |
+| ![Conversa com Dona Rosa, na porta da loja](docs/capturas/03_dialogo_rosa.jpg) | ![Escolha decisiva com Diego](docs/capturas/04_dialogo_diego.jpg) |
+| ![Operação da Boa Maré: rendição em silêncio, entre os contêineres](docs/capturas/17_operacao_silencio.jpg) | ![Operação da Boa Maré: impasse, com a opção de conversar](docs/capturas/18_operacao_impasse.jpg) |
+| ![Exame do caderno de entregas, com as anotações circuladas](docs/capturas/20_exame_prova.jpg) | ![Mural: anotações ligadas umas às outras](docs/capturas/21_mural_ligacoes.jpg) |
+
+**Trabalho policial**
+
+| | |
+|---|---|
+| ![Abordagem: perguntar, pedir documento ou liberar, com aviso do que não tem motivo](docs/capturas/14_abordagem.jpg) | ![Perseguição a pé pela orla, com gente filmando](docs/capturas/15_perseguicao.jpg) |
+| ![Chamado de discussão na rua: ouvir os dois lados](docs/capturas/16_chamado_discussao.jpg) | ![Confronto: Ventura coberto atrás de um furgão](docs/capturas/19_confronto_cobertura.jpg) |
+
+**A cidade**
+
+| | |
+|---|---|
+| ![Orla à noite](docs/capturas/05_orla_noite.jpg) | ![Tempestade no pé do Morro do Sabiá](docs/capturas/06_morro_tempestade.jpg) |
+| ![Calçada da padaria de manhã, com moradores da rotina](docs/capturas/09_padaria_manha.jpg) | ![Botequim à noite](docs/capturas/10_botequim_noite.jpg) |
+| ![Calçadão com NPCs perto e figurantes ao fundo](docs/capturas/11_orla_multidao.jpg) | ![Os sete personagens do Prólogo no ponto de partida](docs/capturas/12_personagens_mundo.jpg) |
 | ![Mapa da cidade](docs/capturas/07_mapa.jpg) | ![Resumo da missão](docs/capturas/08_resumo_missao.jpg) |
-| ![Padaria de manhã, com funcionário e cliente da rotina](docs/capturas/09_padaria_manha.jpg) | ![Botequim à noite](docs/capturas/10_botequim_noite.jpg) |
-| ![Calçadão com NPCs perto e figurantes ao fundo](docs/capturas/11_orla_multidao.jpg) | ![Os sete personagens principais no ponto de partida](docs/capturas/12_personagens_mundo.jpg) |
 
-![Rostos dos personagens principais: Ventura, Pacheco, Duarte, Rosa, Nonato, Conceição e Diego](docs/capturas/13_rostos.jpg)
+![Rostos dos personagens do Prólogo: Ventura, Pacheco, Duarte, Rosa, Nonato, Conceição e Diego](docs/capturas/13_rostos.jpg)
 
-Capturas feitas com renderização por software (sem placa de vídeo), no perfil de qualidade padrão.
+Capturas feitas com renderização por software (sem placa de vídeo), no perfil de qualidade Alto.
 
 ## O que já funciona
 
-- Personagem em terceira pessoa (andar, correr, andar devagar, agachar, pular, fôlego e vida) com câmera
-  sobre o ombro que desvia de paredes e esconde o personagem quando chega perto demais.
+**Trabalho policial** (na campanha e no plantão livre)
+
+- **Abordagem**: pedir para alguém parar, conversar, revistar, liberar ou conduzir. Cada pessoa reage do
+  seu jeito e responde com a própria rotina; bairro, roupa e cor da pele nunca contam. Quem está na rua
+  olha, comenta e filma, e a reputação muda com o que foi feito.
+- **Algemas e custódia**: condução a pé até a viatura de apoio; quem resiste vira uma disputa de ritmo e
+  de calma, com a opção de acalmar pela conversa.
+- **Rádio e chamados**: a Central oferece oito tipos de ocorrência (som alto, discussão, furto, pessoa
+  perdida, mal súbito, ronda a pé, denúncia vaga e assalto), cada um com mais de um fim. Chamado perdido
+  fica na folha de serviço, e o que Ventura promete a um comerciante ele precisa cumprir.
+- **Perseguição a pé**: quem foge usa calçadas, becos e escadarias e cansa; a multidão abre caminho; fora
+  da vista, valem a descrição da roupa e quem viu passar. Correr não prova culpa.
+- **Confronto**: chegar sem ser visto e render em silêncio, conversar com armas apontadas lendo os gestos
+  do outro, ou trocar tiros com cobertura, precisão, recarga, ferimentos e socorro. Ninguém morre: quem cai
+  é socorrido, e dá para resolver sem disparar. O equipamento é fictício e nada ensina procedimento real.
+- **Carreira**: folha de serviço, XP, patente e reputação com três grupos (comunidade, corporação, imprensa).
+
+**História**
+
+- **Prólogo**, *Primeiro Plantão*: três desfechos. **Capítulo 1**, *Ferro-Velho* (parte 1): uma operação com três
+  planos (se anunciar no portão, entrar em silêncio, entrar rápido), que muda com o que foi decidido antes.
+- **Investigação**: evidências examinadas de perto (objetos, recibos, um rádio, a gravação de uma loja,
+  relatos), anotações e ligações num mural. Quem investigou ouve e fala coisas diferentes nas conversas.
+- **Rostos vivos**: piscam, acompanham com o olhar, reagem com expressão, e a boca segue cada sílaba da
+  fala; a câmera fecha no rosto nas falas que decidem a cena. Diálogos em PT-BR prontos para dublagem.
+- Dá para rejogar cada capítulo a partir do fim que se teve no anterior.
+
+**A cidade**
+
 - Primeiro trecho do mapa (cerca de 1,2 km × 1 km) gerado a partir de `data/world/rio_fase1.json`:
   Princesa (Zona Sul), Praia da Princesa com calçadão de ondas e postos de salva-vidas, Centro Velho
-  colonial, Arcos, e o Morro do Sabiá, com 914 casas, escadarias, becos e fiação.
+  colonial, Arcos, o Pátio da Boa Maré e o Morro do Sabiá, com 914 casas, escadarias, becos e fiação.
 - Ciclo de 24 horas, clima tropical (céu limpo, nublado, garoa, chuva, tempestade com raios, neblina),
   chão molhado e ambiente sonoro que muda com o lugar, a hora e a chuva.
-- Interação (conversar, examinar, bater, abrir portas), evidências, caderno de ocorrências, reputação
-  com três grupos (comunidade, corporação, imprensa), XP e patente.
-- Missão demonstrativa com cinemáticas, diálogos em PT-BR prontos para dublagem (chave `vo` em cada fala),
-  investigação com três pistas, escolhas morais e três desfechos.
-- Interface completa da fase: menu principal sobre a cidade viva, novo jogo/continuar, capítulos,
-  pausa, mapa interativo, minimapa, caderno, notificações, legendas, resumo da missão, configurações
-  de vídeo/áudio/controles/jogo e controles de toque.
-- Salvamento automático por objetivo e salvamento manual na pausa.
+- 85 lojas com interior (padaria, botequim, farmácia) que abrem e fecham no horário; cerca de 1.080
+  moradores com casa, trabalho e agenda diária; multidão com nível de detalhe (até 220 figurantes no
+  perfil Alto e 50 no Baixo), que se assusta, abre caminho e para para olhar.
+
+**Jogador, interface e plataformas**
+
+- Terceira pessoa (andar, correr, andar devagar, agachar, pular, cobertura, fôlego e vida) com câmera sobre
+  o ombro que desvia de paredes.
+- Menu principal sobre a cidade viva, capítulos, plantão livre, pausa, mapa interativo, minimapa, caderno
+  de ocorrências, legendas, resumo da missão, configurações de vídeo/áudio/controles/jogo.
+- Teclado e mouse, controle e toque em tudo, inclusive no caderno e no confronto.
+- Salvamento automático por objetivo e manual na pausa, com cópia de segurança; partidas salvas na 0.1.0 e na
+  0.2.0 continuam nesta versão. A campanha e o plantão livre têm carreiras separadas.
 - Perfis de qualidade (Baixo/celular, Médio, Alto, Ultra) com escala de renderização e limite de quadros.
-- Fase 2 (concluída na versão 0.2.0): detalhe do mapa carregado por células em segundo plano; 86 lojas com
-  interior (padaria, botequim, farmácia) que abrem e fecham no horário; cerca de 1.080 moradores com
-  casa, trabalho e agenda diária; multidão com nível de detalhe: NPCs completos perto e figurantes
-  de fundo longe (até 220 no perfil Alto e 50 no Baixo) trocando de um para o outro sem emenda; e
-  arte nova dos sete personagens principais: rosto esculpido com olhos, pálpebras, nariz, lábios e
-  orelhas, traços próprios de cada um, mãos com dedos, cabelo com linha de cabelo, boné, boina,
-  capuz e turbante, e roupa com gola, cinto, bolsos, solado e emblema.
 
 ## Como executar
 
@@ -80,6 +121,7 @@ Opções de linha de comando (depois de `--`):
 | `--pular-intro` | pula a cinemática de abertura |
 | `--qualidade=baixo` | usa este perfil só desta vez (`baixo`, `medio`, `alto` ou `ultra`) |
 | `--bot` | joga um capítulo sozinho e confere tudo (teste automatizado, ver abaixo) |
+| `--bot --salvo=res://tests/saves/0.1.0.json#04` | o mesmo, continuando uma partida salva por uma versão anterior |
 
 Exemplo:
 
@@ -126,10 +168,11 @@ uma chave de assinatura configurados no editor; ainda não foi gerado nem testad
 | Escolhas | 1, 2, 3 ou clique | direcional + A | tocar na opção |
 | Pular cinemática | segurar Esc / Espaço / Enter | segurar Start / A | segurar o dedo na tela |
 | Mapa | M | Back | botão MAPA |
-| Caderno de ocorrências | J / Tab | Y | pela pausa |
+| Caderno de ocorrências | J / Tab | Y | botão CADERNO |
 | Pausa | Esc / P | Start | botão II |
 | Zoom da câmera | roda do mouse | R3 | — |
-| Zoom do mapa | roda do mouse, + e − | gatilhos | movimento de pinça |
+| Zoom do mapa e das provas | roda do mouse, + e − | gatilhos | movimento de pinça |
+| Fechar uma tela | Esc | B | botão VOLTAR ou gesto de voltar |
 | Painel de desempenho | F3 | — | — |
 | Esconder a interface | F1 | — | — |
 
@@ -139,33 +182,38 @@ uma chave de assinatura configurados no editor; ainda não foi gerado nem testad
 tests/run_all.sh
 ```
 
-A bateria roda sem janela (serve para servidor de integração contínua) e leva uns 4 minutos:
+A bateria roda sem janela (serve para servidor de integração contínua), com alguns testes ao mesmo tempo
+(`JOBS=1` roda um de cada vez), e leva uns 6 minutos num computador de 4 núcleos. Primeiro importa o
+projeto e compila todos os scripts; depois:
 
-1. importa o projeto;
-2. compila todos os scripts (`tools/check_scripts.tscn`);
-3. valida a integridade dos dados (`tests/validate_data.tscn`): cerca de 950 verificações entre
-   missões, diálogos, cinemáticas, itens, personagens, capítulos e o mapa, incluindo se todo alvo
-   citado existe no mundo montado e se toda fala é alcançável;
-4. testa o streaming por células (`tests/streaming_test.tscn`): montagem igual em qualquer ordem e
-   em segundo plano, partição, teleporte, descarga e totais;
-5. testa o comércio com interior (`tests/shops_test.tscn`): salas dentro dos lotes, horários
-   (inclusive virando a meia-noite), passagem livre com a porta aberta e bloqueada com ela fechada,
-   abrir e fechar no horário sem trancar o jogador e mobília vindo com a célula de detalhe;
-6. testa a rotina da cidade (`tests/routine_test.tscn`): rede de pedestres ligada e trajetos sem
-   voltas grandes, agendas contínuas e sem cadeira dupla, balconista no balcão em todo horário
-   aberto, gente na padaria de manhã e no bar à noite, chuva e operação policial esvaziando a rua,
-   e uma rua de verdade com os NPCs da rotina e da multidão;
-7. testa a multidão com nível de detalhe (`tests/crowd_test.tscn`): malha e paleta do figurante,
-   orla cheia no perfil Alto com todos na calçada, troca figurante → NPC e NPC → figurante com a
-   mesma aparência, rota e passo, operação policial, madrugada, chuva com guarda-chuvas e troca de
-   perfil (Baixo e sem figuração);
-8. testa o gerador de personagens (`tests/characters_test.tscn`): os sete personagens principais e 30
-   pedestres aleatórios com malha válida (sem NaN, pesos somando 1 em ossos que existem), orçamento
-   de vértices, olhos na órbita, nariz e boca no lugar, cabelo cobrindo a cabeça, montagem
-   determinística e cache por aparência;
-9. joga o Prólogo inteiro três vezes com o bot (`src/debug/playthrough_bot.gd`), um para cada
-   desfecho e com escolhas diferentes no caminho, testando também movimento, menus, resumo da missão
-   e salvar/continuar. Qualquer erro de engine ou de script durante a partida reprova o teste.
+| Teste | O que confere |
+|---|---|
+| `validate_data` | integridade dos dados: cerca de 4.800 verificações entre missões, diálogos, cinemáticas, itens, exames, chamados, operações, sons, expressões e o mapa montado; toda fala é alcançável e todo alvo existe |
+| `save_test` | partidas salvas na 0.1.0 e na 0.2.0 abrem nesta versão; arquivo cortado no meio não perde o progresso |
+| `exit_test` | fechar o jogo com trabalho em segundo plano não deixa o programa preso |
+| `streaming_test` | mapa por células: montagem igual em qualquer ordem e em segundo plano, teleporte, descarga |
+| `shops_test` | lojas com interior: salas dentro dos lotes, horários, passagem livre com a porta aberta |
+| `routine_test` | rotina da cidade: rede de pedestres, agendas sem furo, chuva e operação esvaziando a rua |
+| `crowd_test` | multidão: troca sem emenda entre figurante e NPC, perfis, guarda-chuvas, madrugada |
+| `characters_test` | gerador de personagens: malha válida, orçamento de vértices, rosto no lugar, barba e cabelo |
+| `faces_test` | rostos vivos: leitura labial das falas, piscada, olhar, expressões e custo por quadro |
+| `ui_test` | menus, HUD e botões de toque em monitor, 4:3 e celular (com recorte de câmera): nada cortado, nada sobreposto |
+| `evidence_test` | evidências: exame em cada formato de tela, anotar, ligar, caderno por todos os controles |
+| `police_test` | abordagem, revista, algema, custódia e viatura de apoio; a mesma pessoa em outro bairro e com outra aparência reage igual |
+| `calls_test` | cada tipo de chamado, por todos os caminhos, até o desfecho, sem deixar ninguém preso nem objeto para trás |
+| `pursuit_test` | perseguição na rua, na praia, no centro e no morro; rendição, esconderijo e fuga |
+| `combat_test` | confronto: equipamento, cobertura, entrada silenciosa, impasse conversado, tiroteio com um robô, socorro |
+| `chapter_test` | Capítulo 1: os três planos, queda com nova tentativa, desistência, jogo salvo, capítulo rejogado |
+
+Por fim, um bot joga o Prólogo três vezes (uma para cada desfecho) e o Capítulo 1 outras três (um plano em
+cada), com escolhas diferentes no caminho, e termina uma partida salva na 0.1.0. Ele testa também movimento,
+menus, caderno, resumo da missão e salvar/continuar. Qualquer erro de engine ou de script durante a partida reprova o teste.
+
+Um teste também roda sozinho; os de chamados, perseguição, confronto e capítulo aceitam o nome de um caso:
+
+```bash
+godot --headless --fixed-fps 60 --path . res://tests/calls_test.tscn -- furto
+```
 
 Com renderização real (gera capturas de tela de cada etapa):
 
@@ -178,16 +226,29 @@ xvfb-run -a godot --path . -- --bot --capturas=/caminho/absoluto/da/pasta
 | Ferramenta | Uso |
 |---|---|
 | `tools/audio/gen_audio.py` | gera todos os sons e músicas por síntese (numpy + ffmpeg/libvorbis) |
-| `tools/screenshot.tscn` | capturas de pontos fixos do mapa em qualquer hora e clima |
-| `tools/build_world.tscn` | monta o mundo e imprime estatísticas (teste de fumaça do gerador) |
 | `tools/check_scripts.tscn` | compila todos os scripts e falha se algum tiver erro |
-| `tools/diag_player.tscn`, `tools/diag_mesh.tscn` | diagnóstico dos personagens procedurais |
+| `tools/build_world.tscn` | monta o mundo e imprime estatísticas (teste de fumaça do gerador) |
 | `tools/inspect_layout.tscn`, `tools/render_layout.gd` | dados e imagem de cima do layout do mapa |
-| `tools/shop_shots.tscn` | capturas das lojas por dentro e por fora, abertas e fechadas |
-| `tools/routine_shots.tscn` | capturas da rotina: padaria de manhã, botequim à noite, calçada no fim da tarde |
-| `tools/crowd_shots.tscn` | capturas da multidão (orla e avenida de dia, no fim da tarde, à noite e na chuva); com `comparar`, NPC completo e figurante lado a lado a 9, 25 e 50 m |
 | `tools/crowd_bench.tscn` | mede sem janela o custo por quadro da multidão (NPCs completos × figurantes) |
-| `tools/character_shots.tscn` | estúdio dos personagens principais: pranchas com corpo inteiro e rosto de frente e de três-quartos; com `mundo [hora] [clima]`, a fila dos sete no ponto de partida do jogo |
+| `tools/police_bench.tscn` | mede sem janela o custo por quadro de uma abordagem, uma conversa, uma perseguição e um tiroteio |
+| `tools/diag_player.tscn`, `tools/diag_mesh.tscn` | diagnóstico dos personagens procedurais |
+
+Capturas de conferência, cada uma com o uso explicado no começo do arquivo `.gd`:
+
+| Ferramenta | Fotografa |
+|---|---|
+| `tools/screenshot.tscn` | pontos fixos do mapa em qualquer hora e clima |
+| `tools/shop_shots.tscn`, `tools/routine_shots.tscn`, `tools/crowd_shots.tscn` | lojas, rotina da cidade e multidão |
+| `tools/character_shots.tscn` | personagens principais de corpo inteiro e de rosto, ou em fila no mundo |
+| `tools/face_shots.tscn` | rostos de perto: ângulos, formas da boca, expressões, olhar e gente da rua |
+| `tools/talk_shots.tscn` | as falas de qualquer diálogo, enquadradas como no jogo |
+| `tools/police_shots.tscn`, `tools/call_shots.tscn`, `tools/chase_shots.tscn` | abordagem, disputa da algema, chamados e perseguição |
+| `tools/combat_shots.tscn` | confronto: cobertura, impasse, tiroteio e socorro |
+| `tools/evidence_shots.tscn` | o exame de cada evidência e o mural de ligações |
+| `tools/ui_shots.tscn` | todas as telas, em cada proporção de janela, com ou sem botões de toque |
+
+Duas variáveis de ambiente valem para quase todas: `PERFIL=alto` escolhe a qualidade e `SO=10,11` tira só as
+fotos cujo nome começa assim (esta também vale para o robô com `--capturas`).
 
 ## Estrutura
 
@@ -195,7 +256,7 @@ xvfb-run -a godot --path . -- --bot --capturas=/caminho/absoluto/da/pasta
 project.godot          configuração do projeto (autoloads, renderização, física, entrada)
 export_presets.cfg     exportação para Windows, Linux e Android
 assets/                fontes (Barlow, OFL) e áudio gerado
-data/                  conteúdo em JSON: mapa, missões, diálogos, cinemáticas, personagens, itens
+data/                  conteúdo em JSON: mapa, missões, diálogos, cinemáticas, polícia, personagens, itens
 docs/                  análise técnica, arquitetura, mapa, história e progresso
 scenes/                cena principal
 shaders/               céu, água, terreno, fachadas, vegetação, personagens, luzes
@@ -209,7 +270,7 @@ tools/                 ferramentas de geração, diagnóstico e captura
 - [`docs/00_ANALISE_TECNICA.md`](docs/00_ANALISE_TECNICA.md): escolha da engine, arquitetura planejada, mapa, PC × celular, riscos
 - [`docs/01_ARQUITETURA.md`](docs/01_ARQUITETURA.md): como o código está organizado e como criar conteúdo
 - [`docs/02_MAPA_RIO.md`](docs/02_MAPA_RIO.md): o Rio fictício do jogo, bairros, marcos e diretrizes de representação
-- [`docs/03_HISTORIA.md`](docs/03_HISTORIA.md): premissa, personagens, o Prólogo e os capítulos planejados
+- [`docs/03_HISTORIA.md`](docs/03_HISTORIA.md): premissa, personagens, o Prólogo, o Capítulo 1 e os capítulos planejados
 - [`docs/PROGRESSO.md`](docs/PROGRESSO.md): o que está pronto, o que falta e os próximos passos
 
 ## Créditos e licenças

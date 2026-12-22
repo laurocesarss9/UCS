@@ -78,7 +78,8 @@ func _ready() -> void:
 	st.prefetch(target, 1e9)
 	var frames := 0
 	var t0 := Time.get_ticks_msec()
-	while (st.pending_count() > 0 or st.busy()) and frames < 3000:
+	# (limite no relógio: sem janela, os quadros correm muito mais depressa que as outras threads)
+	while (st.pending_count() > 0 or st.busy()) and Time.get_ticks_msec() - t0 < 40000:
 		await get_tree().process_frame
 		frames += 1
 	var ms := Time.get_ticks_msec() - t0

@@ -6,6 +6,8 @@ extends Control
 
 const ORDER_LABELS := {"Segurar": "SEGURAR", "Mandar parar": "PARAR", "Conversar": "CONVERSAR", "Se anunciar": "ANUNCIAR",
 	"Larga a arma!": "LARGA!"}
+const STATUS_LOW := -132.0
+const STATUS_ABOVE_STICK := -350.0
 
 var director: PoliceDirector
 var touch: TouchControls               # o rótulo do botão de ordem acompanha a situação
@@ -105,8 +107,9 @@ func _key_box(text: String) -> PanelContainer:
 
 func _build_card() -> void:
 	_card = UITheme.panel(Vector2(330, 0), Color(0.05, 0.06, 0.08, 0.8), 12)
-	UITheme.anchor(_card, Control.PRESET_CENTER, Vector2(400, 60))
 	add_child(_card)
+	# à direita de quem é observado, sem encostar nos avisos quando a tela é estreita
+	resized.connect(func() -> void: UITheme.anchor(_card, Control.PRESET_CENTER, Vector2(minf(400.0, size.x * 0.5 - 480.0), 60)))
 	var v := UITheme.vbox(3)
 	_card.add_child(v)
 	_card_title = UITheme.label("", 22, UITheme.TEXT, UITheme.FONT_TITLE)
@@ -139,13 +142,15 @@ func _build_crowd() -> void:
 
 func _build_status() -> void:
 	_status = UITheme.panel(Vector2(300, 0), Color(0.05, 0.06, 0.08, 0.78), 12)
-	UITheme.anchor(_status, Control.PRESET_BOTTOM_LEFT, Vector2(36, -132))
+	UITheme.anchor(_status, Control.PRESET_BOTTOM_LEFT, Vector2(36, STATUS_LOW))
 	add_child(_status)
 	var v := UITheme.vbox(2)
 	_status.add_child(v)
 	_status_title = UITheme.label("", 20, UITheme.ACCENT, UITheme.FONT_TITLE)
 	v.add_child(_status_title)
 	_status_text = UITheme.label("", 18, UITheme.TEXT)
+	_status_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_status_text.custom_minimum_size.x = 276
 	v.add_child(_status_text)
 	_status.visible = false
 
@@ -290,6 +295,7 @@ func _update_status() -> void:
 	_status.visible = c != null
 	if c == null:
 		return
+	place_status()
 	_status_title.text = "SOB CUSTÓDIA · %s" % c.person.first_name.to_upper()
 	if c.support == null:
 		_status_text.text = "Pedindo apoio pelo rádio..."
@@ -297,6 +303,17 @@ func _update_status() -> void:
 		_status_text.text = "Leve até %s, na %s" % [c.support.officer_name, c.support.street]
 	else:
 		_status_text.text = "Viatura a caminho da %s" % c.support.street
+
+
+func fills_top() -> bool:
+	return _chase.visible
+
+
+## No toque, o canto de baixo é do joystick: a custódia fica acima dele.
+func place_status() -> void:
+	var low := STATUS_LOW if touch == null or not touch.visible else STATUS_ABOVE_STICK
+	if _status.offset_bottom != low:
+		UITheme.anchor(_status, Control.PRESET_BOTTOM_LEFT, Vector2(36, low))
 
 
 ## Observando: ponto no centro e cantoneiras em volta de quem está na mira do olhar.

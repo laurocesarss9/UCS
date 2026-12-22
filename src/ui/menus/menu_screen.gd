@@ -8,6 +8,9 @@ signal closed()
 var ui: UIRoot
 var dim := true
 var dim_alpha := 0.62
+## Espaço mínimo que a tela pede, em unidades da interface, além do que o conteúdo já ocupa.
+var room := Vector2.ZERO
+var _column: MarginContainer
 var _first_focus: Control
 
 
@@ -26,6 +29,19 @@ func _ready() -> void:
 		UITheme.fill(bg)
 		add_child(bg)
 	build()
+	get_viewport().size_changed.connect(_fit)
+	_fit()
+
+
+## Quando falta espaço (escala da interface no alto, janela estreita, resumo comprido), a tela encolhe só o
+## bastante para caber inteira.
+func _fit() -> void:
+	var space := get_parent_area_size()
+	var need := room.max(_column.get_combined_minimum_size() if _column != null else Vector2.ZERO).max(Vector2.ONE)
+	var k := clampf(minf(space.x / need.x, space.y / need.y), 0.3, 1.0)
+	scale = Vector2(k, k)
+	offset_right = space.x / k - space.x
+	offset_bottom = space.y / k - space.y
 
 
 ## Sobrescrever: monta os widgets da tela.
@@ -87,6 +103,8 @@ func content_column(width: float = 1100.0) -> VBoxContainer:
 	margin.add_theme_constant_override("margin_top", 80)
 	margin.add_theme_constant_override("margin_bottom", 70)
 	add_child(margin)
+	_column = margin
+	margin.minimum_size_changed.connect(_fit)
 	var v := UITheme.vbox(22)
 	v.custom_minimum_size.x = width
 	v.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN

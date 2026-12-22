@@ -25,6 +25,8 @@ const DELAY := 5.0
 const UNSEEN := 90.0                   # a esta distância e fora da vista, quem está a pé chega na hora
 const ASK_AFTER := 2.5                 # presa atrás de alguém: pede passagem depois disto (s)
 const ASK_EVERY := 8.0                 # e de novo a cada tanto
+const CHOICES := 8                     # quantas ruas em volta compara antes de escolher onde parar
+const ENTRANCE := 16.0                 # quanto se aceita andar a mais por uma chegada melhor da viatura (m)
 const FAR_WALK := 14.0                 # além disso, a pé vai pela calçada em vez de reto
 
 var kind := "viatura"
@@ -68,29 +70,14 @@ func request(p_layout: CityLayout, p_crowd: Crowd, near: Vector3, p_kind: String
 	crowd = p_crowd
 	var base := near
 	# no morro, a referência é a saída para o asfalto
-	if layout.ped != null and layout.road_at(near.x, near.z).is_empty():
+	if layout.ped != null and not layout.is_carriageway(near.x, near.z):
 		var n := layout.ped.nearest(near, 40.0)
 		if n >= 0:
 			var ex := layout.ped.exit_of(n)
 			if float(ex[0]) >= 0.0:
 				base = ex[1]
-	var best: Dictionary = {}
-	var best_d := INF
-	var q := Vector2(base.x, base.z)
-	for rd: Dictionary in layout.roads:
-		if rd.kind != "segment":
-			continue
-		var r: Rect2 = rd.rect
-		if maxf(r.size.x, r.size.y) < 20.0:
-			continue
-		var d := q.distance_squared_to(q.clamp(r.position, r.end))
-		if d < best_d:
-			best_d = d
-			best = rd
-	if best.is_empty():
+	if not _choose_stop(base):
 		return false
-	street = String(best.name)
-	_plan(best, q)
 	var list: Array = PoliceText.node("apoio/socorristas" if kind == "ambulancia" else "apoio/oficiais")
 	var o: Dictionary = list[randi() % list.size()]
 	officer_name = String(o.nome)
@@ -98,16 +85,50 @@ func request(p_layout: CityLayout, p_crowd: Crowd, near: Vector3, p_kind: String
 	return true
 
 
-## Mão da direita: escolhe o sentido que dá a maior reta (e, se der, começa fora da vista).
-func _plan(rd: Dictionary, q: Vector2) -> void:
+## Compara os pontos de parada das ruas em volta, nos dois sentidos, e fica com o de menor caminhada. Em linha
+## reta não serve: a rua mais próxima pode estar do outro lado do quarteirão, e a pessoa daria a volta inteira.
+## Uma chegada melhor (mais pista à frente, começo fora da vista) compensa uns metros a mais a pé.
+func _choose_stop(base: Vector3) -> bool:
+	var q := Vector2(base.x, base.z)
+	var roads: Array = []
+	for rd: Dictionary in layout.roads + layout.avenue:
+		var r: Rect2 = rd.rect
+		if rd.kind == "segment" and maxf(r.size.x, r.size.y) >= 20.0:
+			roads.append([q.distance_to(q.clamp(r.position, r.end)), rd])
+	roads.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var best: Dictionary = {}
+	for o: Array in roads.slice(0, CHOICES):
+		if not best.is_empty() and float(o[0]) - ENTRANCE > float(best.cost):
+			break          # nem em linha reta compensaria
+		for stop: Dictionary in _stops(o[1], q):
+			var path := _on_foot(base, _beside(stop))
+			stop.cost += base.distance_to(path[0]) + PedGraph.length_of(path)
+			if best.is_empty() or stop.cost < best.cost:
+				best = stop
+	if best.is_empty():
+		return false
+	street = String(best.street)
+	stop_point = best.point
+	_dir = best.dir
+	_side = best.side
+	_s = best.run
+	return true
+
+
+## Os pontos de parada de uma rua, na mão da direita de cada sentido. "cost" sai negativo: o quanto a chegada
+## por ali é boa; com pista de menos à frente, piora (a viatura surgiria perto demais).
+func _stops(rd: Dictionary, q: Vector2) -> Array[Dictionary]:
 	var r: Rect2 = rd.rect
 	var along_x := String(rd.axis) == "x"
-	var options: Array = []
-	for sgn: float in [1.0, -1.0]:
+	var out: Array[Dictionary] = []
+	for sgn: float in ([rd.oneway] if rd.has("oneway") else [1.0, -1.0]):
 		var dir := Vector3(sgn, 0, 0) if along_x else Vector3(0, 0, sgn)
 		var right := Vector3(-dir.z, 0, dir.x)
 		var half := (r.size.y if along_x else r.size.x) * 0.5
+		# ao lado dos carros parados; na avenida da orla não há, e ela encosta no meio-fio
 		var lane := maxf(half - 3.5, 1.2) if half < 7.0 else half - 3.6
+		if rd.has("oneway"):
+			lane = half - 1.5
 		var c := r.get_center()
 		var p := Vector3(clampf(q.x, r.position.x + 8.0, r.end.x - 8.0), 0.0, c.y) if along_x \
 			else Vector3(c.x, 0.0, clampf(q.y, r.position.y + 8.0, r.end.y - 8.0))
@@ -115,31 +136,34 @@ func _plan(rd: Dictionary, q: Vector2) -> void:
 		var run := 0.0
 		while run < MAX_RUN:
 			var b := p - dir * (run + 4.0)
-			if layout.road_at(b.x, b.z).is_empty():
+			if not layout.is_carriageway(b.x, b.z):
 				break
 			run += 4.0
-		var start := p - dir * run
-		var hidden := not crowd._in_view(start)
-		# prefere parar do lado de quem chamou
-		var near_side := right.dot(Vector3(q.x - p.x, 0, q.y - p.z)) > -1.0
-		options.append([run + (30.0 if hidden else 0.0) + (40.0 if near_side else 0.0), p, dir, right, run])
-	options.sort_custom(func(a: Array, b: Array) -> bool: return a[0] > b[0])
-	var o: Array = options[0]
-	stop_point = o[1]
-	_dir = o[2]
-	_side = o[3]
-	_s = maxf(float(o[4]), MIN_RUN)
+		var good := 0.6 * minf(run / 60.0, 1.0) + (0.0 if crowd._in_view(p - dir * run) else 0.4)
+		out.append({"street": rd.name, "point": p, "dir": dir, "side": right, "run": maxf(run, MIN_RUN),
+			"cost": maxf(MIN_RUN - run, 0.0) - ENTRANCE * good})
+	return out
 
 
 ## Onde o policial espera: na calçada, ao lado da viatura.
 func meeting_point() -> Vector3:
-	var p := stop_point + _side * 2.6 + _dir * 0.4
+	return _beside({"point": stop_point, "dir": _dir, "side": _side})
+
+
+func _beside(stop: Dictionary) -> Vector3:
+	var p: Vector3 = stop.point + stop.side * 2.6 + stop.dir * 0.4
 	p.y = layout.surface_height(p.x, p.z)
 	return p
 
 
 func is_ready() -> bool:
 	return phase == Phase.ON_SCENE
+
+
+## A viatura para longe de `place` (no morro, onde não entra carro)? Quem desce vai até lá buscar.
+func fetch_if_far(place: Vector3) -> void:
+	if meeting_point().distance_to(place) > FAR_WALK:
+		attend = place
 
 
 func _physics_process(delta: float) -> void:
@@ -171,7 +195,7 @@ func _physics_process(delta: float) -> void:
 			vehicle.position += _dir * _v * delta
 			_s += _v * delta
 			var p := vehicle.global_position + _dir * 4.0
-			if _s > 30.0 and (_s > 140.0 or layout.road_at(p.x, p.z).is_empty() or not crowd._in_view(vehicle.global_position)):
+			if _s > 30.0 and (_s > 140.0 or not layout.is_carriageway(p.x, p.z) or not crowd._in_view(vehicle.global_position)):
 				left.emit()
 				queue_free()
 	if _engine != null and _engine.playing:
@@ -284,10 +308,12 @@ func _on_foot(from: Vector3, to: Vector3) -> PackedVector3Array:
 func _walk_officer(delta: float) -> void:
 	if officer == null or _walk_i >= _officer_path.size():
 		return
-	# o socorrista anda no passo do paciente; indo atender, tem pressa
+	# quem foi buscar alguém volta no passo da pessoa; o socorrista, indo atender, tem pressa
 	var speed := 1.7
-	if kind == "ambulancia":
-		speed = 1.05 if not _passengers.is_empty() else 2.6
+	if attend != null and not _passengers.is_empty():
+		speed = 1.05 if kind == "ambulancia" else 1.2
+	elif kind == "ambulancia":
+		speed = 2.6
 	_walk_t = _walk_t - delta if not _unseen() else 0.0
 	if phase == Phase.ON_SCENE and _walk_t <= 0.0:
 		_walk_i = _officer_path.size() - 1        # algo no caminho: chegou o mais perto que deu

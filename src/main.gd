@@ -127,7 +127,6 @@ func _pause(screen: MenuScreen) -> void:
 		return
 	state = State.PAUSED
 	get_tree().paused = true
-	ui.touch.visible = false
 	ui.push(screen)
 	AudioManager.play_ui("confirm")
 
@@ -220,8 +219,20 @@ func _update_mouse(force: bool) -> void:
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if want_visible else Input.MOUSE_MODE_CAPTURED
 
 
+## "Voltar" do celular: fecha o menu aberto, pausa a partida e, no menu principal, pergunta se é para sair.
+func _go_back() -> void:
+	if state == State.LOADING or ui.go_back() or _transition:
+		return
+	if state == State.MENU:
+		ui.confirm("Sair do jogo?", "", func() -> void: _on_ui_action("quit_game", null))
+	elif state == State.PLAYING and not session.cinematics.is_playing():
+		_pause(ui.pause_menu)
+
+
 func _notification(what: int) -> void:
 	match what:
+		NOTIFICATION_WM_GO_BACK_REQUEST:
+			_go_back()
 		NOTIFICATION_APPLICATION_FOCUS_OUT:
 			if state == State.PLAYING and not _args.has("--bot") and not OS.has_feature("editor"):
 				_pause(ui.pause_menu)

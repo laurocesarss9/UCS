@@ -29,11 +29,7 @@ func _runner_at(at: Vector3) -> NPC:
 	world.streamer.ensure_loaded(p)
 	player.teleport(p, 0.0)
 	await _seconds(2.4)
-	var best: NPC = null
-	for n in police.crowd.people_near(player.global_position, 40.0):
-		if n.busy_by == null and n.scene == null and not n.is_seated() and not police.person_for(n).behind_counter \
-				and (best == null or n.global_position.distance_to(player.global_position) < best.global_position.distance_to(player.global_position)):
-			best = n
+	var best := _passerby()
 	if best == null:
 		print("[fotos] ninguém na rua")
 		return null

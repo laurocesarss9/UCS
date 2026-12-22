@@ -214,7 +214,8 @@ func _face_off(delta: float) -> void:
 	var at := p.global_position
 	if not _placed and fight.grid.is_ready():
 		_placed = true
-		if gun == null or not find_cover([at], {"reach": 7.0, "near": 7.0, "far": 30.0}):
+		# procura proteção, mas não vai para onde a voz não chega
+		if gun == null or not find_cover([at], {"reach": 7.0, "near": 7.0, "far": Confrontation.TALK_RANGE - 6.0}):
 			_path = PackedVector3Array()
 			_i = 0
 	if _i < _path.size() and not DialogueManager.is_active():

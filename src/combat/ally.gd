@@ -226,7 +226,7 @@ func _do_task(delta: float) -> void:
 		"socorrer":
 			foe.aid()
 		"levantar":
-			fight.lift_player()
+			fight.hands.lift()
 			say("levantou")
 	_task_done()
 

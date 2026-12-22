@@ -5,6 +5,11 @@ extends CanvasLayer
 
 signal action(action_name: String, data: Variant)
 
+## Espaço que o HUD pede, sozinho e dividindo a tela com os botões de toque. Com menos que isso (escala da
+## interface no alto), ele encolhe até caber.
+const HUD_ROOM := Vector2(1600, 900)
+const TOUCH_ROOM := Vector2(1920, 940)
+
 var root: Control
 var hud: HUD
 var dialogue_box: DialogueBox
@@ -24,6 +29,7 @@ var confirm_dialog: ConfirmDialog
 
 var _stack: Array[MenuScreen] = []
 var hud_hidden := false
+var cutout := Vector2.ZERO        # quanto da tela o recorte da câmera toma em cada eixo (0 a 1)
 var _hud_on := false
 
 
@@ -67,6 +73,33 @@ func _ready() -> void:
 	loading = LoadingScreen.new()
 	loading.name = "Carregando"
 	root.add_child(loading)
+	get_viewport().size_changed.connect(place_hud)
+	EventBus.settings_changed.connect(place_hud)
+	place_hud()
+
+
+## HUD e botões de toque ficam na parte livre da tela: fora do recorte de câmera e dos cantos arredondados do
+## celular. A margem é igual dos dois lados: a mira continua no centro, e virar o aparelho não muda nada.
+func place_hud() -> void:
+	if OS.has_feature("mobile"):
+		_read_cutout()
+	var margin := cutout * root.size
+	var free := root.size - margin * 2.0
+	var need := free / (TOUCH_ROOM if Settings.touch_controls_enabled() else HUD_ROOM)
+	var k := clampf(minf(need.x, need.y), 0.3, 1.0)      # o piso é para janela minimizada
+	for c: Control in [hud, touch]:
+		c.scale = Vector2(k, k)
+		c.offset_left = margin.x
+		c.offset_top = margin.y
+		c.offset_right = margin.x + free.x / k - root.size.x
+		c.offset_bottom = margin.y + free.y / k - root.size.y
+
+
+func _read_cutout() -> void:
+	var screen := Vector2(DisplayServer.window_get_size())
+	var safe := Rect2(DisplayServer.get_display_safe_area())
+	if screen.x > 0.0 and screen.y > 0.0 and safe.has_area():
+		cutout = safe.position.max(screen - safe.end).max(Vector2.ZERO) / screen
 
 
 func _screen(s: MenuScreen, n: String) -> MenuScreen:
@@ -86,6 +119,7 @@ func push(s: MenuScreen) -> void:
 		_stack.back().visible = false
 	_stack.append(s)
 	s.open()
+	_refresh_hud()
 
 
 func pop() -> void:
@@ -93,6 +127,7 @@ func pop() -> void:
 		return
 	var s: MenuScreen = _stack.pop_back()
 	s.close()
+	_refresh_hud()
 	if not _stack.is_empty():
 		_stack.back().open()
 	else:
@@ -103,6 +138,7 @@ func clear_menus() -> void:
 	while not _stack.is_empty():
 		var s: MenuScreen = _stack.pop_back()
 		s.close()
+	_refresh_hud()
 
 
 func top() -> MenuScreen:
@@ -118,9 +154,23 @@ func confirm(title: String, text: String, on_yes: Callable) -> void:
 	push(confirm_dialog)
 
 
+## O gesto de "voltar" do celular, quando há um menu aberto. Devolve false se não havia o que fechar.
+func go_back() -> bool:
+	if _stack.is_empty() or _stack.back() == main_menu:
+		return false
+	_stack.back().back()
+	return true
+
+
 # ------------------------------------------------------------------ HUD
 func show_hud(on: bool) -> void:
 	_hud_on = on
+	_refresh_hud()
+
+
+## Atrás de um menu, o HUD e os botões de toque só atrapalhariam a leitura.
+func _refresh_hud() -> void:
+	var on := _hud_on and _stack.is_empty()
 	hud.visible = on and not hud_hidden
 	touch.set_active(on)
 
@@ -128,5 +178,5 @@ func show_hud(on: bool) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_hud"):
 		hud_hidden = not hud_hidden
-		hud.visible = _hud_on and not hud_hidden
+		_refresh_hud()
 		get_viewport().set_input_as_handled()

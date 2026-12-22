@@ -430,7 +430,7 @@ func _run_bot(c: Confrontation, bot: RefCounted, limit: float) -> float:
 	bot.stop()
 	var why := ""
 	if not over[0]:
-		why = "robô em %s, controle %s, cena %s, alvo %s, caminho %d/%d;" % [str(player.global_position - base), player.control_enabled, c._stage, bot._foe != null, bot._i, bot._path.size()]
+		why = "robô em %s, controle %s, cena %s, alvo %s, caminho %d/%d;" % [str(player.global_position - base), player.control_enabled, c.hands._now, bot._foe != null, bot._i, bot._path.size()]
 		for o in c.foes:
 			if is_instance_valid(o.npc):
 				why += " %s em %s, espera %.0f, '%s'" % [Opponent.State.keys()[o.state], str(o.position() - base), o.waited, c.npc_prompt(o.npc)]
@@ -558,7 +558,7 @@ func _breaks_free() -> void:
 	player.global_position = o.position() + o.npc.global_transform.basis.z * 1.2
 	await get_tree().physics_frame
 	Struggle.forced = 1
-	c.start_stage("render", o)
+	c.hands.start("render", o)
 	Struggle.forced = 0
 	await _until(func() -> bool: return police.struggle != null, 4.0)
 	var s := police.struggle

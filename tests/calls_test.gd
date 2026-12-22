@@ -112,7 +112,7 @@ func _move_away() -> void:
 	for i in 40:
 		var p := g.position(randi() % 1500)
 		# fora da pista: parado numa faixa de pedestres, seguraria a viatura que vai embora
-		if p.distance_to(player.global_position) > 130.0 and p.distance_to(player.global_position) < 400.0 and world.layout.road_at(p.x, p.z).is_empty():
+		if p.distance_to(player.global_position) > 130.0 and p.distance_to(player.global_position) < 400.0 and not world.layout.is_carriageway(p.x, p.z):
 			_put(p)
 			return
 
@@ -244,6 +244,9 @@ func _dispute_taken() -> void:
 	var b: NPC = s.people.b
 	s._unit.handed_over.connect(func(n: NPC) -> void: taken.append(n))
 	await _until(func() -> bool: return taken.size() == 2, 70.0)
+	if taken.size() < 2:
+		_move_away()          # no alto do morro a descida é longa: sem ninguém para ver, acaba na hora
+		await _until(func() -> bool: return taken.size() == 2, 25.0)
 	_check(taken.has(a) and taken.has(b), "os dois não entraram na viatura (%d)" % taken.size())
 
 
@@ -556,7 +559,7 @@ func _patrol() -> void:
 	var s: CallPatrol = await _go("ronda")
 	if s == null:
 		return
-	var notes := (GameState.service.registros as Array).size()
+	(GameState.service.registros as Array).clear()          # a lista guarda só os últimos: repetindo o caso, encheria
 	for i in CallPatrol.POINTS:
 		_put(s._points[i].pos)
 		await _seconds(0.5)
@@ -571,7 +574,7 @@ func _patrol() -> void:
 		await _advance_to_end()
 		await _seconds(0.1)
 	_ended("ronda", "feita")
-	_check((GameState.service.registros as Array).size() == notes + 2, "o rumor e a ronda foram para a folha de serviço")
+	_check((GameState.service.registros as Array).size() == 2, "o rumor e a ronda não foram para a folha de serviço")
 
 
 # ------------------------------------------------------------------ assalto

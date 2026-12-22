@@ -88,7 +88,7 @@ func _park_car(c: Vector3) -> void:
 		q.shape = box
 		q.transform = Transform3D(Basis(Vector3.UP, CityLayout.yaw_from_dir(along)), p + Vector3(0, 0.9, 0))
 		q.collision_mask = 1 | 2 | 4 | 8 | 32
-		if not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty() or layout.road_at(p.x, p.z).is_empty():
+		if not get_world_3d().direct_space_state.intersect_shape(q, 1).is_empty() or not layout.is_carriageway(p.x, p.z):
 			continue
 		var car := ParkedVehicle.new()
 		car.setup({"id": "", "kind": "sedan", "pos": p, "yaw": CityLayout.yaw_from_dir(along),
@@ -222,6 +222,7 @@ func _send_for_both() -> void:
 		_unit.queue_free()
 		_unit = null
 		return
+	_unit.fetch_if_far(place)
 	_unit.ready_to_receive.connect(func() -> void:
 		var list: Array[NPC] = []
 		for k: String in ["a", "b"]:

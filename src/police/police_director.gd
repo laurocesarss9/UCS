@@ -98,6 +98,7 @@ func reset() -> void:
 		_panic.queue_free()
 	_panic = null
 	player.alert = false
+	player.urgent = false
 	# viaturas que já tinham se despedido e seguiam sozinhas
 	for u in get_tree().get_nodes_in_group(SupportUnit.GROUP):
 		(u as SupportUnit).remove_now()
@@ -136,6 +137,7 @@ func _process(delta: float) -> void:
 	set_aim(can_act() and not player.downed and (Input.is_action_pressed("aim") or gunplay.wants_aim()))
 	camera_rig.aim_fov = CameraRig.WEAPON_FOV if gunplay.drawn else CameraRig.LOOK_FOV
 	player.alert = gunplay.drawn or in_confrontation()
+	player.urgent = player.alert or pursuit != null
 	_watch_gun(delta)
 	_scan -= delta
 	if _scan <= 0.0 or aiming:

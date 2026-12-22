@@ -1,6 +1,10 @@
 extends Node
 ## Salvamento em JSON (user://saves). Os dados vêm de "provedores" registrados
 ## pelos sistemas (jogador, mundo), mantendo o SaveSystem desacoplado da cena.
+##
+## Grava num arquivo temporário e só então troca: se o jogo for encerrado no meio (o celular faz isso),
+## o salvamento anterior continua inteiro. O penúltimo fica de cópia de segurança e abre sozinho se o
+## último não puder ser lido; um arquivo ilegível, ou de uma versão mais nova, é guardado à parte.
 
 const SAVE_VERSION := 1
 const DIR := "user://saves"
@@ -26,8 +30,18 @@ func slot_path(slot: int) -> String:
 	return "%s/slot_%d.json" % [save_dir, slot]
 
 
+func backup_path(slot: int) -> String:
+	return "%s/slot_%d.bak.json" % [save_dir, slot]
+
+
+## O que não deu para ler, à espera de quem saiba (nada aqui dentro o apaga).
+func aside_path(slot: int) -> String:
+	return "%s/slot_%d.ilegivel.json" % [save_dir, slot]
+
+
+## Existe um salvamento que dá para abrir?
 func has_save(slot: int = 0) -> bool:
-	return FileAccess.file_exists(slot_path(slot))
+	return not read_save(slot).is_empty()
 
 
 ## Salva a partida em andamento (no espaço dela, se nenhum for indicado).
@@ -45,22 +59,42 @@ func save_game(slot: int = -1) -> bool:
 		if getter.is_valid():
 			data[key] = getter.call()
 	DirAccess.make_dir_recursive_absolute(save_dir)
-	var f := FileAccess.open(slot_path(slot), FileAccess.WRITE)
+	var temp := slot_path(slot) + ".tmp"
+	var f := FileAccess.open(temp, FileAccess.WRITE)
 	if f == null:
 		push_error("[SaveSystem] Não foi possível salvar: %s" % error_string(FileAccess.get_open_error()))
 		return false
-	f.store_string(JSON.stringify(data, "\t"))
+	var written := f.store_string(JSON.stringify(data, "\t"))
 	f.close()
-	return true
+	if not written:
+		push_error("[SaveSystem] Não foi possível salvar: sem espaço?")
+		return false
+	if FileAccess.file_exists(slot_path(slot)):
+		_move(slot_path(slot), aside_path(slot) if _read(slot_path(slot)).is_empty() else backup_path(slot))
+	return _move(temp, slot_path(slot))
+
+
+func _move(from: String, to: String) -> bool:
+	var err := DirAccess.rename_absolute(from, to)
+	if err != OK:
+		push_error("[SaveSystem] %s → %s: %s" % [from, to, error_string(err)])
+	return err == OK
 
 
 func read_save(slot: int = 0) -> Dictionary:
-	if not has_save(slot):
+	var data := _read(slot_path(slot))
+	return data if not data.is_empty() else _read(backup_path(slot))
+
+
+## Vazio se não existir, não der para ler ou vier de uma versão mais nova.
+func _read(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
 		return {}
-	var data: Variant = Util.load_json(slot_path(slot))
-	if data is Dictionary and int(data.get("version", 0)) <= SAVE_VERSION:
-		return data
-	return {}
+	var json := JSON.new()
+	if json.parse(FileAccess.get_file_as_string(path)) != OK or not json.data is Dictionary:
+		return {}
+	var data: Dictionary = json.data
+	return data if int(data.get("version", 0)) <= SAVE_VERSION else {}
 
 
 func save_summary(slot: int = 0) -> String:
@@ -85,5 +119,6 @@ func apply_loaded(data: Dictionary) -> void:
 
 
 func delete_save(slot: int = 0) -> void:
-	if has_save(slot):
-		DirAccess.remove_absolute(ProjectSettings.globalize_path(slot_path(slot)))
+	for path: String in [slot_path(slot), backup_path(slot), aside_path(slot), slot_path(slot) + ".tmp"]:
+		if FileAccess.file_exists(path):
+			DirAccess.remove_absolute(ProjectSettings.globalize_path(path))

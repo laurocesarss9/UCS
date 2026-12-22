@@ -1,6 +1,6 @@
 extends Node
 ## Mede o custo da multidão: monta o mundo, põe o jogador numa calçada movimentada ao meio-dia e
-## mede o tempo de quadro (processo e física) com lotações diferentes.
+## mede o tempo de quadro (scripts e física) com lotações diferentes.
 ## Uso: godot --headless --fixed-fps 60 --path . res://tools/crowd_bench.tscn [-- densidades [figurantes [perfil]]]
 ## (densidades separadas por vírgula, padrão 0,1,2,4; figurantes, padrão 110; perfil de qualidade
 ## para o alcance e as sombras, padrão o da máquina)
@@ -60,20 +60,12 @@ func _run(density: float) -> void:
 			break
 	for i in 60:
 		await get_tree().process_frame
-	var frames := 300
-	var proc := 0.0
-	var phys := 0.0
-	var start := Time.get_ticks_usec()
-	for i in frames:
-		await get_tree().process_frame
-		proc += Performance.get_monitor(Performance.TIME_PROCESS)
-		phys += Performance.get_monitor(Performance.TIME_PHYSICS_PROCESS)
-	var wall := float(Time.get_ticks_usec() - start) / 1000.0 / frames
+	var cost: Dictionary = await FrameCost.measure(get_tree(), 300)
 	var walking := 0
 	var people: Array[NPC] = crowd.active.duplicate()
 	people.append_array(crowd.routine.npcs() if crowd.routine != null else [])
 	for n in people:
 		if n.is_walking():
 			walking += 1
-	print("[bench] densidade %.1f: %d NPCs (%d andando) + %d figurantes · quadro %.2f ms · processo %.2f ms · física %.2f ms · %s" % [
-		density, people.size(), walking, crowd.far.count, wall, proc / frames * 1000.0, phys / frames * 1000.0, crowd.far.stats])
+	print("[bench] densidade %.1f: %d NPCs (%d andando) + %d figurantes · quadro %.2f ms, pior %.1f ms · %s" % [
+		density, people.size(), walking, crowd.far.count, cost.medio, cost.pior, crowd.far.stats])

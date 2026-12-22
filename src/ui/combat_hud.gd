@@ -49,7 +49,11 @@ func _ready() -> void:
 	UITheme.fill(self)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_vignette = TextureRect.new()
-	UITheme.fill(_vignette)
+	# vai até a borda da tela, mesmo com o HUD recuado por causa do recorte da câmera
+	resized.connect(func() -> void:
+		var inv := get_global_transform_with_canvas().affine_inverse()
+		_vignette.position = inv * Vector2.ZERO
+		_vignette.size = inv * get_viewport_rect().size - _vignette.position)
 	_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_vignette.texture = _vignette_texture()
 	_vignette.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -250,9 +254,13 @@ func _draw_pips() -> void:
 		x -= 14.0
 
 
+func fills_top() -> bool:
+	return _panel.visible
+
+
 func _update_ammo() -> void:
 	var g := director.gunplay
-	_ammo.visible = g != null and g.drawn and not cinematic
+	_ammo.visible = g != null and g.drawn and not cinematic and not (touch != null and touch.visible)
 	if not _ammo.visible:
 		return
 	var w := g.weapon()
@@ -294,7 +302,7 @@ func _update_spread(delta: float) -> void:
 	var deg := g.weapon().spread(move, p.is_low())
 	var cam := WorldRegistry.camera
 	var fov := cam.fov if cam != null else 55.0
-	var want := tan(deg_to_rad(deg)) / tan(deg_to_rad(fov * 0.5)) * size.y * 0.5
+	var want := tan(deg_to_rad(deg)) / tan(deg_to_rad(fov * 0.5)) * _vignette.size.y * 0.5
 	_spread_px = Util.damp(_spread_px, clampf(want, 5.0, 120.0), 20.0, delta)
 
 
@@ -309,6 +317,13 @@ func _update_touch() -> void:
 	touch.set_shown("jump", not on)
 	touch.set_shown("heal", director.player.health < 75.0 and g.kits > 0 and (on or director.confrontation != null))
 	touch.set_label("weapon_toggle", "GUARDAR" if on else "ARMA")
+	if on:
+		# o canto do painel de munição é dos botões: aqui os números vão escritos neles
+		var w := g.weapon()
+		touch.set_label("fire", "FOGO\n%d" % w.loaded)
+		touch.set_label("reload", "RECARGA\n%s" % ("..." if w.is_reloading() else str(w.reserve)))
+		touch.set_label("weapon_swap", "TROCAR\n%s" % String(w.def.nome).to_upper())
+	touch.set_label("heal", "KIT\n%d" % g.kits)
 
 
 # ------------------------------------------------------------------ desenho

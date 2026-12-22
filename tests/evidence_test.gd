@@ -6,7 +6,7 @@ extends "res://tests/game_test.gd"
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/evidence_test.tscn [-- _links _objects ...]
 
 const CASES := ["_notes", "_links", "_saved", "_objects", "_recording", "_flow", "_devices", "_menus_get_clicks"]
-const SIZES := [Vector2i(1920, 1080), Vector2i(1920, 1440), Vector2i(2400, 1080)]     # monitor, tela 4:3 e celular comprido
+const SIZES := [Vector2i(1920, 1080), Vector2i(1920, 1440), Vector2i(2400, 1080), Vector2i(1477, 831)]     # monitor, tela 4:3, celular comprido e monitor com a interface a 130%
 
 var vp: SubViewport
 

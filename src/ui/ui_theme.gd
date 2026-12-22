@@ -179,6 +179,13 @@ static func label(text: String, size: int = 22, col: Color = TEXT, font_path: St
 	return l
 
 
+## Texto solto por cima do mundo, sem painel atrás: um contorno o mantém legível até sobre calçada ao sol.
+static func over_world(l: Label) -> Label:
+	l.add_theme_constant_override("outline_size", 6)
+	l.add_theme_color_override("font_outline_color", Color(0.02, 0.03, 0.05, 0.8))
+	return l
+
+
 static func title(text: String, size: int = 40, col: Color = TEXT) -> Label:
 	return label(text, size, col, FONT_TITLE)
 

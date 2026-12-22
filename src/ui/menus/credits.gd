@@ -4,7 +4,7 @@ extends MenuScreen
 
 func build() -> void:
 	var col := content_column(1000)
-	col.add_child(header("CRÉDITOS", "UCS: Rio Underworld — protótipo da Fase 1"))
+	col.add_child(header("CRÉDITOS", "UCS: Rio Underworld · versão %s" % ProjectSettings.get_setting("application/config/version")))
 	var t := RichTextLabel.new()
 	t.bbcode_enabled = true
 	t.fit_content = true
@@ -27,5 +27,6 @@ func build() -> void:
 	])
 	col.add_child(t)
 	var b := UITheme.button("VOLTAR", func() -> void: ui.pop(), 260)
+	b.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
 	col.add_child(b)
 	set_first_focus(b)

@@ -1,5 +1,171 @@
 # UCS: Rio Underworld — Progresso
 
+## Versão 0.3.0 — Fase 3 (Gameplay policial): concluída
+
+Meta da fase: *abordagem e rendição, algemas e condução, rádio e chamados aleatórios, perseguição a pé,
+combate cinematográfico não operacional, ferimentos e socorro, evidências com análise.*
+
+| Item do plano | Situação |
+|---|---|
+| Abordagem e rendição | pronto: pedir para parar, conversar, revistar, liberar ou conduzir. Cada pessoa tem nome, ocupação, temperamento e rotina, e responde com ela. Aparência e endereço nunca contam, e um teste cobra isso |
+| Algemas e condução | pronto: algema encenada, disputa de ritmo e de calma com quem resiste, condução a pé e entrega à viatura de apoio, com plateia que olha, comenta e filma |
+| Rádio e chamados aleatórios | pronto: a Central oferece oito tipos de ocorrência perto do jogador, conforme a hora e o lugar, cada um com mais de um fim; o que Ventura promete tem hora marcada para cumprir |
+| Perseguição a pé | pronto: ruas, praia, Centro e morro, com fôlego dos dois lados, multidão abrindo caminho, busca por testemunhas e descrição da roupa |
+| Combate cinematográfico não operacional | pronto: chegada silenciosa, impasse conversado, tiroteio com cobertura, precisão, recarga e nervo, equipamento fictício, parceiro e suspeitos com IA. Dá para resolver sem disparar |
+| Ferimentos e socorro | pronto: quem cai fica ferido e piora sem socorro; ambulância e viatura vêm sozinhas; ninguém morre |
+| Evidências com análise | pronto: exame de perto, 21 anotações, 8 perguntas em dois casos, e conversas que mudam para quem investigou |
+| Rostos vivos (pedido no fim da Fase 2) | pronto: piscada, olhar, expressão e boca acompanhando cada fala, em todos os personagens, com planos fechados nas falas que decidem a cena |
+| Medir em computador e celular reais | **não feito**: o ambiente de desenvolvimento não tem placa de vídeo nem aparelho. Passa para a Fase 4 |
+| Gerar e testar o APK Android | **não feito**: faltam o SDK, a chave de assinatura e um aparelho. Passa para a Fase 4 |
+
+Além do pedido, a etapa entrega:
+
+- **Capítulo 1, *Ferro-Velho*, parte 1 (*Boa Maré*)**, jogável do começo ao fim: 113 falas, 4 cinemáticas, 5 evidências e uma
+  operação com três planos no Pátio da Boa Maré, cenário novo do Centro. As decisões do Prólogo mudam a
+  conversa com a Major; se Ventura cai, há nova tentativa.
+- **Plantão livre** no menu: patrulhar, abordar e atender chamados fora da campanha, com carreira à parte.
+- **Campanha** com capítulos rejogáveis a partir do fim que se teve no anterior.
+- Folha de serviço, 24 poses e 25 sons e músicas novos (rádio, algema, impasse, confronto, perseguição).
+
+### Desempenho
+
+Medido com `tools/police_bench` e `tools/crowd_bench`, sem janela, numa CPU de 4 núcleos: é o custo dos
+scripts e da física por quadro. O desenho não entra, porque o ambiente não tem placa de vídeo. A 60 quadros
+por segundo, cada quadro tem 16,7 ms.
+
+| Cena no plantão | Perfil Alto (30 NPCs, 220 figurantes) | Perfil Baixo (15 NPCs, 50 figurantes) |
+|---|---|---|
+| rua movimentada | 2,5 ms | 1,7 ms |
+| abordagem, com plateia | 2,6 ms | 1,7 ms |
+| conversa, rostos de perto | 2,4 ms | 1,3 ms |
+| perseguição | 3,2 ms | 1,9 ms |
+| tiroteio, quatro suspeitos e o parceiro | 3,3 ms | 2,7 ms |
+
+- O pior quadro isolado foi de 13 ms, no começo de uma perseguição.
+- A multidão completa sozinha custa 1,66 ms (era 1,55 na 0.2.0), agora com rostos vivos e gente que desvia uma
+  da outra.
+- O mundo é montado em 4,4 s, dos quais 0,6 s são os catorze personagens da história.
+
+| Personagem | Vértices | Triângulos | | Personagem | Vértices | Triângulos |
+|---|---|---|---|---|---|---|
+| Ventura | 17.653 | 24.914 | | Bira | 20.700 | 26.102 |
+| Sgt. Pacheco | 20.501 | 21.976 | | Nando | 15.528 | 22.494 |
+| Major Duarte | 15.287 | 21.708 | | Tito | 16.149 | 19.890 |
+| Dona Rosa | 15.994 | 23.334 | | Léo | 15.740 | 22.646 |
+| Seu Nonato | 17.428 | 25.394 | | Wesley | 15.774 | 22.962 |
+| Dona Conceição | 16.137 | 23.678 | | Jô | 15.768 | 22.902 |
+| Diego | 21.235 | 28.568 | | Dona Cida | 15.532 | 22.550 |
+
+O aumento em relação à 0.2.0 está no rosto (pálpebras, boca e sobrancelhas que se mexem). Um pedestre tem no
+máximo cerca de 5 mil vértices.
+
+### Como executar
+
+```bash
+godot --path .
+```
+
+Para ir direto ao que esta fase trouxe:
+
+```bash
+godot --path . -- --plantao
+```
+
+```bash
+godot --path . -- --missao=m01_boa_mare
+```
+
+Detalhes, opções de linha de comando, controles e builds: [`README.md`](../README.md).
+
+### Testes desta etapa
+
+| Teste | Resultado |
+|---|---|
+| Compilação dos 208 scripts | 0 erros |
+| Validação de dados (`validate_data`) | 4.806 verificações, 0 falhas |
+| Partidas da 0.1.0 e da 0.2.0, arquivo cortado (`save_test`) | 746 verificações, 0 falhas |
+| Telas, HUD e toque em seis tamanhos (`ui_test`) | 6.325 verificações, 0 falhas |
+| Trabalho policial (`police_test`) | 83 verificações, 0 falhas |
+| Chamados, por todos os caminhos (`calls_test`) | 872 verificações, 0 falhas |
+| Perseguição a pé (`pursuit_test`) | 200 verificações, 0 falhas |
+| Confronto (`combat_test`) | 388 verificações, 0 falhas |
+| Capítulo 1 (`chapter_test`) | 260 verificações, 0 falhas |
+| Evidências (`evidence_test`) | 386 verificações, 0 falhas |
+| Rostos vivos (`faces_test`) | 145 verificações, 0 falhas |
+| Gerador de personagens (`characters_test`) | 856 verificações, 0 falhas |
+| Comércio, rotina, multidão e mapa por células (`shops_test`, `routine_test`, `crowd_test`, `streaming_test`) | 587 verificações, 0 falhas |
+| Fechar com trabalho em segundo plano (`exit_test`) | o programa encerra |
+| Bot: Prólogo nos três desfechos, partida da 0.1.0 continuada e Capítulo 1 nos três planos | sucesso em 7 de 7, 0 erros de engine |
+| Build Linux exportado: Prólogo, Capítulo 1 e partida da 0.1.0, jogados pelo bot | sucesso nos três |
+| Build Windows exportado: Prólogo e Capítulo 1 jogados pelo bot no Wine 9.0, sem janela | sucesso nos dois; a cópia de teste recebeu o mesmo ajuste da 0.1.0 que contorna uma falha do Wine, o arquivo publicado é o original |
+
+Tudo roda com `tests/run_all.sh` (38 etapas em cerca de 6 minutos, sem janela). A bateria e a repetição dos
+testes com sorteio (de 3 a 9 vezes seguidas) acusaram três falhas raras, já corrigidas e listadas abaixo. As
+telas e cenas foram conferidas em capturas feitas com as ferramentas `*_shots`.
+
+### Problemas encontrados e corrigidos nesta etapa
+
+Onze deles já existiam nas versões publicadas (0.1.0 e 0.2.0):
+
+- **O letreiro de título, já invisível, continuava segurando os cliques** numa faixa no meio da tela, por
+  cima dos menus.
+- **Porta aberta barrava a passagem**: a colisão da folha ficava no vão. Andando de verdade, não dava para
+  atravessar a porta aberta da casa do Diego.
+- **Ventura prendia no canto entre um carro encostado e o meio-fio** ao correr para a calçada.
+- **Vitrines, sacadas e janelas com pontilhado**: o sorteio feito no shader da fachada variava de um pixel
+  para o outro.
+- **Salvamento interrompido no meio podia perder a partida** (o celular encerra jogos em segundo plano): agora
+  o arquivo novo só substitui o antigo depois de pronto, e há uma cópia de segurança.
+- **Fechar o jogo podia travar a janela para sempre**, se ainda houvesse shaders em montagem: é uma falha da
+  Godot 4.8 com tarefas de segundo plano na fila. Agora o jogo espera a fila esvaziar antes de sair.
+- **O HUD e os botões de toque continuavam à mostra atrás dos menus**, e o título do mapa ficava escrito por
+  cima da cidade.
+- **No celular, os botões de pausa e de mapa ficavam em cima do minimapa**: agora formam uma coluna ao lado.
+- **No celular, o mapa abria e não tinha botão para fechar**, nem zoom. Ganhou os dois, há um botão para o
+  caderno, e o gesto de "voltar" do Android fecha a tela aberta em vez de encerrar o jogo.
+- **Com a escala da interface no alto (até 130%), o caderno e as configurações passavam da tela**, e o botão
+  VOLTAR ficava de fora: agora cada tela encolhe o bastante para caber.
+- **Relógio, patente e nome do bairro sumiam sobre calçada ao sol**: ganharam contorno.
+
+Do que entrou nesta fase:
+
+- Multidão atravessando quem estava parado: agora contorna, ou pede licença quando não há por onde.
+- Marcos da campanha mudavam junto com o jogo em andamento, e rejogar um capítulo podia misturar decisões.
+- Conversa interrompida deixava a caixa de diálogo aberta.
+- Gente da rua parada no meio do enquadramento: a cada corte de câmera, quem só está passando reaparece
+  adiante no próprio caminho.
+- Rostos escuros na sombra: a luz de rosto dos diálogos agora mede a pele de cada um.
+- Viatura de apoio que parava na rua mais perto em linha reta, às vezes do outro lado do quarteirão (até 227 m
+  de caminhada): agora compara a caminhada até cada rua em volta, nos dois sentidos, usa a avenida da orla, e no
+  morro o policial sobe para buscar.
+- Viatura de apoio que segurava a rua: longe da vista, o embarque termina na hora; presa atrás de alguém,
+  ela pede passagem.
+- Na disputa da algema, a legenda da fala cobria os botões.
+- No celular, o botão ABORDAR saía da tela pela direita, e os painéis de munição e de custódia e uma pilha de
+  avisos ficavam debaixo dos botões. A munição agora vai escrita neles, e o HUD recua do recorte da câmera.
+- No meio de uma perseguição, o jogo oferecia cumprimentar quem passava.
+- Num impasse, quem respondia pelo grupo podia se proteger longe demais para ouvir, e a conversa não abria.
+- Cada pessoa percorria a lista das trinta poses a cada quadro, mesmo usando uma: a multidão ficou 17% mais leve.
+- Quem se soltava da algema podia ser segurado de novo antes do primeiro passo: agora Ventura perde o equilíbrio
+  por um instante, e quem foge ganha uns passos.
+- Num furto, quem levou podia estar a poucos metros da vítima, quando o caminho dava a volta no quarteirão.
+- Quem caía do mapa por uma fresta ficava caindo: agora volta para onde pisou firme por último.
+- Linha do cabelo em degraus nos pedestres e barra serrilhada de lenços e capuzes.
+
+### Limitações conhecidas
+
+- **Hardware**: continua sem medição em placa de vídeo e celular reais; os testes visuais usaram
+  renderização por software.
+- **Android**: o APK ainda não foi gerado nem testado em aparelho; os botões de toque do trabalho
+  policial só foram conferidos em simulação de tela.
+- **Windows real**: o executável só foi testado no Wine, sem janela.
+- **Voz**: as falas aparecem como texto e a boca acompanha as sílabas, mas não há dublagem gravada.
+- **Personagens**: cabelo e roupa sem textura (cor por vértice).
+- **Cidade**: não há veículos dirigíveis nem trânsito (é da Fase 4); a viatura e a ambulância andam em linha
+  reta pela via.
+- **História**: o Capítulo 1 para na metade; a parte 2 depende do Porto Novo, que é da Fase 4.
+- **Arte**: prédios e objetos continuam procedurais e estilizados.
+
 ## Versão 0.2.0 — Fase 2 (Primeiro bairro): concluída
 
 Meta da fase: *carregamento do mapa por células (streaming), interiores extras, rotinas de NPC
@@ -187,19 +353,17 @@ Tudo roda com `tests/run_all.sh` (cerca de 3 minutos, sem janela).
 |---|---|---|
 | F1 Fundação | personagem, câmera, mapa inicial, interação, missão demonstrativa, UI base | **concluída** |
 | F2 Primeiro bairro | carregamento do mapa por células (streaming), interiores extras, rotinas de NPC (trabalho, casa, comércio), trânsito de pedestres mais denso, arte final dos personagens principais | **concluída** (versão 0.2.0) |
-| F3 Gameplay policial | abordagem e rendição, algemas e condução, rádio e chamados aleatórios, perseguição a pé, combate cinematográfico não operacional, ferimentos e socorro, evidências com análise | não iniciada (só o necessário para o Prólogo) |
+| F3 Gameplay policial | abordagem e rendição, algemas e condução, rádio e chamados aleatórios, perseguição a pé, combate cinematográfico não operacional, ferimentos e socorro, evidências com análise | **concluída** (versão 0.3.0) |
 | F4 Mundo aberto | veículos dirigíveis, viatura, trânsito com IA, túneis e avenidas, Porto Novo, Zona Oeste, mata, hospitais e bases | não iniciada |
-| F5 Modo história | Capítulos 1 a 4, cinemáticas, escolhas com efeito entre capítulos, imprensa, dublagem | Prólogo pronto; capítulos escritos só como sinopse |
+| F5 Modo história | Capítulos 1 a 4, cinemáticas, escolhas com efeito entre capítulos, imprensa, dublagem | Prólogo e primeira parte do Capítulo 1 prontos; o resto só como sinopse |
 | F6 Polimento | otimização medida em aparelhos, acessibilidade, localização, arte e áudio finais, lojas | não iniciada |
 
-## Próximos passos (Fase 3)
+## Próximos passos (Fase 4 — Mundo aberto)
 
-1. **Medir desempenho em hardware real** (PC médio e um Android intermediário) com o painel F3 e
-   ajustar os perfis de qualidade, agora com multidão, rotina e personagens detalhados.
+1. **Medir desempenho em hardware real** (PC médio e um Android intermediário) com o painel F3 e ajustar os
+   perfis de qualidade, agora com rostos animados, multidão e confrontos.
 2. **Gerar e testar o APK Android** e ajustar os controles de toque em aparelho.
-3. **Abordagem e rendição**: ordem de parada, mãos na cabeça, revista e algemas, com a reação de
-   cada NPC dependendo da rotina dele e de quem está olhando.
-4. **Rádio e chamados**: a Central despacha ocorrências pequenas pela cidade (som alto, briga,
-   furto), usando a rotina e as lojas da Fase 2.
-5. **Perseguição a pé** pelos becos e escadarias do Morro do Sabiá, com a multidão abrindo caminho.
-6. **Rostos vivos**: piscar, olhar e boca acompanhando as falas nos diálogos e cinemáticas.
+3. **Viatura dirigível**: entrar, dirigir, sirene, passageiro e levar quem foi detido até a base.
+4. **Trânsito com IA** nas avenidas e túneis, que para no sinal, abre para a sirene e foge do perigo.
+5. **Perseguição de carro**, com a mesma regra da perseguição a pé: fugir não prova culpa.
+6. **Porto Novo**, o bairro do ferro-velho do Galego, com base e hospital, e a parte 2 do Capítulo 1 lá.

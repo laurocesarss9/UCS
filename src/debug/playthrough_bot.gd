@@ -12,6 +12,8 @@ extends Node
 ##   Capítulo 1: --missao=m01_boa_mare [--plano=cerco|silencio|frente] [--carimbo=relatorio|major|guardado]
 ##               [--cida=sim|nao]
 ##   Nos dois:   [--analise=sim|nao] examina as provas no caderno e liga as anotações, clicando nos detalhes
+##   Jogo salvo: --salvo=<arquivo.json>#<chave> abre um dos salvamentos do arquivo (tests/saves) pelo menu
+##               e joga o resto da missão
 ## Capturas só com renderização real, ex.: xvfb-run; com --planos=sim, uma de cada plano das cinemáticas
 ## e de cada fala, para conferir enquadramentos. --ate=<objetivo> para ao chegar nele (só para fotos).
 
@@ -26,25 +28,6 @@ const INSIGHTS := {
 }
 
 
-class ErrorCounter extends Logger:
-	var errors: Array[String] = []
-	var warnings: Array[String] = []
-	var _mutex := Mutex.new()
-
-	func _log_error(function: String, file: String, line: int, code: String, rationale: String,
-			_editor_notify: bool, error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
-		var text := "%s (%s:%d %s)" % [rationale if rationale != "" else code, file, line, function]
-		_mutex.lock()
-		if error_type == Logger.ERROR_TYPE_WARNING:
-			warnings.append(text)
-		else:
-			errors.append(text)
-		_mutex.unlock()
-
-	func _log_message(_message: String, _error: bool) -> void:
-		pass
-
-
 var main: Node
 var session: GameSession
 var player: Player
@@ -54,7 +37,8 @@ var notes: Array[String] = []
 var shots_dir := ""
 var plan: Dictionary = {}
 var opts := {"desfecho": "conduzido", "carona": "sim", "conceicao": "sim", "abordagem": "associacao",
-	"missao": PROLOGUE, "plano": "cerco", "carimbo": "relatorio", "cida": "sim", "analise": "sim", "planos": "nao", "ate": ""}
+	"missao": PROLOGUE, "plano": "cerco", "carimbo": "relatorio", "cida": "sim", "analise": "sim", "planos": "nao", "ate": "",
+	"salvo": ""}
 var _logger := ErrorCounter.new()
 var _t0 := 0
 var _shots_taken: Dictionary = {}
@@ -79,6 +63,7 @@ func run(m: Node) -> void:
 		shots_dir = ""
 	if shots_dir != "":
 		DirAccess.make_dir_recursive_absolute(shots_dir)
+		Photo.rest(get_viewport())
 	plan = {
 		"dlg_pacheco_briefing:p1": 0, "dlg_pacheco_briefing:p5": 1,
 		"dlg_rosa:r1": 0, "dlg_nonato:n3": 1,
@@ -109,20 +94,26 @@ func _play() -> void:
 	# pasta própria por processo: não toca no salvamento do jogador nem em outro bot rodando junto
 	SaveSystem.save_dir = "user://saves_bot/%d" % OS.get_process_id()
 	SaveSystem.delete_save()
+	if opts.salvo != "" and not _place_save(opts.salvo):
+		_finish()
+		return
 	main.call("_enter_menu")
 	ui.overlay.set_black(false)
 	await _wait(1.2)
 	await _shot("01_menu_principal")
 	if not ui.main_menu.visible:
 		_fail("menu principal não apareceu")
-	if opts.missao == PROLOGUE:
+	if opts.salvo != "":
+		main.call("_on_ui_action", "continue", null)
+	elif opts.missao == PROLOGUE:
 		main.call("_on_ui_action", "new_game", null)
 	else:
 		main.call("_on_ui_action", "play_chapter", opts.missao)
 	await _wait(1.4)
 	if int(main.get("state")) != 2:
 		_fail("o jogo não entrou no estado JOGANDO")
-	await _movement_test()
+	if opts.salvo == "":
+		await _movement_test()
 	await _mission_loop()
 	if opts.ate != "":
 		return                       # parou no meio, para fotos: _finish já foi chamado
@@ -130,6 +121,21 @@ func _play() -> void:
 	await _menus_test()
 	await _save_load_test()
 	_finish()
+
+
+## Põe no lugar do salvamento da campanha um dos que estão no arquivo: "res://tests/saves/0.1.0.json#04".
+func _place_save(which: String) -> bool:
+	var all: Variant = Util.load_json(which.get_slice("#", 0))
+	var d: Dictionary = all.get(which.get_slice("#", 1), {}) if all is Dictionary else {}
+	if d.is_empty():
+		_fail("não há o salvamento " + which)
+		return false
+	DirAccess.make_dir_recursive_absolute(SaveSystem.save_dir)
+	var f := FileAccess.open(SaveSystem.slot_path(SaveSystem.CAMPAIGN), FileAccess.WRITE)
+	f.store_string(JSON.stringify(d))
+	f.close()
+	opts.missao = str(d.mission.active_id)
+	return true
 
 
 func _movement_test() -> void:
@@ -215,6 +221,9 @@ func _investigate() -> void:
 	var book: MissionLog = ui.mission_log
 	main.call("_pause", book)
 	await _wait(0.3)
+	if opts.salvo != "":          # recolhidas antes de abrir o jogo salvo: o caderno só marca a aba com um ponto
+		book.show_tab(MissionLog.TAB_EVIDENCE)
+		await _wait(0.1)
 	if not book.visible or not book.evidence.is_visible_in_tree():
 		_fail("com prova nova, o caderno devia abrir na aba de evidências")
 	for ev: String in GameState.evidence.duplicate():
@@ -688,16 +697,13 @@ func _wait_until(cond: Callable, timeout: float) -> bool:
 
 
 func _shot(shot_name: String) -> void:
-	if shots_dir == "" or _shots_taken.has(shot_name):
+	if shots_dir == "" or _shots_taken.has(shot_name) or not Photo.wanted(shot_name):
 		return
 	_shots_taken[shot_name] = true
 	var cam := session.camera_rig
 	_log("  câmera %s modo=%s braço=%.2f | jogador %s malha=%s" % [
 		str(cam.camera.global_position.snapped(Vector3.ONE * 0.01)), cam.mode, cam.arm_length(),
 		str(player.global_position.snapped(Vector3.ONE * 0.01)), str(player.rig.mesh_instance.visible)])
-	await RenderingServer.frame_post_draw
-	var img := get_viewport().get_texture().get_image()
-	if img != null:
-		var path := shots_dir.path_join("%02d_%s.png" % [_shots_taken.size(), shot_name])
-		img.save_png(path)
+	var path := shots_dir.path_join("%02d_%s.png" % [_shots_taken.size(), shot_name])
+	if await Photo.take(get_viewport(), path):
 		_log("captura: " + path)

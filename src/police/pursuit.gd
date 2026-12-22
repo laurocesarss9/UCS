@@ -24,6 +24,7 @@ const SEARCH_TIME := 80.0
 const SEARCH_RADIUS := [24.0, 52.0]      # a área cresce enquanto o tempo passa
 const GRAB := 2.5                        # dá para segurar (botão de ordem)
 const TOUCH := 1.1                       # encostou: segura sozinho
+const LEAP := 1.2                        # o arranque: neste instante (s) não dá para segurar quem saiu do lado
 const SHOUT_RANGE := 26.0
 const SHOUT_EVERY := 3.0
 const NOTICE := 9.0                      # na busca: percebe a polícia chegando a esta distância
@@ -117,7 +118,7 @@ func _run(delta: float) -> void:
 	_remember_witnesses()
 	_mark_runner()
 	var d := distance()
-	if d < TOUCH and player.velocity.length() > 1.0:
+	if _within(TOUCH) and player.velocity.length() > 1.0:
 		_catch("segurada")
 	elif runner.cornered and d < 8.0:
 		_catch("encurralada")
@@ -131,6 +132,11 @@ func _run(delta: float) -> void:
 
 func distance() -> float:
 	return player.global_position.distance_to(npc.global_position)
+
+
+## Ao alcance da mão, passado o arranque? Sem ele, quem se solta da algema seria segurado antes do primeiro passo.
+func _within(reach: float) -> bool:
+	return time > LEAP and distance() < reach
 
 
 ## Ventura consegue ver a pessoa? (perto, conta mesmo fora do campo de visão)
@@ -276,7 +282,7 @@ func npc_interacted(n: NPC, _by: Node) -> void:
 ## O verbo do botão de ordem agora ("" = nada).
 func verb() -> String:
 	if phase == Phase.RUN:
-		return "Segurar" if distance() < GRAB else ("Mandar parar" if distance() < SHOUT_RANGE and _seen else "")
+		return "Segurar" if _within(GRAB) else ("Mandar parar" if distance() < SHOUT_RANGE and _seen else "")
 	if phase == Phase.SEARCH and director.target != null:
 		return "Segurar" if director.target == npc and distance() < GRAB else "Mandar parar"
 	return ""
@@ -301,7 +307,7 @@ func order() -> void:
 		return
 	if phase != Phase.RUN:
 		return
-	if distance() < GRAB:
+	if _within(GRAB):
 		_catch("segurada")
 	elif _seen and distance() < SHOUT_RANGE and _shout_cd <= 0.0:
 		_shout()

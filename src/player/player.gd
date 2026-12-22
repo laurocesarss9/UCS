@@ -41,11 +41,13 @@ var speed_cap := INF                 # escoltando alguém: não dá para correr
 var effort := 1.0                    # quanto o disparo cansa (menor na adrenalina de uma perseguição)
 var aiming := false                  # observando ou mirando: anda devagar, corpo virado para a câmera
 var alert := false                   # confronto ou arma na mão: "agachar" encosta na cobertura
+var urgent := false                  # perseguição, confronto ou arma na mão: não é hora de cumprimentar ninguém
 var slowed := false                  # usando o kit: só anda
 var downed := false                  # caído, esperando ajuda (Confrontation)
 var cover := PlayerCover.new()
 var catch_fall: Callable             # () -> bool: alguém segura Ventura quando a vida acaba? (Confrontation)
 var _stamina_delay := 0.0
+var _stagger := 0.0                  # segundos ainda sem equilíbrio (stagger): só anda
 var _was_on_floor := true
 var _max_fall_speed := 0.0
 var _firm := Vector3.INF           # último lugar em que pisou firme (guardado a cada meio segundo)
@@ -103,6 +105,7 @@ func teleport(pos: Vector3, yaw: float) -> void:
 	effort = 1.0
 	aiming = false
 	slowed = false
+	_stagger = 0.0
 	cover.leave()
 	if camera_rig != null:
 		camera_rig.snap_behind(yaw)
@@ -124,6 +127,11 @@ func face_towards(p: Vector3) -> void:
 	d.y = 0.0
 	if d.length() > 0.05:
 		_face_yaw = CityLayout.yaw_from_dir(d)
+
+
+## Perde o equilíbrio (alguém se soltou com um tranco): por uns instantes só dá para andar.
+func stagger(seconds: float) -> void:
+	_stagger = maxf(_stagger, seconds)
 
 
 ## Pose curta com os braços (ordem de parada, rádio), que volta sozinha para o repouso.
@@ -191,8 +199,10 @@ func _physics_process(delta: float) -> void:
 	var amount := clampf(wish.length(), 0.0, 1.0)
 	if amount > 0.001:
 		wish = wish / maxf(wish.length(), 1.0)
+	_stagger = maxf(0.0, _stagger - delta)
+	var held_back := slowed or _stagger > 0.0
 	var want_sprint := control_enabled and Input.is_action_pressed("sprint") and amount > 0.5 and not crouching \
-		and not aiming and not slowed and speed_cap > SPRINT
+		and not aiming and not held_back and speed_cap > SPRINT
 	if cover.active and (want_sprint or _glide != null or not is_on_floor()):
 		cover.leave()
 	if want_sprint and stamina > 1.0:
@@ -204,7 +214,7 @@ func _physics_process(delta: float) -> void:
 		top_speed = CROUCH
 	elif sprinting:
 		top_speed = SPRINT
-	elif walking or aiming or slowed:
+	elif walking or aiming or held_back:
 		top_speed = WALK
 	top_speed = minf(top_speed, speed_cap)
 	var target := wish.normalized() * top_speed * amount if amount > 0.001 else Vector3.ZERO
@@ -398,7 +408,7 @@ func _on_footstep(_left: bool) -> void:
 	var layout: CityLayout = WorldRegistry.layout
 	if layout != null:
 		var p := global_position
-		if not layout.road_at(p.x, p.z).is_empty():
+		if layout.is_carriageway(p.x, p.z):
 			surface = "asfalto"
 		elif p.z > float(layout.coast.get("calcadao_z", [220, 230])[1]) + 0.5 and p.y < 0.5:
 			surface = "areia"

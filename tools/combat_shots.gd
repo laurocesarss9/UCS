@@ -4,6 +4,7 @@ extends "res://tools/shot_stage.gd"
 ##           prancha com as poses armadas, de frente e de lado, no estúdio
 ##   rua:    xvfb-run godot --fixed-fps 20 --path . res://tools/combat_shots.tscn -- <pasta> rua [hora]
 ##           um confronto no meio da rua: impasse, conversa, tiroteio, rendição, algema e socorro
+##   passos: (como `rua`) sem depender da sorte do tiroteio: coberto, cercado, ferido, socorro e curativo
 
 const CELL := Vector2i(230, 420)
 ## [nome, aparência, pose, braços, peça, agachado, andando de lado]
@@ -24,6 +25,8 @@ func _ready() -> void:
 	_open_dir(args)
 	if args.size() > 1 and args[1] == "rua":
 		await _street(float(args[2]) if args.size() > 2 else 16.0)
+	elif args.size() > 1 and args[1] == "passos":
+		await _steps(float(args[2]) if args.size() > 2 else 16.0)
 	else:
 		await _poses()
 	get_tree().quit(0)
@@ -86,22 +89,8 @@ func _poses() -> void:
 
 # ------------------------------------------------------------------ na rua
 
-func _foe(role: String, at: Vector3, face: Vector3) -> Dictionary:
-	var rng := RandomNumberGenerator.new()
-	rng.randomize()
-	var f := PersonFile.passerby(int(rng.randi()), Appearance.random(rng, "centro"), "centro", world.layout)
-	var n := police.crowd.borrow(f.appearance, "centro")
-	n.person = f
-	n.person_seed = f.seed
-	at.y = world.layout.surface_height(at.x, at.z)
-	n.place(at, CityLayout.yaw_from_dir(face - at))
-	n.take_over(self)
-	n.hold()
-	return {"role": role, "npc": n, "person": f, "posto": at}
-
-
-func _street(hour: float) -> void:
-	await _start_shift(hour)
+## Ventura e dois suspeitos frente a frente na calçada do Centro.
+func _face_off() -> Confrontation:
 	var a := Vector3(-20, 0, 110)
 	var g := world.layout.ped
 	var here := g.position(g.nearest(a, 40.0))
@@ -117,6 +106,87 @@ func _street(hour: float) -> void:
 	})
 	session.camera_rig.yaw = CityLayout.yaw_from_dir(dir)
 	await _seconds(1.6)
+	return c
+
+
+func _look_at(p: Vector3, pitch: float = -0.08) -> void:
+	session.camera_rig.yaw = CityLayout.yaw_from_dir(p - player.global_position)
+	session.camera_rig.pitch = pitch
+
+
+## Encosta Ventura no obstáculo mais perto que fique entre ele e os suspeitos (um carro, de preferência).
+func _hide_somewhere(c: Confrontation) -> bool:
+	await get_tree().physics_frame
+	var threat := c.foes[0].position()
+	var from := player.global_position
+	var best := Vector3.INF
+	var best_d := INF
+	for cell in c.grid.edges:
+		var p := c.grid.point_of(cell)
+		var to := (threat - p).normalized()
+		var found := PlayerCover.find(c.space(), p, to)
+		if found.is_empty() or (found.normal as Vector3).dot(-to) < 0.7 or p.distance_to(threat) < 6.0:
+			continue
+		if Ballistics.open(c.space(), threat + Vector3(0, CoverFinder.EYE, 0), found.pos + Vector3(0, CoverFinder.BODY, 0)):
+			continue
+		var d := p.distance_to(from) + (6.0 if found.high else 0.0)
+		if d < best_d:
+			best_d = d
+			best = found.pos
+	if not best.is_finite():
+		return false
+	_stand(best, threat)
+	for k in 4:
+		await get_tree().physics_frame
+	return player.take_cover()
+
+
+## As cenas que no tiroteio de verdade dependem da sorte, uma por uma.
+func _steps(hour: float) -> void:
+	await _start_shift(hour)
+	var c := await _face_off()
+	var first := c.foes[0]
+	var second := c.foes[1]
+	player.use_input_override = true
+	player.input_override = Vector2.ZERO
+	player.health = 100000.0          # ninguém cai no meio da foto
+	c.open_fire(false)
+	if await _hide_somewhere(c):
+		police.gunplay.draw()
+		await _seconds(0.9)
+		_look_at(first.position())
+		await _seconds(0.3)
+		await _shot("04_coberto")
+		player.cover.leave()
+	else:
+		print("[fotos] nenhum lugar para se cobrir")
+	first.hurt(500.0, (first.position() - player.global_position).normalized())
+	second.surrender()
+	_stand(first.position() + (player.global_position - first.position()).normalized() * 3.4, first.position())
+	await _seconds(1.4)
+	_look_at(first.position().lerp(second.position(), 0.4), -0.16)
+	await _seconds(0.3)
+	await _shot("07_ferido")
+	_stand(first.position() + Vector3(1.1, 0, 0.4), first.position())
+	await _seconds(0.3)
+	c.hands.start("socorrer", first)
+	await _seconds(1.7)
+	await _shot("09_socorro")
+	await _until(func() -> bool: return not c.hands.busy(), 6.0)
+	c.hands.start("algemar", second)
+	await _seconds(1.5)
+	await _shot("08_algema")
+	await _until(func() -> bool: return not is_instance_valid(c) or not c.hands.busy(), 6.0)
+	await _seconds(1.0)
+	player.health = 40.0
+	police.gunplay.heal()
+	await _seconds(0.9)
+	await _shot("11_curativo")
+
+
+func _street(hour: float) -> void:
+	await _start_shift(hour)
+	var c := await _face_off()
 	await _shot("01_impasse")
 	police.give_order()
 	await _seconds(1.0)

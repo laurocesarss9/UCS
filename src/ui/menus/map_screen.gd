@@ -1,10 +1,12 @@
 class_name MapScreen
 extends MenuScreen
-## Mapa da cidade em tela cheia: arrastar/rolar (mouse), analógicos ou WASD/+/- para mover e
-## aproximar. Mostra bairros, ruas, pontos de interesse, objetivo e a posição do jogador.
+## Mapa da cidade em tela cheia: arrastar/rolar (mouse), analógicos ou WASD/+/- e dois dedos para mover
+## e aproximar. Mostra bairros, ruas, pontos de interesse, objetivo e a posição do jogador.
 
 const MARGIN_TL := Vector2(280, 170)    # quanto o mapa pode ceder ao título e à legenda, em pixels
 const MARGIN_BR := Vector2(330, 90)
+const TIPS := {"keyboard": "Arraste para mover · roda do mouse aproxima · Esc ou M fecha",
+	"gamepad": "Analógicos movem · gatilhos aproximam · B fecha", "touch": "Arraste para mover · dois dedos aproximam"}
 
 var world: World
 var _canvas: Control
@@ -13,7 +15,9 @@ var _origin := Vector2.ZERO
 var _center := Vector2.ZERO     # mundo (x, z) no centro da tela
 var _zoom := 0.9                # pixels de tela por metro
 var _dragging := false
+var _pinch := Pinch.new()
 var _legend: VBoxContainer
+var _tip: Label
 
 
 func _init() -> void:
@@ -28,9 +32,16 @@ func build() -> void:
 	_canvas.draw.connect(_draw_map)
 	_canvas.gui_input.connect(_on_canvas_input)
 	add_child(_canvas)
-	var head := header("MAPA DA CIDADE", "Rio de Janeiro (ficcional) · Princesa, Centro Velho, Arcos e Morro do Sabiá")
-	head.position = Vector2(80, 50)
-	add_child(head)
+	# título, legenda e dica têm fundo próprio: o mapa passa por baixo deles quando se aproxima ou arrasta
+	var head := header("MAPA DA CIDADE")
+	var places := UITheme.label("Rio de Janeiro (ficcional): Princesa, Centro Velho, Arcos e Morro do Sabiá", 19, UITheme.MUTED)
+	places.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	places.custom_minimum_size.x = 300.0
+	head.add_child(places)
+	var hp := UITheme.panel(Vector2.ZERO, UITheme.PANEL, 16)
+	hp.position = Vector2(50, 50)
+	hp.add_child(head)
+	add_child(hp)
 	_legend = UITheme.vbox(6)
 	var lp := UITheme.panel(Vector2(250, 0), UITheme.PANEL, 16)
 	UITheme.anchor(lp, Control.PRESET_TOP_RIGHT, Vector2(-50, 60))
@@ -46,9 +57,14 @@ func build() -> void:
 		h.add_child(icon)
 		h.add_child(UITheme.label(str(row[1]), 19))
 		_legend.add_child(h)
-	var hint := UITheme.label("Arraste para mover · Roda do mouse/gatilhos para zoom · Esc ou M para fechar", 18, UITheme.MUTED)
-	UITheme.anchor(hint, Control.PRESET_BOTTOM_LEFT, Vector2(80, -40))
-	add_child(hint)
+	_tip = UITheme.label("", 18, UITheme.MUTED)
+	var tip := UITheme.panel(Vector2.ZERO, UITheme.PANEL, 10)
+	UITheme.anchor(tip, Control.PRESET_BOTTOM_LEFT, Vector2(50, -36))
+	tip.add_child(_tip)
+	add_child(tip)
+	var leave := UITheme.button("VOLTAR", back, 180)
+	UITheme.anchor(leave, Control.PRESET_BOTTOM_RIGHT, Vector2(-50, -30))
+	add_child(leave)
 
 
 func setup(w: World) -> void:
@@ -58,6 +74,9 @@ func setup(w: World) -> void:
 
 
 func refresh() -> void:
+	_pinch.clear()
+	_dragging = false
+	_tip.text = TIPS.get(InputConfig.last_device, TIPS.keyboard)
 	var p := WorldRegistry.player
 	if p != null:
 		_center = Vector2(p.global_position.x, p.global_position.z)
@@ -79,8 +98,11 @@ func _process(delta: float) -> void:
 		_set_zoom(_zoom / (1.0 + delta * 1.5))
 
 
-func _set_zoom(z: float) -> void:
+## Aproxima em volta de um ponto da tela (o cursor, os dedos); sem ele, em volta do centro.
+func _set_zoom(z: float, around: Vector2 = _canvas.size * 0.5) -> void:
+	var before := _zoom
 	_zoom = clampf(z, 0.35, 4.0)
+	_center += (around - _canvas.size * 0.5) * (1.0 / before - 1.0 / _zoom)
 	_redraw()
 
 
@@ -109,22 +131,19 @@ func _on_canvas_input(event: InputEvent) -> void:
 		if mb.button_index == MOUSE_BUTTON_LEFT:
 			_dragging = mb.pressed
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_UP:
-			_set_zoom(_zoom * 1.15)
+			_set_zoom(_zoom * 1.15, mb.position)
 		elif mb.pressed and mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-			_set_zoom(_zoom / 1.15)
-	elif event is InputEventMouseMotion and _dragging:
+			_set_zoom(_zoom / 1.15, mb.position)
+	elif event is InputEventMouseMotion and _dragging and _pinch.fingers() < 2:
+		# um dedo só também chega aqui, como movimento de mouse
 		_center -= (event as InputEventMouseMotion).relative / _zoom
 		_redraw()
-	elif event is InputEventScreenDrag and not _touch_emulates_mouse():
-		# com a emulação de mouse ligada (padrão do projeto) o arraste já chega como movimento de mouse
-		_center -= (event as InputEventScreenDrag).relative / _zoom
-		_redraw()
+	elif event is InputEventScreenTouch or event is InputEventScreenDrag:
+		var p := _pinch.feed(event)
+		if not p.is_empty():
+			_set_zoom(_zoom * float(p.factor), p.center)
 	elif event is InputEventMagnifyGesture:
-		_set_zoom(_zoom * (event as InputEventMagnifyGesture).factor)
-
-
-func _touch_emulates_mouse() -> bool:
-	return bool(ProjectSettings.get_setting("input_devices/pointing/emulate_mouse_from_touch", true))
+		_set_zoom(_zoom * (event as InputEventMagnifyGesture).factor, (event as InputEventMagnifyGesture).position)
 
 
 func _w2s(x: float, z: float) -> Vector2:

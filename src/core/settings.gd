@@ -58,6 +58,14 @@ func set_value(key: String, value: Variant, apply_now: bool = true) -> void:
 	save_settings()
 
 
+## Fim do programa: espera a fila de segundo plano da engine esvaziar (shaders em montagem, sobretudo). Se ela
+## tiver mais de uma tarefa de baixa prioridade, a Godot 4.8 adormece as linhas de trabalho sem ninguém para
+## acordá-las, e a janela trava ao fechar. A tarefa vazia entra no fim da fila: feita ela, a fila andou.
+func _exit_tree() -> void:
+	for i in 3:
+		WorkerThreadPool.wait_for_task_completion(WorkerThreadPool.add_task(func() -> void: pass, false, "UCS: saída"))
+
+
 func load_settings() -> void:
 	values = DEFAULTS.duplicate(true)
 	var cfg := ConfigFile.new()

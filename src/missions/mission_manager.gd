@@ -405,6 +405,7 @@ func to_dict() -> Dictionary:
 		"active_id": active_id,
 		"title": str(active_mission().get("title", "")),
 		"objective_index": objective_index,
+		"objective": str(current_objective().get("id", "")),
 		"collected": Array(collected),
 		"completed": Array(completed_missions),
 		"elapsed": elapsed,
@@ -434,9 +435,14 @@ func from_dict(d: Dictionary) -> void:
 	_start_xp = int(d.get("start_xp", GameState.xp))
 	_loading = true
 	mission_started.emit(id)
-	var idx := int(d.get("objective_index", 0))
-	# Ao continuar, um objetivo de cinemática é pulado.
 	var objs: Array = active_mission().get("objectives", [])
+	var idx := int(d.get("objective_index", 0))
+	# pelo nome, que continua certo se uma versão nova puser outro objetivo no meio; antes da 0.3.0, só o número
+	var saved := str(d.get("objective", ""))
+	for i in objs.size():
+		if saved != "" and str(objs[i].get("id", "")) == saved:
+			idx = i
+	# Ao continuar, um objetivo de cinemática é pulado.
 	while idx < objs.size() and str(objs[idx].get("type", "")) == "cinematic":
 		idx += 1
 	# No meio de uma operação, recomeça do ponto de reagrupar.

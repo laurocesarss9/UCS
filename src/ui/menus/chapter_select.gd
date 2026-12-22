@@ -16,7 +16,9 @@ func build() -> void:
 	_list = UITheme.vbox(12)
 	_list.custom_minimum_size.x = 1080
 	scroll.add_child(_list)
-	col.add_child(UITheme.button("VOLTAR", func() -> void: ui.pop(), 260))
+	var back := UITheme.button("VOLTAR", func() -> void: ui.pop(), 260)
+	back.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
+	col.add_child(back)
 
 
 func refresh() -> void:

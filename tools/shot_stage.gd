@@ -1,7 +1,7 @@
 extends Node
 ## Base das fotos de validação dentro do jogo: monta o mundo, começa um plantão livre e fotografa
-## só nos momentos pedidos. Entre uma foto e outra nada é desenhado (sem GPU, a simulação corre
-## muito mais rápido). Perfil de qualidade pela variável de ambiente PERFIL (padrão: medio).
+## só nos momentos pedidos (Photo). Variáveis de ambiente: PERFIL (de qualidade; padrão: medio), DOF=1
+## (desfoque num perfil leve) e SO (só algumas das fotos, ver Photo).
 
 var out_dir := "user://fotos"
 var ui: UIRoot
@@ -31,7 +31,7 @@ func _start_shift(hour: float) -> void:
 	add_child(session)
 	session.setup(world, ui)
 	ui.loading.visible = false
-	RenderingServer.render_loop_enabled = false
+	Photo.rest(get_viewport())
 	police = session.police
 	player = session.player
 	session.new_shift()
@@ -50,6 +50,33 @@ func _stand(at: Vector3, look: Vector3) -> void:
 	player.rotation.y = CityLayout.yaw_from_dir(look - at)
 	session.camera_rig.snap_behind(player.rotation.y)
 	session.camera_rig.pitch = -0.1
+
+
+## A pessoa livre mais perto de Ventura: de pé, fora do balcão e sem ninguém falando com ela.
+func _passerby(reach: float = 40.0) -> NPC:
+	var best: NPC = null
+	var near := reach
+	for n in police.crowd.people_near(player.global_position, reach):
+		var d := n.global_position.distance_to(player.global_position)
+		if d < near and n.busy_by == null and n.scene == null and not n.is_seated() and not police.person_for(n).behind_counter:
+			best = n
+			near = d
+	return best
+
+
+## Um suspeito de ocasião para police.start_confrontation(), no papel pedido (data/police/confronto.json).
+func _foe(role: String, at: Vector3, face: Vector3) -> Dictionary:
+	var rng := RandomNumberGenerator.new()
+	rng.randomize()
+	var f := PersonFile.passerby(int(rng.randi()), Appearance.random(rng, "centro"), "centro", world.layout)
+	var n := police.crowd.borrow(f.appearance, "centro")
+	n.person = f
+	n.person_seed = f.seed
+	at.y = world.layout.surface_height(at.x, at.z)
+	n.place(at, CityLayout.yaw_from_dir(face - at))
+	n.take_over(self)
+	n.hold()
+	return {"role": role, "npc": n, "person": f, "posto": at}
 
 
 func _choose(act: String) -> void:
@@ -75,14 +102,13 @@ func _until(cond: Callable, limit: float, advance: bool = false) -> void:
 
 
 func _shot(id: String) -> void:
+	if not Photo.wanted(id):
+		print("[fotos] sem %s (%.0f s)" % [id, Time.get_ticks_msec() / 1000.0])
+		return
 	print("[fotos] pronto para %s (%.0f s)" % [id, Time.get_ticks_msec() / 1000.0])
-	RenderingServer.render_loop_enabled = true
-	for i in 3:
-		await RenderingServer.frame_post_draw
 	var path := out_dir.path_join(id + ".png")
-	get_viewport().get_texture().get_image().save_png(path)
+	await Photo.take(get_viewport(), path)
 	print("[fotos] %s (%.0f s)" % [path, Time.get_ticks_msec() / 1000.0])
-	RenderingServer.render_loop_enabled = false
 
 
 func _seconds(s: float) -> void:

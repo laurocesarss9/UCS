@@ -5,6 +5,7 @@ extends Control
 ## teclado e controle, então o resto do jogo não distingue a origem do comando.
 
 const STICK_RADIUS := 110.0
+const CLUSTER := 480.0        # altura do conjunto de botões da direita, a partir de baixo
 const TOGGLES: Array[String] = ["sprint", "aim"]       # um toque liga, outro desliga
 
 var camera_rig: CameraRig
@@ -35,11 +36,13 @@ func _ready() -> void:
 	_add_button("jump", "PULAR", Vector2(-300, -150), 52.0, UITheme.TEXT)
 	_add_button("crouch", "AGACHAR", Vector2(-150, -110), 52.0, UITheme.TEXT)
 	_add_button("sprint", "CORRER", Vector2(-310, -300), 52.0, UITheme.TEAL)
-	_add_button("order", "ABORDAR", Vector2(-40, -330), 50.0, UITheme.ACCENT)
+	_add_button("order", "ABORDAR", Vector2(-82, -345), 50.0, UITheme.ACCENT)
 	_add_button("aim", "OLHAR", Vector2(-190, -400), 44.0, UITheme.TEXT)
-	_add_button("pause", "II", Vector2(-90, 70), 40.0, UITheme.TEXT, true)
-	_add_button("map", "MAPA", Vector2(-200, 70), 40.0, UITheme.TEXT, true)
-	_add_button("radio", "RÁDIO", Vector2(-310, 70), 40.0, UITheme.ACCENT, true)
+	# em coluna, ao lado do minimapa
+	_add_button("pause", "II", Vector2(-354, 74), 40.0, UITheme.TEXT, true)
+	_add_button("map", "MAPA", Vector2(-354, 166), 40.0, UITheme.TEXT, true)
+	_add_button("mission_log", "CADERNO", Vector2(-354, 258), 40.0, UITheme.TEXT, true)
+	_add_button("radio", "RÁDIO", Vector2(-354, 350), 40.0, UITheme.ACCENT, true)
 	_add_button("weapon_toggle", "ARMA", Vector2(-320, -430), 40.0, UITheme.TEXT)
 	_add_button("fire", "FOGO", Vector2(-300, -150), 60.0, UITheme.DANGER)
 	_add_button("reload", "RECARGA", Vector2(-440, -110), 42.0, UITheme.TEXT)
@@ -88,6 +91,21 @@ func _release_all() -> void:
 	_on.clear()
 
 
+## Botões na tela agora: {ação: {center, radius, text}}, em coordenadas da tela.
+func shown_buttons() -> Dictionary:
+	var out := {}
+	for action: String in _buttons:
+		var b: Dictionary = _buttons[action]
+		if (b["node"] as Control).visible:
+			var to := get_global_transform_with_canvas()
+			out[action] = {"center": to * _center(b), "radius": float(b["radius"]) * to.get_scale().x, "text": str(b["text"])}
+	return out
+
+
+func _center(b: Dictionary) -> Vector2:
+	return (b["node"] as Control).position + Vector2.ONE * float(b["radius"])
+
+
 ## Troca o rótulo de um botão (o de ordem muda com a situação).
 func set_label(action: String, text: String) -> void:
 	var b: Dictionary = _buttons[action]
@@ -121,12 +139,19 @@ func _add_button(action: String, text: String, offset: Vector2, radius: float, c
 		var pressed: bool = _buttons[action].get("down", false) or _on.has(action)
 		b.draw_circle(Vector2(radius, radius), radius, Color(0, 0, 0, 0.42 if not pressed else 0.65))
 		b.draw_arc(Vector2(radius, radius), radius - 2.0, 0, TAU, 40, Color(col, 0.85), 3.0, true)
-		var fs := int(radius * 0.42)
-		var t: String = _buttons[action].text
-		var w := f.get_string_size(t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
-		b.draw_string(f, Vector2(radius - w * 0.5, radius + fs * 0.35), t, HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col))
+		# uma linha no meio, ou o nome em cima e um número embaixo (munição, curativos)
+		var lines := (_buttons[action].text as String).split("\n")
+		var fs := label_size(radius, lines.size())
+		for i in lines.size():
+			var w := f.get_string_size(lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			var y := radius + fs * 0.35 + (i - (lines.size() - 1) * 0.5) * fs * 1.15
+			b.draw_string(f, Vector2(radius - w * 0.5, y), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col))
 	_buttons[action] = {"node": b, "radius": radius, "down": false, "index": -1, "text": text}
 	add_child(b)
+
+
+static func label_size(radius: float, lines: int) -> int:
+	return int(radius * (0.42 if lines == 1 else 0.38))
 
 
 func _input(event: InputEvent) -> void:
@@ -141,14 +166,15 @@ func _input(event: InputEvent) -> void:
 				Input.action_release("skip")
 			return
 		if t.pressed:
-			if not _cinematic and _press_button(t.position, t.index):
+			var at := _local(t.position)
+			if not _cinematic and _press_button(at, t.index):
 				get_viewport().set_input_as_handled()
 				return
 			if DialogueManager.is_active():
 				return   # o toque vira clique (emulação de mouse) e avança a fala pela DialogueBox
-			if t.position.x < get_viewport_rect().size.x * 0.4 and _stick_index == -1:
+			if at.x < size.x * 0.4 and _stick_index == -1:
 				_stick_index = t.index
-				_stick_center = t.position
+				_stick_center = at
 				_stick_vec = Vector2.ZERO
 			elif _look_index == -1:
 				_look_index = t.index
@@ -165,12 +191,17 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventScreenDrag:
 		var d := event as InputEventScreenDrag
 		if d.index == _stick_index:
-			_stick_vec = ((d.position - _stick_center) / STICK_RADIUS).limit_length(1.0)
+			_stick_vec = ((_local(d.position) - _stick_center) / STICK_RADIUS).limit_length(1.0)
 			_apply_stick()
 			_stick_base.queue_redraw()
 		elif d.index == _look_index and camera_rig != null:
 			camera_rig.add_look_delta(d.position - _look_last)
 			_look_last = d.position
+
+
+## Da tela para dentro deste Control, que pode estar recuado (recorte de câmera) ou reduzido.
+func _local(pos: Vector2) -> Vector2:
+	return get_global_transform_with_canvas().affine_inverse() * pos
 
 
 func _press_button(pos: Vector2, index: int) -> bool:
@@ -179,8 +210,7 @@ func _press_button(pos: Vector2, index: int) -> bool:
 		var n: Control = b["node"]
 		if not n.visible:
 			continue
-		var r := float(b["radius"])
-		if pos.distance_to(n.global_position + Vector2(r, r)) <= r * 1.15:
+		if pos.distance_to(_center(b)) <= float(b["radius"]) * 1.15:
 			b["down"] = true
 			b["index"] = index
 			match action:
@@ -231,14 +261,18 @@ func _set_axis(action: String, strength: float) -> void:
 		Input.action_release(action)
 
 
+## Onde o joystick espera pelo dedo (ele nasce onde se toca, no lado esquerdo da tela).
+func idle_stick() -> Vector2:
+	return Vector2(200, size.y - 220)
+
+
 func _draw_stick() -> void:
 	if _stick_index == -1:
-		var idle := Vector2(200, get_viewport_rect().size.y - 220)
-		idle = get_global_transform_with_canvas().affine_inverse() * idle
+		var idle := idle_stick()
 		_stick_base.draw_circle(idle, STICK_RADIUS, Color(0, 0, 0, 0.25))
 		_stick_base.draw_arc(idle, STICK_RADIUS, 0, TAU, 48, Color(1, 1, 1, 0.25), 2.0, true)
 		return
-	var c := get_global_transform_with_canvas().affine_inverse() * _stick_center
+	var c := _stick_center
 	_stick_base.draw_circle(c, STICK_RADIUS, Color(0, 0, 0, 0.35))
 	_stick_base.draw_arc(c, STICK_RADIUS, 0, TAU, 48, Color(1, 1, 1, 0.4), 2.0, true)
 	_stick_base.draw_circle(c + _stick_vec * STICK_RADIUS, 44.0, Color(UITheme.ACCENT, 0.85))

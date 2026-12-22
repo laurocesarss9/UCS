@@ -56,7 +56,7 @@ var _phase := 0.0
 var _time := 0.0
 var _crouch_blend := 0.0
 var _air_blend := 0.0
-var _pose_blend: Dictionary = {}
+var _pose_blend: Dictionary = {}          # pose → peso (0..1), só das que estão agindo
 var _current: Array[Quaternion] = []
 var _hips_pos := Vector3(0, 0.98, 0)
 var _look_yaw := 0.0
@@ -324,9 +324,6 @@ func _base_pose(dt: float) -> Array[Quaternion]:
 
 ## Poses de corpo inteiro e de tronco/braços misturadas sobre a locomoção.
 func _apply_pose_layers(t: Array[Quaternion], dt: float) -> void:
-	for p: String in UPPER_POSES + FULL_POSES:
-		var want := 1.0 if pose == p else 0.0
-		_pose_blend[p] = move_toward(float(_pose_blend.get(p, 0.0)), want, dt * 3.5)
 	if talking and pose in ["idle", "talk"]:
 		_gesture_timer -= dt
 		if _gesture_timer <= 0.0:
@@ -338,10 +335,14 @@ func _apply_pose_layers(t: Array[Quaternion], dt: float) -> void:
 		t[HumanoidMesh.UARM_R] = _q(_gesture.x, 0, 0.12)
 		t[HumanoidMesh.LARM_R] = _q(_gesture.y, _gesture.z, 0)
 	var breathe := sin(_time * 1.7) * 0.02
-	for p: String in _pose_blend:
-		var wgt := float(_pose_blend[p])
-		if wgt <= 0.001:
+	if not _pose_blend.has(pose) and (pose in UPPER_POSES or pose in FULL_POSES):
+		_pose_blend[pose] = 0.0
+	for p: String in _pose_blend.keys():
+		var wgt := move_toward(float(_pose_blend[p]), 1.0 if pose == p else 0.0, dt * 3.5)
+		if wgt <= 0.001 and pose != p:
+			_pose_blend.erase(p)         # terminou de sair
 			continue
+		_pose_blend[p] = wgt
 		var target := _pose_target(p, breathe)
 		for bone: int in target:
 			if bone == -1:

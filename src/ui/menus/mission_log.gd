@@ -27,6 +27,7 @@ func _init() -> void:
 
 
 func build() -> void:
+	room.y = 1000.0        # o exame de perto e o mural precisam de altura
 	var col := content_column(WIDTH)
 	(col.get_parent() as MarginContainer).add_theme_constant_override("margin_top", 48)
 	(col.get_parent() as MarginContainer).add_theme_constant_override("margin_bottom", 40)

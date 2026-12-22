@@ -8,7 +8,8 @@ extends "res://tests/game_test.gd"
 ##   5. quem está sentado levanta; quem atende no balcão não é revistado; soltar no caminho;
 ##      quem resiste à algema é contido no ritmo certo ou se solta e corre (Struggle);
 ##   6. teletransporte e fim de partida desfazem tudo sem deixar ninguém preso;
-##   7. folha de serviço e memória de quem foi abordado vão e voltam do salvamento.
+##   7. folha de serviço e memória de quem foi abordado vão e voltam do salvamento;
+##   8. a viatura para na rua mais perto a pé, sempre em pista de verdade; no morro, o policial sobe.
 ##
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/police_test.tscn
 ## (--fixed-fps 60: o tempo do jogo corre tão rápido quanto a máquina aguentar)
@@ -35,6 +36,7 @@ func _ready() -> void:
 	await _test_struggle_lost()
 	await _test_cancel()
 	_test_save()
+	_test_stops()
 	_finish()
 
 
@@ -357,6 +359,7 @@ func _test_struggle_lost() -> void:
 			s.attempt()
 		await get_tree().process_frame
 	_check(police.struggle == null and n.person.broke_free, "dois trancos: a pessoa se solta")
+	_check(player._stagger > 0.5, "Ventura perde o equilíbrio por um instante")
 	await _seconds(0.3)
 	_check(not DialogueManager.is_active() and player.control_enabled, "o jogador volta ao controle")
 	_check(police.pursuit != null and police.custody == null, "e começa a perseguição")
@@ -425,6 +428,55 @@ func _test_save() -> void:
 # apoio ------------------------------------------------------------------------------------------------
 
 ## Alguém de passagem por perto, com a ficha pedida ("" qualquer, "nada", "objeto", "mandado").
+# 8. onde a viatura para -----------------------------------------------------------------------------
+func _test_stops() -> void:
+	var g := world.layout.ped
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 21
+	var far := 0
+	var off := 0
+	var beach := 0
+	var on_beach := 0
+	var hill := 0
+	var n := 500
+	var cam := get_viewport().get_camera_3d()
+	var before := cam.global_transform
+	for i in n:
+		var p := g.position(rng.randi() % g.node_count())
+		# como no jogo: a câmera está ao lado de quem chamou, olhando para qualquer lado
+		cam.global_transform = Transform3D(Basis(Vector3.UP, rng.randf() * TAU), p + Vector3(0, 2.2, 0))
+		var u := SupportUnit.new()
+		u.request(world.layout, police.crowd, p)
+		if not world.layout.is_carriageway(u.stop_point.x, u.stop_point.z):
+			off += 1
+		var path := u._on_foot(p, u.meeting_point())
+		var walk := p.distance_to(path[0]) + PedGraph.length_of(path)
+		u.fetch_if_far(p)
+		if world.district_at(p) == "sabia":
+			hill += 1 if u.attend != null else 0
+		elif walk > _to_nearest_road(p) * 1.5 + 25.0:
+			far += 1          # deu a volta no quarteirão com uma rua ali do lado
+			print("    a %.0f m a pé: de %s até %s" % [walk, p.round(), u.stop_point.round()])
+		if absf(p.z - 225.0) < 4.0 and absf(p.x) < 500.0:
+			beach += 1
+			on_beach += 1 if u.street == String(world.layout.coast.avenue_name) else 0
+		u.free()
+	cam.global_transform = before
+	_check(off == 0, "a viatura parou fora da pista em %d de %d lugares" % [off, n])
+	_check(far == 0, "a viatura parou do outro lado do quarteirão em %d de %d lugares do asfalto" % [far, n])
+	_check(beach > 5 and on_beach == beach, "no calçadão, a viatura vem pela avenida (%d de %d)" % [on_beach, beach])
+	_check(hill > 20, "no morro, o policial sobe para buscar (%d lugares)" % hill)
+
+
+func _to_nearest_road(p: Vector3) -> float:
+	var q := Vector2(p.x, p.z)
+	var best := INF
+	for rd: Dictionary in world.layout.roads + world.layout.avenue:
+		var r: Rect2 = rd.rect
+		best = minf(best, q.distance_to(q.clamp(r.position, r.end)))
+	return best
+
+
 func _someone(issue: String = "") -> NPC:
 	for attempt in 40:
 		for n in session.crowd.active:

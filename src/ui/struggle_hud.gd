@@ -6,6 +6,7 @@ extends Control
 
 const BAR := Vector2(560, 20)
 const TALK_RADIUS := 74.0
+const ABOVE_CAPTION := 300.0       # a barra fica acima da legenda da fala, mesmo com duas linhas
 
 var director: PoliceDirector
 
@@ -80,7 +81,7 @@ func _process(_delta: float) -> void:
 
 
 func _center() -> Vector2:
-	return Vector2(size.x * 0.5, size.y * (1.0 - CinematicOverlay.BAR_FRACTION) - 96.0)
+	return Vector2(size.x * 0.5, size.y - ABOVE_CAPTION)
 
 
 func _talk_center() -> Vector2:

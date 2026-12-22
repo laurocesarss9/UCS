@@ -21,6 +21,7 @@ const WIDTH := 0.2
 const WIDTH_MAX := 0.42
 const SPEED := 0.62                # idas e voltas por segundo
 const SPEED_MIN := 0.3
+const STAGGER := 1.1               # segundos que Ventura leva para se reequilibrar quando a pessoa se solta
 
 static var forced := -1            # testes: 0 = ninguém resiste, 1 = todo mundo resiste
 
@@ -177,6 +178,7 @@ func _finish(held: bool) -> void:
 		person.broke_free = true
 		npc.rig.pose = "idle"
 		player.rig.pose = "idle"
+		player.stagger(STAGGER)
 		npc.comment(PoliceText.line("disputa/soltou", person))
 	ended.emit(held)
 

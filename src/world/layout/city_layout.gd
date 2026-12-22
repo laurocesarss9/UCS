@@ -67,6 +67,9 @@ var anchors: Dictionary = {}
 var block_lots: Dictionary = {}  # índice da quadra -> Array[int] de lotes
 var yards: Array[YardLayout] = []  # pátios murados (quadras especiais "patio")
 var coast: Dictionary = {}
+## As duas pistas da avenida da orla, no formato das ruas e com `oneway` (o sentido em x). Ficam fora de
+## `roads`, que é a malha das quadras.
+var avenue: Array[Dictionary] = []
 var player_spawn := Vector3.ZERO
 var player_spawn_yaw := 0.0
 
@@ -98,6 +101,11 @@ func build(d: Dictionary) -> void:
 	hill_limit = float(d.get("city_hill_limit", 3.0))
 	water_level = float(d.get("water_level", -1.0))
 	coast = d.get("coast", {})
+	if not coast.is_empty():
+		var xr: Array = coast.x_range
+		for lane: Array in [[coast.avenue_z[0], coast.median_z[0], -1.0], [coast.median_z[1], coast.avenue_z[1], 1.0]]:
+			avenue.append({"kind": "segment", "axis": "x", "name": coast.avenue_name, "oneway": lane[2],
+				"rect": Rect2(float(xr[0]), float(lane[0]), float(xr[1]) - float(xr[0]), float(lane[1]) - float(lane[0]))})
 	districts.assign(d.get("districts", []))
 	terrain.setup(seed_value, d)
 
@@ -116,9 +124,9 @@ func build(d: Dictionary) -> void:
 	_collect_entities()
 	_build_map_labels()
 	citizens = Citizens.build(self)
-	print("[CityLayout] %s: %d ruas, %d quadras, %d lotes, %d casas, %d postes, %d árvores, %d props, %d lojas com interior (entradas: %d itens deslocados, %d removidos) em %d ms" % [
+	print("[CityLayout] %s: %d ruas, %d quadras, %d lotes, %d casas, %d postes, %d árvores, %d props, %d carros, %d lojas com interior (entradas: %d itens deslocados, %d removidos) em %d ms" % [
 		map_id, roads.size(), blocks.size(), lots.size(), favela.houses.size(), lamps.size(),
-		trees.size(), props.size(), shops.size(), int(doorways.moved), int(doorways.removed), Time.get_ticks_msec() - t0])
+		trees.size(), props.size(), cars.size(), shops.size(), int(doorways.moved), int(doorways.removed), Time.get_ticks_msec() - t0])
 	print("[CityLayout] pedestres: grafo com %d nós em %.1f ms; %d moradores, %d lugares em %.1f ms %s" % [
 		ped.node_count(), float(ped.stats.ms), int(citizens.stats.moradores), int(citizens.stats.lugares),
 		float(citizens.stats.ms), str(citizens.stats.perfis)])
@@ -569,6 +577,11 @@ func road_at(x: float, z: float) -> Dictionary:
 			if (roads[i].rect as Rect2).has_point(Vector2(x, z)):
 				return roads[i]
 	return {}
+
+
+## Passa carro por aqui? Vale para as ruas das quadras e para a avenida da orla.
+func is_carriageway(x: float, z: float) -> bool:
+	return not road_at(x, z).is_empty() or avenue.any(func(rd: Dictionary) -> bool: return (rd.rect as Rect2).has_point(Vector2(x, z)))
 
 
 func block_at(x: float, z: float) -> Dictionary:
