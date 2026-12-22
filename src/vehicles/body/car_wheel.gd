@@ -3,7 +3,7 @@ extends RefCounted
 ## Roda: pneu de ombros arredondados, aro, raios, cubo e disco de freio. Centrada na origem, com a face de
 ## fora para +X. Num MultiMesh as quatro rodas ficam dentro da malha do carro (ver CarBody.merge_wheel).
 
-const STYLES := ["liga", "estrela", "calota", "aco"]
+const STYLES := ["liga", "estrela", "calota", "aco", "pesado"]
 
 
 ## `level`: 0 = de perto, 1 = média distância, 2 = de longe.
@@ -48,7 +48,17 @@ static func build(mb: MeshBuilder, xf: Transform3D, radius: float, width: float,
 			mb.add_lathe(axis, [Vector2(rim, h - 0.004), Vector2(rim * 0.84, h - 0.03), Vector2(rim * 0.5, h - 0.012), Vector2(rim * 0.3, h + 0.01), Vector2(0.0, h + 0.012)], seg,
 				Color(0.13, 0.13, 0.14, CarShell.METAL), uv2)
 			_vents(mb, xf, 8, rim * 0.7, h - 0.018, rim * 0.08, uv2)
-	if level == 0:
+		"pesado":         # caminhão e ônibus: disco claro e fundo, cubo saltado e dez porcas
+			var steel := Color(0.56, 0.57, 0.58, CarShell.METAL)
+			mb.add_lathe(axis, [Vector2(rim, h - 0.004), Vector2(rim * 0.93, h - 0.05), Vector2(rim * 0.62, h - 0.062), Vector2(rim * 0.44, h - 0.02), Vector2(rim * 0.4, h - 0.02)], seg, steel, uv2)
+			mb.add_lathe(axis, [Vector2(rim * 0.4, h - 0.02), Vector2(rim * 0.36, h + 0.03), Vector2(rim * 0.24, h + 0.045), Vector2(0.0, h + 0.05)], seg,
+				Color(0.2, 0.2, 0.21, CarShell.METAL), uv2)
+			_vents(mb, xf, 10, rim * 0.76, h - 0.054, rim * 0.075, uv2)
+			for k in 10 if level == 0 else 0:
+				var r := xf * Transform3D(Basis(Vector3.RIGHT, TAU * (k + 0.5) / 10.0), Vector3.ZERO)
+				mb.add_lathe(r * Transform3D(Basis(Vector3.BACK, -PI * 0.5), Vector3(h - 0.03, rim * 0.52, 0.0)),
+					[Vector2(0.018, -0.02), Vector2(0.016, 0.024), Vector2(0.0, 0.026)], 6, Color(0.36, 0.36, 0.37, CarShell.METAL), uv2)
+	if level == 0 and style != "pesado":
 		mb.add_lathe(axis, [Vector2(rim * 0.22, h - 0.02), Vector2(rim * 0.2, h + 0.012), Vector2(0.0, h + 0.016)], 12,
 			alloy if style in ["liga", "estrela"] else Color(0.3, 0.3, 0.31, CarShell.METAL), uv2)
 

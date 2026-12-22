@@ -409,8 +409,8 @@ func _assalto() -> void:
 	police.calls.accept()
 	var s := police.calls.scene as CallRobbery
 	var rd := world.layout.streets.nearest(s.place)
-	var stop: Vector3 = (rd.lane as RoadNetwork.Lane).at(clampf(float(rd.s) - 34.0, 1.0, INF))
-	car.place(stop + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir((rd.lane as RoadNetwork.Lane).heading(1.0)))
+	var stop := _street_at(s.place, 34.0)
+	car.place(stop.pos + Vector3(0, 0.1, 0), stop.yaw)
 	car.release()
 	_drive(0.0, 0.0, true)
 	await _until(func() -> bool: return s.entered, 6.0)
@@ -424,6 +424,20 @@ func _assalto() -> void:
 
 
 # ------------------------------------------------------------------ apoio
+
+## Ponto de uma faixa a uns `r` metros de `p`: {pos, yaw}.
+func _street_at(p: Vector3, r: float) -> Dictionary:
+	var best := {}
+	var score := INF
+	for l in world.layout.streets.lanes_near(p, r + 20.0):
+		for k in int(l.length / 2.0):
+			var q := l.at(1.0 + k * 2.0)
+			var miss := absf(q.distance_to(p) - r)
+			if miss < score:
+				score = miss
+				best = {"pos": q, "yaw": CityLayout.yaw_from_dir(l.heading(1.0 + k * 2.0))}
+	return best
+
 
 func _drive(accel: float, steer: float, brake: bool = false) -> void:
 	driving.autopilot = {"accel": accel, "steer": steer, "handbrake": brake}

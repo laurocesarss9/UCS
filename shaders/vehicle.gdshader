@@ -13,6 +13,7 @@ uniform float clock = 0.0;              // relógio do pisca, o mesmo das luzes 
 uniform float plate = 0.0;
 uniform float spin = 0.0;               // giro e esterço das rodas nas malhas de longe
 uniform float steer = 0.0;
+uniform float leaves = 0.0;             // portas do ônibus: 0 fechadas, 1 abertas
 uniform vec3 dials = vec3(0.0);         // ponteiros: giro e velocidade (0 a 1) e combustível
 instance uniform vec3 part_offset = vec3(0.0);   // onde a peça (porta) fica no carro
 
@@ -65,7 +66,7 @@ vec3 screen(vec2 uv) {
 }
 
 void vertex() {
-	turn_wheel(VERTEX, NORMAL, UV, UV2.y, spin, steer);
+	move_part(VERTEX, NORMAL, COLOR, UV, UV2.y, spin, steer, leaves, lights, plate);
 	vec3 p = VERTEX + part_offset;
 	v_pos = p;
 	v_nor = NORMAL;

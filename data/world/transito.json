@@ -3,7 +3,7 @@
 	"lotacao": {"baixo": 14, "medio": 26, "alto": 38, "ultra": 54},
 	"movimento": [0.24, 0.16, 0.12, 0.12, 0.16, 0.3, 0.62, 0.95, 1.0, 0.86, 0.76, 0.78, 0.86, 0.84, 0.78, 0.8, 0.9, 1.0, 1.0, 0.9, 0.7, 0.56, 0.46, 0.34],
 	"mistura": {
-		"dia": {"hatch": 32, "sedan": 25, "taxi": 13, "van": 9, "picape": 8},
-		"noite": {"hatch": 28, "sedan": 24, "taxi": 26, "van": 2, "picape": 5}
+		"dia": {"hatch": 30, "sedan": 22, "suv": 11, "taxi": 13, "van": 9, "picape": 8},
+		"noite": {"hatch": 26, "sedan": 21, "suv": 9, "taxi": 26, "van": 2, "picape": 5}
 	}
 }

@@ -22,6 +22,8 @@ static func fit(b: CarBody) -> void:
 	_dash(b, c)
 	for s: Array in c.seats:
 		_seat(b, Vector3(s[0], s[1], s[2]), float(s[3]) if s.size() > 3 else 0.5)
+	var at: Array = c.seats[0]
+	CarPeople.driver(b.shell.builder(Part.BODY), Vector3(at[0], at[1], at[2]), wheel_xf(b), 0.18, b.detail == CarBody.Detail.HERO)
 
 
 static func f_width(b: CarBody, z: float) -> float:

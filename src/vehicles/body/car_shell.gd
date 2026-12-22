@@ -19,12 +19,17 @@ const GLASS := 0.8
 const LENS := 0.9
 const LAMP := 1.0
 
-## Canais de luz (UV2.x).
-enum Lamp { NONE, HEAD, DAY, TAIL, STOP, REVERSE, LEFT, RIGHT, SIREN_A, SIREN_B, DASH, SIGN }
+## Canais de luz (UV2.x). INSIDE: o que a luz do salão do ônibus clareia à noite.
+enum Lamp { NONE, HEAD, DAY, TAIL, STOP, REVERSE, LEFT, RIGHT, SIREN_A, SIREN_B, DASH, SIGN, INSIDE }
+
+## O que se mexe dentro da malha (UV2.y; ver move_part em shaders/vehicle.gdshaderinc). As folhas das portas de
+## ônibus giram em volta da borda da frente (LEAF_FRONT) ou da de trás.
+enum Moves { NO, WHEEL_REAR, WHEEL_FRONT, PERSON, LEAF_FRONT, LEAF_BACK }
 
 ## Materiais prontos: [cor + classe, canal].
 enum Mat { PAINT, GAP, TRIM, RUBBER, GLASS, CHROME, METAL, DARK, FABRIC, PANEL, LENS, TAIL_LENS, HEAD, DAY, TAIL, STOP,
-	REVERSE, TURN_L, TURN_R, WHITE, SIREN_A, SIREN_B, DASH, PAINT_IN, AMBER, SILVER, LINER }
+	REVERSE, TURN_L, TURN_R, WHITE, SIREN_A, SIREN_B, DASH, PAINT_IN, AMBER, SILVER, LINER,
+	IN_WALL, IN_FLOOR, IN_SEAT, IN_SHELL, IN_POLE, IN_LAMP, PANE }
 
 const LOOK := {
 	Mat.PAINT: [Color(1, 1, 1, PAINT), Lamp.NONE],
@@ -54,6 +59,14 @@ const LOOK := {
 	Mat.SIREN_A: [Color(1.0, 0.07, 0.06, LAMP), Lamp.SIREN_A],
 	Mat.SIREN_B: [Color(0.1, 0.25, 1.0, LAMP), Lamp.SIREN_B],
 	Mat.DASH: [Color(0.05, 0.12, 0.15, LAMP), Lamp.DASH],
+	# salão do ônibus; PANE = janela opaca, de longe, que acende com ele
+	Mat.IN_WALL: [Color(0.66, 0.66, 0.63, PLASTIC), Lamp.INSIDE],
+	Mat.IN_FLOOR: [Color(0.23, 0.24, 0.25, RUBBER), Lamp.INSIDE],
+	Mat.IN_SEAT: [Color(0.1, 0.24, 0.46, FABRIC), Lamp.INSIDE],
+	Mat.IN_SHELL: [Color(0.36, 0.38, 0.41, PLASTIC), Lamp.INSIDE],
+	Mat.IN_POLE: [Color(0.94, 0.7, 0.07, PLASTIC), Lamp.INSIDE],
+	Mat.IN_LAMP: [Color(0.93, 0.97, 1.0, LAMP), Lamp.INSIDE],
+	Mat.PANE: [Color(0.1, 0.12, 0.125, GLASS), Lamp.INSIDE],
 }
 
 ## Peças: as da direita espelham nas da esquerda.
@@ -64,6 +77,7 @@ const MIRROR_MAT := {Mat.TURN_R: Mat.TURN_L}
 
 const WELD := 4096.0
 const HOLE := -1
+const LEFT_ONLY := 4096          # somado ao código da célula: vão só na direita (porta de ônibus)
 
 var solid: Dictionary = {}       # Part → MeshBuilder
 var glass: Dictionary = {}       # Part → MeshBuilder (só quando os vidros são transparentes)
@@ -73,7 +87,9 @@ var clear_glass := false
 var _ids: Dictionary = {}
 var _pos := PackedVector3Array()
 var _sum := PackedVector3Array()
-var _quads := PackedInt32Array()       # 4 vértices soldados, material, peça, espelha (7 por quadrilátero)
+var _quads := PackedInt32Array()       # 4 vértices soldados, material, peça, lados (7 por quadrilátero)
+
+enum { RIGHT_SIDE, BOTH_SIDES, LEFT_SIDE }
 
 
 func builder(part: int, see_through: bool = false) -> MeshBuilder:
@@ -109,6 +125,10 @@ func grid(rows: Array, cell: Callable, group: int, out: Vector3, probe: Vector2i
 			var c := int(cell.call(i, j))
 			if c == HOLE:
 				continue
+			var sides := BOTH_SIDES if mirror else RIGHT_SIDE
+			if c >= LEFT_ONLY:
+				c -= LEFT_ONLY
+				sides = LEFT_SIDE
 			var a := ids[i][j]
 			var b := ids[i][j + 1]
 			var d := ids[i + 1][j]
@@ -122,9 +142,9 @@ func grid(rows: Array, cell: Callable, group: int, out: Vector3, probe: Vector2i
 			_sum[d] += n
 			# a ordem guardada já é a de desenho (horária vista de fora)
 			if flip:
-				_quads.append_array([a, b, e, d, c % 64, c / 64, int(mirror)])
+				_quads.append_array([a, b, e, d, c % 64, c / 64, sides])
 			else:
-				_quads.append_array([a, d, e, b, c % 64, c / 64, int(mirror)])
+				_quads.append_array([a, d, e, b, c % 64, c / 64, sides])
 
 
 ## Normal (com o tamanho da área) do quadrilátero a, b, c, d em volta do perímetro.
@@ -157,8 +177,9 @@ func finish() -> void:
 	while q < _quads.size():
 		var mat := _quads[q + 4]
 		var part := _quads[q + 5]
-		_emit(index, normals, q, mat, part, false)
-		if _quads[q + 6] == 1:
+		if _quads[q + 6] != LEFT_SIDE:
+			_emit(index, normals, q, mat, part, false)
+		if _quads[q + 6] != RIGHT_SIDE:
 			_emit(index, normals, q, int(MIRROR_MAT.get(mat, mat)), int(MIRROR_PART[part]), true)
 		q += 7
 	_ids.clear()

@@ -159,7 +159,7 @@ static func _sculpt(id: String, detail: int) -> Dictionary:
 		out.wheel = wheel
 		if m.has("cabin"):
 			var ring := MeshBuilder.new()
-			CarCabin.wheel_ring(ring, Transform3D.IDENTITY)
+			CarCabin.wheel_ring(ring, Transform3D.IDENTITY, float(m.cabin.get("wheel_r", 0.18)))
 			out.steering = ring
 			out.steering_xf = CarCabin.wheel_xf(b)
 		out.hulls = b.collision_hulls()
@@ -222,6 +222,10 @@ static func _dress(sm: ShaderMaterial, id: String) -> void:
 		sm.set_shader_parameter("livery", load(TEXTURES + String(m.livery.file) + ".png"))
 		sm.set_shader_parameter("livery_box", Vector4(-l * 0.5, l, float(m.livery.y), l * 0.34))
 		sm.set_shader_parameter("livery_top", Vector2(float(f.width) * 0.5, float(f.width)))
+		if bool(m.livery.get("front", false)):
+			sm.set_shader_parameter("livery_split", 0.36)
+	if f.has("tall"):
+		sm.set_shader_parameter("signs", load(TEXTURES + "letreiros.png"))
 
 
 static func palette() -> ImageTexture:

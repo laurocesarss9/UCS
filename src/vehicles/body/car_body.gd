@@ -57,17 +57,25 @@ func _init(m: Dictionary, p_detail: int) -> void:
 static func build(m: Dictionary, p_detail: int) -> CarBody:
 	var b := CarBody.new(m, p_detail)
 	b._hull()
-	b._lid(true)
-	if bool(m.get("open_bed", false)):
-		b._bed()
+	if b.form.tall:
+		TallBody.fit(b)
 	else:
-		b._lid(false)
-	b._canopy()
-	b._roof()
+		b._lid(true)
+		if bool(m.get("open_bed", false)):
+			b._bed()
+		else:
+			b._lid(false)
+		b._canopy()
+		b._roof()
 	b._underside()
 	CarTrim.fit(b)
+	if b.form.tall:
+		TallBody.trim(b, m.get("trim", {}))
 	if p_detail <= Detail.NEAR:
-		CarCabin.fit(b)
+		if b.form.tall:
+			BusCabin.fit(b)
+		else:
+			CarCabin.fit(b)
 	b.shell.finish()
 	return b
 
@@ -123,6 +131,8 @@ func _side_columns() -> Array:
 			out.append([a + r * cos(f), form.wheel_r + r * sin(f)])
 		out.append([a + r + 0.0006, form.sill.at(a + r)])
 	var marks: Array = [form.cowl.y, form.back.y]
+	if form.tall:
+		marks = _pane_marks()
 	if level.gaps:
 		for d in form.doors:
 			marks.append_array([d - GAP * 0.5, d + GAP * 0.5])
@@ -132,6 +142,10 @@ func _side_columns() -> Array:
 		if z > z0 + 0.001 and z < z1 - 0.001:
 			out.append([z, form.bottom_y(z) if arches > 0 else form.sill.at(z)])
 	out.sort_custom(func(p: Array, q: Array) -> bool: return p[0] < q[0])
+	# colunas de para-lama e de janela que quase coincidem viram uma só
+	for i in range(out.size() - 1, 0, -1):
+		if form.tall and float(out[i][0]) - float(out[i - 1][0]) < 0.0004:
+			out.remove_at(i)
 	# preenche os vãos largos
 	var full: Array = []
 	var prev := z0
@@ -144,6 +158,18 @@ func _side_columns() -> Array:
 			full.append(e)
 		prev = e[0]
 	return full
+
+
+## Bordas das janelas e dos vãos de porta da carroceria alta (com a borracha, de perto; de longe, uma janela só).
+func _pane_marks() -> Array:
+	var out: Array = []
+	if detail == Detail.FAR:
+		return [form.panes[0].x, form.panes[form.panes.size() - 1].y]
+	for p in form.panes:
+		out.append_array([p.x, p.y])
+		if level.gaps:
+			out.append_array([p.x + TallBody.RUBBER, p.y - TallBody.RUBBER])
+	return out
 
 
 func _hull() -> void:
@@ -162,6 +188,8 @@ func _hull() -> void:
 		var mat := Mat.TRIM if vm < (cladding if _side_col(j) else maxf(cladding, bumper)) else Mat.PAINT
 		if level.gaps and _side_col(j):
 			var zm := (float(cols[j][1]) + float(cols[j + 1][1])) * 0.5
+			if form.tall and form.in_gate(zm):
+				return CarShell.code(mat) + CarShell.LEFT_ONLY
 			if vm > 0.09 and _is_gap(zm):
 				return CarShell.code(Mat.GAP)
 			if part != Part.BODY:
@@ -556,7 +584,12 @@ func collision_hulls() -> Array[PackedVector3Array]:
 		low.append(a)
 		low.append(form.hull(s, top - 0.03))
 		low.append(Vector3(maxf(a.x - 0.1, 0.0), foot, a.z - signf(a.z) * (0.42 if s < 0.9 or s > 2.1 else 0.0)))
-	for front: bool in [true, false]:
+	if form.tall:
+		for s: float in [0.0, 0.5, 0.8, 1.02, 1.98, 2.2, 2.5, 3.0]:
+			high.append(form.wall(s, form.belt.at(form.z_at(s)) - 0.05))
+			high.append(form.wall(s, form.cove_y))
+			high.append(form.wall(s, form.eaves()))
+	for front: bool in [true, false] if not form.tall else []:
 		var edge := form.belt_x(form.cowl.y if front else form.back.y) - form.shelf - 0.04
 		var base := form.glass_base(edge, front)
 		high.append(base - Vector3(0, 0.12, 0))

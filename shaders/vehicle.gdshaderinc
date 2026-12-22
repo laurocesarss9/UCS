@@ -2,9 +2,9 @@
 // trânsito, desenhada em MultiMesh (vehicle_fleet.gdshader).
 //   COLOR.rgb = cor (na pintura, multiplica a cor do carro) | COLOR.a = classe do material:
 //     0.0 fosco · 0.1 borracha · 0.2 plástico · 0.3 tecido · 0.4 pintura · 0.5 cromado · 0.6 metal
-//     0.7 placa · 0.8 vidro opaco · 0.9 lente · 1.0 lâmpada
-//   UV2.x = canal de luz (CarShell.Lamp) | UV2.y = roda (0 não · 1 traseira · 2 dianteira)
-//   UV = posição na placa ou, nas rodas, o centro do cubo (z, y)
+//     0.7 impresso (placa, letreiro) · 0.8 vidro opaco · 0.9 lente · 1.0 lâmpada
+//   UV2.x = canal de luz (CarShell.Lamp) | UV2.y = o que se mexe (CarShell.Moves; ver move_part)
+//   UV = posição no impresso ou, no que se mexe, o que move_part precisa saber
 #include "res://shaders/common.gdshaderinc"
 
 global uniform float night_factor;
@@ -14,7 +14,10 @@ global uniform float wetness;
 uniform sampler2D livery : source_color, hint_default_transparent, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform vec4 livery_box = vec4(-2.3, 4.6, 0.2, 1.55);      // z da frente, comprimento, y de baixo, altura
 uniform vec2 livery_top = vec2(0.0);                        // meia largura e largura do carro; 0 = sem adesivo em cima
+uniform float livery_split = 0.68;                          // onde acaba o teto no atlas; o que sobra até 0,68 é a frente
 uniform sampler2D plates : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_disable;
+uniform sampler2D signs : source_color, hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;   // ônibus
+uniform float crowding = 0.6;                               // quanto dos lugares do ônibus vai ocupado
 uniform float half_track = 0.75;                            // do meio do carro ao centro da roda
 uniform float flake = 0.3;                                  // brilho metálico da pintura
 uniform float dirt = 0.35;
@@ -26,6 +29,11 @@ const int L_RIGHT = 8;
 const int L_REVERSE = 16;
 const int L_SIREN = 32;
 const int L_ON = 64;                                        // chave ligada (painel, luz de rodagem)
+const int L_CREW = 128;                                     // há gente dentro (FleetCar.DRIVER)
+
+const vec3 SKINS[6] = {vec3(0.94, 0.76, 0.63), vec3(0.82, 0.61, 0.47), vec3(0.69, 0.48, 0.35), vec3(0.55, 0.37, 0.26), vec3(0.41, 0.27, 0.19), vec3(0.3, 0.2, 0.15)};
+const vec3 HAIRS[5] = {vec3(0.07, 0.06, 0.06), vec3(0.13, 0.09, 0.07), vec3(0.24, 0.16, 0.11), vec3(0.52, 0.5, 0.48), vec3(0.4, 0.27, 0.15)};
+const vec3 SHIRTS[8] = {vec3(0.88, 0.87, 0.84), vec3(0.16, 0.24, 0.42), vec3(0.62, 0.16, 0.15), vec3(0.2, 0.2, 0.22), vec3(0.86, 0.66, 0.2), vec3(0.22, 0.45, 0.36), vec3(0.45, 0.55, 0.68), vec3(0.72, 0.42, 0.5)};
 
 varying vec3 v_pos;
 varying vec3 v_nor;
@@ -54,6 +62,51 @@ void turn_wheel(inout vec3 p, inout vec3 n, vec2 at, float kind, float spin_angl
 	n = m * n;
 }
 
+// Gente dentro do carro (CarPeople): `at` = lugar e pedaço. Quem não está some num ponto só, debaixo do piso.
+void seat_person(inout vec3 p, inout vec4 col, vec2 at, int on, float plate) {
+	float seat = floor(at.x + 0.5);
+	vec2 who = vec2(seat * 1.7 + 0.3, plate * 3.1 + 0.7);
+	if ((on & L_CREW) == 0 || (seat > 0.5 && hash12(who) > crowding)) {
+		p = vec3(0.0, 0.35, 0.0);
+		return;
+	}
+	float pick = hash12(who + 5.3);
+	if (at.y < 0.5) {
+		col.rgb = SKINS[int(pick * 5.99)];
+	} else if (at.y < 1.5) {
+		col.rgb = HAIRS[int(hash12(who + 9.1) * 4.99)];
+	} else if (at.y < 2.5) {
+		col.rgb = SHIRTS[int(hash12(who + 2.9) * 7.99)];
+	} else {
+		col.rgb = mix(vec3(0.12, 0.15, 0.22), vec3(0.3, 0.27, 0.23), step(0.6, hash12(who + 3.7)));
+	}
+}
+
+// Folha de porta do ônibus: gira para dentro em volta da dobradiça (`at` = z, x); `way` = para que lado ela vai em z.
+void fold_leaf(inout vec3 p, inout vec3 n, vec2 at, float way, float open) {
+	float a = open * 1.5;
+	float c = cos(a);
+	float s = sin(a) * way;
+	mat2 m = mat2(vec2(c, s), vec2(-s, c));       // colunas: para onde vão x e z
+	vec2 q = m * (p.xz - at.yx);
+	p.xz = at.yx + q;
+	n.xz = m * n.xz;
+}
+
+// O que se mexe dentro da malha (CarShell.Moves): 1 e 2 rodas, 3 gente, 4 e 5 folhas de porta.
+void move_part(inout vec3 p, inout vec3 n, inout vec4 col, vec2 at, float kind, float spin_angle, float steer_angle, float open, int on, float plate) {
+	if (kind < 0.5) {
+		return;
+	}
+	if (kind < 2.5) {
+		turn_wheel(p, n, at, kind, spin_angle, steer_angle);
+	} else if (kind < 3.5) {
+		seat_person(p, col, at, on, plate);
+	} else {
+		fold_leaf(p, n, at, kind < 4.5 ? 1.0 : -1.0, open);
+	}
+}
+
 // Pisca do giroflex: lado A e lado B se revezam, cada um em rajada dupla.
 float siren_flash(float t, float side) {
 	float c = fract(t * 1.35 + side * 0.5);
@@ -75,6 +128,7 @@ float lamp_glow(int channel, int on, float t) {
 	if (channel == 9) return (on & L_SIREN) != 0 ? 7.0 * siren_flash(t, 1.0) : 0.0;
 	if (channel == 10) return (on & L_ON) != 0 ? 2.0 + 3.0 * night_factor : 0.0;
 	if (channel == 11) return 0.9 * night_factor;
+	if (channel == 12) return (on & L_ON) != 0 ? night_factor : 0.0;
 	return 0.0;
 }
 
@@ -92,7 +146,10 @@ vec4 livery_at(vec3 p, vec3 n) {
 	}
 	float x = (p.x + livery_top.x) / livery_top.y;
 	if (n.y > 0.55) {
-		return texture(livery, vec2(clamp(u, 0.0, 1.0) * 0.68, 0.68 + 0.32 * clamp(1.0 - x, 0.0, 1.0)));
+		return texture(livery, vec2(clamp(u, 0.0, 1.0) * livery_split, 0.68 + 0.32 * clamp(1.0 - x, 0.0, 1.0)));
+	}
+	if (n.z < -0.45 && livery_split < 0.67) {
+		return texture(livery, vec2(mix(livery_split, 0.68, clamp(1.0 - x, 0.0, 1.0)), 0.68 + 0.32 * clamp(v, 0.0, 1.0)));
 	}
 	if (n.z > 0.45) {
 		return texture(livery, vec2(0.68 + 0.32 * clamp(x, 0.0, 1.0), 0.68 + 0.32 * clamp(v, 0.0, 1.0)));

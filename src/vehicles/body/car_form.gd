@@ -96,6 +96,16 @@ var pillar := 0.075           # largura da coluna dianteira
 var windows: Array = []       # [base z, topo z] de cada borda de vidro lateral, aos pares
 var doors := PackedFloat32Array()        # z das folgas das portas: frente, meio, fim
 
+# Carroceria de parede alta (ônibus), campo "tall": ver wall() e TallBody.
+var tall := false
+var glass_y := 2.5                       # onde acabam as janelas
+var shield_y := 2.42                     # e o para-brisa
+var cove_y := 2.7                        # onde a parede começa a virar teto
+var lean := Vector3(0.1, 0.03, 0.04)     # quanto a frente, a lateral e a traseira caem para dentro até ali
+var reach := Vector2(0.45, 0.35)         # e quanto a frente e a traseira recuam até o teto
+var panes: Array[Vector2] = []           # janelas da lateral: z da frente e de trás
+var gates: Array[Vector2] = []           # vãos de porta, só na direita
+
 var z_front := -2.2
 var z_rear := 2.2
 var z_side0 := -1.75          # onde a lateral começa e termina
@@ -127,19 +137,37 @@ func _init(f: Dictionary) -> void:
 	deck_s = float(f.rear.get("lid", deck_s))
 	hood_crown = float(f.get("hood_crown", hood_crown))
 	deck_crown = float(f.get("deck_crown", deck_crown))
-	cowl = Util.vec2(f.cowl)
-	header = Util.vec2(f.header)
-	back = Util.vec2(f.back)
-	back_header = Util.vec2(f.back_header)
+	cowl = Util.vec2(f.get("cowl", cowl))
+	header = Util.vec2(f.get("header", header))
+	back = Util.vec2(f.get("back", back))
+	back_header = Util.vec2(f.get("back_header", back_header))
 	roof = Profile.new(f.roof)
 	roof_half = Profile.new(f.roof_half)
 	roof_drop = float(f.get("roof_drop", roof_drop))
 	shelf = float(f.get("shelf", shelf))
 	pillar = float(f.get("pillar", pillar))
-	windows = f.windows
+	windows = f.get("windows", [])
 	doors = PackedFloat32Array(f.get("doors", []))
+	# o canto acaba antes da caixa de roda: a borda do para-lama precisa de colunas da lateral para se apoiar
+	front_depth = minf(front_depth, axles[0] - arch_r - 0.012 - z_front)
+	rear_depth = minf(rear_depth, z_rear - axles[1] - arch_r - 0.012)
 	z_side0 = z_front + front_depth
 	z_side1 = z_rear - rear_depth
+	if f.has("tall"):
+		_raise(f.tall)
+
+
+func _raise(t: Dictionary) -> void:
+	tall = true
+	glass_y = float(t.glass)
+	shield_y = float(t.shield)
+	cove_y = float(t.cove)
+	lean = Vector3(t.lean[0], t.lean[1], t.lean[2])
+	reach = Util.vec2(t.reach)
+	for p: Array in t.panes:
+		panes.append(Util.vec2(p))
+	for p: Array in t.gates:
+		gates.append(Util.vec2(p))
 
 
 # ------------------------------------------------------------------ casco
@@ -181,6 +209,8 @@ func s_at_z(z: float) -> float:
 
 ## Ponto do casco no contorno `s`, na altura y.
 func hull(s: float, y: float) -> Vector3:
+	if tall and y > belt.at(z_at(s)) + 0.0005:
+		return wall(s, y)
 	if s >= 1.0 and s <= 2.0:
 		var z := lerpf(z_side0, z_side1, s - 1.0)
 		return Vector3(side_x(y, z), y, z)
@@ -215,6 +245,37 @@ func s_of_lid(k: float, front: bool) -> float:
 	return s if front else 3.0 - s
 
 
+## O mesmo contorno acima da cintura, na carroceria alta: quase a prumo até a calha e daí vira teto num quarto de
+## elipse.
+func wall(s: float, y: float) -> Vector3:
+	var zn := z_at(s)
+	var y0 := belt.at(zn)
+	var u := clampf((y - y0) / maxf(cove_y - y0, 0.1), 0.0, 1.0)
+	var q := clampf((y - cove_y) / maxf(eaves() - cove_y, 0.01), 0.0, 1.0)
+	var bend := 1.0 - sqrt(maxf(1.0 - q * q, 0.0))
+	var zs := clampf(zn, z_side0, z_side1)
+	var wide := belt_x(zs)
+	var x := wide - lerpf(lean.y * u, wide - roof_half.at(zs), bend)
+	if s >= 1.0 and s <= 2.0:
+		return Vector3(x, y, lerpf(z_side0, z_side1, s - 1.0))
+	var front := s < 1.0
+	var a := (s if front else 3.0 - s) * PI * 0.5
+	var pw := 2.0 / (front_power if front else rear_power)
+	var inset := lerpf((lean.x if front else lean.z) * u, reach.x if front else reach.y, bend)
+	var ze := z_front + nose.at(1.0) + inset if front else z_rear - tail.at(1.0) - inset
+	return Vector3(x * pow(maxf(sin(a), 0.0), pw), y, lerpf(z_side0 if front else z_side1, ze, pow(maxf(cos(a), 0.0), pw)))
+
+
+## Altura da borda do teto na carroceria alta.
+func eaves() -> float:
+	return roof.at(0.0) - roof_drop
+
+
+## Está num vão de porta da lateral direita?
+func in_gate(z: float) -> bool:
+	return gates.any(func(g: Vector2) -> bool: return z > g.x and z < g.y)
+
+
 # ------------------------------------------------------------------ cabine
 
 ## Meia largura na linha da cintura.
@@ -224,6 +285,11 @@ func belt_x(z: float) -> float:
 
 ## Base do para-brisa (ou do vidro traseiro) a `x` do centro, apoiada no capô (ou na tampa).
 func glass_base(x: float, front: bool) -> Vector3:
+	if tall:
+		var pw := 2.0 / (front_power if front else rear_power)
+		var c := clampf(x / belt_x(z_side0 if front else z_side1), 0.0, 1.0)
+		var s := asin(clampf(pow(c, 1.0 / pw), 0.0, 1.0)) / (PI * 0.5)
+		return wall(s if front else 3.0 - s, belt.at(z_at(s if front else 3.0 - s)))
 	var g := cowl if front else back
 	var edge := belt_x(g.y)
 	var k := clampf(x / edge, 0.0, 1.0)
@@ -237,6 +303,8 @@ func roof_y(x: float, z: float) -> float:
 
 ## Topo do para-brisa (ou do vidro traseiro); `k` de 0 (centro) a 1 (coluna).
 func glass_top(k: float, front: bool) -> Vector3:
+	if tall:
+		return wall(s_of_lid(k, front), shield_y)
 	var h := header if front else back_header
 	var z := h.x + (h.y if front else -h.y) * pow(k, 2.2)
 	var x := (roof_half.at(z) - pillar * 0.55) * k

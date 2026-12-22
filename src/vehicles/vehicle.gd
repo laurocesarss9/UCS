@@ -46,6 +46,10 @@ var headlights := false
 var indicator := 0                    # −1 esquerda, 1 direita, 2 alerta
 var condition := MAX_CONDITION        # 0 = não anda mais
 var brake_light := false              # quem leva o carro por roteiro acende o freio
+var manned := false:                  # há gente dentro sem personagem próprio (motorista do trânsito, passageiros)
+	set(v):
+		manned = v
+		refresh_lights()
 
 var mover: RoadMover                  # como a rua vê este carro (pedestres, motoristas)
 var visual: VehicleVisual
@@ -273,6 +277,13 @@ func follow_road(xf: Transform3D, distance: float, steer: float) -> void:
 
 ## Abre e fecha a porta de um assento (quem entra ou sai sem cena própria). `left`: lado, no banco de trás.
 func swing_door(i: int, left: bool = false) -> void:
+	if is_tall():
+		visual.open_leaves(true)
+		AudioManager.play_sfx_3d("onibus_ar", door_point(0), -4.0)
+		get_tree().create_timer(2.6, false).timeout.connect(func() -> void:
+			if is_instance_valid(visual):
+				visual.open_leaves(false))
+		return
 	var part := visual.door_of(i, left)
 	visual.set_door(part, true)
 	AudioManager.play_sfx_3d("carro_porta_abre", global_position, -6.0)
@@ -327,6 +338,8 @@ func refresh_lights() -> void:
 		on |= Light.RIGHT
 	if siren != Siren.OFF:
 		on |= Light.SIREN
+	if manned and driver == null:
+		on |= FleetCar.DRIVER
 	visual.lights = on
 
 
@@ -600,6 +613,11 @@ func _rescue(delta: float) -> bool:
 
 # ------------------------------------------------------------------ entrar e sair
 
+## Carroceria de ônibus: portas de folhas na lateral direita.
+func is_tall() -> bool:
+	return (model.form as Dictionary).has("tall")
+
+
 ## Lugar do assento (quadril de quem senta) e lado da porta.
 func seat(i: int) -> Vector3:
 	var s: Array = (model.cabin.seats as Array)[mini(i, (model.cabin.seats as Array).size() - 1)]
@@ -612,6 +630,9 @@ func door_point(i: int) -> Vector3:
 
 
 func _door_local(i: int) -> Vector3:
+	if is_tall():                         # ônibus: todos descem pela porta da frente, do lado da calçada
+		var g: Array = model.form.tall.gates[0]
+		return Vector3(dims.x * 0.5 + 0.48, 0.0, (float(g[0]) + float(g[1])) * 0.5)
 	var s := seat(i)
 	return Vector3((-1.0 if s.x <= 0.0 else 1.0) * (dims.x * 0.5 + 0.48), 0.0, s.z - 0.12)
 

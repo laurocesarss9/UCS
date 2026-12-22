@@ -126,7 +126,7 @@ func park(car: Dictionary) -> FleetCar:
 	c.plate = h % VehicleCatalog.PLATES
 	c.spin = float(h % 97) * 0.07
 	c.steer = [0.0, 0.0, 0.0, 0.32, -0.28, 0.12][(h >> 8) % 6]
-	c.half = VehicleCatalog.half_size(c.kind)
+	c.measure()
 	c.at = Transform3D(Basis(Vector3.UP, float(car.get("yaw", 0.0))), pos)
 	_settle_in(c)
 	return c
@@ -153,7 +153,7 @@ func add_moving(kind: String, paint: int, plate: int, at: Transform3D) -> FleetC
 	c.kind = kind
 	c.paint = paint
 	c.plate = plate
-	c.half = VehicleCatalog.half_size(kind)
+	c.measure()
 	c.at = at
 	c.before = at
 	c.moving = true
@@ -320,6 +320,8 @@ func wake(c: FleetCar) -> Vehicle:
 	for w in v.wheels:
 		w.spin = c.spin
 		w.steer = c.steer if w.front else 0.0
+	v.manned = c.lights & FleetCar.DRIVER != 0
+	v.visual.open_leaves(c.open > 0.0, c.open)
 	v.release()
 	v.start_moving(speed)
 	c.awake = v
@@ -459,7 +461,7 @@ func _draw_parked(eye: Vector3, zoom: float) -> void:
 		for z in range(a.y, b.y + 1):
 			var list: Array = _grid.get(Vector2i(x, z), [])
 			for c: FleetCar in list:
-				var level := _level_for(c.at.origin.distance_to(eye) * zoom)
+				var level := _level_for(c.at.origin.distance_to(eye) * zoom / c.bulk)
 				if level >= 0:
 					_batch(c.kind, level, false).buf.append_array(c.row)
 	for k: String in _batches:
@@ -470,7 +472,7 @@ func _draw_parked(eye: Vector3, zoom: float) -> void:
 func _draw_moving(eye: Vector3, zoom: float) -> void:
 	var f := Engine.get_physics_interpolation_fraction()
 	for c in moving:
-		var level := _level_for(c.at.origin.distance_to(eye) * zoom)
+		var level := _level_for(c.at.origin.distance_to(eye) * zoom / c.bulk)
 		if level >= 0:
 			c.write(_batch(c.kind, level, true).buf, c.before.interpolate_with(c.at, f))
 	_drew_moving = not moving.is_empty()

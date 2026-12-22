@@ -11,6 +11,7 @@ const MID_RANGE := 100.0
 const LOD_EVERY := 0.2
 const DOOR_OPEN := 1.12              # rad
 const DOOR_RATE := 3.6
+const LEAF_RATE := 1.2               # portas do ônibus: abrem em menos de um segundo
 const STEER_TURN := 1.5              # giro do volante com as rodas no batente (rad)
 const MAX_DENTS := 8
 const MAX_PUSH := 0.26               # o mais fundo que um amassado chega (m)
@@ -39,6 +40,8 @@ var _spin := 0.0
 var _lod_t := 0.0
 var _level := -1
 var _dents: Array[Dictionary] = []   # {at, push, radius}
+var _leaves := 0.0                   # portas do ônibus: quanto estão abertas e quanto deviam estar
+var _leaves_to := 0.0
 
 static var _plain: ShaderMaterial    # rodas e volante: sem amassado, igual para todos os carros
 
@@ -219,6 +222,14 @@ func door_amount(part: int) -> float:
 	return float(_doors[part].now) if _doors.has(part) else 0.0
 
 
+## Portas do ônibus (as folhas dobram no sombreador). `now`: já começam abertas isto.
+func open_leaves(on: bool, now: float = -1.0) -> void:
+	_leaves_to = 1.0 if on else 0.0
+	if now >= 0.0:
+		_leaves = now
+		_paint.set_shader_parameter("leaves", now)
+
+
 ## Porta que serve o assento `i` (o banco de trás tem duas; `left` escolhe).
 func door_of(i: int, left: bool = false) -> int:
 	if i >= 2:
@@ -233,6 +244,9 @@ func _process(delta: float) -> void:
 			d.now = move_toward(d.now, d.want, delta * DOOR_RATE)
 			var k: float = d.now
 			(d.pivot as Node3D).rotation.y = float(d.side) * DOOR_OPEN * k * k * (3.0 - 2.0 * k)
+	if _leaves != _leaves_to:
+		_leaves = move_toward(_leaves, _leaves_to, delta * LEAF_RATE)
+		_paint.set_shader_parameter("leaves", smoothstep(0.0, 1.0, _leaves))
 	_lod_t -= delta
 	if _lod_t <= 0.0:
 		_lod_t = LOD_EVERY

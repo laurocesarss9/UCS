@@ -49,9 +49,20 @@ void fragment() {
 		rough = 0.36;
 		col = mix(col, vec3(0.2, 0.17, 0.13), grime * 0.3 * speck);
 	} else if (k < 0.75) {
-		col *= texture(plates, vec2(UV.x * 0.25 + 0.25 * mod(v_plate, 4.0), UV.y * 0.125 + 0.125 * floor(mod(v_plate, 32.0) / 4.0))).rgb;
 		rough = 0.4;
+		if (UV.x < 1.5) {
+			col *= texture(plates, vec2(UV.x * 0.25 + 0.25 * mod(v_plate, 4.0), UV.y * 0.125 + 0.125 * floor(mod(v_plate, 32.0) / 4.0))).rgb;
+		} else if (UV.x < 3.5) {
+			// letreiro de lâmpadas: 8 linhas, uma por fileira do atlas (tools/vehicles/gen_liveries.py)
+			vec3 led = texture(signs, vec2(UV.x - 2.0, (UV.y + mod(v_plate, 8.0)) * 0.1)).rgb;
+			emit = led * mix(1.5, 2.6, night_factor);
+			col = vec3(0.012);
+			rough = 0.16;
+		} else {
+			col = texture(signs, vec2((UV.x - 4.0 + mod(v_plate, 4.0)) * 0.25, 0.8 + (UV.y + floor(mod(v_plate, 32.0) / 4.0)) * 0.025)).rgb;
+		}
 	} else if (k < 0.85) {
+		emit = vec3(0.3, 0.33, 0.27) * v_glow;       // janela de ônibus vista de longe, com o salão aceso
 		col *= 0.25;
 		rough = 0.05;
 		spec = 0.8;
@@ -71,6 +82,9 @@ void fragment() {
 			col = art * 0.25 + 0.01;
 		}
 #endif
+	}
+	if (k < 0.65) {
+		emit = col * v_glow * 0.62;                  // salão do ônibus clareado pelas lâmpadas dele
 	}
 	float wet = wetness * step(k, 0.75);
 	col *= 1.0 - wet * 0.15;

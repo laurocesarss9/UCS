@@ -11,6 +11,8 @@ var before := Transform3D.IDENTITY      # e no anterior: o desenho fica entre os
 var half := Vector3(0.9, 0.7, 2.2)
 var spin := 0.0                         # giro das rodas (rad)
 var steer := 0.0
+var open := 0.0                         # portas do ônibus: 0 fechadas, 1 abertas (só parado)
+var bulk := 1.0                         # quanto mais longe que um carro comum ele precisa de detalhe
 var lights := 0                         # Vehicle.Light e FleetCar.DRIVER
 var moving := false                     # do trânsito (redesenhado a cada quadro)
 var solid := false                      # do trânsito, parado há um tempo (ver Fleet.set_solid)
@@ -27,7 +29,14 @@ const DRIVER := 128                     # há alguém ao volante (figura dentro 
 func write(to: PackedFloat32Array, xf: Transform3D) -> void:
 	var b := xf.basis
 	var o := xf.origin
-	to.append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z, paint + 64.0 * plate, spin, steer, lights])
+	to.append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z, paint + 64.0 * plate, spin,
+		10.0 + open if open > 0.0 else steer, lights])
+
+
+## Medidas do modelo, para colidir e para escolher o nível de detalhe.
+func measure() -> void:
+	half = VehicleCatalog.half_size(kind)
+	bulk = clampf(half.z / 2.4, 1.0, 1.7)
 
 
 func velocity(delta: float) -> Vector3:

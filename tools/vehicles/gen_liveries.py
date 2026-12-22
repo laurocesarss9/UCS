@@ -4,8 +4,12 @@
 Cada arte é um atlas quadrado, lido por shaders/vehicle.gdshaderinc:
   - em cima, a lateral direita (frente do carro à direita da imagem);
   - no meio, a lateral esquerda (frente à esquerda);
-  - embaixo à esquerda, capô e teto vistos de cima; embaixo à direita, a traseira.
+  - embaixo à esquerda, capô e teto vistos de cima; embaixo à direita, a traseira;
+  - nos ônibus ("front" em modelos.json), o teto fica mais curto e, entre ele e a traseira, vai a frente.
 O que não tem tinta fica transparente: ali aparece a cor do carro.
+
+Os letreiros dos ônibus (letreiros.png) têm uma fileira por linha de data/world/onibus.json (até 8) e, embaixo,
+32 números de ordem.
 
 As placas usam um formato que não existe no Brasil (duas letras, dois números, duas letras, um número).
 
@@ -23,10 +27,12 @@ ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..")
 OUT = os.path.join(ROOT, "assets", "vehicles")
 FONTS = os.path.join(ROOT, "assets", "fonts")
 MODELS = json.load(open(os.path.join(ROOT, "data", "vehicles", "modelos.json"), encoding="utf-8"))
+LINES = os.path.join(ROOT, "data", "world", "onibus.json")
 SIZE = 2048
 SS = 2                      # desenha no dobro e reduz: borda lisa
 SIDE = 0.34                 # fração da altura do atlas de cada lateral
 TOP = 0.68                  # fração da largura para o capô e o teto
+SPLIT = 0.36                # e onde o teto acaba quando a frente também tem arte
 
 NAVY = (16, 42, 104)
 ORANGE = (240, 138, 16)
@@ -143,8 +149,11 @@ def sheet(model, y0):
     right.mirror = True
     left = Region(base, (0, n * SIDE, n, n * SIDE * 2), length, h, y0 + h)
     # capô e teto: u = distância da frente, y = distância do lado esquerdo do carro
-    top = Region(base, (0, n * 0.68, n * TOP, n), length, width, width)
+    front = bool(MODELS[model]["livery"].get("front"))
+    top = Region(base, (0, n * 0.68, n * (SPLIT if front else TOP), n), length, width, width)
     rear = Region(base, (n * TOP, n * 0.68, n, n), width, h, y0 + h)
+    if front:
+        return base, right, left, top, rear, Region(base, (n * SPLIT, n * 0.68, n * TOP, n), width, h, y0 + h)
     return base, right, left, top, rear
 
 
@@ -222,6 +231,82 @@ def ambulancia():
     return base
 
 
+def onibus():
+    """Viação Três Morros (fictícia): três morros em curvas verdes e laranja, do meio para a traseira."""
+    base, right, left, top, rear, front = sheet("onibus", 0.0)
+    green, leaf, sun = (12, 92, 84), (38, 148, 118), (240, 140, 34)
+    length, width = left.w, top.y_top
+
+    def hills(shift, scale, y0, y1):
+        """Perfil de três morros entre y0 (o vale) e y1 (o cume mais alto)."""
+        pts = [(1.2, 0.0), (2.6, 0.16), (3.7, 0.62), (4.7, 0.3), (5.7, 0.36), (7.0, 1.0), (8.4, 0.44), (9.3, 0.5), (10.3, 0.82), (11.4, 0.62)]
+        return curve([(u * scale + shift, y0 + (y1 - y0) * v) for u, v in pts])
+    for r in (right, left):
+        for col, line in ((sun, hills(-0.62, 1.05, 0.52, 1.72)), (leaf, hills(-0.25, 1.02, 0.4, 1.52)), (green, hills(0.1, 1.0, 0.3, 1.34))):
+            line = [(min(max(u, 0.0), length), y) for u, y in line]
+            r.poly(line + [(length, 0.0), (line[0][0], 0.0)], col)
+        r.poly([(0.0, 0.3), (length, 0.3), (length, 0.0), (0.0, 0.0)], green)
+        # faixa de cima, sobre as janelas
+        r.poly([(4.2, 2.5), (length, 2.5), (length, 2.94), (4.36, 2.94)], green)
+        r.poly([(4.08, 2.5), (4.2, 2.5), (4.36, 2.94), (4.24, 2.94)], sun)
+        r.text("TRÊS MORROS", 7.9, 2.66, 0.2, WHITE, track=0.12)
+        r.text("AR-CONDICIONADO", 3.46 if r.mirror else 2.6, 2.6, 0.075, leaf, track=0.06)
+    top.poly([(0, 0), (length, 0), (length, width), (0, width)], WHITE)
+    top.text("TRÊS MORROS", 8.3, width / 2, 0.5, green, width=3.4, turn=0, track=0.05)
+    rear.poly([(0, 0.0), (width, 0.0), (width, 1.5), (0, 1.5)], green)
+    line = curve([(0.0, 1.62), (0.5, 1.72), (1.0, 1.9), (1.5, 1.72), (2.0, 1.6), (2.5, 1.66)])
+    for col, dy in ((sun, 0.09), (leaf, 0.045), (green, 0.0)):
+        rear.poly([(u, y - 0.22 + dy) for u, y in line] + [(width, 1.2), (0, 1.2)], col)
+    rear.poly([(0, 2.44), (width, 2.44), (width, 2.95), (0, 2.95)], green)
+    rear.text("TRÊS MORROS", width / 2, 0.94, 0.12, WHITE, track=0.08)
+    front.poly([(0, 0.0), (width, 0.0), (width, 0.62), (0, 0.62)], green)
+    for col, y in ((sun, 0.665), (leaf, 0.642)):
+        front.poly([(0, 0.6), (width, 0.6), (width, y), (0, y)], col)
+    front.poly([(0, 0.0), (width, 0.0), (width, 0.62), (0, 0.62)], green)
+    return base
+
+
+def letreiros():
+    """Oito letreiros de lâmpadas (um por linha) e 32 números de ordem."""
+    lines = json.load(open(LINES, encoding="utf-8"))["linhas"]
+    w, h, dot = 1024, 1600, 5
+    img = Image.new("RGB", (w, h), (0, 0, 0))
+    d = ImageDraw.Draw(img)
+    row = h // 10
+    cols, rows = w // dot, row // dot
+    for i in range(8):
+        line = lines[i % len(lines)]
+        small = Image.new("L", (cols * 4, rows * 4), 0)
+        s = ImageDraw.Draw(small)
+        s.text((3 * 4, rows * 2 + 2), line["id"], font=font(31 * 4), fill=255, anchor="lm")
+        room = cols * 4 - 52 * 4
+        size = 27 * 4
+        while font(size).getlength(line["letreiro"]) > room:
+            size -= 2
+        s.text((50 * 4 + room / 2, rows * 2 + 2), line["letreiro"], font=font(size), fill=255, anchor="mm")
+        small = small.resize((cols, rows), Image.BOX)
+        for y in range(rows):
+            for x in range(cols):
+                v = small.getpixel((x, y))
+                col = (255, 150, 26) if v > 110 else (20, 12, 3)
+                x0, y0 = x * dot, i * row + y * dot + 1
+                d.ellipse([x0, y0, x0 + dot - 1, y0 + dot - 1], fill=col)
+    rng = random.Random(1722)
+    cw, ch = w // 4, h // 40
+    for i in range(32):
+        x, y = (i % 4) * cw, row * 8 + (i // 4) * ch
+        cell = Image.new("RGB", (cw * 4, ch * 4), (244, 244, 240))
+        c = ImageDraw.Draw(cell)
+        c.rectangle([0, 0, cw * 4, 10], fill=(12, 92, 84))
+        c.rectangle([0, ch * 4 - 11, cw * 4, ch * 4], fill=(12, 92, 84))
+        t = word("TM %d%04d" % (rng.randint(2, 7), rng.randint(100, 9899)), (16, 40, 38), track=0.06)
+        k = ch * 4 * 0.62 / t.height
+        t = t.resize((int(t.width * k), int(t.height * k)), Image.LANCZOS)
+        cell.paste(t, ((cw * 4 - t.width) // 2, (ch * 4 - t.height) // 2), t)
+        img.paste(cell.resize((cw, ch), Image.LANCZOS), (x, y))
+    return img
+
+
 def pulse(r, u, y, radius):
     """Símbolo do resgate: disco com a linha do batimento."""
     r.disc(u, y, radius, RED)
@@ -256,12 +341,15 @@ def placas():
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    arts = {"viatura": viatura, "taxi": taxi, "ambulancia": ambulancia}
-    want = sys.argv[1:] or list(arts) + ["placas"]
+    arts = {"viatura": viatura, "taxi": taxi, "ambulancia": ambulancia, "onibus": onibus}
+    want = sys.argv[1:] or list(arts) + ["placas", "letreiros"]
     for name in want:
         if name == "placas":
             path = os.path.join(OUT, "placas.png")
             placas().resize((1024, 1024), Image.LANCZOS).save(path, optimize=True)
+        elif name == "letreiros":
+            path = os.path.join(OUT, "letreiros.png")
+            letreiros().save(path, optimize=True)
         else:
             path = os.path.join(OUT, "adesivo_%s.png" % name)
             arts[name]().resize((SIZE, SIZE), Image.LANCZOS).save(path, optimize=True)

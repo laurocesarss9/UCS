@@ -13,7 +13,6 @@ const FLEE_TIME := 1.5
 const PATIENCE := 50.0                  # sem Ventura por perto, o motorista desiste e liga ele mesmo
 const STAY := 16.0
 const DAZED := 9.0                      # m/s: o motorista sai tonto
-const LINES := ["fala_parado", "fala_sirene", "fala"]
 
 enum Phase { STOPPING, OUT, WAITING, TALKING, BACK }
 
@@ -113,13 +112,15 @@ func _step_out() -> void:
 	npc.busy_by = self
 	var at := _wreck.door_point(0)
 	at.y = director.layout.surface_height(at.x, at.z)
-	npc.place(at, CityLayout.yaw_from_dir(-_wreck.global_transform.basis.x))
+	var side := signf(_wreck.to_local(at).x)
+	npc.place(at, CityLayout.yaw_from_dir(_wreck.global_transform.basis.x * side))
 	_wreck.swing_door(0)
+	_wreck.manned = false
 	npc.rig.mood = "irritado" if strength < DAZED else "dor"
 	var local := _wreck.to_local(car.global_position)
 	var spot := at
 	for z: float in [signf(local.z) * _wreck.dims.z * 0.34, signf(local.z) * _wreck.dims.z * 0.18]:
-		var p := _wreck.global_transform * Vector3(-_wreck.dims.x * 0.5 - 0.6, 0.0, z)
+		var p := _wreck.global_transform * Vector3((_wreck.dims.x * 0.5 + 0.6) * side, 0.0, z)
 		p.y = director.layout.surface_height(p.x, p.z)
 		if npc.fits_at(p):
 			spot = p
@@ -244,6 +245,7 @@ func _drive_off() -> void:
 			director.crowd.reattach(npc)
 		else:
 			_wreck.swing_door(0)
+			_wreck.manned = true
 			director.crowd.dismiss(npc, false)
 		npc = null
 	_finish(_outcome)

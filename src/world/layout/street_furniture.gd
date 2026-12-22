@@ -162,6 +162,8 @@ static func _make_car(pos: Vector3, yaw: float) -> Dictionary:
 		kind = "picape"
 	elif roll < 0.61:
 		kind = "hatch"
+	elif roll < 0.77:
+		kind = "suv"
 	return {"pos": pos, "yaw": yaw, "kind": kind, "color": Util.color(color), "seed": _rng.randf()}
 
 

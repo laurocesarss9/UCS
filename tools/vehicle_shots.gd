@@ -15,7 +15,14 @@ const VIEWS := {
 	"lanterna": [Vector3(1.9, 1.35, 3.7), Vector3(0.55, 0.85, 2.0), 36.0],
 	"cabine": [Vector3(-2.3, 1.75, -1.0), Vector3(0.0, 0.95, 0.0), 42.0],
 	"tras": [Vector3(0.0, 1.1, 7.4), Vector3(0.0, 0.8, 0.0), 24.0],
+	# de perto nos veículos longos (medidas do ônibus, sem a escala das outras)
+	"porta": [Vector3(4.4, 1.75, -6.6), Vector3(1.0, 1.4, -4.2), 44.0],
+	"porta_meio": [Vector3(4.6, 1.7, 0.2), Vector3(0.6, 1.5, 0.7), 46.0],
+	"janela": [Vector3(-3.4, 2.0, -0.6), Vector3(0.0, 1.75, -1.4), 50.0],
+	"cara": [Vector3(1.6, 1.7, -9.6), Vector3(0.0, 1.55, -5.0), 40.0],
+	"motorista": [Vector3(-2.6, 2.1, -6.4), Vector3(-0.6, 1.75, -4.4), 34.0],
 }
+const NEAR_VIEWS := ["porta", "porta_meio", "janela", "cara", "motorista"]
 
 var vp: SubViewport
 var cam: Camera3D
@@ -47,9 +54,10 @@ func _ready() -> void:
 		var sheet := Image.create_empty(SIZE.x * cols, SIZE.y * ceili(float(views.size()) / cols), false, Image.FORMAT_RGBA8)
 		for i in views.size():
 			var v: Array = VIEWS[views[i]]
+			var far := 1.0 if views[i] in NEAR_VIEWS else maxf(body.form.length / 5.6, 1.0)
 			cam.fov = v[2]
-			cam.global_position = v[0]
-			cam.look_at(v[1], Vector3.UP)
+			cam.global_position = (v[0] as Vector3) * far
+			cam.look_at((v[1] as Vector3) * far, Vector3.UP)
 			for k in 3:
 				await get_tree().process_frame
 			await RenderingServer.frame_post_draw
@@ -69,6 +77,7 @@ func _place(body: CarBody, id: String) -> void:
 	var paint := VehicleCatalog.paint_material(id, Util.color(model.get("color", "#f2f2f0")), 5)
 	paint.set_shader_parameter("lights", int(OS.get_environment("LUZES")) if OS.has_environment("LUZES") else 0)
 	paint.set_shader_parameter("clock", 0.1)
+	paint.set_shader_parameter("leaves", OS.get_environment("PORTAS").to_float())
 	var clear := VehicleCatalog.glass_material()
 	for k: int in body.shell.solid:
 		holder.add_child((body.shell.solid[k] as MeshBuilder).to_instance(paint, CarShell.PART_NAMES[k]))
@@ -84,6 +93,10 @@ func _place(body: CarBody, id: String) -> void:
 		mi.position = hubs[i]
 		if hubs[i].x < 0.0:
 			mi.rotation.y = PI
+	if body.detail == CarBody.Detail.HERO and model.has("cabin"):      # no carro dirigível o volante é uma peça à parte
+		var ring := MeshBuilder.new()
+		CarCabin.wheel_ring(ring, CarCabin.wheel_xf(body), float(model.cabin.get("wheel_r", 0.18)))
+		holder.add_child(ring.to_instance(paint, "volante"))
 
 
 func _studio() -> void:
