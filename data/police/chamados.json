@@ -734,6 +734,256 @@
           "registro": "Denúncia anônima vaga virou revista ou condução"
         }
       }
+    },
+    "assalto": {
+      "titulo": "Assalto em andamento",
+      "peso": 0.6,
+      "depois_de": 3,
+      "limite": 130,
+      "horas": [8.0, 21.5],
+      "central": [
+        "Prioridade! Assalto em andamento {na_loja}, {na_rua}. Pelo menos uma pessoa armada. Quem tá mais perto?",
+        "Atenção, assalto {na_loja}, {na_rua}, com gente dentro. Preciso de alguém lá agora."
+      ],
+      "apoio": [
+        "Carcará 14, {apoio} tá indo a pé, coisa de um minuto. Se der, segura na conversa.",
+        "Carcará 14, {apoio} vai te encontrar lá. Tem gente na calçada: cuidado com o que faz."
+      ],
+      "expirou": "Carcará 14, já foram embora com o dinheiro {da_rua}. Outra equipe vai registrar.",
+      "chegou": ["Cheguei! Tô do teu lado, Ventura.", "Carcará, tô contigo. Como é que tá isso?", "Tô aqui, tô aqui. Fala comigo."],
+      "objetivo": "Chegue ao comércio e evite que alguém se machuque",
+      "variantes": [
+        {
+          "id": "nervoso",
+          "lugar": ["farmacia", "padaria"],
+          "papeis": {
+            "vitima": {"f": "Balconista", "m": "Balconista"},
+            "lider": {"f": "Assaltante", "m": "Assaltante"}
+          },
+          "armados": [{"chave": "lider", "papel": "nervoso", "aponta": true, "fora": 2.1, "lado": 0.3, "medo": [0.66, 0.95], "orgulho": [0.15, 0.42]}],
+          "gritos_lider": ["Anda, por favor, anda! Põe na sacola!", "Não olha pra mim! Só... só anda logo!", "Eu não quero machucar ninguém! Abre isso!"],
+          "gritos_vitima": ["Calma! Calma! Já tá abrindo!", "Leva, pode levar, só não aponta isso pra mim.", "Minha mão não para... pera aí, pera aí."]
+        },
+        {
+          "id": "dupla",
+          "lugar": ["botequim", "padaria"],
+          "papeis": {
+            "vitima": {"f": "Dona do comércio", "m": "Dono do comércio"},
+            "lider": {"f": "Assaltante", "m": "Assaltante"},
+            "comparsa": {"f": "Comparsa", "m": "Comparsa"}
+          },
+          "armados": [
+            {
+              "chave": "lider",
+              "papel": "assaltante",
+              "aponta": true,
+              "fora": 2.2,
+              "lado": -0.4,
+              "medo": [0.2, 0.45],
+              "orgulho": [0.64, 0.95]
+            },
+            {
+              "chave": "comparsa",
+              "papel": "comparsa",
+              "fora": 2.0,
+              "lado": 2.6,
+              "medo": [0.5, 0.8],
+              "orgulho": [0.2, 0.5]
+            }
+          ],
+          "gritos_lider": ["Caixa e celular! Rápido!", "Ninguém banca herói hoje, hein!", "Olha a rua! Tá olhando a rua?"],
+          "gritos_vitima": ["De novo... é a terceira vez esse ano.", "Toma. É tudo que tem hoje. Toma!", "Tá na gaveta. Tá tudo na gaveta."]
+        },
+        {
+          "id": "cobrador",
+          "lugar": ["botequim", "farmacia", "padaria"],
+          "papeis": {
+            "vitima": {"f": "Dona do comércio", "m": "Dono do comércio"},
+            "lider": {"f": "Cobradora", "m": "Cobrador"}
+          },
+          "armados": [{"chave": "lider", "papel": "cobrador", "aponta": true, "fora": 2.0, "lado": 0.2, "medo": [0.1, 0.4], "orgulho": [0.2, 0.52]}],
+          "gritos_lider": ["Hoje é dia dez. Cadê?", "Semana passada você falou a mesma coisa.", "Não é pessoal. É conta."],
+          "gritos_vitima": ["Me dá até sexta, pelo amor de Deus.", "Eu já paguei o dobro do que peguei!", "Tem cliente olhando. Baixa isso."]
+        }
+      ],
+      "dialogos": {
+        "fim_nervoso": {
+          "start": "a",
+          "lines": {
+            "a": {"speaker": "vitima", "text": "Acabou? Acabou mesmo? Minha perna não para de tremer.", "next": "b"},
+            "b": {"speaker": "ventura", "text": "Acabou. E olha isso aqui: é plástico. Rasparam a ponta laranja.", "next": "c"},
+            "c": {
+              "speaker": "vitima",
+              "text": "De brinquedo... Eu me despedi da minha família, sabia? Por causa de um pedaço de plástico.",
+              "next": "d"
+            },
+            "d": {
+              "speaker": "vitima",
+              "text": "Eu conheço {lider.ele} de vista. Comprava fiado aqui, sempre pagou. Vai escrever isso também?",
+              "choices": [
+                {"text": "“Vou escrever tudo: o seu medo e como {lider.ele} largou.”", "next": "e"},
+                {"text": "“Vou escrever o que importa: foi um assalto.”", "next": "f"}
+              ]
+            },
+            "e": {
+              "speaker": "vitima",
+              "text": "Escreve. Um juiz lê isso, não lê? Então escreve direito.",
+              "act": "fim:relatorio_inteiro",
+              "next": "end"
+            },
+            "f": {
+              "speaker": "vitima",
+              "text": "É. Foi. Hoje foi um assalto. Amanhã eu penso no resto.",
+              "act": "fim:relatorio_seco",
+              "next": "end"
+            }
+          }
+        },
+        "fim_dupla": {
+          "start": "a",
+          "lines": {
+            "a": {
+              "speaker": "vitima",
+              "text": "Três vezes esse ano, policial. Três. Na primeira eu chorei. Hoje eu só pensei: de novo.",
+              "next": "b"
+            },
+            "b": {"speaker": "ventura", "text": "Machucaram você?", "next": "c"},
+            "c": {
+              "speaker": "vitima",
+              "text": "Não. Mas já tem uma placa de “aluga-se” pronta atrás do balcão. Só falta pendurar.",
+              "choices": [
+                {"text": "“Amanhã, no fim da tarde, eu passo aqui. Palavra.”", "next": "d"},
+                {"text": "“Registra a ocorrência. Sem papel, isso não existe.”", "next": "e"}
+              ]
+            },
+            "d": {
+              "speaker": "vitima",
+              "text": "Palavra eu já ouvi muita. Mas quem deu não tava aqui hoje, e o senhor tava. A placa espera mais um pouco.",
+              "act": "promessa",
+              "next": "end"
+            },
+            "e": {
+              "speaker": "vitima",
+              "text": "Registro, registro. Tenho uma pasta só disso. Mas registro.",
+              "act": "fim:registrado",
+              "next": "end"
+            }
+          }
+        },
+        "fim_cobrador": {
+          "start": "a",
+          "lines": {
+            "a": {"speaker": "vitima", "text": "Pode anotar que foi assalto. É mais simples pra todo mundo.", "next": "b"},
+            "b": {"speaker": "ventura", "text": "Quem assalta não anda com caderno. O nome da sua loja tá na página de hoje.", "next": "c"},
+            "c": {
+              "speaker": "vitima",
+              "text": "...Peguei emprestado pra pagar os funcionários. Quando vi, já tinha pago três vezes e ainda devia.",
+              "choices": [
+                {"text": "“Quem manda cobrar?”", "se": "paz", "next": "d"},
+                {"text": "“Quem manda cobrar?”", "se": "!paz", "next": "e"},
+                {"text": "“Vou registrar. Quando quiser falar, me procura.”", "next": "f"}
+              ]
+            },
+            "d": {
+              "speaker": "vitima",
+              "text": "Um pessoal lá do Porto Novo. Passam na rua inteira, todo dia dez. Eu não falei isso, hein? Mas o senhor resolveu sem gritar. Merecia saber.",
+              "act": "conta",
+              "next": "end"
+            },
+            "e": {
+              "speaker": "vitima",
+              "text": "Depois de tiro na minha porta? Eu não sei de nada. Não vi nada. Vou fechar, com licença.",
+              "act": "fim:calou",
+              "next": "end"
+            },
+            "f": {
+              "speaker": "vitima",
+              "text": "Eu não vou procurar ninguém, policial. Mas obrigad{vitima.o} por hoje.",
+              "act": "fim:calou",
+              "next": "end"
+            }
+          }
+        },
+        "ferido": {
+          "start": "a",
+          "lines": {
+            "a": {
+              "speaker": "vitima",
+              "text": "Tinha gente com sacola na mão nessa calçada, policial. Tinha gente no ponto de ônibus.",
+              "next": "b"
+            },
+            "b": {"speaker": "ventura", "text": "Eu sei. A ambulância já tá vindo.", "next": "c"},
+            "c": {
+              "speaker": "vitima",
+              "text": "Eu queria meu dinheiro de volta. Não queria isso.",
+              "choices": [{"text": "“Você se machucou?”", "next": "d"}, {"text": "“Fecha por hoje. Eu fico aqui até a perícia chegar.”", "next": "e"}]
+            },
+            "d": {"speaker": "vitima", "text": "Por fora, não.", "act": "fim:com_feridos", "next": "end"},
+            "e": {"speaker": "vitima", "text": "Fecho. Só não sei se amanhã eu abro.", "act": "fim:com_feridos", "next": "end"}
+          }
+        },
+        "engano": {
+          "start": "a",
+          "lines": {
+            "a": {"speaker": "ventura", "text": "Isso aqui é... é de plástico. Rasparam a ponta laranja.", "next": "b"},
+            "b": {"speaker": "vitima", "text": "O senhor atirou em alguém com um brinquedo na mão?", "next": "c"},
+            "c": {"speaker": "ventura", "text": "Eu não sabia.", "next": "d"},
+            "d": {
+              "speaker": "vitima",
+              "text": "Ninguém sabia. Nem eu. Meu Deus do céu... Ninguém sabia.",
+              "act": "fim:com_feridos",
+              "next": "end"
+            }
+          }
+        },
+        "fugiu": {
+          "start": "a",
+          "lines": {
+            "a": {"speaker": "vitima", "text": "Foram embora! Levaram o caixa todo e o meu celular!", "next": "b"},
+            "b": {"speaker": "ventura", "text": "E você, tá inteir{vitima.o}? Primeiro isso, depois o resto.", "next": "c"},
+            "c": {
+              "speaker": "vitima",
+              "text": "Tô. Tô inteir{vitima.o}. Da próxima, vem mais rápido, por favor.",
+              "act": "fim:fugiram",
+              "next": "end"
+            }
+          }
+        }
+      },
+      "desfechos": {
+        "relatorio_inteiro": {
+          "rep": {"comunidade": 2},
+          "xp": 30,
+          "registro": "Assalto com arma de brinquedo: relatório contou o medo da vítima e a rendição"
+        },
+        "relatorio_seco": {
+          "rep": {"corporacao": 1},
+          "xp": 20,
+          "registro": "Assalto com arma de brinquedo, prisão registrada"
+        },
+        "ronda_prometida": {
+          "rep": {"comunidade": 1},
+          "xp": 25,
+          "registro": "Assalto encerrado; Ventura prometeu voltar no fim da tarde"
+        },
+        "registrado": {
+          "rep": {"corporacao": 1},
+          "xp": 25,
+          "registro": "Assalto encerrado, ocorrência registrada"
+        },
+        "pista_cobranca": {
+          "rep": {"comunidade": 2},
+          "xp": 35,
+          "registro": "Cobrança de dívida com arma: comerciante contou que os cobradores são do Porto Novo"
+        },
+        "calou": {"rep": {}, "xp": 15, "registro": "Cobrança de dívida com arma: comerciante preferiu não falar"},
+        "com_feridos": {"rep": {}, "xp": 10, "registro": "Assalto terminou com gente ferida na calçada"},
+        "fugiram": {
+          "rep": {"comunidade": -1},
+          "xp": 5,
+          "registro": "Assalto: os envolvidos foram embora com o dinheiro"
+        }
+      }
     }
   }
 }

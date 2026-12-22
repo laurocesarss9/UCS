@@ -81,6 +81,19 @@ func _choose(act: String) -> void:
 	await get_tree().physics_frame
 
 
+## Conversa um impasse até o fim, escolhendo sempre o jeito que mais convence.
+func _talk_down(c: Confrontation) -> void:
+	for i in 8:
+		await _advance(8.0, func() -> bool: return not DialogueManager.is_active() or DialogueManager.is_awaiting_choice())
+		if not DialogueManager.is_active():
+			return
+		var best := ""
+		for w: String in _acts():
+			if w != "parar" and (best == "" or c.parley._gain(w) > c.parley._gain(best)):
+				best = w
+		await _choose(best)
+
+
 func _advance_to_choice(limit: float = 6.0) -> void:
 	await _advance(limit, func() -> bool: return DialogueManager.is_awaiting_choice())
 

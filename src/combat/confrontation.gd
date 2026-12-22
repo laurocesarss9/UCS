@@ -11,6 +11,7 @@ extends Node
 ## sem socorro, piora. O começo vem de uma cena (missão) ou de um chamado, pela `spec`:
 ##   id, center, half (área da malha), phase, tension, foes [{role, person, npc, ...}],
 ##   allies [{npc, name}], civilians [NPC], exits [Vector3] (por onde se foge), leader (papel)
+## Um envolvido com "ameaca" (Node3D) já começa apontando a arma para essa pessoa.
 
 signal alarmed(by: Opponent)
 signal phase_changed(phase: Phase)
@@ -50,7 +51,9 @@ var shots := 0                      # disparos de Ventura
 var hits := 0
 var first_shot := false             # o primeiro disparo foi da polícia
 var fell := 0                       # vezes em que Ventura caiu
+var fought := false                 # chegou a haver tiroteio
 var time := 0.0
+var note := ""                      # recado da cena para a HUD ("Apoio chega em 20 s")
 
 var _by_npc: Dictionary = {}        # id da instância → Opponent
 var _leader_role := ""
@@ -78,7 +81,7 @@ func begin(p_director: PoliceDirector, spec: Dictionary) -> void:
 	exits.assign(spec.get("exits", []))
 	civilians.assign(spec.get("civilians", []))
 	for n in civilians:
-		n.take_over(self)
+		n.busy_by = self
 	grid.begin(center, spec.get("half", Vector2(20, 20)))
 	for d: Dictionary in spec.get("foes", []):
 		add_foe(d)
@@ -102,11 +105,29 @@ func add_ally(n: NPC, ally_name: String) -> Ally:
 	var a := Ally.new()
 	a.setup(self, n, ally_name)
 	allies.append(a)
-	if phase == Phase.STANDOFF:
-		a.show_gun(true)
-	elif phase == Phase.SHOOTOUT:
-		a.engage()
+	match phase:
+		Phase.SNEAK:
+			a.say("segue")
+		Phase.STANDOFF:
+			a.show_gun(true)
+			_outnumber()
+		Phase.SHOOTOUT:
+			a.engage()
+			_outnumber()
 	return a
+
+
+## Chegou mais polícia no meio da situação: a tensão sobe, mas a vontade de resistir cai mais.
+func _outnumber() -> void:
+	if time < 1.0:
+		return
+	tension = minf(tension + 0.07, maxf(tension, 0.95))
+	if parley != null:
+		parley.will = maxf(0.05, parley.will - 0.15)
+	for o in active_foes():
+		o.nerve = maxf(0.05, o.nerve - 0.1)
+	if leader() != null:
+		bark(leader(), "cercado")
 
 
 func space() -> PhysicsDirectSpaceState3D:
@@ -126,7 +147,7 @@ func foe_of(n: Node) -> Opponent:
 
 func is_threat(n: Node) -> bool:
 	var o := foe_of(n)
-	return o != null and o.is_armed() and phase in [Phase.STANDOFF, Phase.SHOOTOUT]
+	return o != null and o.is_armed() and (phase in [Phase.STANDOFF, Phase.SHOOTOUT] or phase == Phase.SNEAK and o.threatens != null)
 
 
 ## Quem dá para atordoar com a Enguia: qualquer um dos envolvidos que ainda esteja de pé.
@@ -270,10 +291,14 @@ func _physics_process(delta: float) -> void:
 		_abandon()
 
 
+func needs_someone() -> bool:
+	return foes.any(func(o: Opponent) -> bool: return o.needs_police())
+
+
 func _nobody_waiting() -> bool:
-	for o in foes:
-		if o.needs_police():
-			return false
+	# quem está fugindo ainda está em cena até dobrar a esquina
+	if needs_someone() or count_state([Opponent.State.FLEE]) > 0 and _calm_t < 20.0:
+		return false
 	for a in allies:
 		if not a.is_free():
 			return false
@@ -387,6 +412,7 @@ func open_fire(by_police: bool) -> void:
 	if phase in [Phase.SHOOTOUT, Phase.AFTERMATH, Phase.OVER]:
 		return
 	first_shot = by_police
+	fought = true
 	_set_phase(Phase.SHOOTOUT)
 	if DialogueManager.active_id == Parley.DIALOGUE:
 		DialogueManager.stop()
@@ -616,7 +642,7 @@ func on_aided(_o: Opponent) -> void:
 func on_fled(o: Opponent) -> void:
 	_by_npc.erase(o.npc.get_instance_id())
 	o.release()
-	director.crowd.dismiss(o.npc, true)
+	director.crowd.run_off(o.npc, player.global_position)
 	_shake_others(o, 0.12)
 
 
@@ -822,10 +848,10 @@ func lift_player() -> void:
 
 ## Ninguém mais ameaça ninguém.
 func _settle_down() -> void:
-	var fought := phase == Phase.SHOOTOUT
+	var was_shooting := phase == Phase.SHOOTOUT
 	_calm_t = 0.0
 	_set_phase(Phase.AFTERMATH)
-	if fought:
+	if was_shooting:
 		TimeWarp.pulse(0.4, 0.8)
 		AudioManager.stop_music(3.5)
 	if panic != null and is_instance_valid(panic):
@@ -836,7 +862,7 @@ func _settle_down() -> void:
 			n.rig.look_target = null
 	for a in allies:
 		a.show_gun(true)
-	if not allies.is_empty():
+	if not allies.is_empty() and (was_shooting or needs_someone()):
 		allies[0].say("fim" if fought or shots > 0 else "fim_conversa")
 	if player.downed:
 		lift_player()
@@ -848,17 +874,17 @@ func outcome() -> String:
 	for o in foes:
 		if o.grave:
 			return "grave"
+		if o.toy and o.state in [Opponent.State.WOUNDED, Opponent.State.AIDED]:
+			return "engano"
 	if hurt > 0:
 		return "feridos"
-	if foes.size() > 0 and count_state([Opponent.State.GONE]) >= foes.size():
+	if foes.size() > 0 and count_state([Opponent.State.GONE, Opponent.State.FLEE]) >= foes.size():
 		return "fugiram"
-	if phase_had_shots():
+	if fought or shots > 0:
 		return "rendicao"
-	return "brinquedo" if foes.any(func(o: Opponent) -> bool: return o.toy) else "conversa"
-
-
-func phase_had_shots() -> bool:
-	return shots > 0 or foes.any(func(o: Opponent) -> bool: return o.shots > 0)
+	if foes.any(func(o: Opponent) -> bool: return o.toy):
+		return "brinquedo"
+	return "conversa" if parley != null and parley.rounds > 0 else "silencio"
 
 
 func result(how: String) -> Dictionary:
@@ -879,6 +905,8 @@ func _finish() -> void:
 			cuffed.append(o.npc)
 		elif o.state == Opponent.State.AIDED:
 			hurt.append(o.npc)
+		elif o.state == Opponent.State.FLEE:
+			director.crowd.run_off(o.npc, player.global_position)
 	if not cuffed.is_empty() or not hurt.is_empty():
 		Aftermath.start(director, cuffed, hurt)
 	ended.emit(r)

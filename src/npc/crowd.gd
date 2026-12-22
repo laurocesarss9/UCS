@@ -57,6 +57,7 @@ var _warm := WARM_TIME                   # segundos de recomeço restantes (a im
 var _warm_now := false                   # este tique é de recomeço
 var _mesh_warm := 0                      # aparências com malha já montada (uma por quadro)
 var _next_person := 0                    # numera quem passa (semente da ficha de cada um)
+var _running: Array[NPC] = []            # quem está fugindo de cena (run_off)
 
 
 func setup(l: CityLayout, tod: TimeOfDay, w: Weather) -> void:
@@ -105,8 +106,9 @@ func setup(l: CityLayout, tod: TimeOfDay, w: Weather) -> void:
 
 
 func clear() -> void:
-	for n in guests.duplicate():
+	for n in guests + _running:
 		dismiss(n, false)
+	_running.clear()
 	if routine != null:
 		routine.clear()
 		routine.away.clear()
@@ -190,6 +192,7 @@ func _process(delta: float) -> void:
 				or (alerts.has(n.district) and d > 20.0 and not seen):
 			_recycle(n)
 	_react_to_sirens()
+	_step_running(center)
 	if not enabled:
 		return
 	var spawned := 0
@@ -532,6 +535,55 @@ func borrow(appearance: Dictionary, district: String) -> NPC:
 	var n := _acquire(appearance, district)
 	guests.append(n)
 	return n
+
+
+## A pessoa foge correndo pela rede de calçadas, para longe de `from`, e some quando ninguém estiver
+## vendo. Enquanto corre, não atende ninguém.
+func run_off(npc: NPC, from: Vector3) -> void:
+	detach(npc)
+	npc.held = false
+	npc.busy_by = self
+	npc.rig.look_target = null
+	npc.set_pose("idle")
+	_running.append(npc)
+	_run_on(npc, from)
+
+
+func _run_on(npc: NPC, from: Vector3) -> void:
+	var g := layout.ped
+	var a := _reachable_node(npc.global_position)
+	var away := npc.global_position - from
+	away.y = 0.0
+	away = away.normalized() if away.length() > 0.1 else Vector3.RIGHT
+	for i in 10:
+		var q := npc.global_position + away.rotated(Vector3.UP, _rng.randf_range(-0.8, 0.8)) * _rng.randf_range(70.0, 150.0)
+		q.y = layout.surface_height(q.x, q.z)
+		var b := g.nearest(q, 40.0)
+		if a < 0 or b < 0:
+			continue
+		var path := g.find_path(a, b)
+		if path.size() > 2:
+			npc.walk_path(path, false, 4.6)
+			npc.set_current_speed(4.0)
+			return
+
+
+func _step_running(center: Vector3) -> void:
+	for i in range(_running.size() - 1, -1, -1):
+		var n := _running[i]
+		if n.busy_by != self or not n.visible:
+			_running.remove_at(i)
+			continue
+		var d := n.global_position.distance_to(center)
+		if d > 95.0 or (d > 22.0 and not _in_view(n.global_position)):
+			_running.remove_at(i)
+			dismiss(n, true)
+		elif not n.is_walking():
+			_run_on(n, center)
+
+
+func npc_prompt(_n: NPC) -> String:
+	return ""
 
 
 ## Manda andar pela calçada mais próxima (sem rota por perto, fica onde está).

@@ -1,11 +1,11 @@
 extends "res://tools/shot_stage.gd"
 ## Fotos dos chamados da Central (validação visual):
 ##   xvfb-run godot --fixed-fps 20 --path . res://tools/call_shots.tscn -- <pasta> <tipo>[:<caso>] ...
-##   tipo: som_alto discussao furto perdida mal_subito ronda denuncia; caso: id do sorteio do tipo
+##   tipo: som_alto discussao furto perdida mal_subito ronda denuncia assalto; caso: id do sorteio do tipo
 ##   ("retrovisor", "leite", "fotos"...). Vários tipos na mesma execução montam o mundo uma vez só.
 
-const HOURS := {"som_alto": 21.0, "discussao": 16.0, "furto": 10.5, "perdida": 9.0, "mal_subito": 12.0, "ronda": 17.0, "denuncia": 14.0}
-const TOPICS := {"som_alto": "festa", "discussao": "pretextos", "furto": "variantes", "denuncia": "situacoes"}
+const HOURS := {"som_alto": 21.0, "discussao": 16.0, "furto": 10.5, "perdida": 9.0, "mal_subito": 12.0, "ronda": 17.0, "denuncia": 14.0, "assalto": 15.5}
+const TOPICS := {"som_alto": "festa", "discussao": "pretextos", "furto": "variantes", "denuncia": "situacoes", "assalto": "variantes"}
 
 var scene: CallScene
 var kind := ""
@@ -36,7 +36,7 @@ func _shoot(what: String) -> void:
 	police.calls.accept()
 	_stand(scene.place, scene.place + Vector3.FORWARD)
 	await _until(func() -> bool: return scene.entered, 6.0)
-	_view(7.5)
+	_view(7.5 if kind != "assalto" else 16.0)
 	await _seconds(2.5)
 	await _shot(kind + "_2_chegada")
 	await call("_" + kind)
@@ -171,3 +171,51 @@ func _denuncia() -> void:
 
 func _to_end() -> void:
 	await _until(func() -> bool: return not DialogueManager.is_active(), 20.0, true)
+
+
+## Espreita, impasse, conversa a distância, rendição, algema e a conversa com quem foi ameaçado.
+func _assalto() -> void:
+	var s: CallRobbery = scene
+	if s.fight == null:
+		print("[fotos] nenhum lugar para o confronto")
+		return
+	s.fight.alarm(s.fight.foes[0])
+	await _seconds(1.4)
+	var l := s.fight.leader()
+	_stand(l.position() + (player.global_position - l.position()).normalized() * 10.0, l.position())
+	await _seconds(0.8)
+	await _shot(kind + "_3_impasse")
+	police.give_order()
+	await _seconds(1.0)
+	await _shot(kind + "_4_conversa")
+	await _to_choice()
+	await _seconds(0.4)
+	await _shot(kind + "_5_jeitos")
+	for i in 7:
+		if not DialogueManager.is_active():
+			break
+		await _until(func() -> bool: return not DialogueManager.is_active() or DialogueManager.is_awaiting_choice(), 12.0, true)
+		if not DialogueManager.is_awaiting_choice():
+			break
+		var best := ""
+		for c: Dictionary in DialogueManager.current_line.choices:
+			var w := String(c.act)
+			if w != "parar" and (best == "" or s.fight.parley._gain(w) > s.fight.parley._gain(best)):
+				best = w
+		_choose(best)
+		await _seconds(0.9)
+		if i == 0:
+			await _shot(kind + "_6_ventura")
+	await _seconds(1.0)
+	await _shot(kind + "_7_rende")
+	_stand(l.position() + (player.global_position - l.position()).normalized() * 1.7, l.position())
+	await _seconds(0.3)
+	if l.npc._prompt() != "":
+		l.npc._on_interacted(player)
+		await _seconds(1.5)
+		await _shot(kind + "_8_algema")
+	await _until(func() -> bool: return s.how != "" or s.fight.count_state([Opponent.State.SURRENDER]) == 0, 6.0)
+	if s.how != "":
+		await _talk_to("vitima")
+		await _seconds(1.0)
+		await _shot(kind + "_9_vitima")

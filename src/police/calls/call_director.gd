@@ -80,12 +80,13 @@ func _physics_process(delta: float) -> void:
 
 
 func _step_active(delta: float) -> void:
-	if not scene.entered and scene.elapsed > ARRIVE_LIMIT:
-		police.radio("expirou", [["central", CallBook.radio("expirou", scene.words)]])
+	if not scene.entered and scene.elapsed > float(scene.def.get("limite", ARRIVE_LIMIT)):
+		police.radio("expirou", [["central", CallBook.fill(String(scene.def.expirou), scene.words) if scene.def.has("expirou")
+			else CallBook.radio("expirou", scene.words)]])
 		GameState.service_count("chamados_perdidos")
 		scene.finish("")
 		return
-	if police.can_act() and scene.radio_text() == "" and Input.is_action_pressed("radio"):
+	if police.can_act() and scene.radio_text() == "" and police.confrontation == null and Input.is_action_pressed("radio"):
 		if hold >= 0.0:
 			hold = minf(1.0, hold + delta / HOLD_TIME)
 		if hold >= 1.0:
@@ -151,6 +152,8 @@ func _draw(banned: Array[String]) -> String:
 	for k: String in CallBook.types():
 		if banned.has(k) or _recent.has(k) or not CallBook.open_at(k, h):
 			continue
+		if GameState.service_total("chamados") < int(CallBook.type(k).get("depois_de", 0)):
+			continue
 		weights[k] = float(CallBook.type(k).get("peso", 1.0))
 		total += weights[k]
 	var x := randf() * total
@@ -177,6 +180,8 @@ static func make(kind: String) -> CallScene:
 			return CallPatrol.new()
 		"denuncia":
 			return CallReport.new()
+		"assalto":
+			return CallRobbery.new()
 	push_error("[CallDirector] tipo de chamado sem cena: %s" % kind)
 	return CallScene.new()
 

@@ -103,7 +103,10 @@
   "plateia": {
     "tensa": ["Olha lá... mais um.", "Filma, filma!", "Não fez nada, eu tava aqui!", "Deixa a pessoa trabalhar!", "Aborda assim lá na orla também?"],
     "calma": ["Tá tudo bem aí?", "Deixa o policial trabalhar, gente.", "Esse aí pelo menos conversa direito."],
-    "arma": ["Pra que essa arma, moço?", "Guarda isso! Tem criança na rua!", "Ai, meu Deus. Vem, vem pra cá.", "Aconteceu alguma coisa? Guarda isso!"]
+    "arma": [
+      "Pra que essa arma, moço?", "Guarda isso! Tem criança na rua!", "Ai, meu Deus. Vem, vem pra cá.",
+      "Aconteceu alguma coisa? Guarda isso!"
+    ]
   },
   "conducao": [
     "Devagar, o chão tá ruim.", "Dá pra afrouxar um pouco?", "Minha família vai ver isso.", "Quanto tempo demora lá?",
@@ -179,7 +182,9 @@
     "fuga_custodia": {"rep": {"corporacao": -5}, "xp": 0, "registro": "Pessoa sob custódia foi embora"},
     "fuga_conversa_gentil": {"rep": {"comunidade": 1}, "xp": 12, "registro": "Correu de medo: conversa e liberação"},
     "fuga_conversa_seca": {"rep": {}, "xp": 6, "registro": "Correu de medo: liberação seca"},
-    "fuga_escapou": {"rep": {"corporacao": -1}, "xp": 0, "registro": "Fuga a pé: não foi alcançada"}
+    "fuga_escapou": {"rep": {"corporacao": -1}, "xp": 0, "registro": "Fuga a pé: não foi alcançada"},
+    "promessa_cumprida": {"rep": {"comunidade": 3}, "xp": 20, "registro": "Promessa cumprida"},
+    "promessa_quebrada": {"rep": {"comunidade": -3}, "xp": 0, "registro": "Promessa não cumprida"}
   },
   "perseguicao": {
     "grito": ["Polícia! Para!", "Para aí! Ninguém vai te machucar!", "Ei! Parad{o}!", "Não faz isso, para!", "Chega! Para de correr!"],
@@ -203,5 +208,11 @@
     "central_escapou": ["Copiado. Ninguém se machucou, já valeu. Volta pra patrulha.", "Tudo bem, Ventura. Fica pra outra."],
     "radio_fim": ["Central, alcancei. Tá tudo tranquilo por aqui.", "Parou {na_rua}, Central. Tá sob controle."],
     "central_fim": ["Copiado. Respira primeiro, conversa depois.", "Boa, Ventura. Qualquer coisa, chama."]
+  },
+  "promessa": {
+    "cumpriu": [
+      "Olha só quem veio! Vou guardar a placa de vez.", "O senhor veio mesmo. Faz tempo que ninguém cumpre nada por aqui.",
+      "Palavra é palavra, né? Quer um café? Por conta da casa."
+    ]
   }
 }

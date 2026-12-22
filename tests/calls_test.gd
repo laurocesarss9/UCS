@@ -15,8 +15,12 @@ const CASES := {
 	"mal_subito": ["_medical_good", "_medical_late"],
 	"ronda": ["_patrol"],
 	"denuncia": ["_report_observed", "_report_talk", "_report_search"],
+	"assalto": ["_robbery_talk", "_robbery_silent", "_robbery_ignored", "_robbery_fight", "_robbery_mistake"],
+	"promessa": ["_promise"],
 	"central": ["_director"],
 }
+
+const FightBot := preload("res://tools/fight_bot.gd")
 
 var calls: CallDirector
 
@@ -53,8 +57,9 @@ func _ready() -> void:
 
 # ------------------------------------------------------------------ comum
 
-## Oferece, atende e leva Ventura até o lugar.
-func _go(kind: String, forced: Dictionary = {}) -> CallScene:
+## Oferece, atende e leva Ventura até o lugar (ou, com `away`, até uma calçada a mais ou menos essa
+## distância dele).
+func _go(kind: String, forced: Dictionary = {}, away: float = 0.0) -> CallScene:
 	CallBook.forced = forced
 	for i in 5:
 		if calls.offer(kind):
@@ -70,7 +75,16 @@ func _go(kind: String, forced: Dictionary = {}) -> CallScene:
 	_check(not world.layout.is_inside_building(s.place.x, s.place.z), "%s dentro de um prédio em %s" % [kind, s.place])
 	calls.accept()
 	_check(WorldRegistry.markers.has("chamado"), "sem marcador do chamado")
-	_put(s.place + Vector3(0, 0, 0))
+	var at := s.place
+	if away > 0.0:
+		var best := INF
+		for id in world.layout.ped.nodes_near(s.place, away + 14.0):
+			var p := world.layout.ped.position(id)
+			var off := absf(p.distance_to(s.place) - away)
+			if off < best:
+				best = off
+				at = p
+	_put(at)
 	await _until(func() -> bool: return s.entered, 6.0)
 	_check(s.entered, "a cena não começou")
 	await _seconds(0.4)
@@ -123,12 +137,18 @@ func _clean(test: String) -> void:
 	await _seconds(1.0)
 	_move_away()
 	await _until(func() -> bool: return calls._closing.is_empty() and get_tree().get_nodes_in_group("apoio").is_empty(), 60.0)
-	_check(get_tree().get_nodes_in_group("apoio").is_empty(), "%s: a viatura não foi embora" % test)
+	var units := ""
+	for u: SupportUnit in get_tree().get_nodes_in_group("apoio"):
+		units += " %s: %s, espera %.1f, policial em %s, passo %d/%d, %d a bordo" % [u.kind, SupportUnit.Phase.keys()[u.phase], u._timer,
+			str(u.officer.global_position) if u.officer != null else "-", u._walk_i, u._officer_path.size(), u._passengers.size()]
+	_check(units == "", "%s: a viatura não foi embora%s" % [test, units])
 	_check(calls._closing.is_empty(), "%s: a cena não se desfez" % test)
 	for s in calls._closing.duplicate():
 		print("    sobra: ", s._leaving, " filhos ", s.get_children())
 	police.reset()
 	await _seconds(0.3)
+	# quem se assustou leva alguns segundos para se levantar
+	await _until(func() -> bool: return police.find_children("Panico*", "", false, false).is_empty(), 8.0)
 	_check(WorldRegistry.markers.is_empty(), "%s: marcadores sobrando %s" % [test, WorldRegistry.markers.keys()])
 	_check(not DialogueManager.is_active() and player.control_enabled, "%s: controle preso" % test)
 	var stuck := 0
@@ -515,6 +535,237 @@ func _patrol() -> void:
 		await _seconds(0.1)
 	_ended("ronda", "feita")
 	_check((GameState.service.registros as Array).size() == notes + 2, "o rumor e a ronda foram para a folha de serviço")
+
+
+# ------------------------------------------------------------------ assalto
+
+func _begin_robbery(id: String, away: float = 21.0) -> CallRobbery:
+	var s: CallRobbery = await _go("assalto", {"variantes": id}, away)
+	if s == null:
+		return null
+	_check(s.fight != null and s.fight.phase == Confrontation.Phase.SNEAK, "%s: o confronto começa sem ninguém perceber" % id)
+	if s.fight == null:
+		return null
+	var l := s.fight.foes[0]
+	_check(l.has_gun_out() and l.threatens == s.people.vitima, "%s: a arma está apontada para quem atende" % id)
+	_check(police.is_threat(l.npc), "%s: quem ameaça alguém é ameaça" % id)
+	return s
+
+
+## Espera a situação se resolver com um robô que termina o serviço (algemar, socorrer).
+func _wrap_up(s: CallRobbery, limit: float = 60.0) -> void:
+	var bot := FightBot.new(s.fight)
+	var t := 0.0
+	while t < limit and s.how == "" and s.fight != null:
+		bot.tick(1.0 / 60.0)
+		await get_tree().physics_frame
+		t += 1.0 / 60.0
+	bot.stop()
+	_check(s.how != "", "o assalto se resolve (%.0f s)" % t)
+
+
+## Conversando, nas três histórias.
+func _robbery_talk() -> void:
+	for id: String in ["nervoso", "dupla", "cobrador"]:
+		GameState.flags.erase("pista_cobranca")
+		var s := await _begin_robbery(id)
+		if s == null:
+			return
+		await _seconds(6.0)
+		if not await _settle_by_talking(s, id):
+			return
+		_check(s.how == ("brinquedo" if id == "nervoso" else "conversa"), "%s: terminou em '%s'" % [id, s.how])
+		await _seconds(0.3)
+		await _talk(s, "vitima")
+		match id:
+			"nervoso":
+				DialogueManager.choose(0)
+				await _advance_to_end()
+				_ended("assalto", "relatorio_inteiro")
+			"dupla":
+				DialogueManager.choose(1)
+				await _advance_to_end()
+				_ended("assalto", "registrado")
+			"cobrador":
+				DialogueManager.choose(0)
+				await _advance_to_end()
+				_ended("assalto", "pista_cobranca")
+				_check(GameState.get_flag("pista_cobranca") == true, "a pista fica guardada")
+		if id != "cobrador":
+			await _clean("_robbery_talk " + id)
+
+
+func _settle_by_talking(s: CallRobbery, id: String) -> bool:
+	_check(s.fight.phase in [Confrontation.Phase.SNEAK, Confrontation.Phase.STANDOFF], "%s: ninguém dispara sozinho" % id)
+	s.fight.alarm(s.fight.foes[0])
+	await _seconds(0.6)
+	_check(s.people.vitima.rig.pose == "cower", "%s: quem atende se abaixa" % id)
+	# chega mais perto, andando, para conversar
+	var l := s.fight.leader()
+	await _walk_player(l.position().lerp(player.global_position, 11.0 / maxf(l.position().distance_to(player.global_position), 11.0)), 12.0)
+	_check(s.fight != null and s.fight.can_talk(), "%s: dá para conversar" % id)
+	if s.fight == null or not s.fight.can_talk():
+		return false
+	police.give_order()
+	await _seconds(0.2)
+	await _talk_down(s.fight)
+	await _seconds(0.5)
+	_check(l.state == Opponent.State.SURRENDER, "%s: larga a arma conversando" % id)
+	await _wrap_up(s)
+	return s.how != ""
+
+
+## Por trás, sem ninguém perceber.
+func _robbery_silent() -> void:
+	var s := await _begin_robbery("cobrador")
+	if s == null:
+		return
+	var o := s.fight.foes[0]
+	var back := o.npc.global_transform.basis.z
+	player.crouching = true
+	_put(o.position() + back * 1.7)
+	await _seconds(0.4)
+	_check(o.npc._prompt() == "Render em silêncio", "pelas costas: '%s' (percebeu %.2f, a %.2f m, fase %d, abaixado %s, em %s)" % [o.npc._prompt(), o.aware,
+		o.position().distance_to(player.global_position), s.fight.phase, player.is_low(), str(o.position())])
+	o.npc._on_interacted(player)
+	await _until(func() -> bool: return s.how != "", 14.0)
+	_check(s.how == "silencio", "rendição silenciosa: '%s'" % s.how)
+	await _talk(s, "vitima")
+	DialogueManager.choose(1)
+	await _advance_to_end()
+	_ended("assalto", "calou")
+
+
+## Ninguém aparece: vão embora com o dinheiro, correndo pela rua até sumir.
+func _robbery_ignored() -> void:
+	var s := await _begin_robbery("dupla", 60.0)
+	if s == null:
+		return
+	s._left = 2.0
+	await _until(func() -> bool: return s.how != "" or calls.state == CallDirector.State.QUIET, 30.0)
+	_check(s.how == "fugiram", "sem polícia, fogem: '%s'" % s.how)
+	_check(session.crowd._running.size() >= 1, "e saem correndo pela rua (%d)" % session.crowd._running.size())
+	if calls.state == CallDirector.State.ACTIVE:
+		await _talk(s, "vitima")
+		await _advance_to_end()
+	_ended("assalto", "fugiram")
+	_move_away()
+	await _until(func() -> bool: return session.crowd._running.is_empty(), 20.0)
+	_check(session.crowd._running.is_empty(), "e somem quando ninguém vê")
+
+
+## O apoio chega a pé e ajuda no confronto.
+func _robbery_fight() -> void:
+	var s := await _begin_robbery("dupla", 24.0)
+	if s == null:
+		return
+	s._backup_t = 1.0
+	await _until(func() -> bool: return s._officer != null, 6.0)
+	_check(s._officer != null, "o apoio surge na esquina")
+	if s._officer == null:
+		return
+	_check(s._officer.global_position.distance_to(player.global_position) > 30.0, "longe da vista (%.0f m)" % s._officer.global_position.distance_to(player.global_position))
+	await _until(func() -> bool: return s._joined, 45.0)
+	_check(s._joined and s.fight != null and s.fight.allies.size() == 1, "e entra na situação")
+	if s.fight == null:
+		return
+	player.use_input_override = true
+	s.fight.open_fire(false)
+	await _wrap_up(s, 120.0)
+	player.use_input_override = false
+	_check(s.how in ["rendicao", "feridos", "fugiram"], "com disparos: '%s'" % s.how)
+	if s.how == "" or calls.state != CallDirector.State.ACTIVE:
+		return
+	await _seconds(0.4)
+	_near(s.people.vitima)
+	await _seconds(0.2)
+	(s.people.vitima as NPC)._on_interacted(player)
+	await _advance(20.0, func() -> bool: return not DialogueManager.is_active() or DialogueManager.is_awaiting_choice())
+	if DialogueManager.is_awaiting_choice():
+		DialogueManager.choose(1)
+	await _advance_to_end()
+	_check(calls.last_kind == "assalto" and calls.last_outcome in ["com_feridos", "registrado", "fugiram"], "fim: '%s'" % calls.last_outcome)
+
+
+## Atirar em quem segurava um brinquedo.
+func _robbery_mistake() -> void:
+	var s := await _begin_robbery("nervoso")
+	if s == null:
+		return
+	var rep := int(GameState.reputation.comunidade)
+	var o := s.fight.foes[0]
+	s.fight.shots += 1
+	s.fight.open_fire(true)
+	if o.is_active():
+		o.fall()
+	else:
+		o.state = Opponent.State.WOUNDED          # já tinha largado
+	await _wrap_up(s)
+	_check(s.how == "engano", "brinquedo: '%s'" % s.how)
+	_check(int(GameState.reputation.comunidade) <= rep - 7, "pesa na reputação (%d → %d)" % [rep, int(GameState.reputation.comunidade)])
+	await _seconds(0.3)
+	_near(s.people.vitima)
+	await _seconds(0.2)
+	(s.people.vitima as NPC)._on_interacted(player)
+	await _advance_to_end(10.0)
+	_ended("assalto", "com_feridos")
+
+
+## Prometer voltar no fim da tarde: cumprir e não cumprir.
+func _promise() -> void:
+	var s := await _begin_robbery("dupla")
+	if s == null:
+		return
+	world.time_of_day.set_hour(14.0)
+	if not await _settle_by_talking(s, "dupla"):
+		return
+	await _seconds(0.3)
+	var owner_file: PersonFile = s.files.vitima
+	await _talk(s, "vitima")
+	await _choose_text("Palavra")
+	await _advance_to_end()
+	_ended("assalto", "ronda_prometida")
+	_check(Promises.list().size() == 1, "a promessa fica anotada")
+	var door := police.promises._door(Promises.list()[0])
+	await _clean("_promise (fim do chamado)")
+	_check(police.promises._npc == null, "antes da hora, ninguém espera")
+	world.time_of_day.set_hour(17.0)
+	_put(door + Vector3(6, 0, 6))
+	await _seconds(1.5)
+	var n := police.promises._npc
+	_check(n != null and WorldRegistry.markers.has("promessa"), "no fim da tarde, a pessoa espera na porta")
+	if n != null:
+		var rep := int(GameState.reputation.comunidade)
+		_near(n)
+		await _seconds(0.3)
+		_check(n._prompt().begins_with("Cumprimentar"), "aviso: '%s'" % n._prompt())
+		n._on_interacted(player)
+		await _seconds(0.3)
+		_check(Promises.list().is_empty() and int(GameState.reputation.comunidade) == rep + 3, "cumprida: rende confiança")
+	_move_away()
+	await _seconds(8.0)
+	# agora sem aparecer
+	world.time_of_day.set_hour(12.0)
+	police.promises.make(world.layout.shops[0], owner_file, "Dona do comércio")
+	await _seconds(1.2)
+	world.time_of_day.set_hour(17.0)
+	await _seconds(1.2)
+	var before := int(GameState.reputation.comunidade)
+	world.time_of_day.set_hour(20.0)
+	await _seconds(1.5)
+	_check(Promises.list().is_empty() and int(GameState.reputation.comunidade) == before - 3, "não cumprida: custa confiança")
+	_check(not WorldRegistry.markers.has("promessa"), "e o marcador some")
+	world.time_of_day.set_hour(19.0)
+
+
+func _choose_text(part: String) -> void:
+	var list: Array = DialogueManager.current_line.get("choices", [])
+	for i in list.size():
+		if String(list[i].text).contains(part):
+			DialogueManager.choose(i)
+			await get_tree().physics_frame
+			return
+	_fail("nenhuma escolha com '%s' em %s" % [part, _choice_text()])
 
 
 # ------------------------------------------------------------------ denúncia

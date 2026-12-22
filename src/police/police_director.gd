@@ -24,6 +24,7 @@ var world_root: Node3D
 var radio_net: PoliceRadio
 var witnesses: Witnesses
 var calls: CallDirector
+var promises: Promises
 var encounter: Encounter
 var custody: Custody
 var pursuit: Pursuit
@@ -60,6 +61,9 @@ func setup(w: World, p: Player, cam: CameraRig, c: Crowd) -> void:
 	calls = CallDirector.new()
 	add_child(calls)
 	calls.setup(self)
+	promises = Promises.new()
+	add_child(promises)
+	promises.setup(self)
 	gunplay = Gunplay.new()
 	add_child(gunplay)
 	gunplay.setup(self)
@@ -74,6 +78,7 @@ func reset() -> void:
 	set_aim(false)
 	target = null
 	calls.cancel()
+	promises.reset()
 	if encounter != null:
 		encounter.cancel()
 	if custody != null:

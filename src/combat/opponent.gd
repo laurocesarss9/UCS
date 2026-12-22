@@ -33,6 +33,7 @@ var shots := 0
 var toy := false                   # a arma era de brinquedo
 var caught := false                # Ventura está com ele agora (rendendo, algemando)
 var waited := 0.0                  # há quanto tempo espera algema ou socorro
+var threatens: Node3D = null       # em quem está com a arma apontada desde o começo (um assalto)
 
 var _t := 0.0
 var _check := 0.0
@@ -63,6 +64,9 @@ func setup(p_fight: Confrontation, d: Dictionary) -> void:
 	post_yaw = float(d.get("yaw", npc.rotation.y))
 	post_pose = String(d.get("pose", "arms_crossed"))
 	beat.assign(d.get("ronda", []))
+	threatens = d.get("ameaca")
+	if threatens != null:
+		show_gun(true)
 	_t = p_fight.rng.randf_range(0.0, 2.0)
 
 
@@ -129,6 +133,8 @@ func _stand_guard(delta: float) -> void:
 				npc.rig.pose = post_pose
 			elif npc.rig.pose != "idle":
 				npc.rig.pose = "idle"
+	if threatens != null and is_instance_valid(threatens):
+		aim_at(threatens.global_position + Vector3(0, 1.2, 0) if aware < 0.35 else null)
 	_check -= delta
 	if _check > 0.0:
 		return
@@ -148,7 +154,7 @@ func _stand_guard(delta: float) -> void:
 		aware = maxf(0.0, aware - 0.15 * 0.14)
 		if aware < 0.2 and npc.rig.look_target != null:
 			npc.rig.look_target = null
-			if beat.is_empty():
+			if beat.is_empty() and threatens == null:
 				npc.face_point(npc.global_position + Vector3(-sin(post_yaw), 0, -cos(post_yaw)))
 
 

@@ -211,6 +211,8 @@ func _update_panel() -> void:
 			if cuff > 0:
 				parts.append("algeme %s" % ("quem se rendeu" if cuff == 1 else "os %d que se renderam" % cuff))
 			_text.text = _sentence(parts)
+	if f.note != "" and f.phase in [Confrontation.Phase.SNEAK, Confrontation.Phase.STANDOFF]:
+		_text.text += ("\n" if _text.text != "" else "") + f.note
 	_title.add_theme_color_override("font_color", UITheme.POSITIVE if f.phase == Confrontation.Phase.AFTERMATH
 		else (UITheme.ACCENT if f.phase == Confrontation.Phase.SNEAK else UITheme.DANGER))
 

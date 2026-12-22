@@ -61,7 +61,7 @@ func reset() -> void:
 	xp = 0
 	chapter = 0
 	play_time = 0.0
-	service = {"contadores": {}, "registros": [], "pessoas": {}}
+	service = {"contadores": {}, "registros": [], "pessoas": {}, "promessas": []}
 
 
 # --- Folha de serviço ---
@@ -208,6 +208,6 @@ func from_dict(d: Dictionary) -> void:
 	# salvamentos anteriores à 0.3.0 não têm folha de serviço
 	var s: Variant = d.get("service", {})
 	if s is Dictionary:
-		for k: String in ["contadores", "registros", "pessoas"]:
+		for k: String in ["contadores", "registros", "pessoas", "promessas"]:
 			if typeof((s as Dictionary).get(k)) == typeof(service[k]):
 				service[k] = s[k]

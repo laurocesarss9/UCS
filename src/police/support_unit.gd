@@ -48,6 +48,8 @@ var _passengers: Array[Dictionary] = []  # {npc, path, i, wait}: quem está indo
 var _side := Vector3.RIGHT             # lado da calçada
 var _walk_i := 0
 var _officer_path := PackedVector3Array()
+var _stuck := 0.0                  # segundos parada por causa de alguém na pista
+var _walk_t := 0.0                 # tempo que o policial ainda tem para chegar (depois, dá-se por chegado)
 var _engine: AudioStreamPlayer3D
 
 
@@ -146,6 +148,10 @@ func _physics_process(delta: float) -> void:
 			_v = move_toward(_v, 0.0, delta * 11.0) if _blocked() else minf(want, _v + delta * 6.0)
 			_s = maxf(0.0, _s - _v * delta)
 			vehicle.position = stop_point - _dir * _s
+			_stuck = _stuck + delta if _v < 0.1 and _s > 0.02 else 0.0
+			if _stuck > 2.5:
+				stop_point -= _dir * _s          # há alguém parado na pista: para antes e segue a pé
+				_s = 0.0
 			if _s <= 0.02:
 				_arrive()
 		Phase.ON_SCENE:
@@ -201,15 +207,20 @@ func _spawn_vehicle() -> void:
 	AudioManager.play_sfx_3d("sirene_curta", stop_point - _dir * minf(_s, 30.0), 2.0, 1.0, 140.0)
 
 
+## Farda do Grupamento para quem vem ajudar; o rosto e a pele são sorteados.
+static func officer_look(gender: String) -> Dictionary:
+	return {
+		"skin": Appearance.SKIN_TONES[randi() % Appearance.SKIN_TONES.size()], "hair": "bun" if gender == "f" else "buzz",
+		"hair_color": Appearance.HAIR_COLORS[randi() % 4], "outfit": "tactical", "top": "#4B525B", "bottom": "#454B53",
+		"shoes": "#141414", "height": 0.96 if gender == "f" else 1.0, "extras": ["vest", "belt", "radio", "cap"],
+	}
+
+
 func _arrive() -> void:
 	phase = Phase.ON_SCENE
 	_engine.stop()
 	AudioManager.play_sfx_3d("carro_porta", vehicle.global_position, -2.0)
-	var look := {
-		"skin": Appearance.SKIN_TONES[randi() % Appearance.SKIN_TONES.size()], "hair": "bun" if officer_gender == "f" else "buzz",
-		"hair_color": Appearance.HAIR_COLORS[randi() % 4], "outfit": "tactical", "top": "#4B525B", "bottom": "#454B53",
-		"shoes": "#141414", "height": 0.96 if officer_gender == "f" else 1.0, "extras": ["vest", "belt", "radio", "cap"],
-	}
+	var look := officer_look(officer_gender)
 	if kind == "ambulancia":
 		look.merge({"outfit": "hoodie", "top": "#C8401E", "bottom": "#23395B", "extras": ["belt", "radio"]}, true)
 	var a := Appearance.from_dict(look)
@@ -227,6 +238,7 @@ func _arrive() -> void:
 		back.y = 0.0
 		_officer_path.append_array(_on_foot(meeting_point(), to + back.normalized() * minf(0.85, back.length())))
 	_walk_i = 0
+	_walk_t = 10.0 + PedGraph.length_of(_officer_path) / 1.1
 
 
 func _attend_point() -> Vector3:
@@ -249,7 +261,10 @@ func _walk_officer(delta: float) -> void:
 	var speed := 1.7
 	if kind == "ambulancia":
 		speed = 1.05 if not _passengers.is_empty() else 2.6
-	if officer.drive(_officer_path[_walk_i], speed, delta) < 0.12:
+	_walk_t -= delta
+	if phase == Phase.ON_SCENE and _walk_t <= 0.0:
+		_walk_i = _officer_path.size() - 1        # algo no caminho: chegou o mais perto que deu
+	if officer.drive(_officer_path[_walk_i], speed, delta) < 0.12 or phase == Phase.ON_SCENE and _walk_t <= 0.0:
 		_walk_i += 1
 		if _walk_i >= _officer_path.size() and phase == Phase.ON_SCENE:
 			officer.rig.pose = "idle"
