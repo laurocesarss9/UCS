@@ -73,6 +73,43 @@ static func stall(rng: RandomNumberGenerator, cloth: Color) -> StaticBody3D:
 	return _body(mb, "Tabuleiro", Vector3(1.4, 0.9, 0.64), Vector3(0, 0.45, 0))
 
 
+## Cacos de farol e de lanterna espalhados no asfalto.
+static func shards(rng: RandomNumberGenerator) -> MeshInstance3D:
+	var mb := MeshBuilder.new()
+	var tints := [Color(0.78, 0.83, 0.86, Materials.K_GLASS), Color(0.62, 0.05, 0.04, Materials.K_PLASTIC),
+		Color(0.86, 0.42, 0.08, Materials.K_PLASTIC), Color(0.07, 0.07, 0.08, Materials.K_PLASTIC)]
+	for k in 34:
+		var a := rng.randf() * TAU
+		var r := sqrt(rng.randf()) * 1.05
+		var turn := Basis(Vector3.UP, rng.randf() * TAU) * Basis(Vector3.RIGHT, rng.randf_range(-0.3, 0.3))
+		mb.add_box_xf(Transform3D(turn, Vector3(cos(a) * r, 0.012, sin(a) * r * 0.8)),
+			Vector3(rng.randf_range(0.02, 0.1), 0.006, rng.randf_range(0.02, 0.07)), tints[rng.randi() % tints.size()])
+	return mb.to_instance(Materials.get_material("prop"), "Cacos", false)
+
+
+## Celular largado num banco, com a tela acesa.
+static func phone() -> MeshInstance3D:
+	var mb := MeshBuilder.new()
+	var lay := Transform3D(Basis(Vector3.UP, 0.5) * Basis(Vector3.RIGHT, 0.12), Vector3.ZERO)
+	mb.add_box_xf(lay, Vector3(0.078, 0.01, 0.16), Color(0.05, 0.05, 0.06, Materials.K_PLASTIC))
+	mb.add_box_xf(lay * Transform3D(Basis.IDENTITY, Vector3(0, 0.006, 0)), Vector3(0.07, 0.002, 0.148), Color(0.55, 0.78, 0.95, Materials.K_EMISSIVE), Vector2(1.6, 1.6))
+	return mb.to_instance(Materials.get_material("prop"), "Celular", false)
+
+
+## Sacola de compras virada, com as laranjas soltas.
+static func groceries(rng: RandomNumberGenerator) -> MeshInstance3D:
+	var mb := MeshBuilder.new()
+	mb.add_box_xf(Transform3D(Basis(Vector3.UP, 0.4) * Basis(Vector3.FORWARD, 1.2), Vector3(-0.08, 0.1, 0.02)), Vector3(0.2, 0.3, 0.16), Color(0.72, 0.6, 0.42, Materials.K_MATTE))
+	var fruit := SphereMesh.new()
+	fruit.radius = 0.038
+	fruit.height = 0.076
+	fruit.radial_segments = 10
+	fruit.rings = 6
+	for k in 5:
+		mb.add_primitive(fruit, Transform3D(Basis.IDENTITY, Vector3(rng.randf_range(0.0, 0.2), 0.04, rng.randf_range(-0.12, 0.14))), Color(0.93, 0.5, 0.08, Materials.K_PLASTIC))
+	return mb.to_instance(Materials.get_material("prop"), "Compras", false)
+
+
 static func _body(mb: MeshBuilder, id: String, size: Vector3, center: Vector3) -> StaticBody3D:
 	var b := StaticBody3D.new()
 	b.name = id

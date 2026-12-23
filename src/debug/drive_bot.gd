@@ -2,7 +2,7 @@ class_name DriveBot
 extends RefCounted
 ## Robô ao volante, para testes e fotos: segue a malha das ruas (RoadNetwork) até um lugar, com os mesmos
 ## comandos de quem joga (Driving.autopilot). Não olha sinal, a não ser que `wait` mande parar; o trânsito, só com
-## `careful`: anda atrás de quem se move e passa ao lado de quem está parado.
+## `careful`: anda atrás de quem se move, espera na fila do sinal e passa ao lado de quem parou de vez.
 
 const LOOK_EVERY := 0.1                 # de quanto em quanto tempo olha a rua (s)
 const SIDE_STEP := 0.35                  # desvios que tenta: de tanto em tanto, para os dois lados (m)
@@ -12,6 +12,7 @@ const PASS := 14.0                      # quanto o desvio tem de estar livre à 
 const PASSING := 4.5                    # a que velocidade passa ao lado de quem está parado (m/s)
 const GIVE_UP := 2.5                    # encostado em alguma coisa por mais que isto (s): dá ré
 const BACK := 1.7                       # por quanto tempo (s)
+const PATIENCE := 40.0                  # atrás de quem só espera a vez dele, antes de procurar por onde passar (s)
 
 var driving: Driving
 var cruise := 13.0                      # m/s
@@ -31,6 +32,7 @@ var _free := INF                        # e até que velocidade a rua à frente 
 var _look_t := 0.0
 var _held := 0.0                        # segundos parado querendo andar
 var _back := 0.0
+var _queue_t := 0.0                     # segundos parado na fila
 var _probe := PhysicsShapeQueryParameters3D.new()
 
 
@@ -121,6 +123,7 @@ func tick(delta: float) -> void:
 		limit = 0.0
 	if careful:
 		_look_t -= delta
+		_queue_t = _queue_t + delta if absf(v) < 0.5 else 0.0
 		if _look_t <= 0.0:
 			_look_t = LOOK_EVERY
 			_look(car)
@@ -186,7 +189,7 @@ func _look(car: Vehicle) -> void:
 		_slip(near, car, far)
 		return
 	var top := INF
-	if hit.who == null or absf((hit.who as RoadMover).speed) < 1.0:
+	if hit.who == null or absf((hit.who as RoadMover).speed) < 1.0 and not (_is_waiting(hit.who, car) and _queue_t < PATIENCE):
 		# por onde dá para ir mais longe, com o menor desvio
 		var reach := maxf(PASS, float(hit.at) + 7.0)
 		for i in int(SIDE_MOST / SIDE_STEP) * 2 + 1:
@@ -204,6 +207,12 @@ func _look(car: Vehicle) -> void:
 	var m: RoadMover = hit.who
 	var along := maxf(m.velocity().dot(-car.global_transform.basis.z), 0.0) if m != null else 0.0
 	_free = minf(along + sqrt(maxf(float(hit.at) - 2.6, 0.0) * 5.0), maxf(top, along))
+
+
+## Parado na frente dele, no mesmo rumo, mas só até o sinal abrir ou a fila andar?
+func _is_waiting(m: RoadMover, car: Vehicle) -> bool:
+	var c := m.owner as TrafficCar
+	return c != null and (c.trip == null or not c.trip.blocks and not c.trip.is_docked()) and m.fwd.dot(-car.global_transform.basis.z) > 0.5
 
 
 ## Ainda não chegou ao lado por onde vai passar: devagar o bastante para chegar antes do obstáculo.

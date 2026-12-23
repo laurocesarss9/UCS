@@ -73,19 +73,22 @@ func _go(kind: String, forced: Dictionary = {}, away: float = 0.0) -> CallScene:
 	if calls.scene == null:
 		return null
 	var s := calls.scene
-	_check(s.place.distance_to(player.global_position) < 260.0, "%s longe demais: %.0f m" % [kind, s.place.distance_to(player.global_position)])
+	_check(s.place.distance_to(player.global_position) < s.reach.y + 30.0, "%s longe demais: %.0f m" % [kind, s.place.distance_to(player.global_position)])
 	_check(not world.layout.is_inside_building(s.place.x, s.place.z), "%s dentro de um prédio em %s" % [kind, s.place])
 	calls.accept()
 	_check(WorldRegistry.markers.has("chamado"), "sem marcador do chamado")
 	var at := s.place
 	if away > 0.0:
+		# a tantos metros de caminhada, pela calçada: em linha reta poderia ser um beco atrás de um muro
+		var ped := world.layout.ped
 		var best := INF
-		for id in world.layout.ped.nodes_near(s.place, away + 14.0):
-			var p := world.layout.ped.position(id)
-			var off := absf(p.distance_to(s.place) - away)
+		for id in ped.nodes_near(s.place, away + 14.0):
+			if ped.kinds[id] != PedGraph.Kind.WALK or ped.position(id).distance_to(s.place) > CallScene.SPAWN_RANGE - 4.0:
+				continue
+			var off := absf(PedGraph.length_of(ped.route(ped.position(id), s.place)) - away)
 			if off < best:
 				best = off
-				at = p
+				at = ped.position(id)
 	_put(at)
 	await _until(func() -> bool: return s.entered, 6.0)
 	_check(s.entered, "a cena não começou")
@@ -127,8 +130,8 @@ func _talk(s: CallScene, key: String) -> void:
 	_check(n._prompt() != "", "sem aviso de interação com %s em %s" % [key, s.kind])
 	n._on_interacted(player)
 	_check(DialogueManager.is_active(), "a conversa com %s não abriu" % key)
-	if DialogueManager.is_active():
-		await _advance_to_choice(20.0)
+	# até a primeira escolha, ou até o fim da conversa que não tem nenhuma
+	await _advance(20.0, func() -> bool: return not DialogueManager.is_active() or DialogueManager.is_awaiting_choice())
 
 
 func _ended(kind: String, outcome: String) -> void:
@@ -156,13 +159,16 @@ func _clean(test: String) -> void:
 	police.reset()
 	await _seconds(0.3)
 	# quem se encolheu leva alguns segundos para se levantar; quem correu, para chegar aonde ia
-	await _until(func() -> bool: return police.find_children("Panico*", "", false, false).is_empty(), 28.0)
+	await _until(func() -> bool: return get_tree().get_nodes_in_group(Panic.GROUP).is_empty(), 28.0)
 	_check(WorldRegistry.markers.is_empty(), "%s: marcadores sobrando %s" % [test, WorldRegistry.markers.keys()])
 	_check(not DialogueManager.is_active() and player.control_enabled, "%s: controle preso" % test)
 	# quem está subindo ou descendo de um ônibus é assunto da linha, não da cena
 	var bus := session.traffic.buses
 	var stuck := (session.crowd.active + session.crowd.guests).filter(func(n: NPC) -> bool: return (n.busy_by != null or n.held) and n.busy_by != bus)
-	_check(stuck.is_empty(), "%s: %d pessoas presas" % [test, stuck.size()])
+	_check(stuck.is_empty(), "%s: %d pessoas presas: %s" % [test, stuck.size(), "; ".join(stuck.map(func(n: NPC) -> String:
+		var by: Object = n.busy_by
+		return "%s em %s, %s, por %s%s" % [n.name, n.global_position, n.rig.pose, by.name if by is Node else str(by),
+			" (ativo: %s)" % by.active if by is Panic else ""]))])
 	var left := session.crowd.guests.filter(func(n: NPC) -> bool: return n.busy_by != bus)
 	_check(left.is_empty(), "%s: %d figurantes de cena esquecidos" % [test, left.size()])
 	_check(player.rig.pose == "idle", "%s: pose do Ventura: %s" % [test, player.rig.pose])
@@ -257,13 +263,13 @@ func _dispute_alone() -> void:
 	if s == null:
 		return
 	_put(s.place + s.along * 9.0)
-	for i in CallDispute.SHOVES:
+	for i in Quarrel.SHOVES:
 		_check(calls.state == CallDirector.State.ACTIVE, "acabou antes da hora")
-		var before := s._tension
+		var before := s.quarrel.tension
 		await _seconds(1.0)
-		_check(s._tension > before or s._shoving > 0.0, "a tensão não sobe")
-		s._tension = 0.98       # (de verdade, leva perto de um minuto)
-		await _until(func() -> bool: return calls.scene == null or s._shoves > i, 6.0)
+		_check(s.quarrel.tension > before or s.quarrel.shoving > 0.0, "a tensão não sobe")
+		s.quarrel.tension = 0.98       # (de verdade, leva perto de um minuto)
+		await _until(func() -> bool: return calls.scene == null or s.quarrel.shoves > i, 6.0)
 		await _seconds(2.0)
 	_ended("discussao", "sozinhos")
 
@@ -646,7 +652,8 @@ func _wrap_up(s: CallRobbery, limit: float = 60.0) -> void:
 		await get_tree().physics_frame
 		t += 1.0 / 60.0
 	bot.stop()
-	_check(s.how != "", "o assalto se resolve (%.0f s)" % t)
+	_check(s.how != "", "o assalto se resolve (%.0f s, loja em %s, Ventura em %s, outros: %s)" % [t, s.place, player.global_position,
+		s.fight.foes.map(func(o: Opponent) -> String: return "%s em %s" % [Opponent.State.keys()[o.state], o.npc.global_position]) if s.fight != null else []])
 
 
 ## Conversando, nas três histórias.
@@ -763,7 +770,8 @@ func _robbery_fight() -> void:
 		return
 	_check(s._officer.global_position.distance_to(player.global_position) > 30.0, "longe da vista (%.0f m)" % s._officer.global_position.distance_to(player.global_position))
 	await _until(func() -> bool: return s._joined, 45.0)
-	_check(s._joined and s.fight != null and s.fight.allies.size() == 1, "e entra na situação")
+	_check(s._joined and s.fight != null and s.fight.allies.size() == 1, "e entra na situação (loja em %s, Ventura em %s, apoio em %s, ponto %d de %d: %s)" % [s.place, player.global_position,
+		s._officer.global_position if s._officer != null else Vector3.INF, s._i, s._path.size(), s._path[s._i] if s._i < s._path.size() else Vector3.INF])
 	if s.fight == null:
 		return
 	player.use_input_override = true

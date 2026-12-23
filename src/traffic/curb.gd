@@ -9,7 +9,7 @@ const STEP := 1.5                      # passo da procura (m)
 const TRIES := 21
 const EDGE := 0.15                     # folga até o meio-fio
 ## O que um lugar ruim custa, em metros que valeria andar para fugir dele.
-const COSTS := {"travessia": 9.0, "ponto": 6.0, "estacionado": 3.5, "aperto": 4.0}
+const COSTS := {"batida": 40.0, "travessia": 9.0, "ponto": 6.0, "estacionado": 3.5, "aperto": 4.0}
 
 var lane: Lane
 var at := 0.0                          # meio do carro, em metros na faixa
@@ -39,6 +39,8 @@ static func find(traffic: Traffic, l: Lane, want: float, half: Vector2, low: flo
 		for st in bus.stops:
 			if st.lane == l and absf(s - st.door + bus.front_door) < half.y + bus.half.z + 2.0:
 				c += float(COSTS.ponto)
+		if traffic.on_lane(l).any(func(o: TrafficCar) -> bool: return o.trip != null and o.trip.blocks and absf(o.s - s) < o.half.y + half.y + 1.5):
+			c += float(COSTS.batida)
 		var p := sidewalk(traffic.layout, l, s, left)
 		for o in traffic.fleet.parked_near(l.at(s) + (p - l.at(s)) * 0.6, 4.0):
 			if absf((o.at.origin - p).dot(l.dir)) < o.half.z + 0.55:

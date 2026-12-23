@@ -87,7 +87,18 @@ func _watch(me: Vehicle, traffic: Traffic, dt: float) -> void:
 
 ## Dá para mandar este carro encostar? Ônibus de linha, serviço e quem acabou de bater, não.
 static func can_stop(c: TrafficCar) -> bool:
-	return not c.long and c.trip == null and not c.loose and not c.tended and not Motorist.CREWS.has(c.kind)
+	return not c.long and (c.trip == null or c.trip.stoppable) and not c.loose and not c.tended and not Motorist.CREWS.has(c.kind)
+
+
+## Ventura enxerga este carro, até `far` metros? A menos de `near`, conta mesmo fora da imagem: dá para ouvir o motor.
+static func can_see(player: Player, c: TrafficCar, far: float, near: float) -> bool:
+	var to := c.position() + Vector3(0, 1.1, 0)
+	var d := player.global_position.distance_to(to)
+	var cam := WorldRegistry.camera
+	if d > far or d > near and cam != null and not cam.is_position_in_frustum(to):
+		return false
+	var q := PhysicsRayQueryParameters3D.create(player.global_position + Vector3(0, 1.5, 0), to, 1)
+	return player.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
 func _in_view(me: Vehicle, c: TrafficCar) -> bool:

@@ -167,6 +167,10 @@
       "Conferi aqui, Carcará 14. O carro foi achado e devolvido; faltou dar baixa. {Ele} é {o} don{o} mesmo.",
       "Carcará 14, a delegacia confirmou: recuperado e devolvido. A baixa sai agora."
     ],
+    "parente": [
+      "Quem deu a queixa tá comigo na linha, Carcará 14. É da família, sim, e tá pedindo desculpa pelo susto.",
+      "Confirmado com a família: ninguém furtou nada, faltou avisar. Tô tirando a queixa, Carcará 14."
+    ],
     "comprou": [
       "A queixa vale, Carcará 14. Mas tem outros dois recibos iguais a esse: andam vendendo carro furtado como se fosse deles.",
       "Confirmado, é furto. E não é {o} primeir{o} que compra desse mesmo vendedor, Carcará 14."
@@ -314,6 +318,10 @@
     "engano": [
       "Furtaram, foi, em março! Acharam o carro na mesma semana. Até hoje não deram baixa? Já é a terceira vez que me param.",
       "É o meu carro! A queixa fui eu que fiz. Devolveram e esqueceram de tirar do sistema."
+    ],
+    "parente": [
+      "É da minha irmã! Eu deixei um bilhete na geladeira... Ela deu queixa? De mim?",
+      "Esse carro é do meu cunhado! A chave tava em cima da mesa, eu ia devolver hoje mesmo."
     ],
     "comprou": [
       "Furtado? Não... eu comprei faz dois meses! Tenho recibo, paguei tudo, vendi minha moto pra isso...",

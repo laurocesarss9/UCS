@@ -33,6 +33,7 @@ var _alone := 0.0
 var _asked := false
 var _outcome := ""
 var _wreck: Vehicle
+var _back: BackToCar                    # o motorista a caminho do volante
 var _lines := {}
 var _def := {}
 
@@ -75,7 +76,8 @@ func _physics_process(delta: float) -> void:
 		_finish("")
 		return
 	_t += delta
-	director.witnesses.watch(place(), 1)
+	if phase != Phase.BACK:
+		director.witnesses.watch(place(), 1)
 	match phase:
 		Phase.STOPPING:
 			if _wreck.is_parked() and _t > 1.0 or _t > 6.0:
@@ -90,7 +92,7 @@ func _physics_process(delta: float) -> void:
 				npc.face_point(player.global_position)
 				npc.rig.look_target = player.head_position()
 		Phase.BACK:
-			if not npc.is_walking() or _t > 7.0:
+			if _back.tick(delta):
 				_drive_off()
 			return
 	if phase != Phase.TALKING:
@@ -224,7 +226,6 @@ func _end(outcome: String) -> void:
 		_drive_off()
 		return
 	phase = Phase.BACK
-	_t = 0.0
 	npc.held = false
 	npc.rig.look_target = null
 	npc.rig.mood = ""
@@ -232,9 +233,7 @@ func _end(outcome: String) -> void:
 		npc.comment(PoliceText.line("direcao/batida/guincho", person))
 		_drive_off()
 		return
-	var door := _wreck.door_point(0)
-	door.y = director.layout.surface_height(door.x, door.z)
-	npc.walk_path(PackedVector3Array([npc.global_position, door]), false, 1.3)
+	_back = BackToCar.new(npc, _wreck, 1.3)
 
 
 func _drive_off() -> void:
@@ -242,7 +241,6 @@ func _drive_off() -> void:
 		if _wreck.condition <= Traffic.WRECK:
 			director.crowd.reattach(npc)
 		else:
-			_wreck.swing_door(0)
 			_wreck.manned = true
 			director.crowd.dismiss(npc, false)
 		npc = null

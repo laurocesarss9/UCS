@@ -5,6 +5,7 @@ extends CallScene
 
 const POINTS := 3
 const QUIT_DIST := 280.0
+const NEARBY := Vector2(40.0, 170.0)   # a pé, a ronda começa logo ali (de, até: m)
 
 var _points: Array[Dictionary] = []   # {pos, face, done}
 var _with := -1
@@ -12,7 +13,7 @@ var _done := 0
 
 
 func choose_place(center: Vector3) -> bool:
-	place = find_spot(center, 40.0, 170.0, func(q: Vector3) -> bool: return _near_road(q, 5.0))
+	place = find_spot(center, func(q: Vector3) -> bool: return _near_road(q, 5.0), NEARBY if reach == ON_FOOT else reach)
 	if not place.is_finite():
 		return false
 	var shops: Array[Dictionary] = []

@@ -333,7 +333,7 @@ func _subject() -> String:
 	if road.accident != null:
 		return "acidente"
 	if road.crash != null:
-		return "batida"
+		return "bateu"
 	if director.custody != null:
 		return "custodia"
 	if director.pursuit != null:

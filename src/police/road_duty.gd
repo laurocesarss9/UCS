@@ -76,16 +76,21 @@ func give_order() -> void:
 func pull_over(c: TrafficCar) -> TrafficStop:
 	if not director.is_idle() or not RoadWatch.can_stop(c):
 		return null
+	_begin_stop(c)
+	return stop
+
+
+func _begin_stop(c: TrafficCar) -> void:
 	stop = TrafficStop.new()
 	add_child(stop)
 	stop.resolved.connect(_on_stop_resolved)
 	stop.begin(self, c, watch.fault_of(c))
-	return stop
 
 
-func _on_stop_resolved(_outcome: String) -> void:
+func _on_stop_resolved(outcome: String) -> void:
 	var s := stop
 	stop = null
+	director.calls.on_stop_ended(s, outcome)
 	s.queue_free()
 
 
@@ -158,7 +163,13 @@ func on_car_struck(other: TrafficCar, by: Vehicle, strength: float) -> void:
 	if support != null:
 		_on_support_struck(support)
 		return
+	if other.trip is Stranded:
+		director.calls.on_car_struck(other)      # quem dirige já está na calçada, por causa de outra batida
+		return
 	if not director.is_idle():
+		return
+	if director.calls.wants_car(other):
+		_begin_stop(other)                       # é o carro que a Central procura: ficou parado do jeito difícil
 		return
 	crash = CarCrash.new()
 	add_child(crash)

@@ -7,7 +7,7 @@ const DATA_PATH := "res://data/police/chamados.json"
 
 static var _data: Dictionary = {}
 static var _last: Dictionary = {}      # assunto → último item sorteado
-## Testes e capturas: assunto → id do item que deve sair no sorteio ("variantes": "leite").
+## Testes e capturas: assunto → item (texto ou id) que deve sair no sorteio ("variantes": "leite").
 static var forced: Dictionary = {}
 
 
@@ -45,7 +45,7 @@ static func pick(list: Array, topic: String) -> Variant:
 		return null
 	if forced.has(topic):
 		for it: Variant in list:
-			if it is Dictionary and it.get("id") == forced[topic]:
+			if it is Dictionary and it.get("id") == forced[topic] or it is String and it == forced[topic]:
 				return it
 	var i := randi() % list.size()
 	if list.size() > 1 and i == int(_last.get(topic, -1)):

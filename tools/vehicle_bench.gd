@@ -71,7 +71,7 @@ func _start(at: Vector3, yaw: float, speed: float) -> void:
 	car.set_engine(true)
 	await _wait(0.2)
 	var f := -car.global_transform.basis.z
-	car.linear_velocity = f * speed
+	car.start_moving(f * speed)
 	car._before = car.linear_velocity
 	for w in car.wheels:
 		w.turning = speed

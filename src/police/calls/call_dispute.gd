@@ -1,19 +1,12 @@
 class_name CallDispute
 extends CallScene
-## Discussão entre duas pessoas na calçada. A tensão sobe enquanto ninguém media: vira empurrão e,
+## Discussão entre duas pessoas na calçada (Quarrel). A tensão sobe enquanto ninguém media: vira empurrão e,
 ## no fim, cada um vai embora sem nada resolvido. Ouvir os dois lados abre a saída justa.
 
-const HEAT := 55.0                    # segundos para a tensão encher
-const SHOVES := 3                     # no terceiro empurrão, os dois vão embora por conta própria
-const RANGE := 32.0                   # os gritos aparecem na legenda até esta distância
+var quarrel: Quarrel
 
 var _case: Dictionary = {}
 var _shop: Dictionary = {}
-var _tension := 0.15
-var _shout := 0.6
-var _turn := 0
-var _shoves := 0
-var _shoving := 0.0
 var _unit: SupportUnit
 
 
@@ -31,9 +24,9 @@ func choose_place(center: Vector3) -> bool:
 					continue
 				place = shop_front(_shop, 2.3, 2.6)
 			"rua":
-				place = find_spot(center, MIN_DIST, MAX_DIST, func(q: Vector3) -> bool: return _near_road(q, 4.0))
+				place = find_spot(center, func(q: Vector3) -> bool: return _near_road(q, 4.0))
 			_:
-				place = find_spot(center, MIN_DIST, MAX_DIST, func(q: Vector3) -> bool: return _near_road(q, 6.0))
+				place = find_spot(center, func(q: Vector3) -> bool: return _near_road(q, 6.0))
 		if place.is_finite():
 			_case = p
 			return true
@@ -55,8 +48,10 @@ func enter() -> void:
 	audience = 2
 	var c := free_near(place)
 	place = c
-	spawn("a", c - along * 0.62, c + along, "point")
-	spawn("b", c + along * 0.62, c - along, "arms_crossed")
+	quarrel = Quarrel.new(self, c, along, {"a": _case.gritos_a, "b": _case.gritos_b}, def.empurrao)
+	quarrel.broke.connect(finish.bind("sozinhos"))
+	spawn("a", quarrel.spot("a"), c + along, "point")
+	spawn("b", quarrel.spot("b"), c - along, "arms_crossed")
 	for k: String in ["a", "b"]:
 		(people[k] as NPC).rig.mood = "irritado"
 	match String(_case.id):
@@ -95,69 +90,11 @@ func _park_car(c: Vector3) -> void:
 
 
 func tick(delta: float) -> void:
-	if _shoving > 0.0:
-		_step_shove(delta)
-	if DialogueManager.is_active() or over:
-		return
-	var d := player.global_position.distance_to(place)
-	_shout -= delta
-	if _shout <= 0.0 and _shoving <= 0.0:
-		_shout = rng.randf_range(2.8, 4.4)
-		_turn = 1 - _turn
-		var k := "a" if _turn == 0 else "b"
-		_pose(k, ["point", "palms", "talk"][rng.randi() % 3])
-		(people[k] as NPC).rig.mood = "raiva"
-		_pose("b" if k == "a" else "a", "arms_crossed" if rng.randf() < 0.6 else "idle")
-		if d < RANGE and not police.radio_net.is_busy():
-			say(k, String(CallBook.pick(_case["gritos_" + k], "gritos_" + k)))
-	if d < 45.0:
-		_tension += delta / HEAT
-	if _tension >= 1.0 and _shoving <= 0.0:
-		_shove()
+	quarrel.tick(delta)
 
 
-func _pose(key: String, pose: String) -> void:
-	if has(key):
-		(people[key] as NPC).rig.pose = pose
-
-
-## Olham um para o outro; só dão atenção a Ventura quando ele encosta.
 func _look_around() -> void:
-	if DialogueManager.is_active():
-		return
-	for k: String in ["a", "b"]:
-		if not has(k) or (people[k] as NPC).busy_by != self:
-			continue
-		var n: NPC = people[k]
-		var other: NPC = people["b" if k == "a" else "a"]
-		n.rig.look_target = player.head_position() if dist_to(k) < 2.0 else other.head_position()
-		if _shoving <= 0.0:
-			n.face_point(other.global_position)
-
-
-func _shove() -> void:
-	_shoves += 1
-	_tension = 0.45
-	marks["empurrao"] = true
-	if _shoves >= SHOVES:
-		finish("sozinhos")
-		return
-	_shoving = 1.6
-	var k := "a" if _turn == 0 else "b"
-	_pose(k, "halt")
-	AudioManager.play_sfx_3d("roupa", place, 0.0, 0.8)
-	if player.global_position.distance_to(place) < RANGE:
-		say("b" if k == "a" else "a", String(CallBook.pick(def.empurrao, "empurrao")))
-
-
-func _step_shove(delta: float) -> void:
-	_shoving -= delta
-	var k := "b" if _turn == 0 else "a"              # quem levou o empurrão
-	var side := 1.0 if k == "b" else -1.0
-	var back := 0.62 + (0.85 if _shoving > 0.9 else 0.0)
-	(people[k] as NPC).drive(place + along * back * side, 2.6 if _shoving > 0.9 else 0.9, delta, false)
-	if _shoving < 0.9:
-		_pose("a" if k == "b" else "b", "palms")
+	quarrel.look_around()
 
 
 func status_text() -> String:
@@ -171,12 +108,11 @@ func status_text() -> String:
 
 
 func prompt_for(key: String) -> String:
-	return "Falar com %s" % words[key + ".nome_curto"] if _shoving <= 0.0 else ""
+	return "Falar com %s" % words[key + ".nome_curto"] if quarrel.shoving <= 0.0 else ""
 
 
 func interact(key: String) -> void:
-	_pose("a", "idle")
-	_pose("b", "idle")
+	quarrel.hush()
 	talk(key, key)
 
 
@@ -184,15 +120,15 @@ func interact(key: String) -> void:
 func on_stage(stage: String) -> void:
 	if stage != "juntar":
 		return
+	quarrel.hush()
 	for k: String in ["a", "b"]:
-		_pose(k, "idle")
 		if has(k):
 			(people[k] as NPC).face_point(player.global_position)
 			(people[k] as NPC).rig.look_target = player.head_position()
 
 
 func on_talk_end(_id: String) -> void:
-	_tension = maxf(0.0, _tension - 0.4)
+	quarrel.cool()
 
 
 func on_over(outcome: String) -> void:
@@ -202,7 +138,7 @@ func on_over(outcome: String) -> void:
 	if outcome == "conduzidos":
 		stay("a")
 		stay("b")
-		_pose("a", "arms_crossed")
+		quarrel.pose("a", "arms_crossed")
 		_send_for_both()
 	elif outcome in ["justo", "torto"]:
 		leave("a", 3.5)

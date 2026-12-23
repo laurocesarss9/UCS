@@ -17,7 +17,7 @@ var _calls := 2.0
 
 ## Perto do asfalto: a ambulância precisa chegar.
 func choose_place(center: Vector3) -> bool:
-	place = find_spot(center, MIN_DIST, MAX_DIST, func(q: Vector3) -> bool: return _near_road(q, 6.0))
+	place = find_spot(center, func(q: Vector3) -> bool: return _near_road(q, 6.0))
 	return place.is_finite()
 
 

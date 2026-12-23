@@ -580,7 +580,7 @@ func _rest(brake: float, delta: float) -> void:
 func _check_crash(v: Vector3, delta: float) -> void:
 	var jump := v - _before
 	jump.y *= 0.5
-	if _before == Vector3.ZERO or jump.length() < CRASH_MIN * 0.6 + delta * 9.0:
+	if jump.length() < CRASH_MIN * 0.6 + delta * 9.0:
 		return
 	var hits := get_colliding_bodies()
 	if hits.is_empty() and jump.length() < 5.0:

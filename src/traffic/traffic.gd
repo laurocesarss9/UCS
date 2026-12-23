@@ -179,7 +179,7 @@ func advance(delta: float, hour: float) -> void:
 func _reconsider(c: TrafficCar) -> bool:
 	if c.waiting < 6.0:
 		return true
-	if c.held_by is Vehicle and c.waiting > 8.0:
+	if (c.held_by is Vehicle or c.faces_blocker()) and c.waiting > 8.0:
 		_blocked[c.lane.id] = now + 20.0
 	if not c.has_right() and c.why == "vez" and c.waiting > 9.0 and fmod(c.waiting, 6.0) < THINK * 0.02 \
 			and not _signed_red(c):
@@ -260,22 +260,26 @@ func _on_crashed(strength: float, _point: Vector3, other: Node, c: TrafficCar) -
 	c.hit = maxf(c.hit, strength)
 	stats.batidas += 1
 	var by := other as Vehicle
-	if by == null:
+	if by == null or by.driver == null:
+		# o corpo em que ele encosta pode ser outro (o carro com que já estava batido): vale quem chegou dirigindo
+		var it := c.body.awake
 		for v: Vehicle in Vehicle.loose:
-			if v != c.body.awake and v.driver != null and v.global_position.distance_to(c.position()) < 9.0:
+			if v != it and v.driver != null and Fleet.touching(v.global_transform, v.dims * 0.5, it.global_transform, it.dims * 0.5, 1.0):
 				by = v
 	if by != null:
 		struck.emit(c, by, strength)
 
 
-## Há outro veículo solto encostado, ou chegando?
+## Há outro veículo solto encostado, ou chegando? Com os dois parados, só conta quem está mesmo por cima dele: a viatura
+## colada na traseira, esperando o sinal, não pode segurar quem está na frente.
 func _crowded(v: Vehicle, gap: float) -> bool:
 	for o: Vehicle in Vehicle.loose:
 		if o == v or not is_instance_valid(o) or o.global_position.distance_to(v.global_position) > 16.0:
 			continue
+		var toward := o.linear_velocity - v.linear_velocity
+		var still := toward.length() < 0.5
 		for t: float in [0.0, 0.35, 0.7]:
-			var to := o.global_transform.translated((o.linear_velocity - v.linear_velocity) * t)
-			if Fleet.touching(to, o.dims * 0.5, v.global_transform, v.dims * 0.5, gap):
+			if Fleet.touching(o.global_transform.translated(toward * t), o.dims * 0.5, v.global_transform, v.dims * 0.5, -0.05 if still else gap):
 				return true
 	return false
 
@@ -363,6 +367,13 @@ func _join(c: TrafficCar, l: Lane) -> void:
 	while i < list.size() and (list[i] as TrafficCar).s < c.s:
 		i += 1
 	list.insert(i, c)
+
+
+## Leva um carro parado para outro ponto da faixa em que está (uma cena que já começa com ele ali).
+func shift(c: TrafficCar, s: float) -> void:
+	_on[c.lane.id].erase(c)
+	c.s = s
+	_join(c, c.lane)
 
 
 ## Lugar do carro na fila da faixa. Quem passou por um ônibus encostado no ponto troca de lugar com ele.
@@ -489,7 +500,7 @@ func _pick_turn(l: Lane, c: TrafficCar) -> Lane:
 	var ways: Array[Lane] = []
 	var weights := PackedFloat32Array()
 	for t in l.next:
-		if not _may_take(t, c):
+		if not _may_take(t, c) or c.trip != null and c.trip.stays and not t.next[0].goes_on:
 			continue
 		var w: float = [1.0, 3.0, 1.1, 0.25][t.turn + 1]
 		if c.hurry:
@@ -501,7 +512,7 @@ func _pick_turn(l: Lane, c: TrafficCar) -> Lane:
 		ways.append(t)
 		weights.append(w)
 	if ways.is_empty():
-		return null
+		return way if way != null and _may_take(way, c) else null
 	return ways[rng.rand_weighted(weights)]
 
 
@@ -908,7 +919,9 @@ func spawn(kind: String, l: Lane, at: float, trip: RoadTrip = null) -> TrafficCa
 	c.s = at
 	c.v = minf(l.speed * 0.7, sqrt(2.0 * 2.0 * maxf(c.to_line(), 0.0)))
 	var m := VehicleCatalog.model(kind)
-	var paint := VehicleCatalog.paint_index(Color(String(m.color))) if m.has("color") else rng.randi() % VehicleCatalog.PAINTS.size()
+	var paint := trip.paint() if trip != null else -1
+	if paint < 0:
+		paint = VehicleCatalog.paint_index(Color(String(m.color))) if m.has("color") else rng.randi() % VehicleCatalog.PAINTS.size()
 	var plate := trip.plate() if trip != null else -1
 	if plate < 0:
 		plate = _free_plate()
@@ -919,6 +932,8 @@ func spawn(kind: String, l: Lane, at: float, trip: RoadTrip = null) -> TrafficCa
 	stats.surgiram += 1
 	c.number = stats.surgiram
 	_join(c, l)
+	if trip != null:
+		trip.car = c                          # já escolhe por onde vai
 	extend(c)
 	cars.append(c)
 	c.settle()

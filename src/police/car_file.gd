@@ -17,7 +17,7 @@ var look: Dictionary = {}              # aparência de quem dirige
 var late := false                      # licenciamento atrasado
 var licence := "em_dia"                # habilitação: em_dia | vencida | esquecida
 var owner := "proprio"                 # de quem é o carro: proprio | familia | patrao
-var complaint := ""                    # queixa de furto em aberto, e o que há por trás: engano | comprou | furto
+var complaint := ""                    # queixa de furto em aberto, e o que há por trás: engano | parente | comprou | furto
 var offers := false                    # tenta resolver a multa "de outro jeito"
 var slow := false                      # demora a encostar
 var flight := ""                       # por que fugiria de uma ordem de parada: furto | mandado | carteira | medo | propina
@@ -44,7 +44,7 @@ static func make(p_kind: String, paint: int, p_plate: int, district: String, lay
 	f.offers = f._chance("suborno")
 	f.slow = f._chance("demora")
 	if f._chance("queixa"):
-		f.complaint = PersonFile.pick(["engano", "comprou", "furto"], f.seed, "por_tras")
+		f.complaint = PersonFile.pick(["engano", "parente", "comprou", "furto"], f.seed, "por_tras")
 	if f.complaint == "":
 		if p_kind in WORK and PersonFile.roll(f.seed, "firma") < 0.6:
 			f.owner = "patrao"
@@ -61,19 +61,26 @@ static func make(p_kind: String, paint: int, p_plate: int, district: String, lay
 
 
 ## Um carro (modelo, cor e placa) cuja ficha satisfaz `want`, procurando a partir do `from`-ésimo. Vazio se não houver.
-static func find(kinds: Array, want: Callable, district: String, layout: CityLayout, from: int = 0) -> Dictionary:
+## `hint`: só quem passa neste sorteio (o assunto de _chance) tem a ficha montada, o que torna a busca bem mais leve.
+static func find(kinds: Array, want: Callable, district: String, layout: CityLayout, from: int = 0, hint: String = "") -> Dictionary:
 	var paints := VehicleCatalog.PAINTS.size()
 	var total := VehicleCatalog.PLATES * paints * kinds.size()
 	for i in total:
 		var k := (from + i) % total
 		var id := {"kind": kinds[k % kinds.size()], "paint": k / kinds.size() % paints, "plate": k / (kinds.size() * paints)}
+		if hint != "" and not _drawn(Motorist.identity(id.kind, id.paint, id.plate), hint):
+			continue
 		if want.call(make(id.kind, id.paint, id.plate, district, layout)):
 			return id
 	return {}
 
 
+static func _drawn(who: int, topic: String) -> bool:
+	return PersonFile.roll(who, topic) < float(PoliceText.node("transito/chances/" + topic))
+
+
 func _chance(topic: String) -> bool:
-	return PersonFile.roll(seed, topic) < float(PoliceText.node("transito/chances/" + topic))
+	return _drawn(seed, topic)
 
 
 ## Fugiria? Quase ninguém, e nem sempre quem deve: tem quem corra só de medo.

@@ -350,6 +350,8 @@ func _batida() -> void:
 		await _advance_to_end()
 		await _until(func() -> bool: return police.road.crash == null, 12.0)
 		_check(police.road.crash == null, "a cena da batida não acabou")
+		await _seconds(1.2)
+		_check(police.witnesses.watchers().is_empty(), "%d pessoas continuam olhando a batida" % police.witnesses.count)
 		var gain := int(GameState.reputation.comunidade) - before
 		_check(gain > 0 if act == "assumir" else gain < 0, "%s mudou a comunidade em %d" % [act, gain])
 		o.alarm = 0.0
@@ -657,6 +659,7 @@ func _fila() -> void:
 			if c != null:
 				c.v = 0.0
 				c.s = lane.length - 3.0 - k * 6.4
+				c.habit = Motorist.Habit.NONE        # quem costuma avançar o sinal vazio não serve aqui
 				c.settle()
 				row.append(c)
 	_check(row.size() == 4, "só %d carros na fila" % row.size())

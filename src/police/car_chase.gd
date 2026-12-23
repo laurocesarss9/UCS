@@ -17,6 +17,7 @@ enum Phase { RUN, SEARCH, STOPPING, OVER }
 
 const MARKER := "fuga"
 const SIGHT := 160.0                     # enxerga o carro até aqui, se nada tapar (m)
+const BY_EAR := 26.0                     # perto assim, sabe onde ele está mesmo sem olhar (m)
 const LOOK_EVERY := 0.15
 const LOSE_TIME := 6.0                   # sem ver por tanto tempo, vira busca (s)...
 const LOSE_NEAR := 34.0                  # ... a não ser que esteja tão perto (m)
@@ -134,7 +135,7 @@ func _physics_process(delta: float) -> void:
 	_look_t -= delta
 	if _look_t <= 0.0:
 		_look_t = LOOK_EVERY
-		_seen = _sees()
+		_seen = RoadWatch.can_see(player, other, SIGHT, BY_EAR)
 	unseen = 0.0 if _seen else unseen + delta
 	_spotted = _spotted + delta if _seen else 0.0
 	if _seen:
@@ -156,19 +157,6 @@ func _physics_process(delta: float) -> void:
 func gap() -> float:
 	var d := player.global_position.distance_to(other.position()) - other.half.y
 	return maxf(d - (player.ride.dims.z * 0.5 if player.ride != null else 0.0), 0.0)
-
-
-## Ventura enxerga o carro? Perto, conta mesmo fora da imagem: dá para ouvir o motor.
-func _sees() -> bool:
-	var to := other.position() + Vector3(0, 1.1, 0)
-	var d := player.global_position.distance_to(to)
-	if d > SIGHT:
-		return false
-	var cam := WorldRegistry.camera
-	if d > 26.0 and cam != null and not cam.is_position_in_frustum(to):
-		return false
-	var q := PhysicsRayQueryParameters3D.create(player.global_position + Vector3(0, 1.5, 0), to, 1)
-	return player.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
 func is_seen() -> bool:

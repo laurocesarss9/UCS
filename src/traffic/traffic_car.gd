@@ -13,9 +13,11 @@ const Turn := RoadNetwork.Turn
 
 const BRAKE := 2.3                       # freada tranquila (m/s²)
 const HARD := 7.5                        # a mais forte
-const GAP := 2.0                         # espaço parado atrás de alguém (m)
+const GAP := 2.0                         # espaço parado atrás de alguém (m)...
+const DETOUR := 10.5                     # ... e atrás de quem bateu e fechou a faixa: sobra espaço para dar a volta
 const LINE := 0.5                        # e atrás da linha de retenção
-const SLIDE := 1.7                       # velocidade máxima para o lado, ao mudar de faixa (m/s)
+const SLIDE := 1.7                       # velocidade máxima para o lado, ao mudar de faixa (m/s)...
+const STEER := 0.34                      # ... e, devagar, quanto vai para o lado por metro que anda
 const PLAN := 3                          # quantas faixas à frente o caminho já está escolhido
 const SAMPLES := [0.0, 0.5, 1.0, 1.6, 2.3]  # instantes em que prevê onde os outros vão estar (s)
 const SAMPLES_SLOW := [0.0, 0.5, 1.0, 1.6, 2.3, 3.0]        # devagar, leva mais tempo para sair da frente de quem atravessa
@@ -347,11 +349,11 @@ func _mind_leader() -> float:
 			continue
 		var list: Array = traffic.on_lane(l)
 		var i := traffic.place_in(l, self) + 1
-		while i > 0 and i < list.size() and _is_beside(list[i], l):
+		while i > 0 and i < list.size() and (_is_beside(list[i], l) or l == also and _way_out(list[i]) < _gap_to(list[i])):
 			i += 1
 		if i > 0 and i < list.size():
 			var c: TrafficCar = list[i]
-			var gap := c.s - s - c.half.y - half.y
+			var gap := _gap_to(c)
 			if gap < _lead_gap:
 				_lead_gap = gap
 				_lead = c
@@ -372,10 +374,34 @@ func _mind_leader() -> float:
 				break
 			d += l.length
 	if _lead != null and _lead_gap < look:
-		out = press_for(_lead_gap, v - _lead.v)
+		var room := GAP
+		if faces_blocker():
+			room = DETOUR
+		elif also != null and _lead.lane == also:
+			room = maxf(GAP, _way_out(_lead))        # para antes de não ter mais como sair de trás dele
+		out = press_for(_lead_gap, v - _lead.v, room)
 		if out > accel * 0.8:
 			why = "carro"
 	return out
+
+
+## Metros livres até a traseira de `c`, na mesma faixa ou na do lado.
+func _gap_to(c: TrafficCar) -> float:
+	return c.s - s - c.half.y - half.y
+
+
+## Trocando de faixa, com `c` parado na que está deixando: quantos metros precisa andar até ter saído de trás dele.
+func _way_out(c: TrafficCar) -> float:
+	if c.v >= 0.5:
+		return INF
+	var at := c.sway() + Vector2.ONE * across(lane, c.lane)
+	var over := (side - at.x if across(lane, also) > 0.0 else at.y - side) + c.half.x + half.x + ROOM_BESIDE
+	return over * maxf(1.0 / STEER, v / nimble) + 0.5 if over > 0.0 else 0.0
+
+
+## O da frente bateu e não sai dali, e há outra faixa por onde passar.
+func faces_blocker() -> bool:
+	return _lead != null and _lead.trip != null and _lead.trip.blocks and also == null and lane.junction == null and (lane.left != null or lane.right != null)
 
 
 ## Com pressa: só segura quem fecha a passagem.
@@ -674,8 +700,8 @@ func locate(p: Vector3, reach: float) -> bool:
 # ------------------------------------------------------------------ mudar de faixa
 
 func _consider_lanes(dt: float) -> void:
-	if lane.junction != null or lane.left == null and lane.right == null:
-		return
+	if lane.junction != null or lane.left == null and lane.right == null or trip != null and trip.blocks:
+		return                               # no cruzamento, numa faixa só, ou parado de vez onde bateu
 	var left_m := lane.length - s
 	var goal := trip.lane_wanted() if trip != null else null
 	if also != null:
@@ -686,17 +712,18 @@ func _consider_lanes(dt: float) -> void:
 	var must := goal != lane if goal != null else not traffic.leads_on(lane, self)
 	if must:
 		why = why if why != "" else "sem saída"
-	# o da frente atrapalha há algum tempo
+	# o da frente atrapalha há algum tempo, ou não vai sair dali
+	var shut := faces_blocker()
 	var slow := _lead != null and _lead_gap < 9.0 + v * 1.8 and _lead.v < lane.speed * pace - 3.5 and _lead.why != "vez" and _lead.lane == lane
-	_slow_t = _slow_t + dt if slow or held_by is Vehicle or alarm > 0.0 else 0.0
-	if _change_t > 0.0 or v < 1.2 or left_m < half.y + 12.0 + v * 2.2 or s < half.y or has_right():
+	_slow_t = _slow_t + dt if slow or shut or held_by is Vehicle or alarm > 0.0 else 0.0
+	if _change_t > 0.0 or v < 1.2 and not shut or left_m < half.y + 12.0 + v * 2.2 or s < half.y or has_right():
 		return
-	if not must and _slow_t < (0.8 if held_by is Vehicle else 1.6 + patience * 0.2 + (6.0 if goal != null else 0.0)):
+	if not must and _slow_t < (0.8 if shut or held_by is Vehicle else 1.6 + patience * 0.2 + (6.0 if goal != null else 0.0)):
 		return
 	for to: Lane in [lane.left, lane.right]:
 		if to == null or not to.open or not traffic.leads_on(to, self) or must and goal != null and signi(to.index - lane.index) != signi(goal.index - lane.index):
 			continue
-		if _fits(to, must):
+		if _fits(to, must or shut):
 			_move_to(to)
 			return
 
@@ -756,7 +783,7 @@ func _honk_at_blocker() -> void:
 	# o da frente dormiu no verde
 	if not blocked and _lead != null and _lead_gap < 5.0 and _lead.waiting > 3.0 and _lead.why == "" and _lead.lane == lane:
 		blocked = true
-	if not blocked:
+	if not blocked and not faces_blocker():
 		return
 	_horn_t = traffic.rng.randf_range(4.5, 10.0)
 	traffic.horn(self)
@@ -816,7 +843,7 @@ func step(delta: float) -> void:
 ## Vai para o lado que quer, tão mais devagar quanto menor a velocidade.
 func _slide(delta: float) -> void:
 	var gap := side_to - side
-	var most := minf(nimble, v * (0.34 if weaver == null else Weaver.STEER))
+	var most := minf(nimble, v * (STEER if weaver == null else Weaver.STEER))
 	var want := clampf(gap * 1.5, -most, most)
 	side_v = move_toward(side_v, want, delta * 3.2)
 	if v < 0.05:
@@ -866,6 +893,19 @@ func settle() -> void:
 	_put(0.0, 0.016)
 	body.before = _xf
 	mover.put(_xf, v, 0.0)
+
+
+## Fica parado a `at` metros do começo da faixa e `off` à direita do meio dela, com o nariz `turn` radianos para a
+## esquerda e as rodas da frente viradas `wheels`.
+func stand(at: float, off: float, turn: float, wheels: float) -> void:
+	traffic.shift(self, at)
+	v = 0.0
+	a = 0.0
+	side = off - tan(turn) * base * 0.5
+	tail = off + tan(turn) * base * 0.5
+	side_to = side
+	_steer = wheels
+	settle()
 
 
 ## Encostou em alguém: freia no ato, e o motorista leva um tempo até seguir.

@@ -2,8 +2,8 @@ class_name RoadTrip
 extends RefCounted
 ## O que um carro do trânsito com destino tem a fazer: por onde segue, em que faixa fica e onde para. Quem dirige é o
 ## TrafficCar, como os outros; ele pergunta e a viagem responde. Há uma para cada serviço: a linha de um ônibus
-## (BusTrip), a viatura e a ambulância que vêm atender (ServiceTrip), quem foi mandado encostar (PullOver), quem foge da
-## polícia (Getaway).
+## (BusTrip), a viatura e a ambulância que vêm atender (ServiceTrip), quem foi mandado encostar (PullOver), quem alguém
+## procura (Roam), quem foge da polícia (Getaway), quem bateu e está parado na rua (Stranded).
 
 const Lane := RoadNetwork.Lane
 const PULL_FROM := 19.0                # a esta distância começa a encostar, e mais cedo quanto mais tiver de ir para o lado
@@ -23,6 +23,9 @@ var real := false                      # é um Vehicle desde que surge: tem port
 var needed := false                    # não some da rua enquanto a viagem não acabar
 var deaf := false                      # não abre caminho para sirenes: já está às voltas com a polícia
 var signals := true                    # dá seta
+var stays := false                     # não pega rua que sai do mapa
+var stoppable := false                 # a polícia pode mandar encostar no meio desta viagem
+var blocks := false                    # parado no meio da rua: quem vem atrás guarda distância para dar a volta
 var squeeze := SQUEEZE
 
 
@@ -91,6 +94,11 @@ func rush(l: Lane) -> float:
 
 ## Número da placa; negativo: sorteada.
 func plate() -> int:
+	return -1
+
+
+## E da cor (VehicleCatalog.PAINTS).
+func paint() -> int:
 	return -1
 
 

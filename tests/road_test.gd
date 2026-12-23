@@ -61,11 +61,8 @@ func _find(want: Callable, kinds: Array = ["sedan", "hatch"], flight: String = "
 	return CarFile.find(kinds, func(f: CarFile) -> bool: return f.flight == flight and want.call(f), "princesa", world.layout)
 
 
-## Ventura ao volante em `where`, com um carro `gap` metros à frente, do jeito que `id` disser.
-func _stage(where: Vector3, id: Dictionary, habit: Motorist.Habit = Motorist.Habit.NONE, gap: float = 25.0, busy: bool = false) -> TrafficCar:
-	traffic.enabled = false
-	traffic.restart()
-	world.fleet.reset()
+## Ventura ao volante da viatura, na rua mais perto de `where` e já andando. Devolve a faixa e onde está nela.
+func _at_wheel(where: Vector3) -> Dictionary:
 	car.repair()
 	car.set_present(true)
 	player.teleport(car.door_point(0) + Vector3(0, 0.05, -0.6), PI)
@@ -79,7 +76,16 @@ func _stage(where: Vector3, id: Dictionary, habit: Motorist.Habit = Motorist.Hab
 	car.place(l.at(at) + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir(l.dir))
 	car.release()
 	car.start_moving(l.dir * 5.0)
-	var c := traffic.spawn(id.get("kind", "sedan"), l, at + gap)
+	return {"lane": l, "at": at}
+
+
+## Ventura ao volante em `where`, com um carro `gap` metros à frente, do jeito que `id` disser.
+func _stage(where: Vector3, id: Dictionary, habit: Motorist.Habit = Motorist.Habit.NONE, gap: float = 25.0, busy: bool = false) -> TrafficCar:
+	traffic.enabled = false
+	traffic.restart()
+	world.fleet.reset()
+	var me := await _at_wheel(where)
+	var c := traffic.spawn(id.get("kind", "sedan"), me.lane, float(me.at) + gap)
 	if not _check(c != null, "não surgiu carro em %s" % where):
 		return null
 	c.body.paint = id.get("paint", 0)
@@ -160,6 +166,7 @@ func _end_with(act: String) -> void:
 ## O carro voltou para a rua com alguém ao volante, e Ventura está livre?
 func _check_gone(c: TrafficCar) -> void:
 	_check(police.road.stop == null and police.is_idle(), "a parada não acabou")
+	_check(police.witnesses.count == 0 and police.witnesses.watchers().is_empty(), "%d pessoas continuam olhando" % police.witnesses.count)
 	_check(_is_free(), "Ventura ficou preso na pose da janela (%s)" % player.rig.pose)
 	var from := c.position()
 	await _until(func() -> bool: return c.trip == null and c.position().distance_to(from) > 4.0, 25.0)
@@ -186,6 +193,8 @@ func _check_kept(c: TrafficCar, outcome: String) -> void:
 	var npc := police.road.stop.npc if police.road.stop != null else null
 	await _until(func() -> bool: return police.road.stop == null, 25.0)
 	_check(police.road.stop == null and police.last_outcome == outcome, "o carro retido: %s" % police.last_outcome)
+	await _seconds(1.2)
+	_check(police.witnesses.watchers().is_empty(), "%d pessoas continuam olhando" % police.witnesses.count)
 	_check(traffic.cars.has(c) and c.v == 0.0 and not c.tended and not c.body.awake.manned, "o carro retido saiu andando")
 	var from := npc.global_position if npc != null else Vector3.ZERO
 	await _until(func() -> bool: return npc == null or npc.global_position.distance_to(from) > 2.0, 12.0)

@@ -301,6 +301,8 @@ func _foresee(v: Vehicle) -> void:
 		var closing := (v.linear_velocity - drift).length()
 		if closing < 0.55 or c.at.origin.distance_to(here.origin) > 7.5 + closing * LOOKAHEAD:
 			continue
+		if speed < 0.3 and drift.dot(c.at.origin - here.origin) > 0.0:
+			continue                         # parado ao lado de quem está indo embora
 		var steps := 1 + ceili(closing * LOOKAHEAD / 2.0)
 		for k in steps + 1:
 			var t := LOOKAHEAD * k / steps

@@ -15,7 +15,7 @@ var _turn := 4.0
 func choose_place(center: Vector3) -> bool:
 	_case = CallBook.pick(def.situacoes, "situacoes")
 	var near_curb := func(q: Vector3) -> bool: return _near_road(q, 4.0)
-	place = find_spot(center, MIN_DIST, MAX_DIST, near_curb if String(_case.id) == "carro" else Callable())
+	place = find_spot(center, near_curb if String(_case.id) == "carro" else Callable())
 	return place.is_finite()
 
 

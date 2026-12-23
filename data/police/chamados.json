@@ -986,6 +986,557 @@
           "registro": "Assalto: os envolvidos foram embora com o dinheiro"
         }
       }
+    },
+    "carro_furtado": {
+      "titulo": "Carro furtado",
+      "viatura": true,
+      "peso": 1.1,
+      "horas": [6.0, 2.0],
+      "central": ["{aviso} Quem tá de viatura por aí?", "Atenção, viaturas. {aviso}"],
+      "objetivo": "Procure o carro da queixa",
+      "casos": [
+        {"id": "furto_foge", "queixa": "furto", "foge": true},
+        {"id": "furto", "queixa": "furto", "foge": false},
+        {"id": "comprou", "queixa": "comprou"},
+        {"id": "parente", "queixa": "parente"},
+        {"id": "engano", "queixa": "engano"}
+      ],
+      "historias": [
+        {
+          "id": "agora",
+          "serve": ["furto", "parente"],
+          "texto": "Queixa de furto de agora há pouco: {um_carro}, placa {placa}. Sumiu da porta de casa e já viram passar {na_rua}."
+        },
+        {
+          "id": "dono_viu",
+          "serve": ["furto", "comprou"],
+          "texto": "Uma pessoa acabou de ver passar o próprio carro, furtado: {um_carro}, placa {placa}. Foi {na_rua}."
+        },
+        {
+          "id": "camera",
+          "serve": ["furto", "comprou", "engano"],
+          "texto": "A câmera de trânsito leu uma placa com queixa de furto: {placa}, {um_carro}. Passou {na_rua}."
+        },
+        {
+          "id": "cartaz",
+          "serve": ["furto", "comprou", "engano"],
+          "texto": "Ligaram por causa de um cartaz de carro sumido: {um_carro}, placa {placa}. Acabou de passar {na_rua}."
+        },
+        {
+          "id": "portao",
+          "serve": ["parente", "furto"],
+          "texto": "Garagem vazia e queixa registrada: {um_carro}, placa {placa}. Um vizinho viu passar {na_rua}."
+        }
+      ],
+      "donos": [
+        {
+          "id": "hemodialise",
+          "feliz": "É o carro que leva a mãe da dona pra hemodiálise, três vezes por semana. Ela nem conseguiu falar direito.",
+          "triste": "É o carro que leva a mãe da dona pra hemodiálise. Amanhã vão ter que pedir carona."
+        },
+        {
+          "id": "aplicativo",
+          "feliz": "O dono roda por aplicativo. Disse que ainda dá tempo de fazer a diária.",
+          "triste": "O dono roda por aplicativo. Sem o carro, não tem diária."
+        },
+        {
+          "id": "bolo",
+          "feliz": "A dona vende bolo na feira. Perguntou primeiro das formas no porta-malas.",
+          "triste": "A dona vende bolo na feira. As formas tavam no porta-malas."
+        },
+        {
+          "id": "sessenta",
+          "feliz": "O dono aprendeu a dirigir com sessenta anos. É o primeiro carro dele. Chorou no telefone.",
+          "triste": "O dono aprendeu a dirigir com sessenta anos. Era o primeiro carro dele."
+        }
+      ],
+      "dicas": [
+        "Carcará 14, ligaram agora: {o_carro} passou {na_rua}, indo pro lado {de_sentido}.",
+        "Um motorista de ônibus viu {um_carro} {na_rua}, sentido {sentido}. Confere a placa.",
+        "Um porteiro avisou: {um_carro} {na_rua}, indo pro lado {de_sentido}."
+      ],
+      "achou": ["Central, tô vendo {o_carro} {na_rua}. Placa {placa}: é esse mesmo.", "Achei, Central: {o_carro}, {na_rua}. A placa bate."],
+      "achou_central": ["Copiado, Carcará 14. Chega sem alarde e conversa.", "Ciente. Queixa não é sentença: escuta quem tá dirigindo."],
+      "perdeu": ["Perdi {o_carro} de vista, Central. Sigo procurando.", "Sumiu numa dessas ruas, Central. Continuo atrás."],
+      "outra_placa": ["Igualzinho, mas a placa é {outra}. Não é esse.", "Mesmo carro, mesma cor, outra placa: {outra}. Não é esse."],
+      "encerramento": {
+        "recuperado": {
+          "ventura": ["Central, {o_carro} tá recuperado. Pode ligar pra quem é dono.", "Carro na mão, Central. Placa {placa}. Pode dar a notícia."],
+          "central": ["Já liguei, Carcará 14. {dono_feliz}"]
+        },
+        "recuperado_comprou": {
+          "ventura": ["Central, o carro é furtado mesmo. Quem dirigia comprou sem saber: tem recibo e tudo."],
+          "central": ["Então são duas pessoas enganadas, Carcará 14. Vou registrar as duas. {dono_feliz}"]
+        },
+        "esclarecido_engano": {
+          "ventura": ["Central, conferido: quem tá dirigindo é quem deu a queixa. Baixa isso no sistema, por favor."],
+          "central": ["Baixa feita agora. Essa placa não vai mais assustar ninguém.", "Pronto, saiu do sistema. Devia ter saído faz meses."]
+        },
+        "esclarecido": {
+          "ventura": ["Central, era coisa de família. Ninguém furtou nada."],
+          "central": [
+            "Eu ouvi daqui, Carcará 14: os dois já tão no telefone. O almoço de domingo vai ser animado.",
+            "Queixa retirada. Vou mandar pra eles um ímã de geladeira maior."
+          ]
+        },
+        "sem_perguntar": {
+          "ventura": ["Central, Carcará 14. Parada encerrada {na_rua}."],
+          "central": ["E a queixa, Carcará 14? Ninguém perguntou? Então ela continua valendo: amanhã param essa pessoa de novo."]
+        },
+        "deixou_ir": {
+          "ventura": ["Central, Carcará 14. Parada encerrada {na_rua}."],
+          "central": ["Carcará 14, esse carro era furtado, e você tava com ele na mão. {dono_triste}"]
+        },
+        "escapou": {
+          "ventura": ["Central, {o_carro} foi embora. A placa é essa mesma."],
+          "central": ["Copiado. A placa já tá com todas as equipes. {dono_triste}"]
+        },
+        "sumiu": {
+          "central": ["Carcará 14, outra equipe achou {o_carro} largado {na_rua}, inteiro. Obrigada por procurar."]
+        }
+      },
+      "desfechos": {
+        "recuperado": {"rep": {"comunidade": 2}, "xp": 25, "registro": "Carro furtado: achado e devolvido"},
+        "esclarecido": {
+          "rep": {"comunidade": 2, "corporacao": 1},
+          "xp": 30,
+          "registro": "Carro furtado: perguntou antes, e não havia furto"
+        },
+        "sem_perguntar": {
+          "rep": {"comunidade": -1},
+          "xp": 4,
+          "registro": "Carro furtado: parou o carro certo e não falou da queixa"
+        },
+        "deixou_ir": {
+          "rep": {"corporacao": -2, "comunidade": -1},
+          "xp": 0,
+          "registro": "Carro furtado: parou o carro e o deixou ir"
+        },
+        "escapou": {"rep": {}, "xp": 5, "registro": "Carro furtado: encontrado, mas fugiu"},
+        "sumiu": {"rep": {}, "xp": 5, "registro": "Carro furtado: outra equipe achou primeiro"}
+      }
+    },
+    "batida": {
+      "titulo": "Batida de trânsito",
+      "peso": 1.2,
+      "horas": [6.0, 2.0],
+      "central": [
+        "Batida entre dois carros {na_rua}, com discussão. Uma faixa parada. Quem pode atender?",
+        "Colisão {na_rua}. Os motoristas não se entendem e o trânsito tá passando por um lado só. Alguém por perto?"
+      ],
+      "objetivo": "Vá até a batida {na_rua}",
+      "expirou": "Carcará 14, os motoristas da batida {na_rua} se acertaram sozinhos. Pode cancelar.",
+      "papeis": {"testemunha": {"f": "Moradora", "m": "Morador"}},
+      "casos": [
+        {
+          "id": "celular",
+          "culpa": "b",
+          "frente": "a",
+          "objetos": {"b": "celular"},
+          "carros": {"a": ["hatch", "sedan"], "b": ["suv", "picape"]},
+          "pose": {"a": [0.1, 0.0], "b": [-0.15, 2.0]},
+          "amassado": {"a": [0.1, 1.0], "b": [-0.1, -1.0]},
+          "freada": 0.0,
+          "conta": {
+            "a": "Eu fui parando, que o sinal lá na frente fechou, e {b.ele} entrou na minha traseira com tudo. Nem freou!",
+            "b": "{a.Ele} freou do nada! No meio da avenida! Ninguém para assim. Eu fiz o que deu.",
+            "testemunha": "Eu só ouvi o barulho. Mas aquele canto de pneu, que a gente ouve antes… isso não teve."
+          },
+          "pergunta": {"a": "“Você chegou a ver {b.ele} vindo?”", "b": "“E você freou?”"},
+          "detalhe": {
+            "a": "Pelo retrovisor. {b.Ele} tava olhando pra baixo, policial. Pra baixo!",
+            "b": "Freei! Quer dizer… eu acho que freei. Foi muito rápido."
+          },
+          "pistas": [
+            {
+              "id": "asfalto",
+              "onde": "asfalto",
+              "olhar": "Olhar o asfalto atrás dos carros",
+              "ve": "Asfalto limpo. Nenhuma marca de pneu: quem vinha atrás não freou.",
+              "prova": "não tem marca de freada no asfalto"
+            },
+            {
+              "id": "banco",
+              "onde": "b:janela",
+              "olhar": "Olhar dentro {b.do_carro}",
+              "ve": "Um celular aceso no banco, com a mensagem pela metade: “tô chegan”.",
+              "prova": "tem um celular aceso no banco {b.do_carro}, com a mensagem pela metade"
+            },
+            {
+              "id": "freio",
+              "onde": "a:traseira",
+              "olhar": "Olhar a traseira {a.do_carro}",
+              "ve": "Amassou bem no meio, e as luzes de freio continuam inteiras. Dava para ver de longe.",
+              "prova": "as luzes de freio do carro da frente funcionam"
+            }
+          ],
+          "admite": "Foi um segundo. Eu só fui responder pra minha mãe que tava chegando. Desculpa. Eu pago.",
+          "gritos": {
+            "a": ["Tu tava olhando pra onde?", "Eu tava parando! Parando!", "Nem encostou no freio!"],
+            "b": ["Freia no meio da rua e a culpa é minha?", "Ninguém para assim, não!", "Minha pressa é problema meu!"]
+          }
+        },
+        {
+          "id": "re",
+          "culpa": "a",
+          "frente": "a",
+          "carros": {"a": ["picape", "suv"], "b": ["hatch", "sedan"]},
+          "pose": {"a": [0.2, -3.0], "b": [0.0, 0.0]},
+          "amassado": {"a": [-0.2, 1.0], "b": [0.2, -1.0]},
+          "freada": 0.0,
+          "conta": {
+            "a": "Eu tava parad{a.o}, esperando uma vaga, e senti a pancada atrás. {b.Ele} veio e bateu. Simples assim.",
+            "b": "Quem tava parad{b.o} era eu! {a.Ele} engatou a ré pra pegar a vaga e veio vindo, veio vindo… Eu buzinei!",
+            "testemunha": "Ouvi uma buzina comprida e depois a pancada. Nessa ordem. Quem buzina é quem tá vendo, né?"
+          },
+          "pergunta": {"a": "“E a ré, você chegou a engatar?”", "b": "“E por que você não saiu?”"},
+          "detalhe": {
+            "a": "Ré? Não… Não que eu me lembre. Eu tava parad{a.o}.",
+            "b": "Sair pra onde? Tinha um ônibus passando do meu lado. Só deu tempo de meter a mão na buzina."
+          },
+          "pistas": [
+            {
+              "id": "cambio",
+              "onde": "a:janela",
+              "olhar": "Olhar dentro {a.do_carro}",
+              "ve": "A alavanca do câmbio ainda está na ré.",
+              "prova": "o câmbio {a.do_carro} ainda tá na ré"
+            },
+            {
+              "id": "freio_mao",
+              "onde": "b:janela",
+              "olhar": "Olhar dentro {b.do_carro}",
+              "ve": "Freio de mão puxado até em cima. Este aqui estava parado.",
+              "prova": "{b.o_carro} tava de freio de mão puxado"
+            },
+            {
+              "id": "asfalto",
+              "onde": "asfalto",
+              "olhar": "Olhar o asfalto atrás dos carros",
+              "ve": "Nada no chão. O carro de trás está reto na faixa, como quem espera a vez.",
+              "prova": "o carro de trás tá reto na faixa, sem marca nenhuma no chão"
+            }
+          ],
+          "admite": "É… tá na ré, né? Eu olhei um retrovisor e esqueci do outro. O erro foi meu.",
+          "gritos": {
+            "a": ["Bateu atrás, tá errado! É a regra!", "Eu tava parad{a.o}!", "Cadê os seus documentos?"],
+            "b": ["Você veio de ré em cima de mim!", "Eu buzinei! A rua toda ouviu!", "Que regra? Você deu ré!"]
+          }
+        },
+        {
+          "id": "vaga",
+          "culpa": "a",
+          "frente": "b",
+          "rodas": ["a"],
+          "carros": {"a": ["suv", "picape"], "b": ["hatch", "sedan"]},
+          "pose": {"a": [0.95, 13.0], "b": [-0.45, 3.0]},
+          "amassado": {"a": [-0.85, -0.95], "b": [0.95, 0.8]},
+          "freada": 0.0,
+          "conta": {
+            "a": "Eu dei seta, olhei e saí da vaga. {b.Ele} vinha correndo e raspou em mim. Avenida não é pista de corrida!",
+            "b": "Eu vinha na minha faixa, devagar. {a.Ele} saiu da vaga de uma vez e me acertou de lado.",
+            "testemunha": "O carro saiu da vaga sem avisar ninguém. Eu tava na beirada da calçada e até dei um passo pra trás."
+          },
+          "pergunta": {"a": "“Deu seta mesmo?”", "b": "“Você vinha a quanto?”"},
+          "detalhe": {"a": "Dei. Eu sempre dou. … Quase sempre.", "b": "Quarenta, quarenta e cinco. Eu tava procurando vaga também, olha a ironia."},
+          "pistas": [
+            {
+              "id": "seta",
+              "onde": "a:janela",
+              "olhar": "Olhar dentro {a.do_carro}",
+              "ve": "A alavanca da seta está no meio. Ninguém avisou que ia sair.",
+              "prova": "a seta {a.do_carro} nem foi ligada"
+            },
+            {
+              "id": "rodas",
+              "onde": "a:roda",
+              "olhar": "Olhar as rodas {a.do_carro}",
+              "ve": "As rodas da frente estão viradas até o fim para a rua: saiu de uma vez só.",
+              "prova": "as rodas {a.do_carro} tão viradas até o fim"
+            },
+            {
+              "id": "lataria",
+              "onde": "b:lado",
+              "olhar": "Olhar a lateral {b.do_carro}",
+              "ve": "O amassado é de lado, na roda de trás. {b.O_carro} já estava passando quando levou a pancada.",
+              "prova": "o amassado {b.do_carro} é de lado, na roda de trás"
+            }
+          ],
+          "admite": "Tá. Eu não dei seta. Tava atrasad{a.o}, olhei mal e saí. Desculpa aí, de verdade.",
+          "gritos": {
+            "a": ["Tá com pressa? Sai mais cedo de casa!", "Eu dei seta!", "Isso aqui não é autódromo!"],
+            "b": ["Saiu da vaga sem olhar!", "Que seta? Que seta?", "Eu tava na minha faixa!"]
+          }
+        },
+        {
+          "id": "farol",
+          "culpa": "b",
+          "frente": "a",
+          "noite": true,
+          "acesos": ["a"],
+          "rodas": ["a"],
+          "carros": {"a": ["hatch", "sedan"], "b": ["suv", "picape"]},
+          "pose": {"a": [0.7, 9.0], "b": [-0.1, -2.0]},
+          "amassado": {"a": [-0.9, 0.9], "b": [0.8, -0.95]},
+          "freada": 2.6,
+          "conta": {
+            "a": "Eu olhei duas vezes antes de sair da vaga. Não vinha ninguém! {b.Ele} apareceu do nada, sem um farol aceso.",
+            "b": "Que sem farol o quê! A avenida é clara, todo mundo me vê. {a.Ele} é que saiu em cima de mim.",
+            "testemunha": "Quando passou por mim eu pensei: olha lá, esse tá apagado. Aí veio a pancada."
+          },
+          "pergunta": {"a": "“E a seta?”", "b": "“Você acendeu o farol quando saiu?”"},
+          "detalhe": {"a": "Dei, dei sim. Pode olhar, a alavanca nem voltou.", "b": "Acendi. É automático. … Eu acho que é automático."},
+          "pistas": [
+            {
+              "id": "botao",
+              "onde": "b:janela",
+              "olhar": "Olhar dentro {b.do_carro}",
+              "ve": "O botão do farol está no desligado. De automático, não tem nada.",
+              "prova": "o farol {b.do_carro} tava desligado"
+            },
+            {
+              "id": "seta",
+              "onde": "a:janela",
+              "olhar": "Olhar dentro {a.do_carro}",
+              "ve": "A alavanca da seta continua para baixo: avisou que ia sair.",
+              "prova": "a seta {a.do_carro} continua armada"
+            },
+            {
+              "id": "asfalto",
+              "onde": "asfalto",
+              "olhar": "Olhar o asfalto atrás dos carros",
+              "ve": "Duas marcas curtas de pneu, quase em cima da batida. Quem vinha atrás viu tarde demais.",
+              "prova": "a freada começa quase em cima da batida"
+            }
+          ],
+          "admite": "Caramba… tava apagado mesmo. A avenida é tão clara que eu nem percebi. Foi mal. Foi mal mesmo.",
+          "gritos": {
+            "a": ["Acende esse farol!", "Eu não tenho como ver um carro apagado!", "Podia ter sido uma pessoa atravessando!"],
+            "b": ["Tá claro que nem dia aqui!", "Olha antes de sair!", "Você que entrou na minha frente!"]
+          }
+        },
+        {
+          "id": "taxi",
+          "culpa": "ambos",
+          "frente": "a",
+          "objetos": {"b": "compras"},
+          "carros": {"a": ["taxi"], "b": ["hatch", "suv", "picape"]},
+          "papeis": {"testemunha": {"f": "Passageira", "m": "Passageiro"}},
+          "pose": {"a": [-0.2, 0.0], "b": [0.05, -1.5]},
+          "amassado": {"a": [0.15, 1.0], "b": [-0.15, -1.0]},
+          "freada": 1.9,
+          "conta": {
+            "a": "Parei pra pegar passageiro, como todo mundo para. {b.Ele} vinha colad{b.o} em mim desde o sinal!",
+            "b": "Táxi acha que a rua é dele! Parou no meio da faixa, sem encostar, sem avisar. Não deu pra segurar.",
+            "testemunha": "Eu dei sinal e {a.ele} parou na hora, ali no meio mesmo. Mas o de trás vinha grudado, grudado."
+          },
+          "pergunta": {"a": "“E por que não encostou?”", "b": "“Vinha a que distância?”"},
+          "detalhe": {"a": "A pessoa já tava com a mão na porta… Era coisa rápida.", "b": "A distância normal. … Um carro. Meio carro, vai."},
+          "pistas": [
+            {
+              "id": "meio_fio",
+              "onde": "a:calcada",
+              "olhar": "Olhar o espaço até o meio-fio",
+              "ve": "Mais de um metro até o meio-fio. Tinha lugar para encostar e não encostou.",
+              "prova": "o táxi parou longe do meio-fio, com lugar pra encostar"
+            },
+            {
+              "id": "asfalto",
+              "onde": "asfalto",
+              "olhar": "Olhar o asfalto atrás dos carros",
+              "ve": "A freada começa a dois metros da batida. Vinha perto demais para parar.",
+              "prova": "a freada de quem vinha atrás começa a dois metros da batida"
+            },
+            {
+              "id": "compras",
+              "onde": "b:janela",
+              "olhar": "Olhar dentro {b.do_carro}",
+              "ve": "As compras do banco foram parar no chão do carro. Freou com tudo, mas não tinha espaço.",
+              "prova": "as compras do banco foram parar no chão do carro"
+            }
+          ],
+          "admite": "Tá bom. Eu parei mal. Mas {b.ele} vinha colad{b.o}, e isso {b.ele} também sabe.",
+          "gritos": {
+            "a": ["Guarda distância!", "Tava na minha cola desde o sinal!", "Eu tô trabalhando aqui!"],
+            "b": ["Táxi não é ônibus, não tem ponto no meio da rua!", "Nem ligou o pisca!", "Encosta pra parar, ué!"]
+          }
+        }
+      ],
+      "corpo": {
+        "bem": {
+          "a": "Eu tô bem. Só o susto e o prejuízo. {b.Ele} também, pelo visto: pra gritar, tá ótim{b.o}.",
+          "b": "Não, tô inteir{b.o}. Quem não tá é o carro."
+        },
+        "a": {
+          "a": "O pescoço tá travando. Achei que era nervoso, mas… tá doendo mesmo.",
+          "b": "Eu tô bem. {a.Ele} é que não para de pôr a mão no pescoço."
+        },
+        "b": {
+          "a": "Eu tô bem. {b.Ele} é que não para de pôr a mão no pescoço.",
+          "b": "O pescoço tá travando. Achei que era nervoso, mas… tá doendo mesmo."
+        }
+      },
+      "ferido_fala": ["Precisa disso tudo? … Tá. Tá bom. Eu espero sentad{ferido.o}.", "Obrigad{ferido.o}. Eu não ia pedir. Ninguém pede, né?"],
+      "socorrista": ["Vamos ver esse pescoço no hospital. Vem comigo, sem pressa.", "Fez bem em chamar. Vem, eu te levo. O carro a gente resolve depois."],
+      "silencio": "Os dois param de falar ao mesmo tempo. É a primeira vez que concordam em alguma coisa.",
+      "silencio_so": "Sem ninguém com quem gritar, sobra o barulho dos carros passando.",
+      "acusa": {"a": "Quem errou aqui foi {a.nome_curto}.", "b": "Quem errou aqui foi {b.nome_curto}.", "ambos": "Cada um tem a sua parte nisso."},
+      "so_de_ouvir": "Pelo que eu ouvi até agora:",
+      "duvida": ["Como é que você sabe? Nem olhou os carros direito.", "Tá decidindo pela minha cara, é isso?"],
+      "revolta": ["Eu? Eu tava cert{quem.o}! Você olhou aqueles carros?", "Isso não tá certo. Eu vou pagar por uma coisa que eu não fiz."],
+      "revolta_meio": ["Metade pra mim? Eu não fiz nada de errado!", "Dividir é fácil pra quem não vai pagar. Eu tava cert{quem.o}."],
+      "so_eu": ["Só eu? E {outro.ele}, que também fez besteira?", "Então a culpa é toda minha? Olha de novo, policial."],
+      "recado": ["Tá. Eu passo tudo isso quando o hospital liberar. Agora não é hora de brigar.", "Entendi. Depois a gente se acerta, com calma."],
+      "pericia": {
+        "fala": "Se eu cravar agora, eu tô chutando. A perícia olha e responde. Os carros ficam como estão.",
+        "reacao": ["Vai demorar, né? … Tá. Melhor que pagar pelo erro dos outros.", "Então eu espero. Pelo menos ninguém vai ganhar no grito."],
+        "fecho": "Esperem na calçada, com o pisca ligado. Eu aviso a Central."
+      },
+      "fecho": {
+        "justa": [
+          "Lata a gente conserta. Troquem os contatos e liberem a faixa.",
+          "Dá pra resolver isso sem gritar. Troquem os contatos e sigam com calma."
+        ],
+        "chute": ["Foi o que deu pra entender. Troquem os contatos e liberem a faixa."],
+        "errada": ["Tá decidido. Troquem os contatos e liberem a faixa."]
+      },
+      "empurrao": ["Encosta em mim de novo! Encosta!", "Me empurrou! Todo mundo viu!"],
+      "acabou_mal": ["Eu vou é resolver isso na Justiça!", "Quer saber? Fica com o seu amassado que eu fico com o meu!"],
+      "ninguem_perguntou": [
+        "E ninguém perguntou do meu pescoço. Deixa. Eu vou sozinh{ferido.o} pro hospital.",
+        "Tá doendo desde a batida, sabia? Mas ninguém quis saber."
+      ],
+      "guincho": ["Esse aí não anda mais. Vou esperar o guincho.", "Daqui eu só saio de guincho."],
+      "bateu_de_novo": ["Mais uma?! Agora foi a própria polícia!", "Não acredito. Bateram de novo, e foi a viatura!"],
+      "extras": {
+        "socorro": {
+          "rep": {"comunidade": 2},
+          "xp": 15,
+          "registro": "Batida: ambulância chamada para quem se machucou"
+        },
+        "descaso": {
+          "rep": {"comunidade": -2},
+          "xp": 0,
+          "registro": "Batida: alguém saiu machucado sem ajuda"
+        },
+        "bateu_de_novo": {
+          "rep": {"comunidade": -2, "corporacao": -1},
+          "xp": 0,
+          "registro": "Batida: a viatura acertou um dos carros da ocorrência"
+        }
+      },
+      "dialogos": {
+        "a": {
+          "start": "a",
+          "lines": {
+            "a": {"speaker": "a", "text": "{conta_a}", "act": "ouviu:a", "next": "hub"},
+            "hub": {
+              "speaker": "",
+              "text": "{a.Ele} olha para os carros amassados e espera você dizer alguma coisa.",
+              "choices": [
+                {"text": "“Alguém se machucou?”", "se": "!perguntou", "act": "marca:perguntou", "next": "corpo"},
+                {"text": "Chamar uma ambulância", "se": "dor", "act": "ambulancia", "next": "chama"},
+                {"text": "{pergunta_a}", "uma_vez": true, "next": "detalhe"},
+                {"text": "“Vou dizer o que eu vi.”", "se": "pode_decidir", "next": "decide"},
+                {"text": "“Espera aqui. Vou olhar os carros.”", "next": "end"}
+              ]
+            },
+            "corpo": {"speaker": "a", "text": "{corpo_a}", "act": "corpo", "next": "hub"},
+            "chama": {
+              "speaker": "ventura",
+              "text": "Central, uma ambulância {na_rua}. Pessoa com dor no pescoço depois da batida, consciente e conversando.",
+              "next": "senta"
+            },
+            "senta": {"speaker": "{ferido}", "text": "{ferido_fala}", "next": "hub"},
+            "detalhe": {"speaker": "a", "text": "{detalhe_a}", "next": "hub"},
+            "decide": {
+              "speaker": "",
+              "text": "{silencio}",
+              "stage": "juntar",
+              "choices": [
+                {"text": "“Quem errou foi {a.nome_curto}.”", "act": "culpa:a", "next": "fala"},
+                {"text": "“Quem errou foi {b.nome_curto}.”", "act": "culpa:b", "next": "fala"},
+                {"text": "“Cada um teve a sua parte.”", "act": "culpa:ambos", "next": "fala"},
+                {"text": "Deixar para a perícia", "act": "culpa:pericia", "next": "fala"},
+                {"text": "“Ainda não. Vou olhar mais uma vez.”", "next": "end"}
+              ]
+            },
+            "fala": {"speaker": "ventura", "text": "{fundamento}", "next": "reage"},
+            "reage": {"speaker": "{quem_reage}", "text": "{reacao}", "next": "fecha"},
+            "fecha": {"speaker": "ventura", "text": "{fecho}", "next": "end"}
+          }
+        },
+        "b": {
+          "start": "a",
+          "lines": {
+            "a": {"speaker": "b", "text": "{conta_b}", "act": "ouviu:b", "next": "hub"},
+            "hub": {
+              "speaker": "",
+              "text": "{b.Ele} olha para os carros amassados e espera você dizer alguma coisa.",
+              "choices": [
+                {"text": "“Alguém se machucou?”", "se": "!perguntou", "act": "marca:perguntou", "next": "corpo"},
+                {"text": "Chamar uma ambulância", "se": "dor", "act": "ambulancia", "next": "chama"},
+                {"text": "{pergunta_b}", "uma_vez": true, "next": "detalhe"},
+                {"text": "“Vou dizer o que eu vi.”", "se": "pode_decidir", "next": "decide"},
+                {"text": "“Espera aqui. Vou olhar os carros.”", "next": "end"}
+              ]
+            },
+            "corpo": {"speaker": "b", "text": "{corpo_b}", "act": "corpo", "next": "hub"},
+            "chama": {
+              "speaker": "ventura",
+              "text": "Central, uma ambulância {na_rua}. Pessoa com dor no pescoço depois da batida, consciente e conversando.",
+              "next": "senta"
+            },
+            "senta": {"speaker": "{ferido}", "text": "{ferido_fala}", "next": "hub"},
+            "detalhe": {"speaker": "b", "text": "{detalhe_b}", "next": "hub"},
+            "decide": {
+              "speaker": "",
+              "text": "{silencio}",
+              "stage": "juntar",
+              "choices": [
+                {"text": "“Quem errou foi {a.nome_curto}.”", "act": "culpa:a", "next": "fala"},
+                {"text": "“Quem errou foi {b.nome_curto}.”", "act": "culpa:b", "next": "fala"},
+                {"text": "“Cada um teve a sua parte.”", "act": "culpa:ambos", "next": "fala"},
+                {"text": "Deixar para a perícia", "act": "culpa:pericia", "next": "fala"},
+                {"text": "“Ainda não. Vou olhar mais uma vez.”", "next": "end"}
+              ]
+            },
+            "fala": {"speaker": "ventura", "text": "{fundamento}", "next": "reage"},
+            "reage": {"speaker": "{quem_reage}", "text": "{reacao}", "next": "fecha"},
+            "fecha": {"speaker": "ventura", "text": "{fecho}", "next": "end"}
+          }
+        },
+        "testemunha": {
+          "start": "a",
+          "lines": {
+            "a": {"speaker": "testemunha", "text": "{conta_testemunha}", "act": "ouviu:testemunha", "next": "b"},
+            "b": {"speaker": "ventura", "text": "Valeu. Isso ajuda mais do que parece.", "next": "end"}
+          }
+        }
+      },
+      "desfechos": {
+        "justa": {
+          "rep": {"comunidade": 3, "corporacao": 1},
+          "xp": 40,
+          "registro": "Batida: responsabilidade apontada com base nas pistas"
+        },
+        "chute": {
+          "rep": {"comunidade": 1},
+          "xp": 15,
+          "registro": "Batida: decidida na conversa, sem olhar os carros"
+        },
+        "errada": {"rep": {"comunidade": -3}, "xp": 5, "registro": "Batida: culpa dada a quem não teve"},
+        "pericia": {"rep": {"corporacao": 1}, "xp": 12, "registro": "Batida: decisão deixada para a perícia"},
+        "sozinhos": {
+          "rep": {"comunidade": -1},
+          "xp": 0,
+          "registro": "Batida: acabou em empurrão, sem mediação"
+        }
+      },
+      "plateia": [
+        "Foi um barulhão, dava pra ouvir da esquina.", "Vão ficar nisso até de noite.", "Quem grita mais alto não ganha razão.",
+        "Olha a faixa toda parada por causa disso."
+      ]
     }
   }
 }

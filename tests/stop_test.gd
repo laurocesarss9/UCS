@@ -224,7 +224,7 @@ func _desce() -> void:
 
 ## Queixa de furto: o dono de verdade segue com o carro; quem comprou enganado o perde; quem furtou vai detido.
 func _queixa() -> void:
-	for kind: String in ["engano", "comprou", "furto"]:
+	for kind: String in ["engano", "parente", "comprou", "furto"]:
 		var id := _find(func(f: CarFile) -> bool: return f.complaint == kind and f.driver.issue.is_empty() and not f.slow and not f.late and f.licence == "em_dia", ["sedan", "hatch", "suv"])
 		if not _check(not id.is_empty(), "nenhum carro com queixa do tipo %s" % kind):
 			continue
@@ -238,8 +238,8 @@ func _queixa() -> void:
 			_check(stop.talk.is_stolen() == (kind == "comprou"), "%s: furtado %s" % [kind, stop.talk.is_stolen()])
 			await _say("encerrar")
 			_check(_acts().has("reter") == (kind == "comprou"), "%s: %s" % [kind, str(_acts())])
-			await _say("liberar" if kind == "engano" else "reter")
-			if kind == "engano":
+			await _say("reter" if kind == "comprou" else "liberar")
+			if kind != "comprou":
 				_check(police.last_outcome == "liberou", "%s: %s" % [kind, police.last_outcome])
 				await _check_gone(c)
 			else:

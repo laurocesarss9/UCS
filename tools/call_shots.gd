@@ -72,8 +72,8 @@ func _som_alto() -> void:
 
 
 func _discussao() -> void:
-	(scene as CallDispute)._tension = 0.99
-	await _until(func() -> bool: return (scene as CallDispute)._shoving > 0.0, 4.0)
+	(scene as CallDispute).quarrel.tension = 0.99
+	await _until(func() -> bool: return (scene as CallDispute).quarrel.shoving > 0.0, 4.0)
 	await _seconds(0.5)
 	await _shot(kind + "_3_empurrao")
 	await _seconds(1.5)

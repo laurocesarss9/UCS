@@ -7,6 +7,7 @@ extends CallScene
 const PACE := 1.55
 const WAIT := 11.0
 const LEFT_ALONE := 46.0
+const WALK := Vector2(45.0, 120.0)     # a que distância fica o lugar dela (de, até: m)
 const FAMILY := {"filha": ["minha filha", "Mãe", "Pai"], "neta": ["minha neta", "Vó", "Vô"], "sobrinha": ["minha sobrinha", "Tia", "Tio"],
 	"filho": ["meu filho", "Mãe", "Pai"], "neto": ["meu neto", "Vó", "Vô"], "sobrinho": ["meu sobrinho", "Tia", "Tio"]}
 
@@ -21,7 +22,7 @@ func choose_place(center: Vector3) -> bool:
 		place = find_spot(center)
 		if not place.is_finite():
 			return false
-		_shop = find_shop(place, ["padaria", "botequim", "farmacia"], 45.0, 120.0)
+		_shop = find_shop(place, ["padaria", "botequim", "farmacia"], WALK)
 		if not _shop.is_empty():
 			return true
 	return false

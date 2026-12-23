@@ -10,7 +10,7 @@ extends Node
 
 signal resolved(outcome: String)
 
-enum Phase { ORDERED, FLEEING, WAITING, COMING, TALKING, STEPPING_OUT, ON_FOOT, BACK, BOARDING, BAILING, RUNNING }
+enum Phase { ORDERED, FLEEING, WAITING, COMING, TALKING, STEPPING_OUT, ON_FOOT, BACK, BAILING, RUNNING }
 
 const MARKER := "parada"
 const PLATE := "placa"                     # consulta pelo rádio
@@ -45,6 +45,7 @@ var chase: CarChase                      # a perseguição, enquanto ele foge
 var fled := false                        # tentou fugir, e como terminou: rendeu, cercado, bateu, achado
 var fled_how := ""
 var hurt := false                        # atropelou alguém no caminho
+var kept := false                        # o carro ficou, sem ninguém: retido ou largado
 
 var _t := 0.0                            # segundos nesta fase
 var _order_t := 0.0                      # e desde a última ordem
@@ -53,6 +54,7 @@ var _away := 0.0
 var _alone := 0.0
 var _side := -1.0                        # de que lado do carro Ventura está: −1 motorista, 1 passageiro
 var _steps: Array[Vector3] = []          # por onde ele vai até a janela, no espaço do carro
+var _back: BackToCar                     # a pessoa a caminho do volante
 var _walks_off := false                  # a pessoa desce e vai embora: o carro fica
 var _bolts_at := INF                     # acelera em vez de encostar, a tantos segundos da ordem
 var _district := ""
@@ -71,7 +73,7 @@ func begin(p_road: RoadDuty, c: TrafficCar, p_habit: Motorist.Habit) -> void:
 	file = CarFile.of(c, _district, director.layout)
 	person = file.driver
 	_before = road.memory.get(file.seed, {})
-	checked = not _before.is_empty()
+	checked = not _before.is_empty() or director.calls.wants_car(c)      # a Central já falou deste
 	trip.notice = randf_range(0.7, 1.5)
 	if file.slow and _before.is_empty():
 		trip.notice += 2.5
@@ -106,6 +108,11 @@ func order() -> void:
 		trip.skip = 0
 		trip.anywhere = true
 		trip.notice = minf(trip.notice, 0.4)
+
+
+## Quem ia fugir não espera mais: ouviu a sirene chegando.
+func spook() -> void:
+	_bolts_at = minf(_bolts_at, _t + 0.8)
 
 
 func can_insist() -> bool:
@@ -183,13 +190,11 @@ func _physics_process(delta: float) -> void:
 			_watch_encounter()
 			return
 		Phase.BACK:
-			if not npc.is_walking() or _t > 12.0:
-				_board()
-		Phase.BOARDING:
-			if _t > 0.8:
+			if _back.tick(delta):
 				_drive_off()
-			return
-	director.witnesses.watch(place(), 0)
+				return
+	if is_physics_processing():              # acabou agora: a plateia já se desfez
+		director.witnesses.watch(place(), 0)
 
 
 func _enter(p: Phase) -> void:
@@ -572,16 +577,7 @@ func _watch_encounter() -> void:
 
 func _go_back() -> void:
 	_enter(Phase.BACK)
-	npc.held = false
-	npc.rig.look_target = null
-	npc.rig.pose = "idle"
-	_walk_to(_ground(Vector3(signf(car.seat(0).x) * (car.dims.x * 0.5 + 0.5), 0.0, car.seat(0).z)))
-
-
-func _board() -> void:
-	_enter(Phase.BOARDING)
-	car.swing_door(0)
-	npc.sit_in(car, 0)
+	_back = BackToCar.new(npc, car)
 
 
 ## Vai embora a pé, e o carro fica.
@@ -649,6 +645,7 @@ func _release() -> void:
 
 ## O carro fica onde está, sem ninguém, até o guincho: some quando Ventura não estiver vendo.
 func _leave_car() -> void:
+	kept = true
 	other.tended = false
 	if other.trip != null:
 		other.trip.needed = false

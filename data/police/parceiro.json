@@ -208,6 +208,8 @@
     "ronda": ["Ronda é pra ver e pra ser visto. Dá bom-dia. Quem te conhece te avisa."],
     "denuncia": ["Denúncia anônima é bilhete sem assinatura. Olha de longe primeiro. Às vezes a pessoa só tá esperando o ônibus."],
     "assalto": ["Olha bem pra mão antes de qualquer coisa. E conversa. Arma com quem tá com medo é a pior que existe."],
+    "carro_furtado": ["Tem muito carro igual por aí. Olha a placa, não a cor. E chega sem sirene, que o susto dirige mal."],
+    "batida": ["Os dois vão jurar que tão certos. Olha os carros antes de olhar pra cara deles."],
     "parada": ["Educação e paciência. A maioria só esqueceu de pagar alguma coisa."],
     "parada_queixa": ["Carro com queixa não quer dizer ladrão no volante. Pergunta de quem é antes de pensar em algema."],
     "parada_fugiu": ["Fugiu, mas parou. Pergunta por quê. Tem mais gente com medo de blitz do que você imagina."],
@@ -215,7 +217,7 @@
     "fuga_a_pe": ["A roupa e o rumo. É isso que as pessoas lembram. Pergunta pra quem viu passar."],
     "custodia": ["Já tá com algema, já acabou. Daqui pra frente é só respeito."],
     "acidente": ["Primeiro a pessoa no chão. Depois o resto do mundo."],
-    "batida": ["Conversa e assume o que for nosso. Bater, qualquer um bate. Sumir é que é feio."],
+    "bateu": ["Conversa e assume o que for nosso. Bater, qualquer um bate. Sumir é que é feio."],
     "confronto": ["Ninguém precisa sair daqui numa maca. Fala com quem manda."]
   },
   "desfecho": {
@@ -340,6 +342,21 @@
         "calou": ["Ficou com medo de falar. Não insiste: medo também tem memória."],
         "com_feridos": ["Todo mundo vivo. Hoje isso tem que bastar."],
         "fugiram": ["Foram embora com o dinheiro. Pelo menos foram embora."]
+      },
+      "carro_furtado": {
+        "recuperado": ["Carro de volta pra quem precisa. Hoje alguém dorme."],
+        "esclarecido": ["Perguntou antes de algemar. Sabe quantos não perguntam?"],
+        "sem_perguntar": ["Parou o carro certo e não fez a pergunta certa."],
+        "deixou_ir": ["A Central deu a placa, a cor e o modelo. Faltou só fazer um desenho, novato."],
+        "escapou": ["O carro foi. A placa ficou. Alguém acha."],
+        "sumiu": ["Rodamos meia cidade atrás de um carro parado numa esquina. Faz parte."]
+      },
+      "batida": {
+        "justa": ["Você olhou o chão antes de abrir a boca. Tem delegado que não faz isso."],
+        "chute": ["Acertou. Mas foi no cara ou coroa, e você sabe."],
+        "errada": ["Deu a conta pra quem não devia. Carro não mente, novato. Gente, às vezes."],
+        "pericia": ["Dizer “não sei” também é trabalho. Pouca gente tem coragem."],
+        "sozinhos": ["Enquanto a gente olhava, eles resolveram do jeito deles. Péssimo jeito."]
       }
     }
   },

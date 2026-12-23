@@ -18,6 +18,7 @@ const OFFER_TIME := 22.0
 const HOLD_TIME := 1.0                 # segurar o rádio para desistir
 const ASK_COOLDOWN := 45.0
 const ARRIVE_LIMIT := 210.0            # sem ninguém no local, o chamado passa para outra equipe
+const WHEELS := 40.0                   # com a viatura a esta distância, os chamados vêm de mais longe (m)
 
 var police: PoliceDirector
 var enabled := true                    # sorteio automático (testes e capturas desligam)
@@ -156,8 +157,9 @@ func _draw(banned: Array[String]) -> String:
 	var h := police.hour()
 	var total := 0.0
 	var weights := {}
+	var wheels := on_wheels()
 	for k: String in CallBook.types():
-		if banned.has(k) or _recent.has(k) or not CallBook.open_at(k, h):
+		if banned.has(k) or _recent.has(k) or not CallBook.open_at(k, h) or bool(CallBook.type(k).get("viatura", false)) and not wheels:
 			continue
 		if GameState.service_total("chamados") < int(CallBook.type(k).get("depois_de", 0)):
 			continue
@@ -189,6 +191,10 @@ static func make(kind: String) -> CallScene:
 			return CallReport.new()
 		"assalto":
 			return CallRobbery.new()
+		"carro_furtado":
+			return CallStolenCar.new()
+		"batida":
+			return CallCrash.new()
 	push_error("[CallDirector] tipo de chamado sem cena: %s" % kind)
 	return CallScene.new()
 
@@ -243,7 +249,7 @@ func _on_scene_finished(outcome: String) -> void:
 	if outcome != "":
 		GameState.service_count("chamados")
 		police.apply(s.def.desfechos[outcome])
-		police.radio("encerrar", [["ventura", CallBook.radio("encerrar", s.words)], ["central", CallBook.radio("encerrado")]])
+		police.radio("encerrar", s.goodbye(outcome))
 	if police.is_idle():
 		police.witnesses.release()
 	closed.emit(s.kind, outcome)
@@ -267,6 +273,27 @@ func cancel() -> void:
 
 
 # ------------------------------------------------------------------ consultas
+
+## Ventura está na viatura, ou com ela por perto?
+func on_wheels() -> bool:
+	return police.player.ride != null or PoliceDirector.patrol_car(police.player.global_position, WHEELS) != null
+
+
+## É por este carro que a Central procura?
+func wants_car(c: TrafficCar) -> bool:
+	return state == State.ACTIVE and scene.entered and scene.wants_car(c)
+
+
+func on_stop_ended(stop: TrafficStop, outcome: String) -> void:
+	if state == State.ACTIVE and scene.entered:
+		scene.on_stop_ended(stop, outcome)
+
+
+## A viatura bateu num carro parado por causa de um chamado, em andamento ou recém-encerrado.
+func on_car_struck(c: TrafficCar) -> void:
+	for s in _closing + ([scene] if state == State.ACTIVE else []):
+		s.on_car_struck(c)
+
 
 ## Motivo que o chamado em andamento dá para parar alguém.
 func reason_for(n: NPC, p: PersonFile) -> Dictionary:

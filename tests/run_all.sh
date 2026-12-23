@@ -9,6 +9,7 @@
 #      streaming    carregamento do mapa por células
 #      lojas        comércio com interior (salas, portas de enrolar, horários)
 #      rotina       moradores com agenda, rede de pedestres, chuva, operação policial
+#      caminhos     por onde se anda a pé: chão na altura certa no morro, nada no meio, Ventura nas escadarias
 #      multidao     nível de detalhe (figurantes de fundo, troca com NPCs, perfis)
 #      personagens  gerador de personagens (malhas válidas, rosto no lugar, orçamento, cache)
 #      rostos       rostos vivos (boca, piscada, olhar, expressões, leitura labial das falas)
@@ -26,7 +27,9 @@
 #      custodia_*   levar o detido no banco de trás: as portas, a viagem, o balcão da delegacia e cada registro
 #      apoio_*      viatura de apoio e ambulância pelo trânsito: fila, vermelho, rua sem saída, bloqueio, batida
 #      policia      ficha, reação, revista, custódia, viatura de apoio, folha de serviço
-#      chamados_*   cada tipo de chamado da Central, por todos os caminhos, até o desfecho
+#      chamados_*   cada tipo de chamado da Central, por todos os caminhos, até o desfecho; de viatura, o carro com
+#                   queixa de furto (procurar pela placa, parar, o que há por trás) e a batida entre dois carros
+#                   (as pistas, quem errou, quem se machucou, o trânsito que dá a volta)
 #      perseguicao_* rua, praia, centro e morro; rendição, esconderijo, fuga
 #      confronto_*  equipamento, cobertura, impasse conversado, tiroteio com robô, socorro
 #      capitulo_*   Capítulo 1: operação nos três planos, queda, desistência, jogo salvo, rejogar
@@ -108,8 +111,13 @@ teste parceiro_trabalha      partner _parada _abordagem _resiste _custodia _corr
 teste parceiro_fala          partner _conversas _repara _opina _sumico
 teste custodia_viagem        custody _viagem _sozinho _busca _quebrada
 teste custodia_balcao        custody _portas _mesa _batida _apoio _volta_atras _interrompe _noticia
+teste caminhos               paths
 teste chamados_som           calls som_alto discussao central
 teste chamados_furto         calls furto perdida
+teste chamados_carro         road_calls _alcance _furtado_volta _furtado_comprado _furtado_engano _furtado_familia _furtado_calado _furtado_solto _furtado_iguais
+teste chamados_batida        road_calls _batida_celular _batida_re _batida_vaga _batida_farol _batida_taxi _batida_pericia _batida_sozinhos _batida_desiste
+teste chamados_batida_rua    road_calls _batida_ferida _batida_descaso _batida_de_novo _batida_transito _batida_de_carro
+teste chamados_procura       road_calls _furtado_busca _furtado_foge _furtado_sirene _furtado_de_novo _furtado_tranco _furtado_some _furtado_desiste
 teste confronto_tiroteio     combat _with_partner _player_falls _shootout _blowup
 teste perseguicao_lugares    pursuit _princesa _centro _praia _sabia _surrender _point_blank
 teste perseguicao_desfechos  pursuit _hide _escape _warrant _theft _interrupted _curb _void

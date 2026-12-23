@@ -5,6 +5,7 @@ extends RefCounted
 ## só as escolhas que dizem respeito ao carro.
 
 const ID := "parada"
+const CLEARED := ["engano", "parente"]    # queixas que caem por terra quando alguém pergunta
 ## Quem fugiu por um destes motivos tem o que ouvir, ou o que contar.
 const COMFORT := {"medo": "Explicar como parar com segurança", "propina": "Anotar a denúncia de cobrança"}
 
@@ -248,8 +249,8 @@ func _ask_theft(say: Callable, pose: String) -> void:
 	say.call("q2", "pessoa", _line("resposta/" + kind), "q3", {"moods": {"pessoa": "medo" if kind != "furto" else "serio"}})
 	say.call("q3", "ventura", _line("ventura/queixa_consulta"), "q4", {"poses": {"ventura": "radio"}, "sfx": "radio_chiado"})
 	say.call("q4", "central", _line("central/" + kind), "q5", {"sfx": "radio_chiado"})
-	say.call("q5", "ventura", _line("ventura/queixa_ciente"), "q6" if kind == "engano" else "hub", {"poses": {"ventura": pose}})
-	if kind == "engano":
+	say.call("q5", "ventura", _line("ventura/queixa_ciente"), "q6" if kind in CLEARED else "hub", {"poses": {"ventura": pose}})
+	if kind in CLEARED:
 		say.call("q6", "pessoa", _line("resposta/alivio"), "hub", {"moods": {"pessoa": "alivio"}})
 
 

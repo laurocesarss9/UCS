@@ -471,6 +471,73 @@ func _check_calls() -> void:
 				_expect(GameState.FACTIONS.has(f), "%s: facção desconhecida em '%s': %s" % [where, o, f])
 		for did: String in (t.get("dialogos", {}) as Dictionary):
 			_check_call_talk("%s, conversa '%s'" % [where, did], t.dialogos[did], outcomes)
+	_check_stolen_car(data.tipos.carro_furtado)
+	_check_crash(data.tipos.batida)
+
+
+## O carro com queixa: cada história por trás dela tem um caso e um jeito de a Central contar, e cada desfecho, uma despedida.
+func _check_stolen_car(t: Dictionary) -> void:
+	var here := "chamado 'carro_furtado'"
+	var told := {}
+	for s: Dictionary in t.historias:
+		for truth: String in s.serve:
+			told[truth] = true
+		_check_lines([s.texto], "%s: história '%s'" % [here, s.id])
+	var cases := {}
+	for c: Dictionary in t.casos:
+		cases[c.queixa] = true
+		_expect(told.has(c.queixa), "%s: ninguém conta o caso '%s'" % [here, c.id])
+	for truth: String in ["engano", "parente", "comprou", "furto"]:
+		_expect(cases.has(truth), "%s: sem caso para a queixa '%s'" % [here, truth])
+	for d: Dictionary in t.donos:
+		_check_lines([d.feliz, d.triste], "%s: quem deu a queixa, '%s'" % [here, d.id])
+	for key: String in ["dicas", "achou", "achou_central", "perdeu", "outra_placa"]:
+		_check_lines(t[key], "%s: %s" % [here, key])
+	for o: String in t.desfechos:
+		_expect(t.encerramento.has(o), "%s: ninguém se despede depois de '%s'" % [here, o])
+	for key: String in t.encerramento:
+		_expect((t.encerramento[key] as Dictionary).has("central"), "%s: a Central não responde a '%s'" % [here, key])
+		for who: String in t.encerramento[key]:
+			_check_lines(t.encerramento[key][who], "%s: despedida '%s'" % [here, key])
+
+
+## A batida entre dois carros: em cada caso, o que os três contam, o que se vê e onde, e que nada do que Ventura diz fica
+## comprido demais, quaisquer que sejam as pistas que ele olhou.
+func _check_crash(t: Dictionary) -> void:
+	var here := "chamado 'batida'"
+	var by_day := 0
+	for c: Dictionary in t.casos:
+		var at := "%s, caso '%s'" % [here, c.id]
+		by_day += int(not bool(c.get("noite", false)))
+		_expect(c.culpa in ["a", "b", "ambos"] and c.frente in ["a", "b"], "%s: culpa '%s', na frente '%s'" % [at, c.culpa, c.frente])
+		for k: String in ["a", "b"]:
+			for id: String in c.carros[k]:
+				_expect(not VehicleCatalog.model(id).is_empty(), "%s: não existe o carro '%s'" % [at, id])
+			_expect((c.pose[k] as Array).size() == 2 and (c.amassado[k] as Array).size() == 2, "%s: falta dizer como ficou o carro %s" % [at, k])
+			_check_lines([c.conta[k], c.pergunta[k], c.detalhe[k]], "%s: o que conta %s" % [at, k])
+			_check_lines(c.gritos[k], "%s: o que grita %s" % [at, k])
+		_check_lines([c.conta.testemunha, c.admite], at)
+		var ids := {}
+		for p: Dictionary in c.pistas:
+			ids[p.id] = true
+			_check_lines([p.olhar, p.ve, p.prova], "%s: pista '%s'" % [at, p.id])
+			var where := String(p.onde)
+			_expect(where == "asfalto" or where.get_slice(":", 0) in ["a", "b"] and CallCrash.ANCHORS.has(where.get_slice(":", 1)), "%s: pista em '%s'" % [at, where])
+			for q: Dictionary in c.pistas:
+				for who: String in t.acusa:
+					var said := "%s, e %s. %s" % [p.prova, q.prova, t.acusa[who]]
+					_expect(p == q or said.length() <= MAX_LINE, "%s: com '%s' e '%s' a fala tem %d letras" % [at, p.id, q.id, said.length()])
+		_expect(ids.size() == (c.pistas as Array).size() and ids.size() > CallCrash.PROOF, "%s: %d pistas" % [at, ids.size()])
+	_expect(by_day >= 3, "%s: só %d casos de dia" % [here, by_day])
+	for key: String in ["ferido_fala", "socorrista", "duvida", "revolta", "revolta_meio", "so_eu", "recado", "empurrao", "acabou_mal", "ninguem_perguntou", "guincho", "bateu_de_novo"]:
+		_check_lines(t[key], "%s: %s" % [here, key])
+	_check_lines([t.silencio, t.silencio_so, t.so_de_ouvir, t.pericia.fala, t.pericia.fecho] + t.pericia.reacao, "%s: a decisão" % here)
+	for o: String in ["justa", "chute", "errada"]:
+		_check_lines(t.fecho[o], "%s: fecho '%s'" % [here, o])
+	for who: String in ["bem", "a", "b"]:
+		_check_lines([t.corpo[who].a, t.corpo[who].b], "%s: quem se machucou, '%s'" % [here, who])
+	for extra: String in ["socorro", "descaso", "bateu_de_novo"]:
+		_expect((t.extras as Dictionary).has(extra) and String(t.extras[extra].registro) != "", "%s: sem a consequência '%s'" % [here, extra])
 
 
 func _check_call_talk(where: String, talk: Dictionary, outcomes: Dictionary) -> void:

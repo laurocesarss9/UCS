@@ -19,8 +19,9 @@ signal finished(outcome: String)
 const DIALOGUE := "chamado"
 const SPAWN_RANGE := 68.0            # as pessoas entram em cena quando Ventura chega a esta distância
 const DRESS_TIME := 0.5              # tempo para as aparências ficarem prontas numa thread de fundo
-const MIN_DIST := 60.0
-const MAX_DIST := 230.0
+const ON_FOOT := Vector2(60.0, 230.0)  # de quão longe chamam quem está a pé (de, até: m)...
+const BY_CAR := Vector2(150.0, 480.0)  # ... e quem tem a viatura à mão
+const OFF_ROAD := 45.0               # longe de carro, mas a uma caminhada curta da rua
 
 var calls: CallDirector
 var police: PoliceDirector
@@ -31,6 +32,7 @@ var kind := ""
 var def: Dictionary = {}             # chamados.json/tipos/<kind>
 var place := Vector3.ZERO
 var district := ""
+var reach := ON_FOOT
 var along := Vector3.RIGHT           # direção da calçada
 var curb := Vector3.BACK             # da calçada para a rua
 var words: Dictionary = {}
@@ -66,6 +68,7 @@ func prepare(p_calls: CallDirector, p_kind: String, center: Vector3) -> bool:
 	def = CallBook.type(kind)
 	roles = (def.get("papeis", {}) as Dictionary).duplicate()
 	rng.randomize()
+	reach = BY_CAR if calls.on_wheels() else ON_FOOT
 	if not choose_place(center):
 		return false
 	_name_place()
@@ -83,7 +86,7 @@ func accept() -> void:
 func step(delta: float) -> void:
 	elapsed += delta
 	if not entered:
-		if elapsed > DRESS_TIME and player.global_position.distance_to(place) < SPAWN_RANGE:
+		if elapsed > DRESS_TIME and is_there():
 			entered = true
 			orient()
 			enter()
@@ -186,6 +189,11 @@ func compose() -> void:
 	pass
 
 
+## Ventura já chegou perto o bastante para a cena começar?
+func is_there() -> bool:
+	return player.global_position.distance_to(place) < SPAWN_RANGE
+
+
 func enter() -> void:
 	pass
 
@@ -264,6 +272,26 @@ func on_escaped(_p: PersonFile) -> bool:
 	return false
 
 
+## É por este carro que o chamado procura?
+func wants_car(_c: TrafficCar) -> bool:
+	return false
+
+
+## Terminou a parada de um carro (TrafficStop).
+func on_stop_ended(_stop: TrafficStop, _outcome: String) -> void:
+	pass
+
+
+## A viatura bateu num carro que está parado na cena.
+func on_car_struck(_c: TrafficCar) -> void:
+	pass
+
+
+## O que se diz no rádio ao encerrar: [[quem, texto], ...].
+func goodbye(_outcome: String) -> Array:
+	return [["ventura", CallBook.radio("encerrar", words)], ["central", CallBook.radio("encerrado")]]
+
+
 ## Motivo que este chamado dá para parar alguém ({} = nenhum).
 func reason_for(_npc: NPC, _person: PersonFile) -> Dictionary:
 	return {}
@@ -271,13 +299,13 @@ func reason_for(_npc: NPC, _person: PersonFile) -> Dictionary:
 
 # ------------------------------------------------------------------ lugar
 
-## Ponto de calçada (ou beco) plano e alcançável entre `lo` e `hi` metros; INF se não houver.
-func find_spot(center: Vector3, lo: float = MIN_DIST, hi: float = MAX_DIST, ok: Callable = Callable()) -> Vector3:
+## Ponto de calçada (ou beco) plano e alcançável, a uma distância de `center` (`within`: de, até); INF se não houver.
+func find_spot(center: Vector3, ok: Callable = Callable(), within: Vector2 = reach) -> Vector3:
 	var g := layout.ped
 	var home := g.nearest(center, 60.0)
 	for i in 48:
 		var a := rng.randf() * TAU
-		var r := rng.randf_range(lo, hi)
+		var r := rng.randf_range(within.x, within.y)
 		var q := center + Vector3(cos(a) * r, 0.0, sin(a) * r)
 		q.y = layout.surface_height(q.x, q.z)
 		var id := g.nearest(q, 22.0)
@@ -285,27 +313,27 @@ func find_spot(center: Vector3, lo: float = MIN_DIST, hi: float = MAX_DIST, ok: 
 			continue
 		var p := g.position(id)
 		var d := p.distance_to(center)
-		if d < lo or d > hi or crowd.alerts.has(police.world.district_at(p)):
+		if d < within.x or d > within.y or crowd.alerts.has(police.world.district_at(p)) or d > ON_FOOT.y and not _near_road(p, OFF_ROAD):
 			continue
 		if ok.is_valid() and not ok.call(p):
 			continue
 		if home >= 0:
 			var path := g.find_path(home, id)
-			if path.is_empty() or PedGraph.length_of(path) > hi * 1.9:
+			if path.is_empty() or PedGraph.length_of(path) > within.y * 1.9:
 				continue
 		return p
 	return Vector3.INF
 
 
-## Loja aberta do tipo dado entre `lo` e `hi` metros ({} se não houver).
-func find_shop(center: Vector3, shop_kinds: Array, lo: float = MIN_DIST, hi: float = MAX_DIST) -> Dictionary:
+## Loja aberta do tipo dado, a uma distância de `center` (`within`: de, até); {} se não houver.
+func find_shop(center: Vector3, shop_kinds: Array, within: Vector2 = reach) -> Dictionary:
 	var found: Array[Dictionary] = []
 	for s: Dictionary in layout.shops:
 		if not (String(s.kind) in shop_kinds) or not ShopLayout.is_open(s, police.hour()):
 			continue
 		var p := shop_front(s, 1.6)
 		var d := p.distance_to(center)
-		if d >= lo and d <= hi and not crowd.alerts.has(String(s.district)):
+		if d >= within.x and d <= within.y and not crowd.alerts.has(String(s.district)):
 			found.append(s)
 	return found[rng.randi() % found.size()] if not found.is_empty() else {}
 
