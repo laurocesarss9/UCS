@@ -208,7 +208,11 @@ func _check_kept(c: TrafficCar, outcome: String) -> void:
 		"a pessoa não foi embora a pé (%s)" % ("visível %s, no carro %s, andou %.1f m, andando %s, presa %s, por %s, morador %d, em %s" % [npc.visible, npc.seating != null,
 		npc.global_position.distance_to(from), npc.is_walking(), npc.held, npc.busy_by, npc.citizen_id, npc.global_position] if npc != null else "ninguém"))
 	# o guincho: some quando Ventura não está vendo
-	player.global_position = c.position() + Vector3(0, 0.1, 90.0)
-	session.camera_rig.snap_behind(PI)
+	var ped := world.layout.ped
+	var away := ped.position(ped.nearest(c.position() + Vector3(0, 0, 90.0), 80.0))
+	world.streamer.ensure_loaded(away)
+	player.global_position = away + Vector3(0, 0.1, 0)
+	player.reset_physics_interpolation()
+	session.camera_rig.snap_behind(CityLayout.yaw_from_dir(away - c.position()))
 	await _until(func() -> bool: return not traffic.cars.has(c), 60.0)
 	_check(not traffic.cars.has(c), "o carro retido ficou na rua para sempre (à vista: %s, parado há %.0f s)" % [traffic.sees(c), c.waiting])

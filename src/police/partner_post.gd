@@ -73,14 +73,20 @@ func _flank(key: String, at: Vector3, beyond: bool) -> Dictionary:
 	return {"key": key, "pos": at - dir if alone else me - dir * 0.9, "look": at, "ref": at}         # apertado: junto de um deles
 
 
-## Colado na pessoa, do outro lado dela.
+## Colado na pessoa, do outro lado dela; com ela junto de uma parede ou de um carro, do lado em que ele couber.
 func _beside(key: String, at: Vector3, pose: String = "idle") -> Dictionary:
-	var dir := (at - player.global_position) * Vector3(1, 0, 1)
-	dir = dir.normalized() if dir.length() > 0.1 else Vector3.FORWARD
-	var gap := 0.62 if pose != "idle" else 0.95
 	if not last.is_empty() and last.key == key and (last.ref as Vector3).distance_to(at) < 0.3:
 		return last
-	return {"key": key, "pos": _floor(at + dir * 0.35 + Vector3(-dir.z, 0.0, dir.x) * gap), "look": at, "ref": at, "pose": pose, "run": pose != "idle"}
+	var dir := (at - player.global_position) * Vector3(1, 0, 1)
+	dir = dir.normalized() if dir.length() > 0.1 else Vector3.FORWARD
+	var side := Vector3(-dir.z, 0.0, dir.x)
+	var gap := 0.62 if pose != "idle" else 0.95
+	var pos := at
+	for o: Vector2 in [Vector2(0.35, gap), Vector2(0.35, -gap), Vector2(gap, 0.0), Vector2(-0.35, gap), Vector2(-0.35, -gap)]:
+		pos = _floor(at + dir * o.x + side * o.y)
+		if partner.npc.fits_at(pos):
+			break
+	return {"key": key, "pos": pos, "look": at, "ref": at, "pose": pose, "run": pose != "idle"}
 
 
 ## De guarda na porta de trás da viatura, de costas para ela, do lado da calçada.
