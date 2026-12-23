@@ -6,6 +6,7 @@ extends RefCounted
 const Mat := CarShell.Mat
 const Part := CarShell.Part
 const WHEEL_GAP := 0.43                # do quadril de quem dirige ao miolo do volante (m): dá para dobrar o cotovelo
+const POST := Vector2(0.085, 0.06)     # largura da coluna dianteira por dentro, no pé e no topo (m)
 
 
 static func fit(b: CarBody) -> void:
@@ -46,8 +47,14 @@ static func _lining(b: CarBody) -> void:
 	for q in range(0, w.size() - 1, 2):
 		var z0 := Util.vec2(w[q])
 		var z1 := Util.vec2(w[q + 1])
-		bases.append(f.window_base(z0.x))
-		tops.append(f.window_top(z0.y))
+		var foot := f.window_base(z0.x)
+		var head := f.window_top(z0.y)
+		if q == 0:
+			# por dentro a coluna é mais fina que a chapa de fora, que daqui não aparece: não tapa a rua de quem dirige
+			foot = bases[2] + (foot - bases[2]).limit_length(POST.x)
+			head = tops[2] + (head - tops[2]).limit_length(POST.y)
+		bases.append(foot)
+		tops.append(head)
 		open.append(0 if b.blind.has(q / 2) else 1)
 		bases.append(f.window_base(z1.x))
 		tops.append(f.window_top(z1.y))

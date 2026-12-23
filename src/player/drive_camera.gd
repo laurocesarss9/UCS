@@ -14,7 +14,9 @@ const LOOK_DOWN := -0.95
 const RECENTER_AFTER := 1.3
 const FOV_BOOST := 13.0              # campo de visão a mais em alta velocidade
 const FAST := 32.0                   # m/s em que o efeito de velocidade é total
-const CABIN_FOV := 62.0
+const CABIN_FOV := 64.0
+const EYE := Vector3(0.0, 0.655, -0.06)   # olhos de quem dirige, a partir do quadril: vê a rua, o painel e o volante
+const EYE_PITCH := -0.085
 
 var vehicle: Vehicle
 var view := View.NEAR
@@ -62,6 +64,16 @@ func next_view() -> String:
 
 func is_cabin() -> bool:
 	return vehicle != null and view == View.CABIN and _blend >= 0.6
+
+
+## De dentro, virado para trás: o corpo de quem dirige ficaria bem na frente da câmera.
+func is_facing_back() -> bool:
+	return is_cabin() and absf(_turned()) > 1.35
+
+
+## Giro da cabeça dentro do carro (rad, positivo para a esquerda). Olha-se para trás por cima do ombro direito.
+func _turned() -> float:
+	return _look.y - PI * 0.9 * _back
 
 
 ## Quanto a câmera olha para o lado de fora do rumo do carro (rad); em teste, 0 = bem atrás.
@@ -120,11 +132,12 @@ func update(rig: CameraRig, delta: float) -> void:
 ## Nos olhos do motorista: acompanha o balanço do carro.
 func _cabin(xf: Transform3D) -> Transform3D:
 	var s := vehicle.seat(0)
-	var eye := s + Vector3(0.0, 0.67, -0.15)
-	# olhando para trás ou para o lado, a cabeça chega para o meio
-	var turned := _look.y + PI * 0.86 * _back
-	eye.x += clampf(-turned, -0.6, 0.6) * 0.12
-	var local := Basis.from_euler(Vector3(clampf(_look.x, -0.7, 0.4) - 0.045, turned, 0.0))
+	var eye := s + EYE
+	# olhando para trás ou para o lado, a cabeça chega para o meio e sai do encosto
+	var turned := _turned()
+	eye.x += clampf(-turned, -1.0, 1.0) * 0.14
+	eye.z -= 0.2 * smoothstep(0.9, 2.4, absf(turned))
+	var local := Basis.from_euler(Vector3(clampf(_look.x, -0.7, 0.4) + EYE_PITCH, turned, 0.0))
 	return Transform3D(xf.basis.orthonormalized() * local, xf * eye)
 
 

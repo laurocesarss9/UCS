@@ -162,7 +162,7 @@ func _finish() -> void:
 	car.handbrake = false
 	car.driver = null
 	camera_rig.follow_vehicle(null)
-	player.rig.set_head_hidden(false)
+	_show_driver(true, true)
 	car = null
 
 
@@ -220,9 +220,18 @@ func _physics_process(delta: float) -> void:
 				_step_out()
 
 
+## O que aparece de quem dirige: tudo, visto de fora; de dentro, só o corpo (os braços no volante), e nada ao
+## olhar para trás.
+func _show_driver(head: bool, body: bool) -> void:
+	player.rig.set_head_hidden(not head)
+	if player.rig.mesh_instance.visible != body:
+		player.rig.set_visible_mesh(body)
+
+
 func _drive(delta: float) -> void:
 	hint_t = maxf(0.0, hint_t - delta)
-	player.rig.set_head_hidden(camera_rig.drive.is_cabin() and camera_rig.mode == "follow")
+	var inside := camera_rig.drive.is_cabin() and camera_rig.mode == "follow"
+	_show_driver(not inside, not (inside and camera_rig.drive.is_facing_back()))
 	if not autopilot.is_empty():
 		car.accel = float(autopilot.get("accel", 0.0))
 		car.steer_input = float(autopilot.get("steer", 0.0))
