@@ -8,13 +8,16 @@ extends RefCounted
 ## Quem usa: Citizens (lugares de cada morador) e CityRoutine (quem anda de um lugar a outro).
 
 const CITY_STEP := 8.0       # subdivisão das calçadas e do calçadão (m)
-const HILL_STEP := 4.0       # amostragem dos caminhos da comunidade (m)
+const HILL_STEP := 4.0       # amostragem dos caminhos da comunidade (m)...
+const HILL_STRAY := 0.12     # ... e quanto a linha pode se afastar do piso: quem mora ali pisa onde ela passa
 const LINK_CROSS := 8.0      # alcance para prender a ponta de uma faixa na calçada
 const LINK_HILL := 12.0      # alcance para prender a ponta de um caminho da comunidade
 const LINK_SIDE := 4.0       # calçadas abertas (orla) encostadas em outras calçadas
 const CROSS_WEIGHT := 1.5    # atravessar a rua custa um pouco mais que andar na calçada
 const HILL_SIDE := 7.0       # becos do morro a menos disso (sem casa no meio) se ligam
-const HILL_SIDE_DY := 2.0    # ... se o desnível for de no máximo alguns degraus
+const HILL_SIDE_DY := 2.0    # ... se o desnível for de no máximo alguns degraus...
+const HILL_SLOPE := 0.8      # ... e nenhum pedaço for mais íngreme que isto (m por m)
+const HILL_LEDGE := 0.4      # ... nem tiver degrau mais alto que isto
 const HILL_SIDE_GAP := 10.0  # no máximo uma passagem a cada tantos metros entre dois becos
 const BUCKET := 16.0
 
@@ -26,6 +29,12 @@ var kinds := PackedByteArray()
 var groups := PackedInt32Array()
 var stats := {}
 
+## Passagens entre becos vizinhos, por fora das trilhas (FavelaBuilder abre as muretas nelas).
+var passages: Array[PackedVector3Array] = []
+
+var _solids: Array[Rect2] = []   # o que é grande e fica no caminho (WalkLines)
+var _thin: Dictionary = {}       # e o que é fino: poste, tronco, lixeira
+var _ground: Callable            # altura do chão em (x, z)
 var _buckets: Dictionary = {}  # Vector2i → PackedInt32Array (nós de caminhada, sem entradas)
 var _group_count := 0
 ## Por nó do morro: distância pela rede até o asfalto e o ponto onde se chega nele (para estimar
@@ -37,6 +46,9 @@ var exit_pos := PackedVector3Array()
 static func build(layout: CityLayout) -> PedGraph:
 	var t0 := Time.get_ticks_usec()
 	var g := PedGraph.new()
+	g._solids = layout.solids + WalkLines.shelter_backs(layout)
+	g._thin = WalkLines.thin_things(layout)
+	g._ground = layout.surface_height
 	var open_nodes: Array[int] = []
 	for loop: Dictionary in layout.walk_loops:
 		var closed := bool(loop.get("closed", false))
@@ -56,14 +68,12 @@ static func build(layout: CityLayout) -> PedGraph:
 	for c: Dictionary in layout.crossings:
 		g._add_crossing(layout, c)
 	for id in hill_ends:
-		var n := g.nearest(g.astar.get_point_position(id), LINK_HILL, g.groups[id])
-		if n >= 0 and not g.astar.are_points_connected(id, n):
-			g.astar.connect_points(id, n)
+		g._dock(layout, id)
 	# calçadas abertas da orla correm ao lado das calçadas das quadras: passagem entre elas
 	for id in open_nodes:
 		var n := g.nearest(g.astar.get_point_position(id), LINK_SIDE, g.groups[id])
 		if n >= 0 and not g.astar.are_points_connected(id, n):
-			g.astar.connect_points(id, n)
+			g.join(id, n)
 	var side := g._link_hill_sides(layout, hill_ids) if fav != null else 0
 	g._compute_exits()
 	g.stats = {"nos": g.astar.get_point_count(), "componentes": g.components().size(), "passagens_morro": side,
@@ -138,8 +148,32 @@ func add_entrance(p: Vector3, link_max: float = 25.0) -> int:
 	var id := _new_point(p, Kind.ENTRANCE, _group_count)
 	_group_count += 1
 	if n >= 0:
-		astar.connect_points(id, n)
+		join(id, n)
 	return id
+
+
+## Liga dois nós: em linha reta ou, com um quiosque ou um poste no meio, em volta dele.
+func join(a: int, b: int) -> void:
+	var last := a
+	var from := position(a)
+	var to := position(b)
+	var box := Rect2(from.x, from.z, 0.0, 0.0).expand(Vector2(to.x, to.z)).grow(1.0)
+	for p in WalkLines.way_round(from, to, _things_in(box)):
+		var id := _new_point(Vector3(p.x, _ground.call(p.x, p.y), p.y), Kind.ENTRANCE, groups[a])
+		astar.connect_points(last, id)
+		last = id
+	astar.connect_points(last, b)
+
+
+## O que pode atrapalhar quem passa por ali, em planta.
+func _things_in(box: Rect2) -> Array[Rect2]:
+	var out: Array[Rect2] = _solids.filter(func(s: Rect2) -> bool: return s.intersects(box))
+	for x in range(floori(box.position.x / WalkLines.CELL), floori(box.end.x / WalkLines.CELL) + 1):
+		for z in range(floori(box.position.y / WalkLines.CELL), floori(box.end.y / WalkLines.CELL) + 1):
+			for s: Rect2 in _thin.get(Vector2i(x, z), []):
+				if s.intersects(box):
+					out.append(s)
+	return out
 
 
 ## Caminho entre dois nós (vazio se não houver ligação).
@@ -154,6 +188,11 @@ func find_path(a: int, b: int) -> PackedVector3Array:
 ## Caminho de um ponto qualquer a outro, pela rede, sem voltar atrás para pegar o primeiro nó.
 func route(from: Vector3, to: Vector3) -> PackedVector3Array:
 	var out := find_path(nearest(from, 40.0), nearest(to, 40.0))
+	# quem já está no meio de um trecho segue dali, sem voltar ao começo dele
+	for k in range(mini(out.size() - 1, 5) - 1, -1, -1):
+		if Geometry3D.get_closest_point_to_segment(from, out[k], out[k + 1]).distance_to(from) < 0.8:
+			out = out.slice(k + 1)
+			break
 	while out.size() > 1 and out[1].distance_to(from) < out[0].distance_to(out[1]) + 0.5:
 		out.remove_at(0)
 	while out.size() > 1 and out[out.size() - 2].distance_to(to) < out[out.size() - 1].distance_to(out[out.size() - 2]) + 0.5:
@@ -255,14 +294,13 @@ func _add_polyline(pts: PackedVector3Array, closed: bool, step: float, kind: int
 	_group_count += 1
 	var dense := kind == Kind.HILL
 	if dense:
-		# caminho já vem com um ponto por metro: guarda um a cada `step` metros
-		var acc := 0.0
+		# caminho já vem com um ponto por metro: guarda um a cada `step` metros, ou antes se a escada muda de rampa
+		var last := 0
 		ids.append(_new_point(pts[0], kind, group))
 		for i in range(1, n):
-			acc += pts[i - 1].distance_to(pts[i])
-			if acc >= step or i == n - 1:
+			if i == n - 1 or pts[last].distance_to(pts[i]) >= step or _strays(pts, last, i + 1):
 				ids.append(_new_point(pts[i], kind, group))
-				acc = 0.0
+				last = i
 	else:
 		var seg_count := n if closed else n - 1
 		for i in seg_count:
@@ -280,11 +318,59 @@ func _add_polyline(pts: PackedVector3Array, closed: bool, step: float, kind: int
 	return ids
 
 
+## Prende a ponta de um caminho da comunidade: aos dois lados do trecho em que ela desemboca, à calçada ou, se der para
+## passar, ao beco mais perto. Beco sem saída também existe.
+func _dock(layout: CityLayout, id: int) -> void:
+	var p := position(id)
+	var best := LINK_HILL
+	var ends := []
+	for o in nodes_near(p, HILL_STEP * 2.0):
+		if kinds[o] != Kind.HILL or groups[o] == groups[id] or not astar.are_points_connected(o, o + 1):
+			continue
+		var d := Geometry3D.get_closest_point_to_segment(p, position(o), position(o + 1)).distance_to(p)
+		if groups[o] == groups[o + 1] and d < minf(best, 1.0):
+			best = d
+			ends = [o, o + 1]
+	if ends.is_empty():
+		var n := nearest(p, LINK_HILL, groups[id])
+		if n >= 0 and kinds[n] == Kind.HILL:
+			_pass(layout, id, n)
+		elif n >= 0:
+			ends = [n]
+	for n: int in ends:
+		if not astar.are_points_connected(id, n):
+			astar.connect_points(id, n)
+
+
+## Abre uma passagem entre dois pontos de becos diferentes, se der para andar de um ao outro.
+func _pass(layout: CityLayout, a: int, b: int) -> bool:
+	if astar.are_points_connected(a, b):
+		return false
+	var way := _across(layout, position(a), position(b))
+	if way.is_empty():
+		return false
+	var last := a
+	for k in range(1, way.size() - 1):
+		var step := _new_point(way[k], Kind.HILL, groups[a], 1.0, false)
+		astar.connect_points(last, step)
+		last = step
+	astar.connect_points(last, b)
+	passages.append(way)
+	return true
+
+
+## Cortando reto de um ponto do caminho a outro, a linha sairia do piso?
+static func _strays(pts: PackedVector3Array, from: int, to: int) -> bool:
+	for i in range(from + 1, to):
+		if Geometry3D.get_closest_point_to_segment(pts[i], pts[from], pts[to]).distance_to(pts[i]) > HILL_STRAY:
+			return true
+	return false
+
+
 ## Becos que correm perto um do outro no morro: na vida real há sempre uma passagem entre eles.
 ## Liga pontos de caminhos diferentes a até HILL_SIDE m, sem casa no meio e sem barranco (o terreno
 ## entre os dois acompanha a reta), espaçando as passagens.
 func _link_hill_sides(layout: CityLayout, hill_ids: PackedInt32Array) -> int:
-	var fav := layout.favela
 	var done: Dictionary = {}   # Vector2i(grupo, grupo) → Array[Vector3] passagens já feitas
 	var made := 0
 	for id in hill_ids:
@@ -299,8 +385,6 @@ func _link_hill_sides(layout: CityLayout, hill_ids: PackedInt32Array) -> int:
 					var q := astar.get_point_position(o)
 					if Vector2(q.x - p.x, q.z - p.z).length() > HILL_SIDE or absf(q.y - p.y) > HILL_SIDE_DY:
 						continue
-					if astar.are_points_connected(id, o):
-						continue
 					var gk := Vector2i(mini(groups[id], groups[o]), maxi(groups[id], groups[o]))
 					var prev: Array = done.get(gk, [])
 					var near_prev := false
@@ -308,30 +392,34 @@ func _link_hill_sides(layout: CityLayout, hill_ids: PackedInt32Array) -> int:
 						if pp.distance_to(p) < HILL_SIDE_GAP:
 							near_prev = true
 							break
-					if near_prev or not _clear_between(layout, fav, p, q):
+					if near_prev or not _pass(layout, id, o):
 						continue
-					astar.connect_points(id, o)
 					prev.append(p)
 					done[gk] = prev
 					made += 1
 	return made
 
 
-func _clear_between(layout: CityLayout, fav: FavelaLayout, p: Vector3, q: Vector3) -> bool:
-	for k in range(1, 6):
-		var t := k / 6.0
-		var x := lerpf(p.x, q.x, t)
-		var z := lerpf(p.z, q.z, t)
-		if fav.house_at(x, z, 0.3) >= 0:
-			return false
-		if not layout.lot_at(x, z).is_empty():
-			return false
-		var ground := fav.path_height_at(x, z)
-		if ground == -INF:
-			ground = layout.terrain.height(x, z)
-		if absf(ground - lerpf(p.y, q.y, t)) > 1.2:
-			return false
-	return true
+## A passagem de `p` a `q`, um ponto por metro, pisando no chão (vazia: há uma casa, um degrau alto ou um barranco no meio).
+func _across(layout: CityLayout, p: Vector3, q: Vector3) -> PackedVector3Array:
+	var out := PackedVector3Array([p])
+	var length := Vector2(q.x - p.x, q.z - p.z).length()
+	var n := maxi(2, ceili(length))
+	var y := p.y
+	for k in range(1, n * 4 + 1):
+		var at := p.lerp(q, k / (n * 4.0))
+		if k < n * 4:
+			if layout.favela.house_at(at.x, at.z, -0.2) >= 0 or not layout.lot_at(at.x, at.z).is_empty():
+				return PackedVector3Array()
+			at.y = layout.surface_height(at.x, at.z)
+		if absf(at.y - y) > HILL_LEDGE:
+			return PackedVector3Array()
+		y = at.y
+		if k % 4 == 0:
+			if absf(y - out[out.size() - 1].y) > HILL_SLOPE * length / n:
+				return PackedVector3Array()
+			out.append(at)
+	return out
 
 
 ## Dijkstra a partir das bocas do morro (nós do morro ligados a calçada ou faixa), andando só pelo
@@ -400,12 +488,13 @@ func _add_crossing(layout: CityLayout, c: Dictionary) -> void:
 		walk_z = z_ok if z_ok != x_ok else String(c.get("stripes_along", "z")) == "z"
 	var ys := layout.sidewalk_h
 	var pts: Array[Vector3] = []
+	var things := _things_in(r.grow(WalkLines.LANDING))
 	if walk_z:
-		var x := r.get_center().x
+		var x := WalkLines.free_middle(r, true, things)
 		pts = [Vector3(x, ys, r.position.y - 1.2), Vector3(x, 0.0, r.position.y), Vector3(x, 0.0, r.end.y),
 			Vector3(x, ys, r.end.y + 1.2)]
 	else:
-		var z := r.get_center().y
+		var z := WalkLines.free_middle(r, false, things)
 		pts = [Vector3(r.position.x - 1.2, ys, z), Vector3(r.position.x, 0.0, z), Vector3(r.end.x, 0.0, z),
 			Vector3(r.end.x + 1.2, ys, z)]
 	var group := _group_count
@@ -419,4 +508,4 @@ func _add_crossing(layout: CityLayout, c: Dictionary) -> void:
 	for end: int in [ids[0], ids[3]]:
 		var n := nearest(astar.get_point_position(end), LINK_CROSS, group)
 		if n >= 0:
-			astar.connect_points(end, n)
+			join(end, n)

@@ -9,7 +9,7 @@ func _ready() -> void:
 	var pts := {"spawn": Vector2(-252, -205), "pacheco": Vector2(-246, -213), "loja": Vector2(-178, 20),
 		"rosa": Vector2(-176, 19.8), "nonato": Vector2(-128.7, 20.3), "mochila": Vector2(-112.3, 20.4),
 		"entrada": Vector2(100.5, -64), "assoc": Vector2(104, -81.5), "diego_porta": Vector2(134.9, -153.5),
-		"diego": Vector2(141.6, -155.2), "viatura": Vector2(93.2, -44), "mirante": Vector2(208, -240),
+		"diego": Vector2(141.6, -155.2), "viatura": Vector2(93.2, -44), "mirante": Vector2(212, -237),
 		"upa": Vector2(-405, 106), "arcos": Vector2(-150, -400), "posto5": Vector2(-40, 252)}
 	for k: String in pts:
 		var p: Vector2 = pts[k]

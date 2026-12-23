@@ -52,6 +52,8 @@ var shops: Array[Dictionary] = []
 var crossings: Array[Dictionary] = []
 var map_labels: Array[Dictionary] = []
 var walk_loops: Array[Dictionary] = []
+## O que é grande e fica por onde se anda (banca, quiosque, pilares dos Arcos), em planta: ver WalkLines.
+var solids: Array[Rect2] = []
 ## Rede de pedestres (calçadas, faixas, calçadão, caminhos da comunidade e entradas).
 var ped: PedGraph
 ## Malha das ruas para quem dirige (faixas, mão, cruzamentos).
@@ -128,6 +130,7 @@ func build(d: Dictionary) -> void:
 	streets.link_crossings(crossings)
 	var doorways := ShopLayout.assign(self)
 	bus = BusNetwork.build(self)
+	WalkLines.settle(self)
 	ped = PedGraph.build(self)
 	_collect_entities()
 	_build_map_labels()
@@ -704,7 +707,7 @@ func surface_height(x: float, z: float) -> float:
 		var sl: Dictionary = special_lots[id]
 		if sl.has("pad_level") and _rect_from(sl.rect).has_point(Vector2(x, z)):
 			return float(sl.pad_level)
-	return terrain.height(x, z)
+	return terrain.ground_height(x, z) if favela != null and favela.bbox.has_point(Vector2(x, z)) else terrain.height(x, z)
 
 
 func district_at(x: float, z: float) -> Dictionary:

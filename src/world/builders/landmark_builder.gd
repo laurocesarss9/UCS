@@ -28,57 +28,13 @@ static func build(layout: CityLayout, batcher: CellBatcher, parent: Node3D) -> D
 # --- Os Arcos ---------------------------------------------------------------------------------------
 
 static func _arcos(layout: CityLayout, batcher: CellBatcher, cfg: Dictionary) -> int:
-	var a := Util.vec2(cfg.a)
-	var b := Util.vec2(cfg.b)
-	var zc := a.y
+	var zc := Util.vec2(cfg.a).y
 	var half_t := float(cfg.get("thickness", 4.0)) * 0.5
-	var span := float(cfg.get("span", 6.4))
 	var deck := float(cfg.get("height", 17.5)) - 1.3
-	var pw := 1.7
 	var base_y := layout.sidewalk_h
-	# Vãos livres sobre as ruas transversais
-	var gaps: Array[Vector2] = []
-	for rd in layout.roads:
-		if rd.kind != "intersection":
-			continue
-		var r: Rect2 = rd.rect
-		if zc < r.position.y or zc > r.end.y or r.end.x < a.x or r.position.x > b.x:
-			continue
-		gaps.append(Vector2(r.position.x - 0.3, r.end.x + 0.3))
-	gaps.sort_custom(func(g1: Vector2, g2: Vector2) -> bool: return g1.x < g2.x)
-	var x0 := a.x
-	var x1 := b.x
-	var inner_gaps: Array[Vector2] = []
-	for g in gaps:
-		if x1 > g.x and x1 < g.y + 2.0:
-			x1 = g.x - 1.0
-		elif x0 > g.x - 2.0 and x0 < g.y:
-			x0 = g.y + 1.0
-		elif g.x > x0 and g.y < x1:
-			inner_gaps.append(g)
-	# Pilares: trechos contínuos entre os vãos, com módulos de ~span metros
-	var pillars: Array[Vector2] = []
-	var s0 := x0
-	var bounds: Array[Vector2] = []
-	for g in inner_gaps:
-		bounds.append(Vector2(s0, g.x))
-		s0 = g.y
-	bounds.append(Vector2(s0, x1))
-	for bd in bounds:
-		var avail := bd.y - bd.x - pw
-		if avail < span * 0.75:
-			if bd.y - bd.x > 0.5:
-				pillars.append(Vector2(bd.x, bd.y))
-			continue
-		var n := maxi(1, roundi(avail / span))
-		var step := avail / n
-		for k in n + 1:
-			var px := bd.x + k * step
-			pillars.append(Vector2(px, px + pw))
-	if pillars.size() < 2:
+	var pillars := Aqueduct.pillars(layout)
+	if pillars.is_empty():
 		return 0
-	pillars[0].x -= 1.6
-	pillars[pillars.size() - 1].y += 1.6
 	var zf := zc - half_t
 	var zb := zc + half_t
 	var col := PLASTER
@@ -254,9 +210,9 @@ static func _church(layout: CityLayout, batcher: CellBatcher, pr: Dictionary) ->
 static func _mirante(layout: CityLayout, batcher: CellBatcher, cfg: Dictionary) -> void:
 	var c := Util.vec2(cfg.pos)
 	var h := layout.surface_height(c.x, c.y)
-	var center := Vector3(c.x, h, c.y + 3.2)
 	var hw := 4.5
 	var hd := 3.4
+	var center := Vector3(c.x + hw - 0.5, h, c.y + 0.5)
 	var top := h + 0.06
 	var m := batcher.mb("prop", center)
 	var g := batcher.mb("ground", center)
@@ -271,12 +227,14 @@ static func _mirante(layout: CityLayout, batcher: CellBatcher, cfg: Dictionary) 
 			var gy := layout.terrain.height(px, pz)
 			if gy < top - 0.4:
 				m.add_box(Vector3(px - 0.2, gy - 0.5, pz - 0.2), Vector3(px + 0.2, top - 0.35, pz + 0.2), Color(0.62, 0.61, 0.58, 0.0))
-	# guarda-corpo (sul, leste e oeste)
+	# guarda-corpo em volta, com a entrada a oeste, onde a escadaria chega
 	var rail := Color(0.2, 0.22, 0.24, Materials.K_METAL)
 	var edges := [
 		[Vector3(center.x - hw, top, center.z + hd), Vector3(center.x + hw, top, center.z + hd)],
 		[Vector3(center.x + hw, top, center.z - hd), Vector3(center.x + hw, top, center.z + hd)],
-		[Vector3(center.x - hw, top, center.z - hd), Vector3(center.x - hw, top, center.z + hd)],
+		[Vector3(center.x - hw, top, center.z - hd), Vector3(center.x + hw, top, center.z - hd)],
+		[Vector3(center.x - hw, top, center.z - hd), Vector3(center.x - hw, top, c.y - 2.0)],
+		[Vector3(center.x - hw, top, c.y + 2.0), Vector3(center.x - hw, top, center.z + hd)],
 	]
 	for e: Array in edges:
 		var e0: Vector3 = e[0]

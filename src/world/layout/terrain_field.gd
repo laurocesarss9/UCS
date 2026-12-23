@@ -48,6 +48,7 @@ class Zone:
 
 ## Trecho de caminho escavado/aterrado no morro.
 class Carve:
+	var path := 0
 	var ax := 0.0
 	var az := 0.0
 	var bx := 0.0
@@ -57,6 +58,11 @@ class Carve:
 	var half := 1.5
 	var blend := 2.0
 
+
+## Quanto o relevo fica abaixo do piso dos caminhos, para não aparecer por cima dele.
+const DIP := 0.08
+## Malha do relevo na comunidade (m), a mesma em todos os perfis: casas, escadas e gente dependem dela.
+const FINE_STEP := 2.0
 
 var water_level := -1.0
 var hills: Array[Hill] = []
@@ -205,29 +211,60 @@ func height_no_carve(x: float, z: float) -> float:
 	return h
 
 
+## O relevo com os caminhos abertos nele. De cada caminho vale o trecho mais perto (o seguinte, morro acima, já é mais alto e
+## soterraria este); entre caminhos vizinhos, conta mais o mais perto; e nada cobre o leito de nenhum deles.
 func height(x: float, z: float) -> float:
 	var h := height_no_carve(x, z)
 	var clist: Variant = _carve_buckets.get(_bucket_key(x, z))
-	if clist != null:
-		for i: int in clist:
-			var c := _carves[i]
-			var abx := c.bx - c.ax
-			var abz := c.bz - c.az
-			var len2 := abx * abx + abz * abz
-			var t := 0.0
-			if len2 > 0.0001:
-				t = clampf(((x - c.ax) * abx + (z - c.az) * abz) / len2, 0.0, 1.0)
-			var px := c.ax + abx * t - x
-			var pz := c.az + abz * t - z
-			var d := sqrt(px * px + pz * pz)
-			if d >= c.half + c.blend:
-				continue
-			var w := 1.0
-			if d > c.half:
-				var u := (d - c.half) / c.blend
-				w = 1.0 - u * u * (3.0 - 2.0 * u)
-			h = lerpf(h, lerpf(c.ha, c.hb, t) - 0.08, w)
-	return h
+	if clist == null:
+		return h
+	var near := {}                               # caminho → [distância ao meio dele, altura, corte]
+	for i: int in clist:
+		var c := _carves[i]
+		var abx := c.bx - c.ax
+		var abz := c.bz - c.az
+		var len2 := abx * abx + abz * abz
+		var t := 0.0
+		if len2 > 0.0001:
+			t = clampf(((x - c.ax) * abx + (z - c.az) * abz) / len2, 0.0, 1.0)
+		var px := c.ax + abx * t - x
+		var pz := c.az + abz * t - z
+		var d := sqrt(px * px + pz * pz)
+		if d < c.half + c.blend and (not near.has(c.path) or d < float(near[c.path][0])):
+			near[c.path] = [d, lerpf(c.ha, c.hb, t) - DIP, c]
+	if near.is_empty():
+		return h
+	var most := 0.0
+	var sum := 0.0
+	var level := 0.0
+	var top := INF
+	for id: int in near:
+		var d: float = near[id][0]
+		var c: Carve = near[id][2]
+		var u := clampf((d - c.half) / c.blend, 0.0, 1.0)
+		var w := 1.0 - u * u * (3.0 - 2.0 * u)
+		var k := w / pow(d + 0.3, 3.0)
+		most = maxf(most, w)
+		sum += k
+		level += k * float(near[id][1])
+		if d < c.half:
+			top = minf(top, near[id][1])
+	return minf(lerpf(h, level / sum, most) if sum > 0.0 else h, top)
+
+
+## Onde se pisa na comunidade: a altura do relevo em triângulos, como TerrainBuilder o monta.
+func ground_height(x: float, z: float) -> float:
+	var i := floorf(x / FINE_STEP) * FINE_STEP
+	var j := floorf(z / FINE_STEP) * FINE_STEP
+	var u := (x - i) / FINE_STEP
+	var v := (z - j) / FINE_STEP
+	var b := height(i + FINE_STEP, j)
+	var c := height(i, j + FINE_STEP)
+	if u + v <= 1.0:
+		var a := height(i, j)
+		return a + (b - a) * u + (c - a) * v
+	var d := height(i + FINE_STEP, j + FINE_STEP)
+	return d + (c - d) * (1.0 - u) + (b - d) * (1.0 - v)
 
 
 func normal(x: float, z: float, e: float = 1.0) -> Vector3:
@@ -281,8 +318,10 @@ func add_pad(rect: Rect2, level: float, blend: float) -> float:
 	return level
 
 
-func add_carve(a: Vector3, b: Vector3, half: float, blend: float) -> void:
+## Abre no relevo um trecho do caminho `path`: plano até `half` metros do meio dele, e emendando com o morro em mais `blend`.
+func add_carve(path: int, a: Vector3, b: Vector3, half: float, blend: float) -> void:
 	var c := Carve.new()
+	c.path = path
 	c.ax = a.x
 	c.az = a.z
 	c.bx = b.x

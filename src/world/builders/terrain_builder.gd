@@ -20,7 +20,7 @@ static func build(layout: CityLayout, parent: Node3D, colliders: StaticColliders
 	for cz in nz:
 		for cx in nx:
 			var r := Rect2(EXTENT.position + Vector2(cx, cz) * CHUNK, Vector2(CHUNK, CHUNK))
-			var step := (2.0 if r.intersects(fine) else 4.0) / maxf(detail, 0.25)
+			var step := TerrainField.FINE_STEP if r.intersects(fine) else 4.0 / maxf(detail, 0.25)
 			_build_chunk(layout, r, step, parent, colliders, mat, stats)
 	return stats
 

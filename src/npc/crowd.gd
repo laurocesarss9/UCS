@@ -73,7 +73,8 @@ func setup(l: CityLayout, tod: TimeOfDay, w: Weather) -> void:
 		var pts: PackedVector3Array = loop["points"]
 		var closed := bool(loop.get("closed", false))
 		var count := pts.size() if closed else pts.size() - 1
-		loop["sides"] = sides_of(pts, closed)
+		var room: PackedFloat32Array = loop["room"]
+		loop["sides"] = sides_of(pts, closed, room)
 		for i in count:
 			var j := (i + 1) % pts.size()
 			var seg := pts[j] - pts[i]
@@ -82,7 +83,7 @@ func setup(l: CityLayout, tod: TimeOfDay, w: Weather) -> void:
 			for k in n:
 				_routes.append({"pos": pts[i] + seg * (float(k) / n), "loop": li, "next": j,
 					"prev": i, "district": str(loop.get("district", "")), "closed": closed,
-					"side": side, "width": float(loop.get("width", 0.8))})
+					"side": side, "width": float(loop.get("width", 0.8)) * minf(room[i], room[j])})
 	_spots = layout.ambient_spots
 	for i in _routes.size():
 		_grid_add(_route_grid, _routes[i].pos, i)
@@ -149,7 +150,7 @@ func route_weight_ok(r: Dictionary, block_weight: float = BLOCK_WEIGHT) -> bool:
 
 ## Em cada ponto de uma rota, o vetor de um metro para o lado dela, para quem anda em paralelo (nas quinas, mais
 ## comprido: a paralela dobra junto).
-static func sides_of(pts: PackedVector3Array, closed: bool) -> PackedVector3Array:
+static func sides_of(pts: PackedVector3Array, closed: bool, room: PackedFloat32Array) -> PackedVector3Array:
 	var out := PackedVector3Array()
 	var n := pts.size()
 	for i in n:
@@ -157,7 +158,7 @@ static func sides_of(pts: PackedVector3Array, closed: bool) -> PackedVector3Arra
 		var on := pts[(i + 1) % n] - pts[i] if i + 1 < n or closed else into
 		var a := Vector3(into.z, 0.0, -into.x).normalized()
 		var b := Vector3(on.z, 0.0, -on.x).normalized()
-		out.append((a + b) / maxf(1.0 + a.dot(b), 0.5))
+		out.append((a + b) / maxf(1.0 + a.dot(b), 0.5) * room[i])
 	return out
 
 

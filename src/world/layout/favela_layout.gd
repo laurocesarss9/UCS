@@ -6,6 +6,10 @@ extends RefCounted
 
 const BUCKET := 16.0
 const FLOOR_H := 2.75
+const LEVEL_EDGE := 0.3      # o patamar de um encontro de trilhas passa a beira da outra em tantos metros
+const LEVEL_EASE := 7        # e a trilha volta ao perfil dela em tantos pontos (um por metro)
+const LEVEL_PASSES := 24     # rodadas até as alturas se igualarem
+const STEEPEST := 0.92       # subida máxima de uma escada (m por metro): mais que isto não se sobe a pé
 const PALETTE := ["#E66A4A", "#F2B84B", "#4F7FB8", "#3FA7A0", "#E8E1D3", "#C94F7C", "#7DBB5C",
 	"#F07F3C", "#9C7AC4", "#5BB0D8", "#E3D26F", "#D8D8D0", "#F4E4C1", "#B5D99C"]
 
@@ -32,6 +36,7 @@ var cell := 6.4
 
 var _segs: Array[PackedFloat32Array] = []  # ax, az, bx, bz, ha, hb, half, path
 var _seg_buckets: Dictionary = {}
+var _first_seg := PackedInt32Array()       # por trilha, o primeiro trecho dela em _segs
 var _house_buckets: Dictionary = {}
 var _blocked: Array[Rect2] = []
 
@@ -67,6 +72,7 @@ func build(owner: CityLayout, c: Dictionary) -> void:
 		_add_path(pd.get("name", ""), _to_v2(pd.get("points", [])), float(pd.get("width", 2.4)),
 			bool(pd.get("stairs", true)), bool(pd.get("main", false)), false)
 	_build_branches(c.get("branches", {}))
+	_level_crossings()
 	_register_path_geometry()
 	_build_houses()
 	_build_poles_and_wires()
@@ -222,10 +228,95 @@ func _build_branches(bc: Dictionary) -> void:
 			_register_path_segments_only()
 
 
+## Onde duas trilhas se cruzam ou se juntam há um patamar: as duas ficam na mesma altura ali, e cada uma volta à sua em
+## alguns metros. Sem isto, a que corre atravessada na ladeira corta os degraus da que sobe.
+func _level_crossings() -> void:
+	_register_path_segments_only()
+	var meets: Array = []                        # por trilha, por ponto, as que passam nele (_meets_at)
+	for id in paths.size():
+		var pts: PackedVector3Array = paths[id].points
+		var list := []
+		for p in pts:
+			list.append(_meets_at(id, p))
+		meets.append(list)
+	for pass_i in LEVEL_PASSES:
+		for id in paths.size():
+			var pts: PackedVector3Array = paths[id].points
+			var n := pts.size()
+			var shift := PackedFloat32Array()        # quanto cada ponto em comum sobe ou desce agora
+			shift.resize(n)
+			shift.fill(NAN)
+			for i in n:
+				var here: Array = meets[id][i]
+				if here.is_empty():
+					continue
+				var sum := 0.0
+				var weight := 0.0
+				for m: Array in here:
+					var o: PackedVector3Array = paths[m[0]].points
+					sum += lerpf(o[m[1]].y, o[int(m[1]) + 1].y, m[2]) * float(m[3])
+					weight += m[3]
+				shift[i] = (sum / weight - pts[i].y) * 0.5
+			for i in n:
+				pts[i].y += _eased(shift, i)
+			_ease_slope(pts)
+			paths[id].points = pts
+
+
+## Em `p`, da trilha `id`, os pontos das outras trilhas que ocupam o mesmo lugar: [trilha, trecho, fração, peso].
+func _meets_at(id: int, p: Vector3) -> Array:
+	var best := {}                               # trilha → [distância, trecho, fração]
+	for si: int in _seg_buckets.get(_bucket_key(p.x, p.z), PackedInt32Array()):
+		var s := _segs[si]
+		var other := int(s[7])
+		if other == id:
+			continue
+		var d := _seg_dist(s, p.x, p.z)
+		if d <= s[6] + LEVEL_EDGE and (not best.has(other) or d < float(best[other][0])):
+			var ab := Vector2(s[2] - s[0], s[3] - s[1])
+			var t := clampf((Vector2(p.x, p.z) - Vector2(s[0], s[1])).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+			best[other] = [d, si - _first_seg[other], t]
+	return best.keys().map(func(o: int) -> Array: return [o, best[o][1], best[o][2], 1.0 / pow(float(best[o][0]) + 0.4, 3.0)])
+
+
+## Divide com os vizinhos o que passar da subida máxima. A boca da trilha, na rua, não sai do lugar.
+func _ease_slope(pts: PackedVector3Array) -> void:
+	for round_i in 3:
+		for i in pts.size() - 1:
+			var rise := pts[i + 1].y - pts[i].y
+			var most := STEEPEST * Vector2(pts[i + 1].x - pts[i].x, pts[i + 1].z - pts[i].z).length()
+			if absf(rise) > most:
+				var extra := rise - signf(rise) * most
+				var share := 0.5 if i > 0 else 0.0
+				pts[i].y += extra * share
+				pts[i + 1].y -= extra * (1.0 - share)
+
+
+## A correção num ponto: a dele ou, fora do patamar, a do patamar mais perto de cada lado, diminuindo com a distância.
+func _eased(shift: PackedFloat32Array, i: int) -> float:
+	if not is_nan(shift[i]):
+		return shift[i]
+	var sum := 0.0
+	var weight := 0.0
+	for dir: int in [-1, 1]:
+		for k in range(1, LEVEL_EASE):
+			var j := i + dir * k
+			if j < 0 or j >= shift.size():
+				break
+			if not is_nan(shift[j]):
+				var w := 1.0 - float(k) / LEVEL_EASE
+				sum += shift[j] * w
+				weight += w
+				break
+	return sum / maxf(weight, 1.0)
+
+
 func _register_path_segments_only() -> void:
 	_segs.clear()
 	_seg_buckets.clear()
+	_first_seg.clear()
 	for pi in paths.size():
+		_first_seg.append(_segs.size())
 		var p := paths[pi]
 		var pts: PackedVector3Array = p.points
 		var half := float(p.width) * 0.5
@@ -238,17 +329,39 @@ func _register_path_segments_only() -> void:
 
 func _register_path_geometry() -> void:
 	_register_path_segments_only()
-	for p in paths:
+	for id in paths.size():
+		var p := paths[id]
 		var pts: PackedVector3Array = p.points
 		var half := float(p.width) * 0.5
 		var i := 0
 		while i < pts.size() - 1:
 			var j := mini(i + 2, pts.size() - 1)
-			terrain.add_carve(pts[i], pts[j], half + 0.9, 2.2)
+			terrain.add_carve(id, pts[i], pts[j], half + 0.9, 2.2)
 			i = j
 		if p.stairs:
 			for k in pts.size() - 1:
 				steps_total += ceili(absf(pts[k + 1].y - pts[k].y) / 0.2)
+
+
+## O trecho `i` da trilha `id` corre inteiro por cima de outra, que passa antes na lista? Ali vale o piso da outra.
+func covered(id: int, i: int) -> bool:
+	var pts: PackedVector3Array = paths[id].points
+	for si: int in _seg_buckets.get(_bucket_key(pts[i].x, pts[i].z), PackedInt32Array()):
+		var s := _segs[si]
+		var other := int(s[7])
+		if other < id and _seg_dist(s, pts[i].x, pts[i].z) < s[6] and _band_distance(other, pts[i + 1]) < 0.0:
+			return true
+	return false
+
+
+## Distância de `p` à borda da trilha `id` (negativa = dentro).
+func _band_distance(id: int, p: Vector3) -> float:
+	var best := INF
+	for si: int in _seg_buckets.get(_bucket_key(p.x, p.z), PackedInt32Array()):
+		var s := _segs[si]
+		if int(s[7]) == id:
+			best = minf(best, _seg_dist(s, p.x, p.z) - s[6])
+	return best
 
 
 ## Distância horizontal até a borda do caminho mais próximo (negativa = dentro).
@@ -489,11 +602,9 @@ func _build_poles_and_wires() -> void:
 			t.y = 0.0
 			t = t.normalized()
 			var n := Vector3(-t.z, 0.0, t.x) * side
-			var base := a + n * (half + 0.35)
-			base.y = terrain.height(base.x, base.z)
-			if house_at(base.x, base.z) >= 0:
+			var base := _pole_place(pts, i, half, side)
+			if base == Vector3.INF:                  # entre casas dos dois lados: encostado na beira, por dentro
 				base = a + n * (half - 0.25)
-				base.y = a.y
 			var top := base + Vector3(0, 7.4, 0)
 			poles.append(base)
 			if prev != Vector3.INF:
@@ -511,6 +622,19 @@ func _build_poles_and_wires() -> void:
 			prev = top
 			side = -side
 			i += rng.randi_range(18, 26)
+
+
+## Lugar de um poste na beira da trilha, perto do ponto `i` e de preferência do lado `side`: fora das casas e de
+## qualquer trilha (INF se não houver).
+func _pole_place(pts: PackedVector3Array, i: int, half: float, side: float) -> Vector3:
+	for k: int in [0, 1, -1, 2, -2, 3, -3]:
+		var j := clampi(i + k, 1, pts.size() - 2)
+		var t := (pts[j + 1] - pts[j - 1]).slide(Vector3.UP).normalized()
+		for s: float in [side, -side]:
+			var p := pts[j] + Vector3(-t.z, 0.0, t.x) * s * (half + 0.35)
+			if house_at(p.x, p.z, -0.15) < 0 and path_distance(p.x, p.z) > 0.2 and not _blocked_at(Vector2(p.x, p.z), 0.0):
+				return Vector3(p.x, terrain.ground_height(p.x, p.z), p.z)
+	return Vector3.INF
 
 
 func _houses_near(p: Vector2, radius: float) -> Array[int]:

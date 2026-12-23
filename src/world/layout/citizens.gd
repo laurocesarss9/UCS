@@ -224,7 +224,7 @@ func _add_place(key: String, d: Dictionary) -> int:
 				if key != "":
 					_place_key[key] = -1
 				return -1
-			ped.astar.connect_points(int(place.node), n)
+			ped.join(int(place.node), n)
 	place.erase("link_max")
 	place.route_len = PedGraph.length_of(place.route)
 	var ex := ped.exit_of(int(place.node))
@@ -260,6 +260,7 @@ func _lot_door(li: int) -> Array:
 		if c.distance_to(dc) < 2.6:
 			var side := 1.0 if (c - dc).dot(along) >= 0.0 else -1.0
 			c = dc + along * side * 2.8
+	c = WalkLines.beside_shelter(layout, c, along)
 	var p := c + out * 0.45
 	return [Vector3(p.x, float(lot.ground_y), p.y), CityLayout.yaw_from_dir(Vector3(-out.x, 0, -out.y))]
 
@@ -300,7 +301,7 @@ func _shop_place(i: int, kind: String, spot: Array, k: int) -> int:
 		if ped.astar.get_point_connections(node).is_empty():
 			var n := ped.nearest(p, 80.0)
 			if n >= 0:
-				ped.astar.connect_points(node, n)
+				ped.join(node, n)
 		_shop_door[i] = node
 	return _add_place("loja:%d:%s:%d" % [i, kind, k], {"kind": kind, "pos": spot[0], "yaw": spot[1], "pose": spot[2],
 		"hidden": false, "node": _shop_door[i], "shop": i, "route": spot[3], "district": shop.district})
@@ -732,12 +733,18 @@ func _pick_job(home: int, start: float, hill: bool) -> int:
 func _bus_trip(visits: Array, stop: int, t_out: float, t_back: float) -> void:
 	var away := _away_place(stop)
 	var wait := _rng.randf_range(BUS_WAIT[0], BUS_WAIT[1])
+	var spot := _spot_to_alight(stop, t_back)
+	for i in 10:
+		if spot >= 0:
+			break
+		t_back += 0.12                       # ponto cheio: volta no ônibus seguinte
+		spot = _spot_to_alight(stop, t_back)
 	visits.append([stop, t_out, t_out + wait, true])
 	visits.append([away, t_out + wait + 0.01, t_back, true])
-	visits.append([_spot_to_alight(stop, t_back), t_back, t_back + 0.06, true])
+	visits.append([spot if spot >= 0 else stop, t_back, t_back + 0.06, true])
 
 
-## Lugar para descer do ônibus às `t`, no mesmo ponto: outro, se nesse houver gente esperando.
+## Lugar para descer do ônibus às `t`, no mesmo ponto: outro, se nesse houver gente esperando (-1: todos têm gente).
 func _spot_to_alight(stop: int, t: float) -> int:
 	var ids: PackedInt32Array = _sites["ponto:%d" % int(places[stop].stop)][1]
 	var first := ids.find(stop)
@@ -745,7 +752,7 @@ func _spot_to_alight(stop: int, t: float) -> int:
 		var id := ids[(first + j) % ids.size()]
 		if _is_free(id, t - 0.03, t + 0.1):
 			return id
-	return stop
+	return -1
 
 
 ## Lugar invisível "fora do bairro" ligado a um ponto de ônibus (some no ponto e volta por ele).

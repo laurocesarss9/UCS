@@ -6,6 +6,7 @@ extends RefCounted
 
 const CAR_COLORS := ["#F2F2F0", "#C9CCCF", "#8E9399", "#1E2226", "#7A1E22", "#24415F", "#5E6B5C", "#B9B1A3"]
 const TAXI_YELLOW := "#F2C230"
+const TREE_LINE := 1.1       # do meio-fio ao tronco das árvores da calçada (m)
 const LAMP_HEAD := {"street": Vector2(1.7, 7.4), "tall": Vector2(3.1, 9.4), "colonial": Vector2(0.0, 4.1)}   # braço e altura da luz (m)
 
 static var _rng := RandomNumberGenerator.new()
@@ -120,7 +121,7 @@ static func _block_edges(layout: CityLayout, blk: Dictionary) -> void:
 					if absf(lt - ts) < 3.5:
 						near_lamp = true
 				if not near_lamp:
-					var p := a + dir * ts - out * 1.1
+					var p := a + dir * ts - out * TREE_LINE
 					layout.trees.append({"pos": Vector3(p.x, y, p.y), "type": tree_type,
 						"scale": _rng.randf_range(0.8, 1.2), "yaw": _rng.randf() * TAU})
 				ts += _rng.randf_range(13.0, 18.0)
@@ -205,13 +206,17 @@ static func _shop_signs(layout: CityLayout, blk: Dictionary, s: int, sd: Diction
 				"yaw": yaw_out, "width": minf(width * 0.85, 10.0), "color": lot.shop_color})
 
 
+## Por onde se anda em volta da quadra: no meio do que sobra da calçada entre as árvores e os prédios.
 static func _walk_loop(layout: CityLayout, blk: Dictionary) -> void:
-	var r: Rect2 = (blk.rect as Rect2).grow(-1.5)
+	var r: Rect2 = blk.rect
+	var inset: Array = Array(blk.sw).map(func(sw: float) -> float: return clampf((TREE_LINE + sw) * 0.5, 1.5, 2.4))
+	r = r.grow_individual(-inset[3], -inset[0], -inset[1], -inset[2])
 	var y := layout.sidewalk_h
 	var pts := PackedVector3Array([
 		Vector3(r.position.x, y, r.position.y), Vector3(r.end.x, y, r.position.y),
 		Vector3(r.end.x, y, r.end.y), Vector3(r.position.x, y, r.end.y)])
-	layout.walk_loops.append({"points": pts, "closed": true, "district": blk.district})
+	layout.walk_loops.append({"points": pts, "closed": true, "district": blk.district, "block": int(blk.index),
+		"width": clampf(float(Array(blk.sw).min()) - 2.2, 0.8, 1.4)})
 
 
 # --- Cruzamentos: faixas, semáforos, placas -----------------------------------------------------

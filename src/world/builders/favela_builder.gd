@@ -24,8 +24,8 @@ static func build(layout: CityLayout, batcher: CellBatcher) -> Dictionary:
 		else:
 			_house(layout, batcher, h)
 		stats.houses += 1
-	for p in fav.paths:
-		stats.steps += _path(layout, batcher, p, rng)
+	for id in fav.paths.size():
+		stats.steps += _path(layout, batcher, id, rng)
 	return stats
 
 
@@ -209,7 +209,8 @@ static func _rot(v: Vector2, ang: float) -> Vector2:
 
 # --- Caminhos ------------------------------------------------------------------------------------
 
-static func _path(layout: CityLayout, batcher: CellBatcher, p: Dictionary, rng: RandomNumberGenerator) -> int:
+static func _path(layout: CityLayout, batcher: CellBatcher, id: int, rng: RandomNumberGenerator) -> int:
+	var p := layout.favela.paths[id]
 	var pts: PackedVector3Array = p.points
 	var n := pts.size()
 	if n < 2:
@@ -231,6 +232,10 @@ static func _path(layout: CityLayout, batcher: CellBatcher, p: Dictionary, rng: 
 	for i in n - 1:
 		var p0 := pts[i]
 		var p1 := pts[i + 1]
+		if fav.covered(id, i):                   # em cima de outra trilha: já há piso ali
+			prev_y = p1.y
+			arc += Vector2(p1.x - p0.x, p1.z - p0.z).length()
+			continue
 		var c3 := (p0 + p1) * 0.5
 		var g := batcher.mb("ground", c3)
 		var f := batcher.mb("facade", c3)
@@ -270,7 +275,7 @@ static func _path(layout: CityLayout, batcher: CellBatcher, p: Dictionary, rng: 
 			var sv0: Vector2 = sides[i] * side_sign
 			var sv1: Vector2 = sides[i + 1] * side_sign
 			var mid := (Vector2(p0.x, p0.z) + Vector2(p1.x, p1.z)) * 0.5 + (sv0 + sv1).normalized() * (half + 0.6)
-			if fav.house_at(mid.x, mid.y) >= 0 or fav.path_distance(mid.x, mid.y) < -0.2:
+			if fav.house_at(mid.x, mid.y) >= 0 or fav.path_distance(mid.x, mid.y) < 0.35 or _in_passage(layout, mid):
 				continue
 			if layout.terrain.flat_factor(mid.x, mid.y) > 0.3:
 				continue
@@ -293,6 +298,18 @@ static func _path(layout: CityLayout, batcher: CellBatcher, p: Dictionary, rng: 
 			batcher.quad_faces(Vector3(e0.x, yb0, e0.y), Vector3(e1.x, yb1, e1.y), Vector3(e1.x, yt1 + 0.4, e1.y), Vector3(e0.x, yt0 + 0.4, e0.y))
 		arc += seg_len
 	return steps
+
+
+## Alguém passa por ali de um beco para o outro?
+static func _in_passage(layout: CityLayout, p: Vector2) -> bool:
+	for way in layout.ped.passages:
+		if absf(way[0].x - p.x) > 12.0 or absf(way[0].z - p.y) > 12.0:
+			continue
+		for i in way.size() - 1:
+			var near := Geometry2D.get_closest_point_to_segment(p, Vector2(way[i].x, way[i].z), Vector2(way[i + 1].x, way[i + 1].z))
+			if near.distance_to(p) < 1.35:
+				return true
+	return false
 
 
 static func _riser(f: MeshBuilder, a: Vector2, b: Vector2, y0: float, y1: float, face: Vector3) -> void:

@@ -11,7 +11,7 @@ const VIEWS := [
 	{"id": "arcos", "pos": Vector3(-170, 2.2, -380), "look": Vector3(-140, 8.0, -400)},
 	{"id": "praca", "pos": Vector3(-335, 2.0, -232), "look": Vector3(-335, 9.0, -290)},
 	{"id": "loja", "pos": Vector3(-160, 1.8, 30), "look": Vector3(-178, 2.0, 18)},
-	{"id": "mirante", "pos": Vector3(206, 0.0, -236), "look": Vector3(80, -40.0, 150), "rel": true},
+	{"id": "mirante", "pos": Vector3(212, 0.0, -234.8), "look": Vector3(80, -40.0, 150), "rel": true},
 	{"id": "aerea", "pos": Vector3(-420, 160, 420), "look": Vector3(0, 0, -100)},
 	{"id": "patio_aereo", "pos": Vector3(-517, 44, -462), "look": Vector3(-515, 0, -508)},
 	{"id": "patio_rua", "pos": Vector3(-509, 1.9, -477.5), "look": Vector3(-522, 2.0, -490)},

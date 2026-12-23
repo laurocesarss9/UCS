@@ -111,7 +111,7 @@
     "bbox": [-40, -470, 330, -15],
     "paths": [
       {"name": "Escadaria do Sabiá", "width": 3.2, "stairs": true, "main": true,
-        "points": [[100.5, -67], [102, -90], [110, -112], [122, -132], [132, -150], [134, -162], [146, -176], [162, -190], [180, -206], [196, -222], [208, -240]]},
+        "points": [[100.5, -67], [102, -90], [110, -112], [122, -132], [132, -150], [134, -162], [146, -176], [162, -190], [180, -206], [196, -222], [203.5, -235.5], [208.5, -237.5]]},
       {"name": "Beco da Pipa", "width": 2.4, "stairs": true,
         "points": [[28, -148], [52, -160], [74, -168], [96, -176], [118, -186], [140, -196], [163, -192]]},
       {"name": "Escadaria do Valão", "width": 3.0, "stairs": true,
@@ -126,8 +126,8 @@
   },
 
   "landmarks": {
-    "arcos": {"a": [-300, -400], "b": [-12, -400], "height": 17.5, "thickness": 4.0, "span": 6.4},
-    "mirante": {"pos": [208, -240], "name": "Mirante do Sabiá"}
+    "arcos": {"a": [-308.5, -400], "b": [-20, -400], "height": 17.5, "thickness": 4.0, "span": 6.4},
+    "mirante": {"pos": [208.5, -237.5], "name": "Mirante do Sabiá"}
   },
 
   "backdrop": [
@@ -155,7 +155,7 @@
     {"id": "associacao", "name": "Associação de Moradores", "pos": [104.0, -81.5], "icon": "community"},
     {"id": "casa_diego_porta", "name": "Casa de porta azul", "pos": [134.9, -153.5], "icon": "", "map": false},
     {"id": "viatura_sabia", "name": "Viatura do Sgt. Pacheco", "pos": [93.2, -44], "icon": "", "map": false},
-    {"id": "mirante_sabia", "name": "Mirante do Sabiá", "pos": [208, -240], "icon": "view"},
+    {"id": "mirante_sabia", "name": "Mirante do Sabiá", "pos": [212, -237], "icon": "view"},
     {"id": "upa", "name": "UPA 24h Princesa", "pos": [-405, 106], "icon": "hospital"},
     {"id": "delegacia", "name": "Delegacia Distrital", "pos": [-453, -159.5], "icon": "police"},
     {"id": "praca_rosario", "name": "Largo do Rosário", "pos": [-335, -270], "icon": "plaza"},
