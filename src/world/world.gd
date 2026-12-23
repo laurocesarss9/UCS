@@ -60,7 +60,7 @@ func build_async(map_path: String = MAP_PATH) -> bool:
 	Fleet.warm_up(VehicleCatalog.models().keys())
 
 	await _step(0.14, "Modelando morros e praias")
-	var detail := 0.75 if Settings.quality_name == "baixo" else 1.0
+	var detail := float(Settings.profile.get("body_detail", 1.0))
 	stats.terreno = TerrainBuilder.build(layout, static_root, colliders, detail)
 
 	await _step(0.34, "Erguendo a cidade")

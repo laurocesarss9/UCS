@@ -22,6 +22,7 @@ const ROOM_BESIDE := 0.32                # folga ao passar rente a alguma coisa
 const CREEP := 2.6                       # quanto passa da linha, no vermelho, para abrir caminho à sirene
 const FED_UP := 14.0                     # sirene parada atrás por mais que isto (s): volta a cuidar da vida
 const LONG_TURN := 0.78                  # quanto da velocidade de um carro o ônibus faz nas conversões
+const INSIDE := 2.1                      # meia largura + desvio para o lado até aqui: não invade a faixa vizinha (m)
 
 var traffic: Traffic
 var body: FleetCar
@@ -72,6 +73,7 @@ var was_still := false                   # estava parado quando bateram nele
 var tended := false                      # a polícia está cuidando da batida: o motorista espera
 var limping := false                     # voltou a andar amassado: ainda é um Vehicle, levado pela faixa
 var yaw_off := 0.0                       # rumo que falta corrigir depois de voltar para a faixa
+var astray := false                      # voltou torto ou por cima da vizinha: os outros ainda desviam dele
 
 var _lead: TrafficCar
 var _lead_gap := INF
@@ -136,6 +138,20 @@ func transform() -> Transform3D:
 
 func forward() -> Vector3:
 	return -_xf.basis.z
+
+
+## Até onde o eixo do carro vai para os lados do meio da faixa, de um para-choque ao outro: (mais à esquerda, mais
+## à direita). Quem está mudando de faixa já tem a frente numa e ainda a traseira na outra.
+func sway() -> Vector2:
+	var mid := (side + tail) * 0.5
+	var lean := absf(side - tail) * half.y / base
+	return Vector2(mid - lean, mid + lean)
+
+
+## Cabe todo na faixa dele, sem invadir a vizinha?
+func is_inside() -> bool:
+	var w := sway()
+	return maxf(-w.x, w.y) < INSIDE - half.x
 
 
 ## Distância do para-choque da frente até o fim da faixa.
@@ -268,15 +284,15 @@ func _mind_leader() -> float:
 
 ## Encostado (o ônibus na baia do ponto): dá para passar por ele sem sair da faixa `l`? Tem de haver espaço de onde
 ## este carro está até o meio da faixa para onde vai: quem está mudando de faixa aparece nas duas, com o lado medido
-## da nova.
+## da nova. Parado enquanto entra em `l`, não está encostado: vai terminar de entrar.
 func _is_beside(c: TrafficCar, l: Lane) -> bool:
-	if c.v >= 0.5:
+	if c.v >= 0.5 or c.also != null and c.lane == l:
 		return false
 	var to := _across(l, lane) if l == lane or l == also else 0.0
 	var from := to + side if l == lane or l == also else 0.0
-	var at := c.side + _across(l, c.lane)
+	var at := c.sway() + Vector2.ONE * _across(l, c.lane)
 	var room := c.half.x + half.x + ROOM_BESIDE
-	return at - maxf(from, to) > room or minf(from, to) - at > room
+	return at.x - maxf(from, to) > room or minf(from, to) - at.y > room
 
 
 ## Quantos metros à direita do meio de `l` corre a faixa vizinha `other`.
@@ -369,6 +385,8 @@ func _mind_others() -> float:
 	var out := 0.0
 	var reach := v * v / (2.0 * BRAKE) + v * 1.2 + 16.0
 	for m in traffic.others:
+		if m == mover:
+			continue
 		var d := m.pos - _xf.origin
 		if d.length_squared() > (reach + m.half.y) ** 2 or absf(d.y) > 3.0 or not is_instance_valid(m.owner):
 			continue
@@ -628,8 +646,10 @@ func _slide(delta: float) -> void:
 		side_v = 0.0
 	side += side_v * delta
 	tail += (side - tail) * (1.0 - exp(-v * delta / base))
-	if also != null and absf(side) < 1.35:
-		traffic.left_lane(self)
+	if (also != null or astray) and is_inside():
+		if also != null:
+			traffic.left_lane(self)
+		astray = astray and absf(yaw_off) > 0.15
 
 
 func _put(go: float, delta: float) -> void:

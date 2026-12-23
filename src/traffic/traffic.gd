@@ -301,6 +301,7 @@ func _back_to_lane(c: TrafficCar) -> bool:
 	c.tail = c.side
 	c.side_v = 0.0
 	c.yaw_off = angle_difference(CityLayout.yaw_from_dir(dir), CityLayout.yaw_from_dir(fwd))
+	c.astray = not c.is_inside() or absf(c.yaw_off) > 0.15
 	c.v = maxf(v.speed, 0.0)
 	c.a = 0.0
 	c.route.clear()
@@ -498,7 +499,9 @@ func claim(c: TrafficCar, t: Lane, d: float) -> bool:
 		if o == c:
 			break
 		var way := o.next_turn()
-		if way != null and way.junction == j and o.line_t > (10.0 if signed else 0.3) and _clash(c, t, o, way) and _room_beyond(o, way, box):
+		if way == null or way.junction != j or signed and plan.aspect(j, way.group) != SignalPlan.Aspect.GREEN:
+			continue                          # o sinal fechou para ele: não segura quem está no verde
+		if o.line_t > (10.0 if signed else 0.3) and _clash(c, t, o, way) and _room_beyond(o, way, box):
 			return false                      # chegou antes
 	box.queue.erase(c)
 	box.claims[c] = t
@@ -651,7 +654,7 @@ func _look() -> void:
 	others.clear()
 	sirens.clear()
 	for m in RoadMover.all:
-		if m.owner is TrafficCar or m.pos.distance_squared_to(c) > GONE * GONE:
+		if m.owner is TrafficCar and not (m.owner as TrafficCar).astray or m.pos.distance_squared_to(c) > GONE * GONE:
 			continue
 		others.append(m)
 		var car := m.owner as Vehicle
@@ -721,7 +724,7 @@ func room_of(l: Lane) -> Vector2:
 func target() -> int:
 	if not enabled:
 		return 0
-	var full := float((_data.lotacao as Dictionary).get(Settings.quality_name, 26))
+	var full := float(Settings.profile.get("cars", 26))
 	var h := clock.hour if clock != null else 12.0
 	var by_hour: Array = _data.movimento
 	var i := int(h) % 24

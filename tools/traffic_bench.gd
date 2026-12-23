@@ -34,10 +34,12 @@ func _ready() -> void:
 		bot.stop()
 	# carros que viram corpos soltos, como numa batida em cadeia
 	var hit := 0
-	for c in traffic.cars.duplicate():
-		if hit < Fleet.MAX_AWAKE and c.position().distance_to(car.global_position) < 120.0:
-			world.fleet.wake(c.body)
-			hit += 1
+	var near := traffic.cars.duplicate()
+	near.sort_custom(func(a: TrafficCar, b: TrafficCar) -> bool:
+		return a.position().distance_squared_to(car.global_position) < b.position().distance_squared_to(car.global_position))
+	for c: TrafficCar in near.slice(0, Fleet.MAX_AWAKE):
+		world.fleet.wake(c.body).start_moving(c.forward() * 9.0)
+		hit += 1
 	await _measure("%d carros soltos na física" % hit)
 	get_tree().quit(0)
 

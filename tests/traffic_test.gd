@@ -3,7 +3,7 @@ extends "res://tests/game_test.gd"
 ## esperam a vez.
 ##
 ## O fluxo é simulado sem esperar os quadros (Traffic.advance direto): minutos de cidade em segundos.
-## Uso: godot --headless --fixed-fps 60 --path . res://tests/traffic_test.tscn [-- _fluxo minutos=3 ...]
+## Uso: godot --headless --fixed-fps 60 --path . res://tests/traffic_test.tscn [-- _fluxo minutos=3 carros=54 ...]
 
 const CASES := ["_sinais", "_fluxo", "_madrugada", "_travessia", "_na_frente", "_quase", "_batida", "_fuga", "_a_caminho",
 	"_imprudente", "_sirene", "_cruzamento", "_fila", "_tiro", "_atropelado"]
@@ -77,6 +77,8 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("minutos="):
 			minutes = a.trim_prefix("minutos=").to_float()
+		elif a.begins_with("carros="):
+			Settings.profile.cars = a.trim_prefix("carros=").to_int()
 		elif a.begins_with("_"):
 			only.append(a)
 	if not await _start_shift(17.5):
