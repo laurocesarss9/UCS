@@ -37,8 +37,8 @@ func pick() -> Dictionary:
 	if e != null and is_instance_valid(e.npc) and HELD.has(e.phase):
 		return _flank("abordagem%d" % e.get_instance_id(), e.npc.global_position, true)
 	var c := director.custody
-	if c != null and c.npc.global_position.distance_to(player.global_position) > Custody.WAIT_RANGE:
-		return _beside("custodia", c.npc.global_position)
+	if c != null and c.needs_guard():
+		return _at_door(c.ride.car) if c.ride.is_aboard() else _beside("custodia", c.npc.global_position)
 	var s := director.road.stop
 	if s != null and is_instance_valid(s.car) and s.chase == null and not s.is_handed_over() and s.phase != TrafficStop.Phase.ORDERED:
 		return _by_car(s.car, s.curb_side())
@@ -81,6 +81,18 @@ func _beside(key: String, at: Vector3, pose: String = "idle") -> Dictionary:
 	if not last.is_empty() and last.key == key and (last.ref as Vector3).distance_to(at) < 0.3:
 		return last
 	return {"key": key, "pos": _floor(at + dir * 0.35 + Vector3(-dir.z, 0.0, dir.x) * gap), "look": at, "ref": at, "pose": pose, "run": pose != "idle"}
+
+
+## De guarda na porta de trás da viatura, de costas para ela, do lado da calçada.
+func _at_door(car: Vehicle) -> Dictionary:
+	var side := 1.0
+	var at := Vector3.ZERO
+	for s: float in [1.0, -1.0]:
+		at = car.to_global(Vector3(s * (car.dims.x * 0.5 + 0.55), 0.0, car.seat(Vehicle.REAR_RIGHT).z))
+		side = s
+		if not director.layout.is_carriageway(at.x, at.z):
+			break
+	return {"key": "custodia_carro", "pos": _floor(at), "look": at + car.global_transform.basis.x * side * 5.0, "ref": car.global_position, "pose": "arms_crossed"}
 
 
 ## Parada de carro: do lado da calçada, na altura da porta de trás; se Ventura foi por ali, atrás do carro.

@@ -94,6 +94,12 @@ func on_encounter_ended(enc: Encounter, outcome: String) -> void:
 	finish("excesso" if outcome.begins_with("revista") else ("esclarecida" if enc.polite else "seca"))
 
 
+func on_custody_secured(p: PersonFile) -> void:
+	if p == files.pessoa:
+		people.erase("pessoa")
+		finish("excesso")
+
+
 func on_custody_ended(p: PersonFile, outcome: String) -> void:
 	if p == files.pessoa and outcome != "":
 		if outcome != "soltura":

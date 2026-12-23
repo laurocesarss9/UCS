@@ -27,6 +27,7 @@ var _side_timer := 0.0
 var _doubt := 0                  # vezes seguidas em que o lado pareceu ter mudado (livre ou não)
 var _lead := Vector3.INF         # onde o líder estava...
 var _pace := 0.0                 # ... e a que velocidade anda
+var _heading := Vector3.FORWARD  # o rumo do último passo dele
 
 
 func _init(p_npc: NPC, p_leader: Node3D) -> void:
@@ -66,6 +67,7 @@ func tick(delta: float) -> void:
 	_lead = lp
 	var last := _trail[_trail.size() - 1] if not _trail.is_empty() else npc.global_position
 	if last.distance_to(lp) > CRUMB:
+		_heading = _flat(lp - last)
 		_trail.append(lp)
 		if _trail.size() > MAX_CRUMBS:
 			_trail.remove_at(0)
@@ -108,15 +110,17 @@ func _choose_side() -> void:
 		_side_now = now
 
 
+## Para a direita de quem anda no rastro. Com o líder parado em cima do último ponto, vale o rumo em que ele vinha: se
+## dependesse de onde está quem segue, o lugar giraria junto, e ele daria voltas em torno do líder.
 func _lateral(at: Vector3) -> Vector3:
-	var next := _trail[1] if _trail.size() > 1 else leader.global_position
-	var d := next - at
-	d.y = 0.0
-	if d.length() < 0.05:
-		d = leader.global_position - npc.global_position
-		d.y = 0.0
-	d = d.normalized()
+	var d := (_trail[1] if _trail.size() > 1 else leader.global_position) - at
+	d = _flat(d) if Vector2(d.x, d.z).length() > CRUMB * 0.5 else _heading
 	return Vector3(-d.z, 0.0, d.x)
+
+
+func _flat(d: Vector3) -> Vector3:
+	d.y = 0.0
+	return d.normalized() if d.length() > 0.001 else _heading
 
 
 func _side_free(which: float) -> bool:

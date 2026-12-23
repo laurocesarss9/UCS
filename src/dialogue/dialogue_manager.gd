@@ -36,10 +36,12 @@ var _awaiting_choice := false
 var _inline: Dictionary = {}        # ids de diálogos ao vivo (apagados ao terminar)
 var _voice: Node3D                  # quem está falando agora (o corpo dele)
 var _moody: Array[HumanoidRig] = [] # quem está com uma expressão pedida pela conversa
+var _bark_left := 0.0               # segundos até a fala solta de agora acabar
 
 
 func _ready() -> void:
 	reload_data()
+	EventBus.subtitle_bark.connect(func(_who: String, text: String, seconds: float) -> void: _bark_left = seconds if text != "" else 0.0)
 
 
 func reload_data() -> void:
@@ -183,7 +185,13 @@ func bark_as(who: String, text: String, body: Node3D = null) -> void:
 	voice(body, text, reading_time(text) - 0.4)
 
 
+## Alguém está dizendo alguma coisa na rua agora? (quem não tem pressa espera a vez)
+func is_barking() -> bool:
+	return _bark_left > 0.0
+
+
 func _process(delta: float) -> void:
+	_bark_left = maxf(0.0, _bark_left - delta)
 	if not is_active() or _awaiting_choice:
 		return
 	_timer += delta

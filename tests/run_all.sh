@@ -23,6 +23,7 @@
 #      fuga_*       quem não para e foge de carro: o cerco, os trancos, o esconderijo, a desistência, a corrida a pé
 #      parceiro_*   quem patrulha com Ventura: a pé, no banco do carona, esquecido na rua, em cada ocorrência,
 #                   o que diz e o que repara
+#      custodia_*   levar o detido no banco de trás: as portas, a viagem, o balcão da delegacia e cada registro
 #      apoio_*      viatura de apoio e ambulância pelo trânsito: fila, vermelho, rua sem saída, bloqueio, batida
 #      policia      ficha, reação, revista, custódia, viatura de apoio, folha de serviço
 #      chamados_*   cada tipo de chamado da Central, por todos os caminhos, até o desfecho
@@ -105,6 +106,8 @@ teste fuga_ruas              chase _ruas
 teste parceiro_anda          partner _anda _morro _embarca _encostado _esquecido _carona _pedidos
 teste parceiro_trabalha      partner _parada _abordagem _resiste _custodia _corrida _cercou _feridos _confronto
 teste parceiro_fala          partner _conversas _repara _opina _sumico
+teste custodia_viagem        custody _viagem _sozinho _busca _quebrada
+teste custodia_balcao        custody _portas _mesa _batida _apoio _volta_atras _interrompe _noticia
 teste chamados_som           calls som_alto discussao central
 teste chamados_furto         calls furto perdida
 teste confronto_tiroteio     combat _with_partner _player_falls _shootout _blowup

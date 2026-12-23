@@ -147,6 +147,28 @@
         "face": {"fem": 1.0, "width": 1.03, "jaw": 0.98, "chin": 0.95, "nose_w": 1.12, "lips": 1.1, "cheek": 1.12, "brow": 0.85,
           "eyes": "#22140B", "age": 0.65}}
     },
+    "telma": {
+      "name": "Telma",
+      "full_name": "Escrivã Telma Barreto",
+      "role": "Escrivã da Delegacia Distrital, dezenove anos de balcão",
+      "color": "#B79CE8",
+      "appearance": {"skin": "#A9714B", "hair": "curly", "hair_color": "#4A3228", "outfit": "casual",
+        "top": "#34506B", "bottom": "#2B2F36", "shoes": "#2A211B", "height": 0.95, "build": 1.06,
+        "extras": ["glasses", "earrings"],
+        "face": {"fem": 1.0, "width": 1.02, "jaw": 0.98, "chin": 0.96, "nose_w": 1.05, "lips": 1.05, "cheek": 1.06, "brow": 0.92,
+          "eyes": "#3B2416", "age": 0.5}}
+    },
+    "cassio": {
+      "name": "Cássio",
+      "full_name": "Inspetor Cássio Medeiros",
+      "role": "Inspetor da Delegacia Distrital, cuida da custódia",
+      "color": "#9DB7C9",
+      "appearance": {"skin": "#5B3622", "hair": "bald", "hair_color": "#17110C", "outfit": "casual",
+        "top": "#D9D4C7", "bottom": "#39404A", "shoes": "#1E1A17", "height": 1.04, "build": 1.14, "facial_hair": "beard",
+        "extras": ["belt", "radio"],
+        "face": {"width": 1.04, "jaw": 1.07, "chin": 1.02, "nose_w": 1.12, "lips": 1.06, "cheek": 1.0, "brow": 1.05,
+          "eyes": "#22140B", "age": 0.4}}
+    },
     "central": {
       "name": "Central (rádio)",
       "full_name": "Central de Operações",

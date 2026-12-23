@@ -6,7 +6,8 @@ extends Node
 ##
 ## Comando: a ação "order" é um verbo só, conforme a situação. "aim" aproxima a câmera para
 ## observar alguém de longe (roupa, o que está fazendo). Os chamados da Central ficam no
-## CallDirector, que recebe daqui o fim de cada abordagem e custódia. Quem patrulha junto é o Partner.
+## CallDirector, que recebe daqui o fim de cada abordagem e custódia. Quem patrulha junto é o Partner; quem recebe os
+## detidos na delegacia, o StationDesk.
 
 signal judged(outcome: String)    # um desfecho teve consequências ("conversa_gentil", "transito/multou")
 
@@ -37,6 +38,7 @@ var gunplay: Gunplay
 var confrontation: Confrontation
 var road: RoadDuty                # o que Ventura causa ao volante
 var partner: Partner              # quem patrulha com ele (join), se houver alguém
+var desk: StationDesk             # o balcão da delegacia
 var struggle: Struggle            # alguém resistindo à algema agora
 var active := false               # partida em andamento
 var target: NPC                   # quem está na mira do olhar
@@ -82,6 +84,9 @@ func setup(w: World, p: Player, cam: CameraRig, c: Crowd) -> void:
 	add_child(partner)
 	partner.setup(self)
 	radio_net.partner = partner
+	desk = StationDesk.new()
+	add_child(desk)
+	desk.setup(self)
 	WorldRegistry.world_clock = hour
 	EventBus.player_teleported.connect(func(_p: Vector3) -> void: reset())
 	EventBus.cinematic_started.connect(func(_id: String) -> void: reset())
@@ -98,6 +103,7 @@ func reset() -> void:
 		encounter.cancel()
 	if custody != null:
 		custody.cancel()
+	desk.reset()
 	if pursuit != null:
 		pursuit.cancel()
 	if confrontation != null:
@@ -175,7 +181,7 @@ func _process(delta: float) -> void:
 		return
 	if encounter != null and is_instance_valid(encounter.npc):
 		witnesses.watch(encounter.npc.global_position, _level)
-	elif custody != null:
+	elif custody != null and not custody.ride.is_aboard():
 		witnesses.watch(custody.npc.global_position, _level)
 	elif calls.audience() >= 0:
 		if not _watching_call:
@@ -369,17 +375,48 @@ func _on_custody_requested(justified: bool) -> void:
 func _on_custody_ended(outcome: String) -> void:
 	var c := custody
 	custody = null
+	var what := outcome.get_slice("/", outcome.get_slice_count("/") - 1)       # "distrital/soltura" → "soltura"
 	if outcome != "":
-		if outcome.begins_with("conducao"):
+		if what.begins_with("conducao"):
 			GameState.service_count("conducoes")
 		apply_outcome(outcome, c.person)
-	last_outcome = outcome
+		for extra in c.extras:
+			apply_outcome("distrital/" + extra, c.person)
+	last_outcome = what
 	_level = 0
 	c.queue_free()
 	witnesses.release()
 	_resettle(c.npc, c.person)
-	calls.on_custody_ended(c.person, outcome)
+	calls.on_custody_ended(c.person, what)
 	_drop_scene(c.person)
+
+
+## Quem está sob custódia já está no banco de trás: a plateia se desfaz e o chamado que levou a isso segue adiante.
+func on_custody_secured(p: PersonFile) -> void:
+	witnesses.release()
+	calls.on_custody_secured(p)
+
+
+## A viatura mais perto daqui, a até `r` metros, em que Ventura pode levar alguém (null: nenhuma).
+static func patrol_car(p: Vector3, r: float) -> Vehicle:
+	var best: Vehicle = null
+	for m in RoadMover.near(p, r):
+		var car := m.owner as Vehicle
+		if car == null or not car.drivable or not car.visible or car.locked != "" or car.condition <= 0.0 or not car.has_rear():
+			continue
+		if best == null or car.global_position.distance_squared_to(p) < best.global_position.distance_squared_to(p):
+			best = car
+	return best
+
+
+## O que a porta de trás de uma viatura oferece agora (Vehicle.add_rear_handles).
+func rear_door_text(car: Vehicle, door: int) -> String:
+	return custody.door_text(car, door) if custody != null else ""
+
+
+func use_rear_door(car: Vehicle, door: int) -> void:
+	if custody != null:
+		custody.use_door(car, door)
 
 
 ## O motivo que veio de um chamado vale só para aquela abordagem.

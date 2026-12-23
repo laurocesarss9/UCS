@@ -5,6 +5,7 @@ extends RefCounted
 ## Registra âncoras (layout.anchors) usadas por evidências, portas e luzes internas.
 
 const T := 0.2  # espessura das paredes
+const OPPOSITE := {"south": "north", "north": "south", "east": "west", "west": "east"}
 
 
 ## Lote da cidade formal com interior (ex.: loja Conecta Cell).
@@ -15,9 +16,12 @@ static func build_lot(layout: CityLayout, batcher: CellBatcher, lot: Dictionary)
 	var ceiling_top := gy + 4.2
 	var top := gy + float(lot.height)
 	_shell(layout, batcher, lot.special_id, r, gy, gy + 0.01, room_h, ceiling_top, top, lot.get("door", {}),
-		lot.color, float(lot.seed), int(lot.style), Color(0.93, 0.92, 0.88), MeshBuilder.G_TILE, 0.0, 9.6)
-	if lot.interior == "shop":
-		_furnish_shop(layout, batcher, lot.special_id, r, gy + 0.01, lot.get("door", {}))
+		lot.color, float(lot.seed), int(lot.style), Color(0.93, 0.92, 0.88), MeshBuilder.G_TILE, 0.0, 9.6, lot)
+	match String(lot.interior):
+		"shop":
+			_furnish_shop(layout, batcher, lot.special_id, r, gy + 0.01, lot.get("door", {}))
+		"station":
+			StationBuilder.furnish(layout, batcher, lot, gy + 0.01, room_h)
 
 
 ## Casa da comunidade com interior (ex.: casa do Diego).
@@ -41,10 +45,11 @@ static func build_room(layout: CityLayout, batcher: CellBatcher, id: String, r: 
 		MeshBuilder.STYLE_PLAIN, inner_col, MeshBuilder.G_TILE, gy - 0.2, 0.0)
 
 
-## depth: profundidade da sala a partir da porta (0 = casa inteira).
+## depth: profundidade da sala a partir da porta (0 = casa inteira). plan: a sala ocupa só um pedaço do lote (`room`),
+## encostada na parede da porta; `annex` é uma segunda sala, atrás da parede do fundo, com a porta `annex_door`.
 static func _shell(layout: CityLayout, batcher: CellBatcher, id: String, r: Rect2, gy: float, floor_y: float,
 		room_h: float, ceiling_top: float, top: float, door: Dictionary, wall_col: Color, seed: float,
-		style: int, inner_col: Color, floor_kind: int, y0: float, depth: float) -> void:
+		style: int, inner_col: Color, floor_kind: int, y0: float, depth: float, plan: Dictionary = {}) -> void:
 	var c3 := Vector3(r.get_center().x, gy, r.get_center().y)
 	var f := batcher.mb("facade", c3)
 	var g := batcher.mb("ground", c3)
@@ -70,6 +75,11 @@ static func _shell(layout: CityLayout, batcher: CellBatcher, id: String, r: Rect
 				room = Rect2(maxf(room.position.x, room.end.x - depth), room.position.y, minf(depth, room.size.x), room.size.y)
 			"west":
 				room.size.x = minf(depth, room.size.x)
+	var only: Rect2 = plan.get("room", Rect2())
+	var annex: Rect2 = plan.get("annex", Rect2())
+	var back: String = OPPOSITE[side]
+	if only.has_area():
+		room = only
 	# Faces externas (sul, leste, norte, oeste) com abertura na face da porta
 	var faces := [
 		["south", Vector2(x0, z1), Vector2(x1, z1), Vector3.BACK],
@@ -109,6 +119,10 @@ static func _shell(layout: CityLayout, batcher: CellBatcher, id: String, r: Rect
 		if fc[0] == side:
 			var t0 := _proj(a, b, dp) - dw * 0.5
 			_wall_with_door(f, a, b, floor_y, cy, floor_y, inner_col, iuv, fc[3], 0.0, t0, t0 + dw, floor_y, floor_y + dh)
+		elif fc[0] == back and annex.has_area():
+			var way: Dictionary = plan.annex_door
+			var t0 := _proj(a, b, Util.vec2(way.pos)) - float(way.width) * 0.5
+			_wall_with_door(f, a, b, floor_y, cy, floor_y, inner_col, iuv, fc[3], 0.0, t0, t0 + float(way.width), floor_y, floor_y + float(way.height))
 		else:
 			f.add_wall(a, b, floor_y, cy, floor_y, inner_col, iuv, fc[3], 0.0)
 	# Batentes da porta
@@ -116,23 +130,15 @@ static func _shell(layout: CityLayout, batcher: CellBatcher, id: String, r: Rect
 	var outn := _side_normal(side)
 	var o0 := dp - along * dw * 0.5
 	var o1 := dp + along * dw * 0.5
-	var i0 := o0 - outn * T
-	var i1 := o1 - outn * T
-	var jcol := inner_col.darkened(0.15)
-	var dtop := floor_y + dh
-	f.add_quad(Vector3(o0.x, floor_y, o0.y), Vector3(i0.x, floor_y, i0.y), Vector3(i0.x, dtop, i0.y), Vector3(o0.x, dtop, o0.y),
-		Vector3(along.x, 0, along.y), jcol, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, iuv)
-	f.add_quad(Vector3(o1.x, floor_y, o1.y), Vector3(i1.x, floor_y, i1.y), Vector3(i1.x, dtop, i1.y), Vector3(o1.x, dtop, o1.y),
-		Vector3(-along.x, 0, -along.y), jcol, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, iuv)
-	f.add_quad(Vector3(o0.x, dtop, o0.y), Vector3(o1.x, dtop, o1.y), Vector3(i1.x, dtop, i1.y), Vector3(i0.x, dtop, i0.y),
-		Vector3.DOWN, jcol, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, iuv)
-	# piso de interior (não molha na chuva): lajota clara ou cimento queimado
 	var fcol := Color(0.55, 0.54, 0.5) if floor_kind == MeshBuilder.G_INDOOR else Color(0.9, 0.9, 0.88)
+	_opening(f, g, o0, o1, outn, floor_y, floor_y + dh, inner_col.darkened(0.15), iuv, fcol, floor_kind)
+	# piso de interior (não molha na chuva): lajota clara ou cimento queimado
 	g.add_floor(rx0, rz0, rx1, rz1, floor_y, fcol, Vector2(0, floor_kind))
-	g.add_quad(Vector3(o0.x, floor_y, o0.y), Vector3(o1.x, floor_y, o1.y), Vector3(i1.x, floor_y, i1.y), Vector3(i0.x, floor_y, i0.y),
-		Vector3.UP, fcol, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2(0, floor_kind))
 	p.add_quad(Vector3(rx0, cy, rz0), Vector3(rx1, cy, rz0), Vector3(rx1, cy, rz1), Vector3(rx0, cy, rz1), Vector3.DOWN,
 		Color(0.9, 0.9, 0.88, 0.0), Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO)
+	var holes: Array[Rect2] = []               # o que a colisão atrás da sala deixa livre
+	if annex.has_area():
+		holes = _annex(layout, batcher, id, annex, plan.annex_door, outn, floor_y, room_h, inner_col, iuv, fcol, floor_kind)
 	# Colisão: paredes (com vão), piso, bloco sólido atrás da sala e pavimentos superiores
 	var wall_h := ceiling_top - y0
 	var wy := (y0 + ceiling_top) * 0.5
@@ -167,7 +173,16 @@ static func _shell(layout: CityLayout, batcher: CellBatcher, id: String, r: Rect
 			"west":
 				solid = Rect2(room.end.x, z0, x1 - room.end.x, r.size.y)
 		if solid.size.x > 0.2 and solid.size.y > 0.2:
-			batcher.box_shape(Vector3(solid.get_center().x, (floor_y + cy) * 0.5, solid.get_center().y), Vector3(solid.size.x, cy - floor_y, solid.size.y))
+			for b in _minus(solid, holes):
+				batcher.box_shape(Vector3(b.get_center().x, (floor_y + cy) * 0.5, b.get_center().y), Vector3(b.size.x, cy - floor_y, b.size.y))
+	if only.has_area():                       # o resto do térreo, dos lados da sala
+		var beside: Array[Rect2] = []
+		if side in ["south", "north"]:
+			beside = [Rect2(x0, only.position.y, only.position.x - x0, only.size.y), Rect2(only.end.x, only.position.y, x1 - only.end.x, only.size.y)]
+		else:
+			beside = [Rect2(only.position.x, z0, only.size.x, only.position.y - z0), Rect2(only.position.x, only.end.y, only.size.x, z1 - only.end.y)]
+		for b in beside:
+			batcher.box_shape(Vector3(b.get_center().x, (floor_y + cy) * 0.5, b.get_center().y), Vector3(b.size.x, cy - floor_y, b.size.y))
 	var center := Vector3(room.get_center().x, floor_y, room.get_center().y)
 	layout.anchors[id + ":center"] = Transform3D(Basis.IDENTITY, center)
 	layout.anchors[id + ":light"] = Transform3D(Basis.IDENTITY, center + Vector3(0, room_h - 0.35, 0))
@@ -175,13 +190,80 @@ static func _shell(layout: CityLayout, batcher: CellBatcher, id: String, r: Rect
 	layout.anchors[id + ":door"] = Transform3D(Basis(Vector3.UP, yaw), Vector3(o0.x, floor_y, o0.y))
 	layout.anchors[id + ":door_inside"] = Transform3D(Basis(Vector3.UP, yaw), Vector3(dp.x, floor_y, dp.y) - Vector3(outn.x, 0, outn.y) * 1.2)
 	layout.anchors[id + ":room"] = AABB(Vector3(rx0, floor_y, rz0), Vector3(room.size.x, room_h, room.size.y))
-	# Dados da abertura para portas articuladas (WorldEntities cria a folha se a porta tiver "id").
-	layout.anchors[id + ":door_info"] = {
+	layout.anchors[id + ":door_info"] = _door_info(door, o0, along, outn, floor_y)
+
+
+## Dados da abertura para portas articuladas (WorldEntities cria a folha se a porta tiver "id").
+static func _door_info(door: Dictionary, corner: Vector2, along: Vector2, outn: Vector2, floor_y: float) -> Dictionary:
+	return {
 		"id": str(door.get("id", "")), "locked": bool(door.get("locked", false)),
 		"color": str(door.get("color", "#6B4A2E")), "label": str(door.get("label", "")),
-		"hinge": Vector3(o0.x, floor_y, o0.y), "along": Vector3(along.x, 0, along.y),
-		"out": Vector3(outn.x, 0, outn.y), "width": dw, "height": dh, "wall": T,
+		"hinge": Vector3(corner.x, floor_y, corner.y), "along": Vector3(along.x, 0, along.y),
+		"out": Vector3(outn.x, 0, outn.y), "width": float(door.get("width", 1.0)), "height": float(door.get("height", 2.1)), "wall": T,
 	}
+
+
+## Vão de porta de `o0` a `o1` numa parede de espessura T, visto de fora (`outn`): batentes, verga e soleira.
+static func _opening(f: MeshBuilder, g: MeshBuilder, o0: Vector2, o1: Vector2, outn: Vector2, floor_y: float, top: float, col: Color,
+		uv: Vector2, floor_col: Color, floor_kind: int) -> void:
+	var i0 := o0 - outn * T
+	var i1 := o1 - outn * T
+	var along := (o1 - o0).normalized()
+	var none := Vector2.ZERO
+	f.add_quad(Vector3(o0.x, floor_y, o0.y), Vector3(i0.x, floor_y, i0.y), Vector3(i0.x, top, i0.y), Vector3(o0.x, top, o0.y),
+		Vector3(along.x, 0, along.y), col, none, none, none, none, uv)
+	f.add_quad(Vector3(o1.x, floor_y, o1.y), Vector3(i1.x, floor_y, i1.y), Vector3(i1.x, top, i1.y), Vector3(o1.x, top, o1.y),
+		Vector3(-along.x, 0, -along.y), col, none, none, none, none, uv)
+	f.add_quad(Vector3(o0.x, top, o0.y), Vector3(o1.x, top, o1.y), Vector3(i1.x, top, i1.y), Vector3(i0.x, top, i0.y),
+		Vector3.DOWN, col, none, none, none, none, uv)
+	g.add_quad(Vector3(o0.x, floor_y, o0.y), Vector3(o1.x, floor_y, o1.y), Vector3(i1.x, floor_y, i1.y), Vector3(i0.x, floor_y, i0.y),
+		Vector3.UP, floor_col, none, none, none, none, Vector2(0, floor_kind))
+
+
+## A segunda sala, atrás do fundo da primeira: piso, teto, paredes e o vão da porta. Devolve o que é livre por dentro (a
+## sala e o vão), para a colisão do prédio não a preencher.
+static func _annex(layout: CityLayout, batcher: CellBatcher, id: String, a: Rect2, door: Dictionary, outn: Vector2, floor_y: float,
+		room_h: float, col: Color, uv: Vector2, floor_col: Color, floor_kind: int) -> Array[Rect2]:
+	var at := Vector3(a.get_center().x, floor_y, a.get_center().y)
+	var f := batcher.mb("facade", at)
+	var g := batcher.mb("ground", at)
+	var cy := floor_y + room_h
+	var p0 := a.position
+	var p1 := a.end
+	for w: Array in [[Vector2(p1.x, p1.y), Vector2(p0.x, p1.y), Vector2(0, -1)], [Vector2(p1.x, p0.y), Vector2(p1.x, p1.y), Vector2(-1, 0)],
+			[Vector2(p0.x, p0.y), Vector2(p1.x, p0.y), Vector2(0, 1)], [Vector2(p0.x, p1.y), Vector2(p0.x, p0.y), Vector2(1, 0)]]:
+		if (w[2] as Vector2) != -outn:             # a da porta já é a parede da primeira sala
+			f.add_wall(w[0], w[1], floor_y, cy, floor_y, col, uv, Vector3(w[2].x, 0, w[2].y), 0.0)
+	g.add_floor(p0.x, p0.y, p1.x, p1.y, floor_y, floor_col, Vector2(0, floor_kind))
+	batcher.mb("indoor", at).add_quad(Vector3(p0.x, cy, p0.y), Vector3(p1.x, cy, p0.y), Vector3(p1.x, cy, p1.y), Vector3(p0.x, cy, p1.y),
+		Vector3.DOWN, Color(0.9, 0.9, 0.88, 0.0), Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO)
+	var along := Vector2(absf(outn.y), absf(outn.x))
+	var half := along * float(door.width) * 0.5
+	var c := Util.vec2(door.pos)
+	var top := floor_y + float(door.height)
+	_opening(f, g, c - half, c + half, outn, floor_y, top, col.darkened(0.15), uv, floor_col, floor_kind)
+	var deep := c - outn * T * 0.5
+	batcher.box_shape(Vector3(deep.x, (top + cy) * 0.5, deep.y), Vector3(half.x * 2.0 + absf(outn.x) * T, cy - top, half.y * 2.0 + absf(outn.y) * T))
+	layout.anchors["%s_%s:door_info" % [id, door.id]] = _door_info(door, c - half, along, outn, floor_y)
+	return [a, Rect2(c - half, Vector2.ZERO).expand(c + half - outn * T)]
+
+
+## O retângulo sem os buracos, em retângulos.
+static func _minus(r: Rect2, holes: Array[Rect2]) -> Array[Rect2]:
+	var out: Array[Rect2] = [r]
+	for hole in holes:
+		var left: Array[Rect2] = []
+		for a in out:
+			var h := a.intersection(hole)
+			if not h.has_area():
+				left.append(a)
+				continue
+			for b: Rect2 in [Rect2(a.position.x, a.position.y, h.position.x - a.position.x, a.size.y), Rect2(h.end.x, a.position.y, a.end.x - h.end.x, a.size.y),
+					Rect2(h.position.x, a.position.y, h.size.x, h.position.y - a.position.y), Rect2(h.position.x, h.end.y, h.size.x, a.end.y - h.end.y)]:
+				if b.size.x > 0.02 and b.size.y > 0.02:
+					left.append(b)
+		out = left
+	return out
 
 
 static func _wall_box(batcher: CellBatcher, a: Vector2, b: Vector2, cy: float, h: float) -> void:

@@ -6,7 +6,8 @@ extends RefCounted
 
 const DATA_PATH := "res://data/police/abordagem.json"
 const PARTS := {"confronto": "res://data/police/confronto.json", "direcao": "res://data/police/direcao.json",
-	"transito": "res://data/police/transito.json", "parceiro": "res://data/police/parceiro.json"}
+	"transito": "res://data/police/transito.json", "parceiro": "res://data/police/parceiro.json",
+	"distrital": "res://data/police/distrital.json"}
 
 static var _data: Dictionary = {}
 static var _last: Dictionary = {}      # caminho → última linha usada

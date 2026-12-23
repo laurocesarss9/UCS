@@ -2,7 +2,8 @@ class_name ShopDirector
 extends Node3D
 ## O comércio com interior no dia a dia: abre e fecha as portas de enrolar no horário de cada
 ## loja (sem trancar ninguém lá dentro), acende a luz das lojas abertas mais próximas da câmera
-## (um pequeno conjunto de luzes reaproveitadas) e avisa quando o jogador entra numa loja.
+## (um pequeno conjunto de luzes reaproveitadas) e avisa quando o jogador entra numa loja. A delegacia, aberta
+## dia e noite, entra na mesma conta das luzes.
 ## Em operação policial no bairro (EventBus.district_alert), as lojas de lá baixam as portas.
 
 const TICK := 0.25
@@ -17,6 +18,7 @@ var _accum := 0.0
 var _inside := -1
 var _alerts: Dictionary = {}
 var _aabbs: Array[AABB] = []
+var _rooms: Array[AABB] = []           # salas públicas sem porta de enrolar
 
 
 func setup(p_layout: CityLayout, p_time: TimeOfDay, light_count: int) -> void:
@@ -36,6 +38,9 @@ func setup(p_layout: CityLayout, p_time: TimeOfDay, light_count: int) -> void:
 		d.set_open(ShopLayout.is_open(shop, h), true)
 		doors.append(d)
 		_aabbs.append(ShopLayout.room_aabb(shop))
+	for lot: Dictionary in layout.lots:
+		if String(lot.get("interior", "")) == "station":
+			_rooms.append(layout.anchors[String(lot.special_id) + ":room"])
 	for i in maxi(light_count, 0):
 		var l := OmniLight3D.new()
 		l.name = "LuzLoja%d" % i
@@ -100,7 +105,11 @@ func _update_lights() -> void:
 		var c := _aabbs[i].get_center()
 		var dist := c.distance_to(cp)
 		if dist < LIGHT_RANGE:
-			best.append([dist, i])
+			var room_h := float(doors[i].shop.room_h)
+			best.append([dist, _aabbs[i], ShopBuilder.LIGHT.get(String(doors[i].shop.kind), Color(1, 0.95, 0.85)), room_h * 0.5 - 0.2, 0.6])
+	for box in _rooms:
+		if box.get_center().distance_to(cp) < LIGHT_RANGE:
+			best.append([box.get_center().distance_to(cp), box, StationBuilder.LIGHT, 0.7, 1.3])        # sala grande: mais baixa e mais forte
 	best.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
 	var night := TimeOfDay.night
 	for k in lights.size():
@@ -108,12 +117,11 @@ func _update_lights() -> void:
 		if k >= best.size():
 			l.visible = false
 			continue
-		var shop: Dictionary = layout.shops[int(best[k][1])]
-		var box := _aabbs[int(best[k][1])]
+		var box: AABB = best[k][1]
 		l.visible = true
-		l.global_position = box.get_center() + Vector3(0, float(shop.room_h) * 0.5 - 0.2, 0)
-		l.light_color = ShopBuilder.LIGHT.get(String(shop.kind), Color(1, 0.95, 0.85))
-		l.light_energy = lerpf(0.6, 1.5, night)
+		l.global_position = box.get_center() + Vector3(0, float(best[k][3]), 0)
+		l.light_color = best[k][2]
+		l.light_energy = lerpf(float(best[k][4]), 1.5, night)
 		l.omni_range = maxf(box.size.x, box.size.z) * 0.85 + 1.0
 
 

@@ -23,6 +23,7 @@ func _ready() -> void:
 	_test_texts()
 	if not await _start_shift():
 		return
+	session.entities.vehicle(GameSession.SHIFT_CAR).set_present(false)       # a pé: quem leva os detidos é o apoio
 	_check(police.active and MissionManager.active_id == "", "plantão livre sem missão ativa")
 	_check(session.crowd.people_near(player.global_position, 40.0).size() > 4, "gente na rua no começo do plantão")
 	await _test_polite()
@@ -224,11 +225,11 @@ func _test_custody() -> void:
 	await _seconds(0.3)
 	_check(police.custody == null and police.last_outcome == "conducao_justa", "entrega: %s" % police.last_outcome)
 	_check(player.speed_cap == INF, "Ventura voltou a correr")
-	await _until(func() -> bool: return not n.visible, 15.0)
-	_check(not n.visible, "a pessoa entrou na viatura")
+	await _until(func() -> bool: return n.ride != null, 15.0)
+	_check(n.ride != null and n.ride == s.vehicle, "a pessoa entrou na viatura")
 	var sid := s.get_instance_id()
 	await _until(func() -> bool: return not is_instance_id_valid(sid), 40.0)
-	_check(not is_instance_id_valid(sid), "a viatura foi embora")
+	_check(not is_instance_id_valid(sid) and not n.visible, "a viatura foi embora, com ela dentro")
 
 
 func _test_release_on_the_way() -> void:
@@ -242,7 +243,7 @@ func _test_release_on_the_way() -> void:
 	_check(police.custody != null and not police.custody.justified, "condução sem motivo")
 	n._on_interacted(player)
 	await _advance_to_choice()
-	DialogueManager.choose(1)
+	await _choose("soltar")
 	await _advance_to_end()
 	await _seconds(0.3)
 	_check(police.custody == null and police.last_outcome == "soltura", "soltura: %s" % police.last_outcome)

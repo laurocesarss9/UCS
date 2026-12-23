@@ -1,6 +1,7 @@
 extends Node
 ## Capturas das lojas com interior (validação visual): uma de cada tipo, por fora e por dentro,
-## nas horas pedidas. Uso: xvfb-run godot --path . res://tools/shop_shots.tscn -- <pasta> [horas separadas por vírgula]
+## nas horas pedidas; e a delegacia. Uso: xvfb-run godot --path . res://tools/shop_shots.tscn -- <pasta> [horas separadas por
+## vírgula] [delegacia: só ela]
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -19,7 +20,8 @@ func _ready() -> void:
 	w.time_of_day.paused = true
 	w.weather.set_weather("limpo", 0.0)
 	var picked := {}
-	for shop: Dictionary in w.layout.shops:
+	var only_station := args.size() > 2 and args[2] == "delegacia"
+	for shop: Dictionary in ([] as Array[Dictionary]) if only_station else w.layout.shops:
 		if not picked.has(shop.kind) and float(shop.hw) >= 4.0:
 			picked[shop.kind] = shop
 	for hs in hours:
@@ -43,6 +45,9 @@ func _ready() -> void:
 				var path := "%s/%s_%s_%02d.png" % [out_dir, kind, vid, int(h)]
 				get_viewport().get_texture().get_image().save_png(path)
 				print("[lojas] %s (%s, %s, aberta=%s)" % [path, shop.title, ShopLayout.hours_text(shop), ShopLayout.is_open(shop, h)])
+		await _station(w, cam, "%s/delegacia_%%s_%02d.png" % [out_dir, int(h)])
+		if only_station:
+			continue
 		# Interiores da missão (loja Conecta Cell, casa do Diego): vistos de dentro, da porta
 		for it: Array in _mission_rooms(w.layout):
 			var dp: Vector2 = it[1]
@@ -56,6 +61,24 @@ func _ready() -> void:
 			get_viewport().get_texture().get_image().save_png(path)
 			print("[lojas] " + path)
 	get_tree().quit(0)
+
+
+## A delegacia: do outro lado da avenida, da porta, de trás do balcão, do corredor e da fila de cadeiras.
+func _station(w: World, cam: Camera3D, path: String) -> void:
+	var a := w.layout.anchors
+	var door: Vector3 = (a["delegacia:entrada"] as Transform3D).origin
+	var clerk: Vector3 = (a["delegacia:balcao"] as Transform3D).origin
+	var gate: Vector3 = (a["delegacia:custodia"] as Transform3D).origin
+	var room: AABB = a["delegacia:room"]
+	for v: Array in [["rua", door + Vector3(9.0, 2.6, 17.0), door + Vector3(1.0, 3.6, -2.0)], ["porta", door + Vector3(0.4, 1.6, 1.0), clerk + Vector3(0, 1.1, 0)],
+			["balcao", clerk + Vector3(1.6, 1.75, -1.4), door + Vector3(0.0, 1.0, 0.6)], ["corredor", door + Vector3(-3.4, 1.65, -1.2), gate + Vector3(0.0, 1.1, 0.0)],
+			["custodia", gate + Vector3(0.2, 1.65, 1.6), gate + Vector3(0.0, 1.2, -4.0)], ["espera", room.end + Vector3(-0.7, -1.7, -6.4), room.position + Vector3(4.0, 0.9, 8.6)]]:
+		cam.global_position = v[1]
+		cam.look_at(v[2], Vector3.UP)
+		for i in 20:
+			await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(path % v[0])
+		print("[lojas] " + path % v[0])
 
 
 ## [id, porta (Vector2), direção para dentro, piso] dos interiores de missão.

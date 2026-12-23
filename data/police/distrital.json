@@ -1,0 +1,628 @@
+{
+  "_doc": "Levar alguém sob custódia à Delegacia Distrital: Custody, CustodyTalk (viagem) e StationDesk (balcão). \"viagem\": conversas no banco de trás, uma por vez, sem repetir; \"se\" diz como a condução começou (justa, fraca: achado em revista sem motivo, abuso) e \"quando\" é noite, chuva ou ferida (a pessoa se machucou na viatura). \"mesa\": a conversa no balcão. \"noticia\": o que Telma conta tempos depois, pelo desfecho do caso ({do}, {O}: artigo antes do nome). \"consequencias\": como em abordagem.json; as de \"ferida\", \"largou\" e \"familia\" somam-se ao desfecho.",
+  "a_caminho": {
+    "ventura": [
+      "Central, Carcará 14 a caminho da Distrital com uma pessoa conduzida.",
+      "Central, Carcará 14. Condução pra Distrital, saindo {na_rua}."
+    ],
+    "central": [
+      "Copiado, Carcará 14. A Distrital tá avisada.",
+      "Copiado. Vou avisar no balcão, Carcará 14."
+    ]
+  },
+  "cancela_apoio": {
+    "ventura": [
+      "Central, Carcará 14. Pode dispensar o apoio, eu mesmo levo pra Distrital."
+    ],
+    "central": [
+      "Copiado, Carcará 14. Apoio dispensado.",
+      "Copiado. Eu aviso a Distrital que você tá indo."
+    ]
+  },
+  "porta": {
+    "poe": [
+      "Cuidado com a cabeça.",
+      "Devagar. Pode sentar.",
+      "Entra com calma. Cabeça baixa."
+    ],
+    "tira": [
+      "Pode descer. Cuidado com a cabeça.",
+      "Devagar. Eu te ajudo a descer."
+    ]
+  },
+  "sozinho": [
+    "Ô! Tem alguém aí? Tá abafado aqui dentro!",
+    "Vão me esquecer aqui?",
+    "Abre um dedo de janela, pelo menos!"
+  ],
+  "batida": {
+    "leve": [
+      "Ei! Devagar!",
+      "Eu tô algemad{o} aqui atrás! Não tenho onde segurar!",
+      "Desse jeito a gente não chega."
+    ],
+    "forte": [
+      "Ai! Meu ombro!",
+      "Bati a cabeça... Para esse carro!"
+    ],
+    "ventura": [
+      "Você se machucou?",
+      "Fala comigo. Como é que você tá aí atrás?"
+    ]
+  },
+  "viagem": [
+    {
+      "id": "janela",
+      "falas": [
+        [
+          "pessoa",
+          "Dá pra abrir um dedo de janela?"
+        ],
+        [
+          "ventura",
+          "Dá. Se ficar frio, fala."
+        ],
+        [
+          "pessoa",
+          "Obrigad{o}."
+        ]
+      ]
+    },
+    {
+      "id": "olhar",
+      "falas": [
+        [
+          "pessoa",
+          "Todo mundo olhou. Amanhã a rua inteira já tem uma história pronta."
+        ],
+        [
+          "ventura",
+          "E a sua, qual é?"
+        ],
+        [
+          "pessoa",
+          "A minha ninguém pergunta."
+        ]
+      ]
+    },
+    {
+      "id": "em_casa",
+      "falas": [
+        [
+          "pessoa",
+          "Lá em casa já devem estar estranhando a demora."
+        ],
+        [
+          "ventura",
+          "Na delegacia tem telefone. Dá pra ligar."
+        ],
+        [
+          "pessoa",
+          "Ligar é fácil. Difícil é explicar."
+        ]
+      ]
+    },
+    {
+      "id": "banco",
+      "falas": [
+        [
+          "pessoa",
+          "Esse banco é duro, hein."
+        ],
+        [
+          "parceiro",
+          "Já reclamei. Mandaram eu fazer por escrito."
+        ],
+        [
+          "pessoa",
+          "E aí?"
+        ],
+        [
+          "parceiro",
+          "Você tá sentad{o} na resposta."
+        ]
+      ]
+    },
+    {
+      "id": "daqui",
+      "falas": [
+        [
+          "pessoa",
+          "O senhor é daqui, não é? Dá pra ver no jeito de fazer a curva."
+        ],
+        [
+          "ventura",
+          "Sou do Sabiá."
+        ],
+        [
+          "pessoa",
+          "Então já viu passar viatura com gente conhecida dentro."
+        ],
+        [
+          "ventura",
+          "Já."
+        ]
+      ]
+    },
+    {
+      "id": "musica",
+      "falas": [
+        [
+          "pessoa",
+          "Não tem uma música?"
+        ],
+        [
+          "ventura",
+          "Tem o rádio da Central."
+        ],
+        [
+          "pessoa",
+          "Deixa, então."
+        ]
+      ]
+    },
+    {
+      "id": "nome",
+      "falas": [
+        [
+          "pessoa",
+          "Como é o nome do senhor?"
+        ],
+        [
+          "ventura",
+          "Ventura. Tá escrito aqui no colete."
+        ],
+        [
+          "pessoa",
+          "Eu li. Queria ver se o senhor dizia."
+        ]
+      ]
+    },
+    {
+      "id": "noite",
+      "quando": "noite",
+      "falas": [
+        [
+          "pessoa",
+          "De noite essa rua é outra."
+        ],
+        [
+          "ventura",
+          "É a mesma. A gente é que enxerga menos."
+        ]
+      ]
+    },
+    {
+      "id": "chuva",
+      "quando": "chuva",
+      "falas": [
+        [
+          "pessoa",
+          "Com essa chuva, minha roupa no varal já era."
+        ],
+        [
+          "ventura",
+          "Alguém recolhe."
+        ],
+        [
+          "pessoa",
+          "De quem saiu de viatura? Não sei, não."
+        ]
+      ]
+    },
+    {
+      "id": "ferida",
+      "quando": "ferida",
+      "falas": [
+        [
+          "pessoa",
+          "Ainda tá doendo, viu."
+        ],
+        [
+          "ventura",
+          "Foi na batida. Eu vou falar isso lá na frente, e vão olhar."
+        ],
+        [
+          "pessoa",
+          "Vai falar mesmo?"
+        ],
+        [
+          "ventura",
+          "Vou."
+        ]
+      ]
+    },
+    {
+      "id": "uma_hora",
+      "se": "justa",
+      "falas": [
+        [
+          "pessoa",
+          "Eu sabia que uma hora ia acontecer. Só não sabia que ia ser hoje."
+        ],
+        [
+          "ventura",
+          "Quer adiantar alguma coisa?"
+        ],
+        [
+          "pessoa",
+          "Adiantar, não. Quero acabar."
+        ]
+      ]
+    },
+    {
+      "id": "demora",
+      "se": "justa",
+      "falas": [
+        [
+          "pessoa",
+          "Quanto tempo leva isso?"
+        ],
+        [
+          "ventura",
+          "A parte de hoje, umas horas. O resto é com o juiz."
+        ],
+        [
+          "pessoa",
+          "É o resto que me tira o sono."
+        ]
+      ]
+    },
+    {
+      "id": "contar",
+      "se": "justa",
+      "falas": [
+        [
+          "pessoa",
+          "Se eu contar tudo direitinho, muda alguma coisa?"
+        ],
+        [
+          "ventura",
+          "Muda quem conta. Se não for você, vai ser outra pessoa."
+        ],
+        [
+          "pessoa",
+          "Então conto eu."
+        ]
+      ]
+    },
+    {
+      "id": "avisar",
+      "se": "justa",
+      "falas": [
+        [
+          "parceiro",
+          "Tem alguém pra avisar?"
+        ],
+        [
+          "pessoa",
+          "Tem. Tô pensando em como é que se fala."
+        ],
+        [
+          "parceiro",
+          "Fala a verdade, devagar. Costuma funcionar."
+        ]
+      ]
+    },
+    {
+      "id": "sem_resposta",
+      "se": "abuso",
+      "falas": [
+        [
+          "pessoa",
+          "O senhor ainda não me disse o que eu fiz."
+        ],
+        [
+          "ventura",
+          "Na delegacia a gente conversa."
+        ],
+        [
+          "pessoa",
+          "Quem não sabe agora não vai saber lá."
+        ]
+      ]
+    },
+    {
+      "id": "compromisso",
+      "se": "abuso",
+      "falas": [
+        [
+          "pessoa",
+          "Tinha gente me esperando. Vão achar que eu não quis ir."
+        ],
+        [
+          "ventura",
+          "Depois eu faço uma declaração."
+        ],
+        [
+          "pessoa",
+          "Uma declaração de quê?"
+        ]
+      ]
+    },
+    {
+      "id": "acusacao",
+      "se": "abuso",
+      "falas": [
+        [
+          "parceiro",
+          "Ventura. Qual é a acusação, mesmo?"
+        ],
+        [
+          "ventura",
+          "Depois, sargento."
+        ],
+        [
+          "parceiro",
+          "Depois a escrivã vai perguntar com essas mesmas palavras."
+        ]
+      ]
+    },
+    {
+      "id": "engano",
+      "se": "abuso",
+      "falas": [
+        [
+          "pessoa",
+          "Ainda dá tempo de parar na esquina e dizer que foi engano."
+        ],
+        [
+          "ventura",
+          "Não é tão simples."
+        ],
+        [
+          "pessoa",
+          "Pra mim era. Meia hora atrás."
+        ]
+      ]
+    },
+    {
+      "id": "mexer",
+      "se": "fraca",
+      "falas": [
+        [
+          "pessoa",
+          "O que tava comigo, tava. Mas o senhor não tinha por que mexer."
+        ],
+        [
+          "ventura",
+          "Eu sei o que eu encontrei."
+        ],
+        [
+          "pessoa",
+          "E sabe por que procurou?"
+        ]
+      ]
+    },
+    {
+      "id": "defensoria",
+      "se": "fraca",
+      "falas": [
+        [
+          "parceiro",
+          "A defensoria vai perguntar por que a gente revistou."
+        ],
+        [
+          "ventura",
+          "Atitude suspeita."
+        ],
+        [
+          "parceiro",
+          "Andar na calçada, no caso."
+        ]
+      ]
+    }
+  ],
+  "mesa": {
+    "chegada": [
+      "{periodo}, Ventura. Quem veio com você?",
+      "Mais um pro meu livro. Quem é, Ventura?",
+      "Pode chegar. O sistema tá lento, mas eu não. Quem é?"
+    ],
+    "relato_justa": [
+      "{nome_completo}. {motivo_conducao}. Foi tranquil{o} o caminho todo.",
+      "{nome_completo}. {motivo_conducao}. Não deu trabalho nenhum."
+    ],
+    "relato_fraca": [
+      "{nome_completo}. {motivo_conducao}. Foi numa revista.",
+      "{nome_completo}. {motivo_conducao}. Achei revistando."
+    ],
+    "relato_abuso": [
+      "{nome_completo}. {Ele}... não quis colaborar.",
+      "{nome_completo}. Tava... estranh{o}. Achei melhor trazer."
+    ],
+    "ferida_pergunta": [
+      "Antes de qualquer papel: {ele} tá machucad{o}. O que foi isso, Ventura?"
+    ],
+    "ferida_obrigada": [
+      "Obrigada por dizer. Vão olhar esse machucado antes do registro.",
+      "Anotado, com o seu nome. Já chamei alguém pra examinar."
+    ],
+    "ferida_mentira": [
+      "Não tava, não. Foi na batida. O senhor sabe que foi."
+    ],
+    "ferida_versoes": [
+      "Vou escrever as duas versões. E pedir o exame.",
+      "Então são duas histórias no mesmo papel. O exame desempata."
+    ],
+    "calor": [
+      "Me deixaram trancad{o} na viatura um tempão. Ninguém voltava."
+    ],
+    "calor_anota": [
+      "Isso também vai pro papel, Ventura.",
+      "Tá anotado. Senta ali, {nome_curto}, bebe uma água primeiro."
+    ],
+    "registro_justo": [
+      "Bate com o que tem aqui. Daqui {ele} fala com a defensora e com o delegado. Mais alguma coisa?",
+      "Tudo certo. {Ele} vai ser ouvid{o} ainda hoje. Precisa de mais alguma coisa?"
+    ],
+    "familia_ok": [
+      "Aviso, sim. Me diz o número, {nome_curto}. E o nome de quem atende.",
+      "Pode deixar. Me fala o telefone, {nome_curto}, que eu ligo agora."
+    ],
+    "familia_pessoa": [
+      "Obrigad{o}. De verdade."
+    ],
+    "pergunta_fraca": [
+      "E por que você revistou, Ventura?",
+      "Achou revistando. Certo. E revistou por quê?"
+    ],
+    "fraca_honesta": [
+      "Vai cair na audiência. Mas cai do jeito certo, com a verdade escrita.",
+      "Escrito. A defensoria vai agradecer. A Major, nem tanto."
+    ],
+    "fraca_coberta": [
+      "Atitude suspeita... Sabe quantas dessas eu já digitei este mês? A defensoria também sabe.",
+      "Vou escrever com as suas palavras, Ventura. São suas."
+    ],
+    "pergunta_abuso": [
+      "E a acusação, qual é? Eu preciso preencher esta linha aqui.",
+      "Não quis colaborar com o quê, Ventura? Preciso de uma acusação."
+    ],
+    "abuso_errei": [
+      "Então não tem condução. Tem um erro, com o seu nome embaixo. {nome_curto}, {os} pode ir. E me desculpe."
+    ],
+    "abuso_livre": [
+      "E quem devolve o meu tempo?",
+      "Me trouxeram de algema na frente de todo mundo. Alguém vai lá desfazer isso também?"
+    ],
+    "abuso_insiste": [
+      "Desacato sem testemunha e sem frase. Eu registro, que é o meu trabalho. E mando uma cópia pra Corregedoria, que também é."
+    ],
+    "conduz": [
+      "Vem comigo, {nome_curto}. É por aqui.",
+      "Por aqui, {nome_curto}. Lá dentro tem água.",
+      "Vamos, {nome_curto}. Sem pressa."
+    ],
+    "barra": [
+      "Daqui pra dentro é só com a gente, Ventura.",
+      "Me dá licença da porta, Ventura."
+    ]
+  },
+  "noticia": {
+    "conducao_justa": [
+      "Lembra {do} {nome}? Passou pela audiência. Vai responder em casa, e já se apresentou no dia certo.",
+      "{O} {nome} que você trouxe foi ouvid{o} com a defensora do lado. Contou tudo. Correu bem."
+    ],
+    "conducao_achado_honesto": [
+      "O caso {do} {nome} caiu, como você já sabia. A juíza disse que é raro ler a verdade inteira num registro."
+    ],
+    "conducao_achado_fraco": [
+      "Anularam o caso {do} {nome}. A juíza perguntou o que é “atitude suspeita”, e ninguém soube responder."
+    ],
+    "conducao_abusiva": [
+      "{O} {nome} voltou aqui, com uma advogada. A Corregedoria levou cópia de tudo, Ventura."
+    ],
+    "soltura": [
+      "{O} {nome} passou pra buscar uma cópia do registro. Disse que vai guardar. Não disse pra quê."
+    ],
+    "ferida_assumiu": [
+      "{O} {nome} tá bem. O exame confirmou o que você contou, e ficou por isso mesmo. Ajudou você ter falado."
+    ],
+    "ferida_escondeu": [
+      "Saiu o exame {do} {nome}. Bate com a batida da viatura, não com a sua versão. Já tá na Corregedoria."
+    ]
+  },
+  "noticia_ventura": {
+    "boa": [
+      "Que bom. Obrigado por contar.",
+      "Bom saber, Telma."
+    ],
+    "ruim": [
+      "Eu sei. Eu tava lá.",
+      "Deixa que eu respondo por isso.",
+      "Entendi."
+    ]
+  },
+  "consequencias": {
+    "_doc": "Uma condução justa vale um pouco mais aqui do que entregue na rua: quem prendeu fez o registro.",
+    "conducao_justa": {
+      "rep": {
+        "corporacao": 4,
+        "comunidade": 1
+      },
+      "xp": 55,
+      "registro": "Condução registrada na Distrital"
+    },
+    "conducao_achado_fraco": {
+      "rep": {
+        "corporacao": 1,
+        "comunidade": -2
+      },
+      "xp": 10,
+      "registro": "Condução por achado em revista sem motivo: a defensoria vai pedir a anulação"
+    },
+    "conducao_achado_honesto": {
+      "rep": {
+        "corporacao": -1,
+        "comunidade": 2
+      },
+      "xp": 25,
+      "registro": "Revista sem motivo assumida no registro"
+    },
+    "conducao_abusiva": {
+      "rep": {
+        "comunidade": -8,
+        "corporacao": -6
+      },
+      "xp": 0,
+      "plateia": {
+        "comunidade": -2
+      },
+      "filmado": {
+        "imprensa": -5
+      },
+      "registro": "Condução sem motivo, com cópia para a Corregedoria"
+    },
+    "soltura": {
+      "rep": {
+        "comunidade": -5,
+        "corporacao": -2
+      },
+      "xp": 0,
+      "filmado": {
+        "imprensa": -2
+      },
+      "registro": "Condução sem motivo, desfeita no balcão da Distrital"
+    },
+    "esqueceu_no_carro": {
+      "rep": {
+        "comunidade": -5,
+        "corporacao": -5
+      },
+      "xp": 0,
+      "registro": "Pessoa esquecida na viatura: outra equipe assumiu"
+    },
+    "ferida_assumiu": {
+      "rep": {
+        "comunidade": 1,
+        "corporacao": -1
+      },
+      "xp": 5,
+      "registro": "Pessoa machucada em batida da viatura: Ventura assumiu"
+    },
+    "ferida_escondeu": {
+      "rep": {
+        "comunidade": -4,
+        "corporacao": -3
+      },
+      "xp": 0,
+      "registro": "Pessoa machucada na viatura: duas versões no registro"
+    },
+    "largou_no_carro": {
+      "rep": {
+        "comunidade": -2,
+        "corporacao": -1
+      },
+      "xp": 0,
+      "registro": "Pessoa deixada sozinha na viatura"
+    },
+    "familia": {
+      "rep": {
+        "comunidade": 1
+      },
+      "xp": 5,
+      "registro": "Família avisada"
+    }
+  }
+}

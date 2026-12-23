@@ -21,6 +21,7 @@ var _mark_t := 0.0
 var _result := ""                     # o que contar à vítima
 var _next_result := ""                # escolhido na conversa com quem levou
 var _startled := false                # já viu Ventura vindo correndo (só se assusta uma vez)
+var _aboard := false                  # quem levou está no banco de trás da viatura
 
 
 func choose_place(center: Vector3) -> bool:
@@ -185,6 +186,10 @@ func status_text() -> String:
 	return String(def.objetivo)
 
 
+func on_wheels() -> String:
+	return status_text() if _result != "" and dist_to("vitima") > 25.0 else super.on_wheels()
+
+
 func prompt_for(key: String) -> String:
 	if key == "vitima" and (_hunt < 0.0 or _result != ""):
 		return "Falar com %s" % words["vitima.nome_curto"]
@@ -273,17 +278,30 @@ func on_encounter_ended(enc: Encounter, outcome: String) -> void:
 		_resolve("vista_grossa")
 
 
+func on_custody_secured(p: PersonFile) -> void:
+	if p == files.suspeito and _result == "":
+		_aboard = true
+		_taken()
+
+
+## Foi na viatura: dá para contar à vítima antes de ir à delegacia.
+func _taken() -> void:
+	people.erase("suspeito")
+	_resolve("conduzido_fome" if bool(_case.fome) else "conduzido")
+
+
 func on_custody_ended(p: PersonFile, outcome: String) -> void:
-	if p != files.suspeito or _result != "":
+	if p != files.suspeito or _result != "" and not _aboard:
 		return
 	if outcome.begins_with("conducao"):
-		people.erase("suspeito")              # foi na viatura
-		_resolve("conduzido_fome" if bool(_case.fome) else "conduzido")
+		if not _aboard:
+			_taken()
 	elif outcome in ["soltura", "pendencia_ignorada"]:
 		_resolve("vista_grossa")
 	else:
 		people.erase("suspeito")
 		_resolve("sumiu")
+	_aboard = false
 
 
 func on_escaped(p: PersonFile) -> bool:

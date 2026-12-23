@@ -192,11 +192,14 @@ static func _shop_signs(layout: CityLayout, blk: Dictionary, s: int, sd: Diction
 		var width := r.size.x if s % 2 == 0 else r.size.y
 		var colonial: bool = lot.style == MeshBuilder.STYLE_COLONIAL_COMMERCIAL or lot.style == MeshBuilder.STYLE_COLONIAL
 		var h := (4.0 if colonial else 3.72) + float(lot.ground_y)
+		if (lot.get("door", {}) as Dictionary).has("pos"):        # o letreiro fica em cima da porta
+			var dp := Util.vec2(lot.door.pos)
+			edge = Vector2(dp.x, edge.y) if s % 2 == 0 else Vector2(edge.x, dp.y)
 		var p := edge + out * 0.12
 		layout.signs.append({"text": lot.shop, "pos": Vector3(p.x, h, p.y), "yaw": yaw_out,
 			"width": minf(width * 0.8, 9.0), "height": 0.75, "color": Color(1, 1, 1),
 			"bg": lot.shop_color, "kind": "shop"})
-		if not colonial and _rng.randf() < 0.45:
+		if not colonial and _rng.randf() < 0.45 and lot.get("awning", true):
 			var ap := edge + out * 0.9
 			layout.props.append({"type": "awning", "pos": Vector3(ap.x, float(lot.ground_y) + 3.0, ap.y),
 				"yaw": yaw_out, "width": minf(width * 0.85, 10.0), "color": lot.shop_color})

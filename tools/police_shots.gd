@@ -116,6 +116,7 @@ func _scene(hour: float) -> void:
 	await _until(func() -> bool: return e._staging == "algemas", 8.0, true)
 	await _seconds(1.5)
 	await _shot("09_algemas")
+	session.entities.vehicle(GameSession.SHIFT_CAR).set_present(false)       # sem ela por perto, vem o apoio
 	await _until(func() -> bool: return police.custody != null, 8.0, true)
 	await _until(func() -> bool: return police.custody.support != null and police.custody.support.phase == SupportUnit.Phase.COMING, 14.0)
 	var s := police.custody.support

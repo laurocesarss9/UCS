@@ -57,11 +57,11 @@ func why_not(v: Vehicle) -> String:
 		return v.locked
 	if v.condition <= 0.0:
 		return "O motor não responde."
-	if police.custody != null or police.encounter != null:
+	if police.encounter != null:
 		return "Termine a ocorrência antes de sair daqui."
 	if police.in_confrontation():
 		return "Agora não."
-	return ""
+	return police.custody.why_not_drive(v) if police.custody != null else ""
 
 
 func can_enter(v: Vehicle) -> bool:

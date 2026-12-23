@@ -523,8 +523,13 @@ func _add_special_lot(bi: int, sl: Dictionary, r: Rect2) -> void:
 		"roof_color": Color(0.6, 0.59, 0.56), "special_id": sl.id, "interior": sl.get("interior", ""),
 		"door": sl.get("door", {}), "floors": floors, "style": style, "height": h,
 		"color": Util.color(sl.get("color", "#DDDDDD")), "shop": sl.get("shop", ""),
-		"shop_color": Util.color(sl.get("shop_color", "#FFFFFF")),
+		"shop_color": Util.color(sl.get("shop_color", "#FFFFFF")), "awning": bool(sl.get("awning", true)),
 	}
+	if sl.has("room"):
+		lot.room = _rect_from(sl.room)
+	if sl.has("annex"):
+		lot.annex = _rect_from(sl.annex)
+		lot.annex_door = sl.annex_door
 	add_lot(lot)
 
 

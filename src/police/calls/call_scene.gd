@@ -251,6 +251,10 @@ func on_encounter_ended(_enc: Encounter, _outcome: String) -> void:
 	pass
 
 
+func on_custody_secured(_person: PersonFile) -> void:
+	pass
+
+
 func on_custody_ended(_person: PersonFile, _outcome: String) -> void:
 	pass
 

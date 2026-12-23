@@ -56,6 +56,7 @@ func _ready() -> void:
 	_check_driving()
 	_check_stops()
 	_check_partner(world.layout)
+	_check_station(world.layout)
 	_check_operations(world.layout)
 	_check_buses(world.layout)
 	for w in warnings:
@@ -781,8 +782,6 @@ func _check_chases() -> void:
 			_check_outcome(c, "transito.json: consequência 'fuga_%s'" % outcome)
 
 
-## Linhas de ônibus (data/world/onibus.json): cada uma achou caminho e pontos na malha, e os letreiros
-## desenhados são os de agora.
 ## O parceiro: todas as falas dentro do tamanho, uma opinião para cada desfecho, um conselho para cada chamado e conversas
 ## que dá para começar.
 func _check_partner(layout: CityLayout) -> void:
@@ -801,7 +800,7 @@ func _check_partner(layout: CityLayout) -> void:
 		districts[String(d.id)] = true
 	for id: String in (p.lugar as Dictionary):
 		_expect(districts.has(id), "parceiro.json: bairro desconhecido '%s'" % id)
-	for file: String in ["", "transito/", "direcao/", "confronto/"]:
+	for file: String in ["", "transito/", "direcao/", "confronto/", "distrital/"]:
 		var all: Dictionary = PoliceText.node(file + "consequencias")
 		for key: String in all:
 			if all[key] is Dictionary and not key in NO_COMMENT:
@@ -825,6 +824,49 @@ func _check_partner(layout: CityLayout) -> void:
 		ids[t.id] = true
 
 
+## A delegacia (distrital.json): o que se diz no banco de trás, no balcão e depois; quem atende e a porta da custódia
+## existem; e toda condução tem desfecho.
+func _check_station(layout: CityLayout) -> void:
+	var d: Variant = PoliceText.node("distrital")
+	if not _expect(d is Dictionary, "distrital.json ausente ou inválido"):
+		return
+	for key: String in ["a_caminho/ventura", "a_caminho/central", "cancela_apoio/ventura", "cancela_apoio/central", "porta/poe", "porta/tira",
+			"sozinho", "batida/leve", "batida/forte", "batida/ventura", "noticia_ventura/boa", "noticia_ventura/ruim"]:
+		_check_lines(PoliceText.node("distrital/" + key), "distrital.json: %s" % key)
+	for key: String in ["chegada", "relato_justa", "relato_fraca", "relato_abuso", "ferida_pergunta", "ferida_obrigada", "ferida_mentira", "ferida_versoes",
+			"calor", "calor_anota", "registro_justo", "familia_ok", "familia_pessoa", "pergunta_fraca", "fraca_honesta", "fraca_coberta", "pergunta_abuso",
+			"abuso_errei", "abuso_livre", "abuso_insiste", "conduz", "barra"]:
+		_check_lines(PoliceText.node("distrital/mesa/" + key), "distrital.json: mesa/%s" % key)
+	var ids := {}
+	var always := 0
+	for t: Dictionary in d.viagem:
+		var where := "distrital.json: conversa '%s'" % t.id
+		_expect(not ids.has(t.id), "%s repetida" % where)
+		ids[t.id] = true
+		_expect(String(t.get("se", "justa")) in ["justa", "fraca", "abuso"], "%s: condução desconhecida '%s'" % [where, t.get("se")])
+		_expect(String(t.get("quando", "noite")) in ["noite", "chuva", "ferida"], "%s com hora desconhecida" % where)
+		always += int(not t.has("se") and not t.has("quando"))
+		for l: Array in t.falas:
+			_expect(l.size() == 2 and String(l[0]) in ["pessoa", "ventura", "parceiro"], "%s: quem é '%s'?" % [where, l[0]])
+			_check_lines([l[1]], where)
+	_expect(always >= 5, "distrital.json: só %d conversas cabem em qualquer viagem" % always)
+	for key: String in d.consequencias:
+		if d.consequencias[key] is Dictionary:
+			_check_outcome(d.consequencias[key], "distrital.json: consequência '%s'" % key)
+	for key: String in ["conducao_justa", "conducao_achado_fraco", "conducao_achado_honesto", "conducao_abusiva", "soltura", "esqueceu_no_carro",
+			"ferida_assumiu", "ferida_escondeu", "largou_no_carro", "familia"]:
+		_expect((d.consequencias as Dictionary).has(key), "distrital.json: sem consequência '%s'" % key)
+	for key: String in ["conducao_justa", "conducao_achado_fraco", "conducao_achado_honesto", "conducao_abusiva", "soltura", "ferida_assumiu", "ferida_escondeu"]:
+		_check_lines(PoliceText.node("distrital/noticia/" + key), "distrital.json: noticia/%s" % key)
+	for spot: String in ["entrada", "atendimento", "corredor", "custodia", "custodia_dentro", "inspetor"]:
+		_expect(layout.anchors.get("%s:%s" % [StationDesk.PLACE, spot]) is Transform3D, "delegacia sem o lugar '%s'" % spot)
+	for id: String in [StationDesk.CLERK, StationDesk.GUARD]:
+		_expect(WorldRegistry.get_entity(id) is NPC, "delegacia sem '%s'" % id)
+	_expect(WorldRegistry.get_entity(StationDesk.DOOR) is Door, "delegacia sem a porta da custódia")
+
+
+## Linhas de ônibus (data/world/onibus.json): cada uma achou caminho e pontos na malha, e os letreiros
+## desenhados são os de agora.
 func _check_buses(layout: CityLayout) -> void:
 	var d: Dictionary = Util.load_json(BusNetwork.DATA)
 	var defs: Array = d.get("linhas", [])

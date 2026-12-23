@@ -272,23 +272,28 @@ func format(text: String, extra: Dictionary = {}) -> String:
 ## Palavras que mudam com a pessoa. Com `prefix` ("vitima."), servem a cenas com várias pessoas:
 ## {vitima.nome}, {vitima.ele}...
 func words(prefix: String = "") -> Dictionary:
-	var f := gender == "f"
 	var who := label().to_lower()
-	var m := {
-		"o": "a" if f else "o", "ao": "a" if f else "ão", "ele": "ela" if f else "ele", "Ele": "Ela" if f else "Ele",
-		"dele": "dela" if f else "dele",
-		"senhor": "senhora" if f else "senhor", "Senhor": "Senhora" if f else "Senhor",
-		"os": "a senhora" if f else "o senhor", "Os": "A senhora" if f else "O senhor",
-		"aos": "à senhora" if f else "ao senhor", "dos": "da senhora" if f else "do senhor",
-		"um": "uma" if f else "um", "pessoa": who, "nome_curto": ("a " if f else "o ") + who,
-		"nome": first_name, "sobrenome": last_name, "nome_completo": full_name(), "idade": str(age), "ocupacao": job, "casa": home,
-	}
+	var m := gender_words(gender)
+	m.merge({"pessoa": who, "nome_curto": ("a " if gender == "f" else "o ") + who, "nome": first_name, "sobrenome": last_name,
+		"nome_completo": full_name(), "idade": str(age), "ocupacao": job, "casa": home})
 	if prefix == "":
 		return m
 	var out := {}
 	for k: String in m:
 		out[prefix + k] = m[k]
 	return out
+
+
+## Os marcadores que só dependem de ser homem ou mulher.
+static func gender_words(who: String) -> Dictionary:
+	var f := who == "f"
+	return {
+		"o": "a" if f else "o", "O": "A" if f else "O", "do": "da" if f else "do", "ao": "a" if f else "ão", "um": "uma" if f else "um",
+		"ele": "ela" if f else "ele", "Ele": "Ela" if f else "Ele", "dele": "dela" if f else "dele",
+		"senhor": "senhora" if f else "senhor", "Senhor": "Senhora" if f else "Senhor",
+		"os": "a senhora" if f else "o senhor", "Os": "A senhora" if f else "O senhor",
+		"aos": "à senhora" if f else "ao senhor", "dos": "da senhora" if f else "do senhor",
+	}
 
 
 static func join_list(items: Array) -> String:

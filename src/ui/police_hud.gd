@@ -344,12 +344,7 @@ func _update_status() -> void:
 		_status_text.text = a.status_text()
 		return
 	_status_title.text = "SOB CUSTÓDIA · %s" % c.person.first_name.to_upper()
-	if c.support == null:
-		_status_text.text = "Pedindo apoio pelo rádio..."
-	elif c.support.is_ready():
-		_status_text.text = "Leve até %s, na %s" % [c.support.officer_name, c.support.street]
-	else:
-		_status_text.text = "Viatura a caminho da %s" % c.support.street
+	_status_text.text = c.status_text()
 
 
 func fills_top() -> bool:

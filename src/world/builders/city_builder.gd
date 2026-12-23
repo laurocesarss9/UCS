@@ -17,6 +17,8 @@ static func build(layout: CityLayout, batcher: CellBatcher) -> Dictionary:
 	for l in layout.streets.lanes:
 		if l.junction == null:
 			_lane_paint(layout, batcher, l)
+	for bay: Dictionary in layout.data.get("bays", []):
+		_bay(batcher, bay)
 	for blk in layout.blocks:
 		if blk.city:
 			_block(layout, batcher, blk)
@@ -167,6 +169,22 @@ static func _curbs(g: MeshBuilder, r: Rect2, h: float) -> void:
 	g.add_wall(Vector2(x1, z1), Vector2(x1, z0), -0.2, h, 0.0, Color.WHITE, uv, Vector3.RIGHT)
 	g.add_wall(Vector2(x1, z0), Vector2(x0, z0), -0.2, h, 0.0, Color.WHITE, uv, Vector3.FORWARD)
 	g.add_wall(Vector2(x0, z0), Vector2(x0, z1), -0.2, h, 0.0, Color.WHITE, uv, Vector3.LEFT)
+
+
+## Vaga reservada, junto ao meio-fio: contorno amarelo e listras nas pontas. {rect: [x0, z0, x1, z1]}
+static func _bay(batcher: CellBatcher, bay: Dictionary) -> void:
+	var b: Array = bay.rect
+	var x0 := float(b[0])
+	var z0 := float(b[1])
+	var x1 := float(b[2])
+	var z1 := float(b[3])
+	var g := batcher.mb("ground", Vector3((x0 + x1) * 0.5, 0, (z0 + z1) * 0.5))
+	var paint := Vector2(0, MeshBuilder.G_PAINT)
+	var t := 0.12
+	for r: Array in [[x0, z0, x0 + t, z1], [x1 - t, z0, x1, z1], [x0, z1 - t, x1, z1], [(x0 + x1 - t) * 0.5, z0, (x0 + x1 + t) * 0.5, z1]]:
+		g.add_floor(r[0], r[1], r[2], r[3], 0.013, YELLOW, paint)
+	for e: float in [x0 - 0.55, x0 - 1.1, x1 + 0.55 - t, x1 + 1.1 - t]:
+		g.add_floor(e, z0, e + t, z1, 0.013, YELLOW, paint)
 
 
 # --- Quadras -------------------------------------------------------------------------------------

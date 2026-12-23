@@ -148,6 +148,11 @@ func covers(n: NPC) -> bool:
 	return state in [State.WALK, State.POST, State.JOIN, State.CHASE] and npc.global_position.distance_to(n.global_position) < COVERS
 
 
+## Está de guarda aqui (junto da viatura em que alguém espera)?
+func keeps(p: Vector3) -> bool:
+	return state in [State.WALK, State.POST, State.JOIN] and npc.global_position.distance_to(p) < COVERS
+
+
 ## Na corrida, está vendo quem foge?
 func sees(n: NPC) -> bool:
 	return state == State.CHASE and chase.sees(n)
@@ -312,7 +317,7 @@ func _is_needed() -> bool:
 ## Vai até Ventura por onde der; perto e com o caminho livre, passa a acompanhar.
 func _catch_up(delta: float) -> void:
 	var car := player.ride
-	if car != null:
+	if car != null and not _stays():
 		if car.linear_velocity.length() > 1.5:
 			_stay_behind()
 		else:
@@ -356,8 +361,8 @@ func _walk(delta: float) -> void:
 	if distance() > TIRED:
 		talk.say("pe/correndo", 90.0)
 	# com alguém sob custódia do lado esquerdo, vai pelo direito, e só por ele
-	follower.side = -SIDE if director.custody != null else SIDE
-	follower.abreast = director.custody == null
+	follower.side = -SIDE if _stays() else SIDE
+	follower.abreast = not _stays()
 	if npc.is_dodging():
 		_still = 0.0
 		return
@@ -396,9 +401,14 @@ func _stand_by() -> void:
 
 # ------------------------------------------------------------------ na viatura
 
+## Há alguém sob custódia a pé: se Ventura vai buscar a viatura, ele fica com a pessoa.
+func _stays() -> bool:
+	return director.custody != null and not director.custody.ride.is_aboard()
+
+
 ## Ventura foi para o volante: ele vai para o banco do carona.
 func board(car: Vehicle) -> void:
-	if npc == null:
+	if npc == null or _stays():
 		return
 	var near := npc.global_position.distance_to(car.global_position) < PICK_UP
 	if state in [State.JOIN, State.WALK, State.POST, State.ALIGHT, State.CHASE] or state == State.LOST and near:
@@ -600,7 +610,7 @@ func _go_home(delta: float) -> void:
 
 func _hold_post(delta: float) -> void:
 	var post := posts.pick()
-	if post.is_empty() or player.ride != null:
+	if post.is_empty() or player.ride != null and not _stays():
 		_enter(State.JOIN)
 		return
 	if posts.last.is_empty() or posts.last.key != post.key or (posts.last.pos as Vector3).distance_to(post.pos) > 0.5:

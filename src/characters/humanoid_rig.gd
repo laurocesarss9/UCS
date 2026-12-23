@@ -363,6 +363,11 @@ func _apply_pose_layers(t: Array[Quaternion], dt: float) -> void:
 			_hips_pos = _hips_pos.lerp(target[-1], wgt)
 
 
+## Quanto desta pose o corpo já tomou (0 a 1).
+func pose_weight(p: String) -> float:
+	return float(_pose_blend.get(p, 0.0))
+
+
 func _pose_target(p: String, breathe: float) -> Dictionary:
 	match p:
 		"arms_crossed":

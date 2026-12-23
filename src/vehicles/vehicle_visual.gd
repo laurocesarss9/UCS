@@ -265,10 +265,10 @@ func open_leaves(on: bool, now: float = -1.0) -> void:
 		_paint.set_shader_parameter("leaves", now)
 
 
-## Porta que serve o assento `i` (o banco de trás tem duas; `left` escolhe).
+## Porta que serve o assento `i` (`left`: do banco de trás, a da esquerda).
 func door_of(i: int, left: bool = false) -> int:
-	if i >= 2:
-		return Part.DOOR_RL if left else Part.DOOR_RR
+	if i >= Vehicle.REAR_RIGHT:
+		return Part.DOOR_RL if left or i == Vehicle.REAR_LEFT else Part.DOOR_RR
 	return Part.DOOR_FL if _car.seat(i).x <= 0.0 else Part.DOOR_FR
 
 

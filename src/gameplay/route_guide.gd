@@ -2,7 +2,7 @@ class_name RouteGuide
 extends Node
 ## O caminho até onde Ventura vai, para o minimapa e o mapa: pelas ruas e respeitando a mão, para quem dirige;
 ## pelas calçadas, becos e escadarias, para quem está a pé. O destino é o ponto marcado no mapa ou, sem ele, o do
-## chamado ou o da missão. Dirigindo, diz também a próxima conversão.
+## chamado, o de quem está sob custódia ou o da missão. Dirigindo, diz também a próxima conversão.
 
 const Lane := RoadNetwork.Lane
 const Turn := RoadNetwork.Turn
@@ -63,7 +63,7 @@ func marked() -> Vector3:
 ## Para onde ir agora: {position, color, radius}. Vazio se não há para onde.
 func target() -> Dictionary:
 	var from := WorldRegistry.player.global_position if WorldRegistry.player != null else Vector3.ZERO
-	for id: String in [MARK, "chamado"]:
+	for id: String in [MARK, "chamado", Custody.MARKER]:
 		if WorldRegistry.markers.has(id):
 			return _outside(WorldRegistry.markers[id], from)
 	for w: Dictionary in MissionManager.get_waypoints():

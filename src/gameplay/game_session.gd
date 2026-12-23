@@ -97,6 +97,7 @@ func setup(w: World, u: UIRoot) -> void:
 		var v: Vehicle = entities.vehicles[id]
 		if v.drivable:
 			v.add_handles(driving.can_enter, driving.enter)
+			v.add_rear_handles(police.rear_door_text, police.use_rear_door)
 	guide = RouteGuide.new()
 	add_child(guide)
 	guide.setup(world.layout, driving)

@@ -17,6 +17,8 @@ enum Light { HEAD = 1, STOP = 2, LEFT = 4, RIGHT = 8, REVERSE = 16, SIREN = 32, 
 const LAYER := 8
 const TRAFFIC := 64                   # carros do trânsito andando: colidem, mas não empurram a câmera
 const MASK := 1 | 8 | 32 | TRAFFIC    # cenário, veículos e objetos. Gente não: quem desvia é a multidão
+const REAR_RIGHT := 2                 # assentos do banco de trás
+const REAR_LEFT := 3
 const MAX_STEER := deg_to_rad(35.0)
 const VOID_Y := -12.0
 const MAX_CONDITION := 100.0
@@ -295,7 +297,7 @@ func follow_road(xf: Transform3D, distance: float, steer: float) -> void:
 
 
 ## Abre e fecha a porta de um assento (quem entra ou sai sem cena própria). `left`: lado, no banco de trás.
-func swing_door(i: int, left: bool = false) -> void:
+func swing_door(i: int, left: bool = false, seconds: float = 0.9) -> void:
 	if is_tall():
 		visual.open_leaves(true)
 		AudioManager.play_sfx_3d("onibus_ar", door_point(0), -4.0)
@@ -306,7 +308,7 @@ func swing_door(i: int, left: bool = false) -> void:
 	var part := visual.door_of(i, left)
 	visual.set_door(part, true)
 	AudioManager.play_sfx_3d("carro_porta_abre", global_position, -6.0)
-	get_tree().create_timer(0.9, false).timeout.connect(func() -> void:
+	get_tree().create_timer(seconds, false).timeout.connect(func() -> void:
 		if is_instance_valid(visual):
 			visual.set_door(part, false)
 			AudioManager.play_sfx_3d("carro_porta", global_position, -3.0))
@@ -639,10 +641,17 @@ func is_tall() -> bool:
 	return (model.form as Dictionary).has("tall")
 
 
-## Lugar do assento (quadril de quem senta) e lado da porta.
+## Lugar do assento (quadril de quem senta) e lado da porta: 0 motorista, 1 carona, e as pontas do banco de trás.
 func seat(i: int) -> Vector3:
 	var s: Array = (model.cabin.seats as Array)[mini(i, (model.cabin.seats as Array).size() - 1)]
+	if i >= REAR_RIGHT and s.size() > 3:          # [x, y, z, largura]: um banco inteiriço
+		return Vector3(float(s[3]) * (0.27 if i == REAR_RIGHT else -0.27), s[1], s[2])
 	return Vector3(s[0], s[1], s[2])
+
+
+## Tem banco de trás, com portas?
+func has_rear() -> bool:
+	return (model.cabin.seats as Array).size() > REAR_RIGHT and not is_tall()
 
 
 ## Ponto no chão ao lado da porta do assento.
@@ -658,13 +667,24 @@ func _door_local(i: int) -> Vector3:
 	return Vector3((-1.0 if s.x <= 0.0 else 1.0) * (dims.x * 0.5 + 0.48), 0.0, s.z - 0.12)
 
 
-## Onde quem desce do banco `i` (0 ou 1) pode ficar em pé: do lado da porta, do outro lado, atrás ou na frente.
+## O meio do vão das portas de trás (z): da coluna até a caixa da roda. O banco, e quem espera fora da folha aberta,
+## ficam mais para trás.
+func rear_gap() -> float:
+	var f: Dictionary = model.form
+	return (float(f.doors[1]) + minf(float(f.doors[2]), float(f.axles[1]) - float(f.arch))) * 0.5
+
+
+## Onde quem desce do banco `i` pode ficar em pé: do lado da porta, do outro lado, atrás ou na frente.
 func exit_spot(i: int = 0) -> Vector3:
 	var half := dims * 0.5
 	var spots := [_door_local(0), _door_local(1), Vector3(-half.x - 0.5, 0, half.z * 0.6), Vector3(half.x + 0.5, 0, half.z * 0.6),
 		Vector3(0, 0, half.z + 0.6), Vector3(0, 0, -half.z - 0.6)]
 	if i == 1:                                  # o carona deixa a porta do motorista para o fim: é por lá que ele desce
 		spots = [spots[1], spots[3], spots[4], spots[5], spots[2], spots[0]]
+	elif i >= REAR_RIGHT:
+		var side := 1.0 if i == REAR_RIGHT else -1.0
+		spots = [_door_local(i), Vector3(side * (half.x + 0.95), 0, _door_local(i).z), Vector3(side * (half.x + 0.5), 0, half.z * 0.75), spots[4],
+			_door_local(REAR_LEFT if i == REAR_RIGHT else REAR_RIGHT)]
 	var body := CapsuleShape3D.new()
 	body.radius = 0.28
 	body.height = 1.5
@@ -719,6 +739,21 @@ func add_handles(available: Callable, on_use: Callable) -> void:
 		it.broadcast = false
 		it.available_provider = available.bind(self)
 		it.interacted.connect(func(_by: Node) -> void: on_use.call(self))
+		add_child(it)
+
+
+## Pega das portas de trás. `text`: (veículo, assento) -> String do aviso ("" = nada a fazer ali).
+func add_rear_handles(text: Callable, on_use: Callable) -> void:
+	if not has_rear():
+		return
+	for i: int in [REAR_RIGHT, REAR_LEFT]:
+		var it := Interactable.create("", "", 0.7)
+		it.position = _door_local(i) + Vector3(0, 0.9, 0)
+		it.max_angle_deg = 110.0
+		it.broadcast = false
+		it.prompt_provider = text.bind(self, i)
+		it.available_provider = func() -> bool: return it.get_prompt() != ""
+		it.interacted.connect(func(_by: Node) -> void: on_use.call(self, i))
 		add_child(it)
 
 

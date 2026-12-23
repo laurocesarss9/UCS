@@ -10,11 +10,11 @@ extends "res://tests/game_test.gd"
 const CASES := {
 	"som_alto": ["_noise_deal", "_noise_seizure"],
 	"discussao": ["_dispute_fair", "_dispute_taken", "_dispute_alone"],
-	"furto": ["_theft_return", "_theft_paid", "_theft_arrest", "_theft_lost"],
+	"furto": ["_theft_return", "_theft_paid", "_theft_arrest", "_theft_aboard", "_theft_lost"],
 	"perdida": ["_lost_home", "_lost_alone"],
 	"mal_subito": ["_medical_good", "_medical_late", "_medical_left"],
 	"ronda": ["_patrol"],
-	"denuncia": ["_report_observed", "_report_talk", "_report_search"],
+	"denuncia": ["_report_observed", "_report_talk", "_report_search", "_report_aboard"],
 	"assalto": ["_robbery_talk", "_robbery_silent", "_robbery_ignored", "_robbery_fight", "_robbery_mistake"],
 	"promessa": ["_promise"],
 	"central": ["_director"],
@@ -22,6 +22,7 @@ const CASES := {
 
 
 var calls: CallDirector
+var patrol: Vehicle
 
 
 func _ready() -> void:
@@ -41,6 +42,8 @@ func _ready() -> void:
 	if not await _start_shift(19.0):
 		return
 	calls = police.calls
+	patrol = session.entities.vehicle(GameSession.SHIFT_CAR)
+	patrol.set_present(false)            # a pé: quem leva os detidos é o apoio (ver _aboard)
 	for k in times:
 		for kind: String in kinds:
 			for test: String in CASES[kind]:
@@ -384,6 +387,49 @@ func _theft_arrest() -> void:
 	_check(s._result == "conduzido", "depois da viatura, voltar à vítima: '%s'" % s._result)
 	await _back(s)
 	_ended("furto", "conduzido")
+
+
+## De viatura: com quem levou já no banco de trás, Ventura passa na vítima antes de ir à delegacia.
+func _theft_aboard() -> void:
+	var s := await _hunt("bolsa")
+	if s == null:
+		return
+	var n: NPC = s.people.suspeito
+	_put(n.global_position + Vector3(1.5, 0, 0))
+	if await _stop(n) == null:
+		return
+	await _choose("conduzir")
+	await _advance_to_end(12.0)
+	if not await _aboard(n):
+		return
+	_check(s._result == "conduzido" and not s.has("suspeito"), "no carro, o chamado não seguiu adiante: '%s'" % s._result)
+	_check(calls.state == CallDirector.State.ACTIVE and WorldRegistry.markers.has("chamado"), "sem o caminho de volta à vítima")
+	await _back(s)
+	_ended("furto", "conduzido")
+	_check(police.custody != null and police.custody.ride.is_aboard() and police.custody.npc == n, "o fim do chamado desfez a custódia")
+	police.reset()
+	patrol.set_present(false)
+	_check(not n.visible and police.is_idle(), "a pessoa ficou na viatura")
+
+
+## Encosta a viatura ao lado de Ventura e põe no banco de trás quem ele acabou de algemar.
+func _aboard(n: NPC) -> bool:
+	if not _check(police.custody != null, "a custódia não começou"):
+		return false
+	var near := world.layout.streets.nearest(player.global_position)
+	patrol.repair()
+	patrol.set_present(true)
+	patrol.place((near.lane as RoadNetwork.Lane).at(near.s) + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir((near.lane as RoadNetwork.Lane).dir))
+	patrol.release()
+	await _seconds(0.4)
+	player.global_position = patrol.door_point(Vehicle.REAR_RIGHT) + patrol.global_transform.basis * Vector3(0.7, 0.1, 0.3)
+	n.global_position = patrol.door_point(Vehicle.REAR_RIGHT) + patrol.global_transform.basis * Vector3(0.9, 0.0, 1.6)
+	police.custody.follower.reset()
+	await _seconds(2.0)
+	_check(police.custody.support == null, "com a viatura ao lado, pediu apoio")
+	police.use_rear_door(patrol, Vehicle.REAR_RIGHT)
+	await _until(func() -> bool: return police.custody == null or police.custody.ride.is_aboard(), 10.0)
+	return _check(police.custody != null and police.custody.ride.is_aboard(), "não sentou no banco de trás")
 
 
 func _theft_lost() -> void:
@@ -880,6 +926,26 @@ func _report_search() -> void:
 	await _seconds(0.2)
 	_ended("denuncia", "excesso")
 	_check(GameState.service_total("sem_motivo") == before + 1, "a revista conta como sem motivo")
+
+
+## Conduzir alguém por causa de um telefonema vago: o chamado acaba quando a porta da viatura fecha.
+func _report_aboard() -> void:
+	var s: CallReport = await _go("denuncia", {"situacoes": "espera"})
+	if s == null:
+		return
+	var n: NPC = s.people.pessoa
+	_near(n)
+	await _seconds(0.1)
+	n._on_interacted(player)
+	await _advance_to_choice()
+	await _choose("conduzir")
+	await _advance_to_end(12.0)
+	if not await _aboard(n):
+		return
+	_ended("denuncia", "excesso")
+	_check(police.custody.standing() == "abuso", "conduzir sem motivo virou outra coisa: %s" % police.custody.standing())
+	police.reset()
+	patrol.set_present(false)
 
 
 # ------------------------------------------------------------------ Central

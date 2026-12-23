@@ -22,7 +22,10 @@ const ENTRANCE := 10.0                 # quanto a caminhada pode ser maior que a
 const FAR_WALK := 14.0                 # além disso, a pé vai pela calçada em vez de reto
 const LATE := 75.0                     # presa em algum lugar há tanto tempo (s): vem outra
 const HURT := 12.0                     # bateu e não volta para a rua em tanto tempo (s)
-const GONE_AT := 26.0                  # indo embora, já se afastou isto (m)
+const GONE_AT := 26.0                  # indo embora, já se afastou isto (m)...
+const OUT_OF_SIGHT := 70.0             # ... e com gente no banco de trás, isto
+const LINGER := 30.0                   # ... ou presa no trânsito por tanto tempo (s)
+const SEATS := 2                       # quantos cabem atrás
 
 var kind := "viatura"
 var delay := DELAY                     # segundos entre o pedido e a viatura aparecer na rua
@@ -58,7 +61,8 @@ var _tries := 0
 var _t := 0.0                          # segundos nesta fase
 var _hurt_t := 0.0
 var _carried := false                  # leva alguém
-var _passengers: Array[Dictionary] = []  # {npc, path, i, wait}: quem está indo para a porta de trás
+var _passengers: Array[Dictionary] = []  # {npc, path, i, wait, seat}: quem está indo para a porta de trás
+var _seated: Array[NPC] = []           # e quem já está no banco
 var _walk_i := 0
 var _officer_path := PackedVector3Array()
 var _walk_t := 0.0                 # tempo que o policial ainda tem para chegar (depois, dá-se por chegado)
@@ -172,7 +176,7 @@ func _physics_process(delta: float) -> void:
 			_walk_officer(delta)
 			_board(delta)
 		Phase.LEAVING:
-			if vehicle.global_position.distance_to(stop_point) > GONE_AT or _t > HURT:
+			if _is_away():
 				_part()
 
 
@@ -335,17 +339,23 @@ func take(npc: NPC) -> void:
 func take_all(list: Array[NPC]) -> void:
 	var longest := 0.0
 	_carried = true
+	var near := Vehicle.REAR_LEFT if _side.dot(vehicle.global_transform.basis.x) < 0.0 else Vehicle.REAR_RIGHT
+	var far := Vehicle.REAR_RIGHT if near == Vehicle.REAR_LEFT else Vehicle.REAR_LEFT
 	for i in list.size():
 		var n := list[i]
 		n.take_over(self)
 		n.rig.look_target = null
 		var seated := n.is_seated()
 		n.stand_up()
+		var seat := -1                                   # não cabe, ou é ambulância: entra e some lá dentro
 		var door := stop_point + _side * (vehicle.dims.x * 0.5 + 0.28) - _dir * (0.7 if i == 0 else 1.5)
+		if vehicle.has_rear() and i < SEATS:
+			seat = far if i == 0 and list.size() > 1 else near       # o primeiro dá lugar ao segundo
+			door = vehicle.door_point(near)
 		door.y = layout.surface_height(door.x, door.z)
 		var path := _on_foot(n.global_position, door)
 		longest = maxf(longest, n.global_position.distance_to(path[0]) + PedGraph.length_of(path))
-		_passengers.append({"npc": n, "path": path, "i": 0, "wait": 0.7 * i + (0.6 if seated else 0.0)})
+		_passengers.append({"npc": n, "path": path, "i": 0, "wait": 1.6 * i + (0.6 if seated else 0.0), "seat": seat})
 	_go_back(longest)
 
 
@@ -387,6 +397,14 @@ func _drive_away() -> void:
 	trip.leave(kind == "ambulancia" and _carried)
 
 
+## Já saiu da cena. Com gente no banco de trás, só longe ou fora da vista: quem foi visto entrando não some lá de dentro.
+func _is_away() -> bool:
+	var far := vehicle.global_position.distance_to(stop_point)
+	if _seated.is_empty():
+		return far > GONE_AT or _t > HURT
+	return far > OUT_OF_SIGHT or _t > LINGER or (_t > HURT and _unseen())
+
+
 ## Ninguém para ver: as caminhadas acabam na hora, para não segurar a rua à toa.
 func _unseen() -> bool:
 	return WorldRegistry.player != null and WorldRegistry.player.global_position.distance_to(stop_point) > UNSEEN \
@@ -406,10 +424,11 @@ func _board(delta: float) -> void:
 		if (p.npc as NPC).drive(path[p.i], 1.2 if kind != "ambulancia" else 1.0, delta) < 0.12:
 			p.i = int(p.i) + 1
 		if int(p.i) >= path.size() or _timer <= 0.0:
-			vehicle.swing_door(2, _side.dot(vehicle.global_transform.basis.x) < 0.0)
 			_passengers.remove_at(k)
-			crowd.dismiss(p.npc, true)
+			_load(p.npc, int(p.seat))
 			handed_over.emit(p.npc)
+	if _seated.any(func(n: NPC) -> bool: return n.seating != null and not n.seating.is_settled()):
+		return
 	if _passengers.is_empty() and (_walk_i >= _officer_path.size() or _timer <= -4.0):
 		if officer != null:
 			vehicle.swing_door(0)
@@ -418,6 +437,20 @@ func _board(delta: float) -> void:
 		vehicle.manned = true
 		vehicle.set_engine(true)
 		_drive_away()
+
+
+## Senta no banco de trás e vai embora com a viatura.
+func _load(n: NPC, seat: int) -> void:
+	var left := _side.dot(vehicle.global_transform.basis.x) < 0.0
+	if seat < 0 or _unseen():
+		vehicle.swing_door(2, left)
+		crowd.dismiss(n, true)
+		return
+	var cuffed := n.rig.pose == "cuffed"
+	vehicle.swing_door(2, left, Seating.REAR_MOVE + 0.2)
+	n.sit_in(vehicle, seat)
+	n.seating.pose = "ride_cuffed" if cuffed else "ride"
+	_seated.append(n)
 
 
 ## Remove tudo na hora (teletransporte, fim da partida).
@@ -432,10 +465,11 @@ func _send_people_away() -> void:
 	if officer != null and is_instance_valid(officer):
 		crowd.dismiss(officer, false)
 	officer = null
-	for p in _passengers:
-		if is_instance_valid(p.npc):
-			crowd.dismiss(p.npc, true)
+	for n: Variant in _passengers.map(func(p: Dictionary) -> Variant: return p.npc) + _seated:
+		if is_instance_valid(n):
+			crowd.dismiss(n, true)
 	_passengers.clear()
+	_seated.clear()
 
 
 func _take_off_street() -> void:

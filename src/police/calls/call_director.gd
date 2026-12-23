@@ -278,6 +278,12 @@ func on_encounter_ended(e: Encounter, outcome: String) -> void:
 		scene.on_encounter_ended(e, outcome)
 
 
+## Quem foi algemado já está na viatura: o que o chamado ainda pede pode ser feito antes de ir à delegacia.
+func on_custody_secured(p: PersonFile) -> void:
+	if state == State.ACTIVE and scene.entered:
+		scene.on_custody_secured(p)
+
+
 func on_custody_ended(p: PersonFile, outcome: String) -> void:
 	if state == State.ACTIVE and scene.entered:
 		scene.on_custody_ended(p, outcome)

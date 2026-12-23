@@ -89,7 +89,12 @@
     {"id": "upa_princesa", "rect": [-424, 83.9, -386, 103.9], "kind": "zona_sul", "floors": 3, "style": 8,
       "color": "#F1F2F0", "front": 1, "shop": "UPA 24H PRINCESA", "shop_color": "#D93A3A"},
     {"id": "delegacia", "rect": [-463, -181, -431, -161], "kind": "colonial", "floors": 3, "style": 8,
-      "color": "#D9D2C3", "front": 1, "shop": "DELEGACIA DISTRITAL", "shop_color": "#1E3A6E"},
+      "color": "#D9D2C3", "front": 1, "shop": "DELEGACIA DISTRITAL", "shop_color": "#1E3A6E", "awning": false,
+      "interior": "station", "room": [-460.6, -171.2, -445.4, -161.2],
+      "door": {"pos": [-453, -161], "side": "south", "width": 2.6, "height": 2.7},
+      "annex": [-459.75, -174.6, -458.15, -171.4],
+      "annex_door": {"pos": [-458.95, -171.2], "width": 1.05, "height": 2.15, "id": "porta_custodia", "locked": true,
+        "color": "#5C6B78", "label": "porta da custódia"}},
     {"id": "casa_diego", "rect": [136.2, -157, 143.2, -150], "kind": "favela", "floors": 2, "style": 6,
       "color": "#4F7FB8", "pad": {"level_at": [134.6, -153.5], "offset": 0.12}, "interior": "house",
       "door": {"pos": [136.2, -153.5], "side": "west", "width": 1.0, "height": 2.1,
@@ -138,6 +143,10 @@
     {"id": "ilha_2", "type": "dome", "center": [160, 2350], "radius": 120, "height": 62}
   ],
 
+  "bays": [
+    {"id": "vaga_delegacia", "rect": [-463.5, -157.85, -450.5, -155.55]}
+  ],
+
   "pois": [
     {"id": "base_patio", "name": "Base do Grupamento Carcará", "pos": [-245, -200], "icon": "police"},
     {"id": "loja_conecta", "name": "Conecta Cell", "pos": [-178, 20.2], "icon": "shop"},
@@ -148,7 +157,7 @@
     {"id": "viatura_sabia", "name": "Viatura do Sgt. Pacheco", "pos": [93.2, -44], "icon": "", "map": false},
     {"id": "mirante_sabia", "name": "Mirante do Sabiá", "pos": [208, -240], "icon": "view"},
     {"id": "upa", "name": "UPA 24h Princesa", "pos": [-405, 106], "icon": "hospital"},
-    {"id": "delegacia", "name": "Delegacia Distrital", "pos": [-447, -159.5], "icon": "police"},
+    {"id": "delegacia", "name": "Delegacia Distrital", "pos": [-453, -159.5], "icon": "police"},
     {"id": "praca_rosario", "name": "Largo do Rosário", "pos": [-335, -270], "icon": "plaza"},
     {"id": "posto5", "name": "Posto 5", "pos": [-40, 252], "icon": "beach"},
     {"id": "arcos", "name": "Arcos", "pos": [-150, -400], "icon": "landmark"},
@@ -179,7 +188,11 @@
     {"id": "npc_wesley", "character": "wesley", "pos": [-540.0, -524.6], "face": [-540.0, -527], "pose": "search", "hidden": true,
       "barks": ["Eu faço técnico de noite, moço. Isso aqui era só pra passagem.", "Posso ir embora já?"]},
     {"id": "npc_jo", "character": "jo", "pos": [-532.0, -524.6], "face": [-532.0, -527], "pose": "search", "hidden": true,
-      "barks": ["Eu só quero saber se vão me pagar a semana.", "Cuidado com o chão, tem caco de vidro."]}
+      "barks": ["Eu só quero saber se vão me pagar a semana.", "Cuidado com o chão, tem caco de vidro."]},
+    {"id": "npc_telma", "character": "telma", "pos": [-453.4, -168.05], "yaw": 180, "pose": "idle",
+      "barks": ["Registro é comigo. Senha é ali na parede. Paciência é com você.", "O sistema caiu de novo. Eu, não.", "Dezenove anos de balcão. Já escrevi essa cidade quase inteira."]},
+    {"id": "npc_cassio", "character": "cassio", "pos": [-458.2, -168.6], "yaw": 180, "pose": "arms_crossed",
+      "barks": ["Se veio trazer alguém, fala com a Telma primeiro.", "Dali pra dentro é só com a gente, Ventura.", "Três relatórios e um café frio. Tá um plantão calmo."]}
   ],
 
   "evidence": [
