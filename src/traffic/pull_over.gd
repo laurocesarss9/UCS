@@ -1,8 +1,9 @@
 class_name PullOver
 extends RoadTrip
 ## Alguém que a polícia mandou encostar. Leva um instante para entender que é com ele, dá a seta, vai para a faixa do
-## meio-fio e procura onde parar: nesta rua, se ainda couber, ou na próxima. Espera ali com o pisca-alerta ligado;
-## liberado, volta a ser um carro comum. Da conversa cuida quem mandou parar (TrafficStop).
+## meio-fio e procura onde parar: nesta rua, se ainda couber, ou na próxima. Num sinal fechado, espera o verde, a não
+## ser que repitam a ordem ou toquem a sirene atrás dele. Fica com o pisca-alerta ligado; liberado, volta a ser um carro
+## comum. Da conversa cuida quem mandou parar (TrafficStop).
 
 signal arrived()
 
@@ -16,7 +17,8 @@ const REACH := 24.0
 const CORNER := 6.0                    # não para mais perto que isto da esquina (m)
 const PICKY := 14.0                    # por tanto tempo recusa lugar ruim, como em cima da faixa (s)
 const STUCK := 5.0                     # alguma coisa fechou o caminho: para ali mesmo (s)...
-const QUEUE := 27.0                    # ... mas numa fila de sinal espera ela andar
+const QUEUE := 45.0                    # ... mas numa fila de sinal espera ela andar, mais que o vermelho mais longo
+const WAVED := 26.0                    # de quão perto a sirene o faz avançar o sinal (m)
 const SLOW := 0.86                     # vai mais devagar que o costume
 
 var phase := Phase.GOING
@@ -27,12 +29,14 @@ var quiet := false                     # quer sumir de vista: sem seta nem pisca
 
 var _spot: Curb = null
 var _t := 0.0                          # segundos procurando; na saída, quanto ainda espera uma brecha
+var _shut_t := 0.0                     # e há quantos alguma coisa fecha o caminho, sem contar a espera no sinal
 
 
 func _init() -> void:
 	real = true
 	needed = true
 	deaf = true
+	late = true
 
 
 func enter_street(c: TrafficCar) -> void:
@@ -74,8 +78,8 @@ func think() -> float:
 	if _spot == null or _spot.lane != car.lane or _spot.at < car.s - 1.0:
 		_spot = _look_for_spot()
 	if _spot == null:
-		if anywhere and car.v < 0.3 and car.s > car.half.y:
-			dock()                           # parado na fila do sinal: ali mesmo
+		if anywhere and car.v < 0.3 and car.s > car.half.y and not car.barred and not car.has_right():
+			dock()                           # parado numa fila: ali mesmo
 			return 0.0
 		return INF                           # não cabe mais nesta rua: na próxima
 	var left := _spot.at - car.s
@@ -109,6 +113,17 @@ func is_docked() -> bool:
 	return phase == Phase.DOCKED or phase == Phase.LEAVING and _t > 0.0
 
 
+## Parado num cruzamento, já mandaram duas vezes ou a viatura toca a sirene logo atrás.
+func is_waved_on() -> bool:
+	if not is_obeying() or anywhere:
+		return is_obeying()
+	for m in car.traffic.sirens:
+		var at := m.local(car.position())
+		if m.loud and at.y > 0.0 and at.y < WAVED and absf(at.x) < 6.0 and m.fwd.dot(car.forward()) > 0.5:
+			return true
+	return false
+
+
 # ------------------------------------------------------------------ andamento
 
 func step(dt: float) -> void:
@@ -120,7 +135,8 @@ func step(dt: float) -> void:
 				notice -= dt
 				return
 			_t += dt
-			if car.waiting > (STUCK if car.why in ["veículo", "gente", "sem saída"] else QUEUE):
+			_shut_t = _shut_t + dt if car.waiting > 0.0 and not car.barred and car.why in ["veículo", "gente", "sem saída"] else 0.0
+			if _shut_t > STUCK or car.waiting > QUEUE:
 				dock()
 			if skip > 0 and car.lane.junction != null and car.s < car.v * dt * 1.5:
 				skip -= 1

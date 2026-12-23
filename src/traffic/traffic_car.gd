@@ -76,6 +76,7 @@ var ran_light := -INF                    # quando avançou um sinal fechado (Tra
 
 var waiting := 0.0                       # segundos parado
 var line_t := 0.0                        # segundos parado na linha de um cruzamento
+var barred := false                      # espera a vez num cruzamento, mesmo que também passe gente na frente dele
 var why := ""                            # o que está segurando o carro (testes, depuração)
 var held_by: Object = null               # quem está na frente e não é do trânsito
 var asks: Lane = null                    # preso atrás de quem bateu, pede para entrar nesta faixa (Traffic.asking)
@@ -83,6 +84,7 @@ var cramped := false                     # e perto demais dele: precisa que lhe 
 var blinker := 0
 var siren_t := 0.0                       # há quanto tempo abre caminho para uma sirene
 var hurry := false                       # sirene atrás numa rua estreita: parado, só atrapalharia; vai em frente
+var waved := false                       # a polícia o mandou ir em frente (RoadTrip.is_waved_on)
 var boxed_t := 0.0                       # há quanto tempo está parado atrapalhando a sirene
 var alarm := 0.0                         # assustado: foge ou para, por tantos segundos
 var alarm_at := Vector3.ZERO
@@ -243,9 +245,14 @@ func can_stop(dist: float, how: float = 3.2) -> bool:
 	return v * v / (2.0 * maxf(dist, 0.1)) < how
 
 
-## Parado no vermelho com a sirene atrás e sem ter para onde encostar: já olhou e vai avançar.
+## Com a sirene atrás e sem ter para onde encostar, ou porque mandaram ir em frente: o vermelho não o segura.
+func runs_light() -> bool:
+	return hurry or waved
+
+
+## Parado no vermelho por causa dela: já olhou e vai avançar.
 func is_pushed() -> bool:
-	return hurry and line_t > LOOK_FIRST
+	return runs_light() and line_t > LOOK_FIRST
 
 
 ## Encostado antes do cruzamento para uma sirene passar: não segura a vez de ninguém.
@@ -272,6 +279,7 @@ func is_loud() -> bool:
 
 func think(dt: float) -> void:
 	why = ""
+	barred = false
 	held_by = null
 	asks = null
 	alarm = maxf(0.0, alarm - dt)
@@ -279,6 +287,7 @@ func think(dt: float) -> void:
 	_change_t = maxf(0.0, _change_t - dt)
 	var urgent := is_urgent()
 	_aside = 0 if urgent or trip != null and (trip.deaf or trip.is_docked()) else _hear_siren(dt)
+	waved = trip != null and trip.is_waved_on()
 	if _aside == 0:
 		hurry = false
 		boxed_t = 0.0
@@ -517,6 +526,7 @@ func _mind_junctions(dt: float) -> float:
 			# com o bico já além da linha não há mais o que esperar
 			if not (first and d < -0.8 and not _crept) and not traffic.claim(self, l, d):
 				why = "vez"
+				barred = first
 				return press_for(d + LINE + (minf(CREEP, half.y - 0.3) if first and _aside != 0 else 0.0), v, LINE, 0.55)
 			first = false
 		d += l.length
@@ -759,11 +769,13 @@ func _consider_lanes(dt: float) -> void:
 	var must := goal != lane if goal != null else not traffic.leads_on(lane, self)
 	if must:
 		why = why if why != "" else "sem saída"
+	# o que ainda precisa ter de rua à frente, para já estar na outra faixa ao chegar à esquina
+	var room := half.y + (8.0 + v * 1.4 if must and goal != null and trip.late else 12.0 + v * 2.2)
 	# o da frente atrapalha há algum tempo, ou não vai sair dali
 	var shut := faces_blocker()
 	var slow := _lead != null and _lead_gap < 9.0 + v * 1.8 and _lead.v < lane.speed * pace - 3.5 and _lead.why != "vez" and _lead.lane == lane
 	_slow_t = _slow_t + dt if slow or shut or held_by is Vehicle or alarm > 0.0 else 0.0
-	if _change_t > 0.0 or v < 1.2 and not shut or left_m < half.y + 12.0 + v * 2.2 or s < half.y and not shut or has_right():
+	if _change_t > 0.0 or v < 1.2 and not shut or left_m < room or s < half.y and not shut or has_right():
 		return
 	if not must and _slow_t < (0.8 if shut or held_by is Vehicle else 1.6 + patience * 0.2 + (6.0 if goal != null else 0.0)):
 		return

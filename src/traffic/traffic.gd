@@ -535,7 +535,7 @@ func claim(c: TrafficCar, t: Lane, d: float) -> bool:
 	# uma sirene vem pela outra rua: quem ainda pode parar, para, mesmo no verde e já com a vez
 	var yields := d > 0.2 and not sirens.is_empty() and _siren_due(c, j) and c.can_stop(d, 4.5)
 	if c.claims.has(t):
-		if not yields and (not signed or c.hurry or urgent or plan.aspect(j, t.group) == SignalPlan.Aspect.GREEN or d < 0.2 or not c.can_stop(d, 3.0)):
+		if not yields and (not signed or c.runs_light() or urgent or plan.aspect(j, t.group) == SignalPlan.Aspect.GREEN or d < 0.2 or not c.can_stop(d, 3.0)):
 			return true
 		_unclaim(c, t)                        # ou demorou demais e o sinal fechou
 	if yields:

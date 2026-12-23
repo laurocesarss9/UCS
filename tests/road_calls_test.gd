@@ -523,7 +523,7 @@ func _segue(next: String) -> void:
 	await _advance(20.0, func() -> bool: return DialogueManager.is_awaiting_choice() or not DialogueManager.is_active())
 
 
-## Vai até a pista, confere que é ela o alvo e olha.
+## Vai até a pista, confere que de algum lado é ela o alvo (outra pode estar mais perto) e olha.
 func _olha(s: CallCrash, id: String) -> void:
 	var it: Interactable = s._clues.get(id)
 	if not _check(it != null, "não há a pista '%s'" % id):
@@ -534,13 +534,18 @@ func _olha(s: CallCrash, id: String) -> void:
 			from = s.vehicle(k).global_position
 	var out := it.global_position - from
 	out.y = 0.0
-	var side := s.vehicle("a").global_transform.basis.x
-	var at := it.global_position + (side if it.ignore_body != null else out.normalized() * -1.0) * 0.8
-	player.global_position = Vector3(at.x, world.layout.surface_height(at.x, at.z) + 0.05, at.z)
-	player.velocity = Vector3.ZERO
-	player.rotation.y = CityLayout.yaw_from_dir(it.global_position - player.global_position)
-	await _seconds(0.4)
-	_check(player.interactor.current == it, "%s: o alvo é %s" % [id, player.interactor.current])
+	var side := s.vehicle("a").global_transform.basis.x if it.ignore_body != null else -out.normalized()
+	for turn: float in [0.0, 0.8, -0.8, PI]:
+		var at := it.global_position + side.rotated(Vector3.UP, turn) * 0.8
+		player.global_position = Vector3(at.x, world.layout.surface_height(at.x, at.z) + 0.05, at.z)
+		player.velocity = Vector3.ZERO
+		player.rotation.y = CityLayout.yaw_from_dir(it.global_position - player.global_position)
+		await _seconds(0.4)
+		if player.interactor.current == it:
+			break
+	var on := player.interactor.current
+	_check(on == it, "%s: o alvo é %s, a %.1f m" % [id, "nada" if on == null else "'%s' (%s, %s)" % [on.get_prompt(), on.interact_id, on.get_parent().name],
+		0.0 if on == null else on.global_position.distance_to(player.global_position)])
 	_check(not it.get_prompt().contains("{"), "aviso: %s" % it.get_prompt())
 	var before := s._seen.size()
 	it.interact(player)

@@ -19,12 +19,14 @@ const LOST := 130.0                      # a viatura ficou para trás antes de e
 const LIMIT := 80.0                      # idem, sem achar onde parar (s)
 const INSIST := 6.0                      # dá para repetir a ordem depois de tantos segundos
 const PLATE_AT := 2.6                    # consulta a placa pouco depois da ordem (s)
-const LEFT_BEHIND := 70.0                # Ventura foi embora e o deixou esperando (m)
+const LEFT_BEHIND := 70.0                # Ventura foi embora e o deixou esperando (m)...
+const LEFT_BY := 30.0                    # ... se já chegou mais perto que isso: quem ainda vem vindo não foi embora (m)
 const LEFT_TIME := 1.5
 const PATIENCE := 75.0                   # e quanto espera por ele (s)
 const NEAR := 18.0
 const BESIDE := 0.44                     # da lataria até onde Ventura fica, na janela (m)
 const STEP_LIMIT := 1.8                  # segundos para cada trecho da caminhada até ela
+const HELD := 2.0                        # parado no sinal por tanto tempo: a HUD ensina a repetir a ordem (s)
 const NO_WAY := 12.0                     # quem ia fugir e não achou brecha por tanto tempo acaba encostando (s)
 
 var road: RoadDuty
@@ -52,6 +54,7 @@ var _order_t := 0.0                      # e desde a última ordem
 var _asked_plate := false
 var _away := 0.0
 var _alone := 0.0
+var _nearest := INF                      # o mais perto que Ventura chegou do carro parado
 var _side := -1.0                        # de que lado do carro Ventura está: −1 motorista, 1 passageiro
 var _steps: Array[Vector3] = []          # por onde ele vai até a janela, no espaço do carro
 var _back: BackToCar                     # a pessoa a caminho do volante
@@ -116,7 +119,7 @@ func spook() -> void:
 
 
 func can_insist() -> bool:
-	return phase == Phase.ORDERED and _order_t > INSIST and not fled
+	return phase == Phase.ORDERED and not fled and _order_t > (HELD if is_held_by_light() else INSIST)
 
 
 ## A conversa agora é com a abordagem, ou a corrida é a pé: o PoliceDirector está livre para elas.
@@ -133,6 +136,17 @@ func is_wrecked() -> bool:
 	return is_instance_valid(car) and car.condition <= Traffic.WRECK
 
 
+## Obedecendo, mas esperando a vez num cruzamento?
+func is_held_by_light() -> bool:
+	return phase == Phase.ORDERED and trip.is_obeying() and other.barred and other.waiting > HELD
+
+
+## Já não há por que fazer barulho: só o giroflex.
+func _hush() -> void:
+	if player.ride != null and player.ride.siren == Vehicle.Siren.SOUND:
+		player.ride.set_siren_mode(Vehicle.Siren.LIGHTS)
+
+
 # ------------------------------------------------------------------ o que a HUD mostra
 
 func status_text() -> String:
@@ -140,6 +154,8 @@ func status_text() -> String:
 		Phase.ORDERED:
 			if can_insist() and trip.skip > 0:
 				return "Ele não parou. Repita a ordem"
+			if is_held_by_light() and not other.waved:
+				return "Preso no sinal: repita a ordem"
 			return "Procurando onde encostar"
 		Phase.WAITING:
 			return record_text() + ("\n" if checked else "") \
@@ -249,6 +265,8 @@ func _on_docked() -> void:
 	if phase != Phase.ORDERED:
 		return
 	_enter(Phase.WAITING)
+	_nearest = INF
+	_hush()
 	_embody()
 	WorldRegistry.set_marker(MARKER, car.global_position, {"label": file.label()})
 
@@ -271,7 +289,8 @@ func _embody() -> void:
 ## Ventura foi embora sem resolver?
 func _watch_leaving(delta: float) -> void:
 	var d := player.global_position.distance_to(place())
-	_away = _away + delta if d > LEFT_BEHIND else 0.0
+	_nearest = minf(_nearest, d)
+	_away = _away + delta if d > maxf(LEFT_BEHIND, _nearest + LEFT_BY) else 0.0
 	_alone = _alone + delta if d > NEAR else 0.0
 	if _away < LEFT_TIME and _alone < PATIENCE:
 		return
@@ -298,9 +317,7 @@ func _on_chase_ended(outcome: String, how: String) -> void:
 	chase = null
 	c.queue_free()
 	fled_how = how
-	var patrol := player.ride
-	if patrol != null and patrol.siren == Vehicle.Siren.SOUND:
-		patrol.set_siren_mode(Vehicle.Siren.LIGHTS)
+	_hush()
 	if outcome in ["parou", "desceu"]:
 		GameState.service_count("alcancados")
 		director.apply_outcome("transito/fuga_alcancou" + ("_batendo" if c.hits >= 3 or c.worst > CarChase.DAZED else ""), null)

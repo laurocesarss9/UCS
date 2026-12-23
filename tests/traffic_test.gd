@@ -143,10 +143,21 @@ func _sinais() -> void:
 	for w in traffic.crosswalks.walks:
 		if w.junction == null or not w.junction.lights:
 			continue
+		var over := _light_over(w)
+		_check(over < 0 or over == w.group, "quem atravessa a faixa de pedestres %d olha o sinal da outra rua" % w.id)
+		_check(is_equal_approx(w.length, maxf(w.rect.size.x, w.rect.size.y)), "a faixa de pedestres %d está medida pelo lado curto (%.1f m)" % [w.id, w.length])
 		var most: float = SignalPlan.CYCLE - SignalPlan.GREEN[w.group] - SignalPlan.YELLOW
 		_check(most > w.length / 1.35 * 0.92 + 1.0, "faixa de pedestres %d: %.0f m não cabem em %.0f s" % [w.id, w.length, most])
 	plan.tick(0.0, 2.0)
 	_check(plan.aspect(world.layout.streets.junctions[0], 0) == SignalPlan.Aspect.FLASH, "de madrugada o sinal devia piscar")
+
+
+## Grupo do sinal de quem segue reto por cima de `w`, ou −1 se ninguém segue.
+func _light_over(w: Crosswalks.Walk) -> int:
+	for o in w.lanes:
+		if o.junction == w.junction and o.turn == RoadNetwork.Turn.STRAIGHT:
+			return o.group
+	return -1
 
 
 ## Minutos de hora do rush em três lugares: ninguém bate, ninguém fura o sinal, ninguém fica preso.
@@ -159,8 +170,8 @@ func _madrugada() -> void:
 	await _simulate(Vector3(-240, 0.2, -140), 2.0, minutes)
 
 
-## Gente atravessando com e sem sinal, no meio do trânsito: espera a vez, chega do outro lado e ninguém encosta
-## nela; os motoristas param.
+## Gente atravessando com e sem sinal, no meio do trânsito: espera a vez, chega do outro lado antes de o sinal abrir para
+## os carros e ninguém encosta nela; os motoristas param.
 func _travessia() -> void:
 	for spot: Array in [[Vector3(-240, 0.2, -140), true], [Vector3(-178, 0.2, 40), false]]:
 		player.teleport(spot[0], 0.0)
@@ -171,14 +182,14 @@ func _travessia() -> void:
 				and Vector3(w.rect.get_center().x, 0, w.rect.get_center().y).distance_to(player.global_position) < 75.0)
 		walks.sort_custom(func(a: Crosswalks.Walk, b: Crosswalks.Walk) -> bool: return a.length > b.length)
 		var people: Array[Dictionary] = []
-		for w: Crosswalks.Walk in walks.slice(0, 9):
+		for w: Crosswalks.Walk in walks.slice(0, 5) + walks.slice(-4):
 			var c := Vector3(w.rect.get_center().x, 0.16, w.rect.get_center().y)
 			var out := (Vector3(0, 0, 1) if w.along_z else Vector3(1, 0, 0)) * (w.length * 0.5 + 1.2)
 			var n := session.crowd.borrow(session.crowd.appearance_of_row(people.size()), "princesa")
 			n.place(c - out, 0.0, false)
 			var y0 := Vector3(0, -0.16, 0)
 			n.walk_path(PackedVector3Array([c - out * (1.0 - 1.2 / out.length()) + y0, c + out * (1.0 - 1.2 / out.length()) + y0, c + out]), false, 1.3)
-			people.append({"n": n, "w": w, "on": false, "goal": c + out, "gap": INF, "who": "", "start": -1.0, "end": -1.0})
+			people.append({"n": n, "w": w, "on": false, "goal": c + out, "gap": INF, "who": "", "start": -1.0, "end": -1.0, "late": 0.0})
 		var t := 0.0
 		var waited := 0
 		while t < 70.0 and people.any(func(p: Dictionary) -> bool: return p.end < 0.0):
@@ -191,9 +202,8 @@ func _travessia() -> void:
 					p.on = true
 					p.start = t
 					waited += int(t > 2.0)
-					if spot[1]:
-						_check(traffic.plan.aspect(w.junction, w.group) == SignalPlan.Aspect.RED,
-							"atravessou a faixa %d com o sinal aberto para os carros" % w.id)
+				if spot[1] and p.end < 0.0 and n.global_position.y < 0.1 and _light_over(w) >= 0:
+					p.late += STEP * float(traffic.plan.aspect(w.junction, _light_over(w)) != SignalPlan.Aspect.RED)
 				if p.on and p.end < 0.0:
 					for c in traffic.cars:
 						var gap := c.mover.gap(n.global_position)
@@ -206,6 +216,7 @@ func _travessia() -> void:
 					p.end = t
 		for p in people:
 			_check(p.end > 0.0, "faixa %d: não chegou ao outro lado (%s, esperando %s)" % [p.w.id, p.n.global_position, p.n.is_waiting_to_cross()])
+			_check(p.late < 1.5, "faixa %d: %.1f s na pista com o sinal aberto para os carros" % [p.w.id, p.late])
 			_check(p.gap > 0.35, "faixa %d: um carro passou a %.2f m (%s)" % [p.w.id, p.gap, p.who])
 			session.crowd.dismiss(p.n, false)
 		print("  %s: %d pessoas, %d esperaram, a última chegou aos %.0f s" % ["com sinal" if spot[1] else "sem sinal", people.size(), waited, t])
@@ -797,22 +808,6 @@ func _ziper() -> void:
 	_check(after > 0, "só entrou quando a fila acabou (%.1f s)" % t)
 	_check(touched == "", "encostaram: %s" % touched)
 	_end_drive()
-
-
-## Instante do ciclo em que o sinal desta faixa acabou de fechar e fica fechado por `left` segundos; −1 se não tem.
-func _red_for(l: RoadNetwork.Lane, left: float) -> float:
-	if l.to == null or not l.to.lights:
-		return -1.0
-	var was := traffic.plan.time
-	var out := -1.0
-	var t := 0.0
-	while t < SignalPlan.CYCLE and out < 0.0:
-		traffic.plan.time = t
-		if traffic.plan.red_left(l.to, l.group) > left:
-			out = t
-		t += 0.5
-	traffic.plan.time = was
-	return out
 
 
 ## Tiro perto: quem ia na direção dele para; quem já passou acelera.

@@ -4,8 +4,8 @@ extends "res://tests/road_test.gd"
 ##
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/stop_test.tscn [-- _encosta _conversa ... detalhes]
 
-const CASES := ["_ficha", "_olhar", "_costumes", "_encosta", "_conversa", "_desfechos", "_suborno", "_desce", "_queixa", "_retem",
-	"_largado", "_interrompe"]
+const CASES := ["_ficha", "_olhar", "_costumes", "_encosta", "_vermelho", "_conversa", "_desfechos", "_suborno", "_desce",
+	"_queixa", "_retem", "_largado", "_interrompe"]
 
 
 func _ready() -> void:
@@ -131,6 +131,96 @@ func _encosta() -> void:
 			_check(police.road.stop != null and c.v == 0.0, "não esperou")
 		_check(traffic.stats.batidas == before, "bateram %d vezes" % (traffic.stats.batidas - before))
 		await _clean()
+
+
+## Mandado encostar quando está parado no vermelho, na faixa da esquerda, com gente atravessando na frente: não para ali
+## mesmo. Repetida a ordem, ou com a sirene tocando atrás, olha, avança o sinal e encosta junto ao meio-fio.
+func _vermelho() -> void:
+	var l: RoadNetwork.Lane = null
+	for o: RoadNetwork.Lane in traffic.net.lanes:
+		if o.open and o.junction == null and o.left == null and o.right != null and o.length > 60.0 and _red_for(o, 20.0) >= 0.0 \
+				and o.next.any(func(t: RoadNetwork.Lane) -> bool: return t.open and t.next[0].open and not t.next[0].blind) and _walk_ahead(o) != null \
+				and (l == null or o.pts[0].distance_to(AVENUE) < l.pts[0].distance_to(AVENUE)):
+			l = o
+	if not _check(l != null, "nenhuma faixa da esquerda acaba num sinal"):
+		return
+	var id := _find(func(x: CarFile) -> bool: return not x.slow, ["sedan"])      # nem foge nem demora a entender
+	for siren: bool in [false, true]:
+		traffic.enabled = false
+		traffic.restart()
+		world.fleet.reset()
+		await _at_wheel(l.at(l.length * 0.5))
+		traffic.plan.time = _red_for(l, 20.0)
+		var c := traffic.spawn(id.kind, l, l.length - 3.0)
+		if not _check(c != null, "não surgiu carro na faixa %d" % l.id):
+			return
+		c.body.paint = id.paint
+		c.body.plate = id.plate
+		c.v = 0.0
+		c.s = l.length - c.half.y - 0.6
+		c.settle()
+		await _seconds(0.1)
+		car.place(l.at(c.s - 9.0) + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir(l.dir))
+		car.release()
+		_cross(_walk_ahead(l))
+		var stop := police.road.pull_over(c)
+		if not _check(stop != null, "a ordem não foi dada"):
+			return
+		bot.tail(c, 7.0)
+		var before: int = traffic.stats.batidas
+		var met := false
+		var t := 0.0
+		while t < 13.0 and c.lane == l and stop.phase == TrafficStop.Phase.ORDERED:
+			await get_tree().physics_frame
+			t += STEP
+			met = met or c.why == "gente"
+			bot.tick(STEP)
+		_check(met, "ninguém passou na frente dele")
+		_check(c.lane == l and stop.phase == TrafficStop.Phase.ORDERED, "não esperou no vermelho: fase %d na faixa %d aos %.1f s" % [stop.phase, c.lane.id, t])
+		_check(stop.is_held_by_light() and stop.status_text().contains("sinal"), "a HUD não diz que ele está preso no sinal: '%s'" % stop.status_text())
+		_check(police.road.verb() == "Repetir a ordem", "não dá para repetir a ordem: '%s'" % police.road.verb())
+		if siren:
+			car.set_siren_mode(Vehicle.Siren.SOUND)
+		else:
+			police.road.give_order()
+		var out := -1.0
+		while t < 60.0 and stop.phase == TrafficStop.Phase.ORDERED:
+			await get_tree().physics_frame
+			t += STEP
+			bot.tick(STEP)
+			if out < 0.0 and c.lane != l:
+				out = t - 13.0
+				_check(traffic.plan.red_left(l.to, l.group) > 0.0, "só saiu quando o sinal abriu (%.1f s)" % out)
+		print("  no vermelho, %s: avançou em %.1f s e encostou aos %.0f s" % ["com a sirene" if siren else "com a ordem repetida", out, t])
+		_check(out > 0.8 and out < 6.0, "saiu %.1f s depois" % out)
+		_check(stop.phase == TrafficStop.Phase.WAITING and c.lane.junction == null and c.lane == LanePath.curbside(c.lane),
+			"não encostou no meio-fio: fase %d, faixa %d de %d" % [stop.phase, c.lane.index, c.lane.count])
+		_check(car.siren != Vehicle.Siren.SOUND, "a sirene continuou tocando com ele parado")
+		_check(traffic.stats.batidas == before, "bateram %d vezes" % (traffic.stats.batidas - before))
+		await _clean()
+
+
+## Faixa de pedestres logo depois do fim de `l`.
+func _walk_ahead(l: RoadNetwork.Lane) -> Crosswalks.Walk:
+	for w: Crosswalks.Walk in traffic.crosswalks.walks:
+		var off := _middle(w) - l.at(l.length)
+		if w.length > 6.0 and w.junction == l.to and w.along_z == (absf(l.dir.x) > 0.5) and off.dot(l.dir) > 0.0 and off.dot(l.dir) < 6.0 and off.length() < 14.0:
+			return w
+	return null
+
+
+func _middle(w: Crosswalks.Walk) -> Vector3:
+	return Vector3(w.rect.get_center().x, 0.0, w.rect.get_center().y)
+
+
+## Alguém atravessa `w` de ponta a ponta, respeitando o sinal.
+func _cross(w: Crosswalks.Walk) -> void:
+	var up := Vector3(0, 0.16, 0)
+	var out := (Vector3.BACK if w.along_z else Vector3.RIGHT) * (w.length * 0.5 + 1.2)
+	var on := out * (1.0 - 1.2 / out.length())
+	var n := session.crowd.borrow(session.crowd.appearance_of_row(3), "princesa")
+	n.place(_middle(w) - out + up, 0.0, false)
+	n.walk_path(PackedVector3Array([_middle(w) - on, _middle(w) + on, _middle(w) + out + up]), false, 1.3)
 
 
 ## A parada inteira: janela aberta, motivo, documentos, orientação, e o carro de volta à rua.
@@ -275,11 +365,23 @@ func _retem() -> void:
 	await _check_kept(c, "reteve")
 
 
-## Mandou parar e foi embora: o motorista espera um pouco e segue; Ventura responde por isso.
+## Mandou parar e ficou para trás: quem encostou espera por ele. Chegou e foi embora: aí o motorista segue, e Ventura
+## responde por isso.
 func _largado() -> void:
-	var c := await _stage(AVENUE, _find(func(f: CarFile) -> bool: return not f.slow))
-	if c == null or not await _pull_over(c):
+	var c := await _stage(AVENUE, _find(func(f: CarFile) -> bool: return not f.slow and f.flight == ""))
+	if c == null or not _check(police.road.pull_over(c) != null, "a ordem não foi dada"):
 		return
+	var stop := police.road.stop
+	bot.stop()
+	car.place(car.global_position - c.forward() * 45.0, car.rotation.y)
+	await _until(func() -> bool: return police.road.stop != stop or stop.phase == TrafficStop.Phase.WAITING, 40.0)
+	var gap := player.global_position.distance_to(c.position())
+	_check(gap > TrafficStop.LEFT_BEHIND + 5.0, "a viatura não ficou para trás: %.0f m" % gap)
+	await _seconds(TrafficStop.LEFT_TIME + 3.0)
+	if not _check(is_instance_valid(stop), "não esperou por quem ainda vinha, a %.0f m: %s" % [gap, police.last_outcome]):
+		return
+	car.place(c.position() - c.forward() * 12.0, car.rotation.y)
+	await _seconds(0.5)
 	var before := int(GameState.reputation.comunidade)
 	car.place(car.global_position + c.forward() * 95.0, car.rotation.y)
 	await _until(func() -> bool: return police.road.stop == null, 6.0)

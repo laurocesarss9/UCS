@@ -122,12 +122,18 @@ func _pull_over(c: TrafficCar, limit: float = 60.0) -> bool:
 			t, c.lane.id, c.s, c.lane.length, c.side, car.global_position.distance_to(c.position())])
 	if not _check(police.road.stop == stop and stop.phase == TrafficStop.Phase.WAITING, "não encostou em %.0f s (faixa %d, %s)" % [t, c.lane.id, c.why]):
 		return false
+	await _park_behind(c, limit - t)
+	return true
+
+
+## A viatura chega e para atrás de `c`, que já encostou.
+func _park_behind(c: TrafficCar, limit: float) -> void:
+	var t := 0.0
 	while t < limit and (absf(car.speed) > 0.3 or car.global_position.distance_to(c.position()) > 26.0):
 		await get_tree().physics_frame
 		t += STEP
 		bot.tick(STEP)
 	bot.stop()
-	return true
 
 
 ## Desce, vai até a janela e abre a conversa, até as escolhas.
@@ -175,7 +181,7 @@ func _check_gone(c: TrafficCar) -> void:
 	_check(police.witnesses.count == 0 and police.witnesses.watchers().is_empty(), "%d pessoas continuam olhando" % police.witnesses.count)
 	_check(_is_free(), "Ventura ficou preso na pose da janela (%s)" % player.rig.pose)
 	var from := c.position()
-	await _until(func() -> bool: return c.trip == null and c.position().distance_to(from) > 4.0, 25.0)
+	await _until(func() -> bool: return c.trip == null and c.position().distance_to(from) > 4.0, 50.0)      # pode pegar o sinal fechado
 	_check(c.trip == null and traffic.cars.has(c) and c.position().distance_to(from) > 4.0,
 		"o carro não foi embora (%.0f m, %s, viagem %s)" % [c.position().distance_to(from), c.why, c.trip != null])
 	_check(not c.tended and (c.body.awake == null or c.body.awake.manned), "foi embora sem ninguém ao volante")

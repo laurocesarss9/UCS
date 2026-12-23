@@ -15,17 +15,28 @@ func _ready() -> void:
 	await _run_cases(CASES)
 
 
-## Da ordem à arrancada. Nulo se o carro não fugir.
+## Da ordem à arrancada. Nulo se o carro não fugir. Com o trânsito normal (`busy`), quem está preso numa fila desiste de
+## fugir, e com razão: tenta de novo, até três vezes.
 func _provoke(where: Vector3, id: Dictionary, busy: bool = false) -> TrafficCar:
-	var c := await _stage(where, id, Motorist.Habit.NONE, 25.0, busy)
-	if c == null or not _check(police.road.pull_over(c) != null, "a ordem não foi dada"):
-		return null
-	var t := 0.0
-	while t < 9.0 and police.road.chase() == null and police.road.stop != null:
-		await get_tree().physics_frame
-		t += STEP
-		bot.tick(STEP)
-	return c if _check(police.road.chase() != null, "não fugiu em %.0f s (motivo '%s')" % [t, CarFile.of(c, "princesa", world.layout).flight]) else null
+	for turn in (3 if busy else 1):
+		var c := await _stage(where, id, Motorist.Habit.NONE, 25.0, busy)
+		if c == null or not _check(police.road.pull_over(c) != null, "a ordem não foi dada"):
+			return null
+		var t := 0.0
+		var queued := 0.0
+		while t < (9.0 if queued == 0.0 else 9.0 + TrafficStop.NO_WAY) and police.road.chase() == null and police.road.stop != null:
+			await get_tree().physics_frame
+			t += STEP
+			queued += STEP if c.why == "carro" else 0.0
+			bot.tick(STEP)
+		if police.road.chase() != null:
+			return c
+		if not busy or queued == 0.0 or turn == 2:
+			_fail("não fugiu em %.0f s (motivo '%s', %.0f s atrás de alguém, %s)" % [t, CarFile.of(c, "princesa", world.layout).flight, queued, c.why])
+			return null
+		print("  preso numa fila por %.0f s: desistiu de fugir" % queued)
+		await _clean()
+	return null
 
 
 ## O robô dirige como quem persegue, ou volta ao passo de sempre.
@@ -163,8 +174,9 @@ func _motivos() -> void:
 	_check(seen.medo + seen.propina > seen.furto, "a maioria de quem foge só por medo não aparece: %s" % seen)
 
 
-## Da ordem à multa: finge que obedece, acelera, o cerco aperta, para, e a conversa sabe da fuga.
-func _foge() -> void:
+## Da ordem à multa: finge que obedece, acelera, o cerco aperta, para, e a conversa sabe da fuga. Raro é o carro pegar
+## alguém no caminho: a fuga vira socorro (é o caso `_atropela`), e esta recomeça.
+func _foge(tries: int = 3) -> void:
 	var id := _find(func(f: CarFile) -> bool: return not f.bails and f.complaint == "" and not f.offers and f.driver.issue.is_empty(), ["sedan", "hatch"], "medo")
 	var c := await _provoke(AVENUE, id)
 	if c == null:
@@ -185,18 +197,23 @@ func _foge() -> void:
 	var rep := int(GameState.reputation.corporacao)
 	chase.pressure = maxf(chase.pressure, 0.7)
 	var r := await _hunt(c, 120.0)
-	_check(r.fim == "parou" and r.como in ["rendeu", "cercado"], "terminou em '%s' (%s)" % [r.fim, r.como])
+	if r.fim == "atropelou" and tries > 1:
+		print("  a fuga pegou alguém no caminho e parou no socorro: outra")
+		await _clean()
+		await _foge(tries - 1)
+		return
+	_check(r.fim == "parou" and r.como in ["rendeu", "cercado", "achado"], "terminou em '%s' (%s)" % [r.fim, r.como])
 	_check(c.position().distance_to(from) > 40.0 or r.como == "cercado", "a fuga andou só %.0f m" % c.position().distance_to(from))
 	_check(int(GameState.reputation.corporacao) > rep, "alcançar não contou")
 	bot.tail(c, 7.0)
 	var t := 0.0
-	while t < 20.0 and stop.phase == TrafficStop.Phase.ORDERED:
+	while t < 40.0 and stop.phase == TrafficStop.Phase.ORDERED:      # pode ter um sinal no caminho até a vaga
 		await get_tree().physics_frame
 		t += STEP
 		bot.tick(STEP)
-	bot.stop()
 	if not _check(stop.phase == TrafficStop.Phase.WAITING, "não encostou depois da fuga (%s)" % c.why):
 		return
+	await _park_behind(c, 12.0)
 	_check(not WorldRegistry.markers.has(CarChase.MARKER) and not session.camera_rig.chase, "sobrou alguma coisa da perseguição")
 	await _seconds(1.0)
 	if not await _to_window():

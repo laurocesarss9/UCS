@@ -37,6 +37,8 @@ static func build(layout: CityLayout) -> Crosswalks:
 		var w := Walk.new()
 		w.id = out.walks.size()
 		w.rect = c.rect
+		w.along_z = String(c.stripes_along) == "z"
+		w.length = w.rect.size.y if w.along_z else w.rect.size.x
 		out.walks.append(w)
 		for x in range(floori((w.rect.position.x - 2.0) / GRID), floori((w.rect.end.x + 2.0) / GRID) + 1):
 			for z in range(floori((w.rect.position.y - 2.0) / GRID), floori((w.rect.end.y + 2.0) / GRID) + 1):
@@ -49,17 +51,22 @@ static func build(layout: CityLayout) -> Crosswalks:
 			var w := out.walks[int(v.z)]
 			w.lanes.append(l)
 			w.spans.append(Vector2(v.x, v.y))
-			if l.junction == null:
-				# a faixa de rolamento que corre por baixo diz o rumo da travessia e o sinal dela
-				w.along_z = absf(l.dir.x) > 0.5
-				w.group = l.group
 	for w in out.walks:
-		w.length = w.rect.size.y if w.along_z else w.rect.size.x
 		for j in layout.streets.junctions:
 			if j.rect.grow(5.5).intersects(w.rect):
 				w.junction = j
+				w.group = _group_over(w)
 				break
 	return out
+
+
+## A fase do sinal de quem passa por cima de `w`: a de quem chega ao cruzamento por esta rua ou, se dali só se sai, a
+## de quem entra nela.
+static func _group_over(w: Walk) -> int:
+	for l in w.junction.into:
+		if (absf(l.dir.x) > 0.5) == w.along_z:
+			return l.group
+	return w.lanes[0].group if not w.lanes.is_empty() else 1
 
 
 ## A faixa por onde passa quem pisa na pista em `p`, ou null.

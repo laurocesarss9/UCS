@@ -200,6 +200,6 @@ func drive_to(to: Vector3, limit: float, patience: float = 8.0) -> Dictionary:
 		trip.top = maxf(trip.top, car.speed)
 		trip.met = maxi(trip.met, session.traffic.cars.size())
 	if not wheel.done:
-		fail("a viatura parou no caminho, em %s" % car.global_position)
+		fail("a viatura parou no caminho, em %s: %s" % [car.global_position, wheel.report()])
 	wheel.stop()
 	return trip

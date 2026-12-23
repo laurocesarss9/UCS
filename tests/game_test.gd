@@ -141,6 +141,23 @@ func _until(cond: Callable, limit: float) -> void:
 		t += get_physics_process_delta_time()
 
 
+## Instante do ciclo em que o sinal desta faixa acabou de fechar e fica fechado por `left` segundos; −1 se não tem.
+func _red_for(l: RoadNetwork.Lane, left: float) -> float:
+	if l.to == null or not l.to.lights:
+		return -1.0
+	var plan := session.traffic.plan
+	var was := plan.time
+	var out := -1.0
+	var t := 0.0
+	while t < SignalPlan.CYCLE and out < 0.0:
+		plan.time = t
+		if plan.red_left(l.to, l.group) > left:
+			out = t
+		t += 0.5
+	plan.time = was
+	return out
+
+
 func _seconds(s: float) -> void:
 	await get_tree().create_timer(s, true, true).timeout
 

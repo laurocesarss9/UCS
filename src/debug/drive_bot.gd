@@ -7,10 +7,13 @@ extends RefCounted
 const LOOK_EVERY := 0.1                 # de quanto em quanto tempo olha a rua (s)
 const SIDE_STEP := 0.35                  # desvios que tenta: de tanto em tanto, para os dois lados (m)
 const SIDE_MOST := 4.55
-const ROOM := 0.22                      # folga de cada lado (m)
+const ROOM := 0.22                      # folga de cada lado (m)...
+const TIGHT := 0.05                     # ... e a que aceita, bem devagar, por um tempo, depois de NARROW segundos parado (m)
+const NARROW := 4.0
+const CREEP := 1.3                      # (m/s)
 const PASS := 14.0                      # quanto o desvio tem de estar livre à frente (m)
 const PASSING := 4.5                    # a que velocidade passa ao lado de quem está parado (m/s)
-const GIVE_UP := 2.5                    # encostado em alguma coisa por mais que isto (s): dá ré
+const GIVE_UP := 2.5                    # encostado em alguma coisa, ou sem brecha, por mais que isto (s): dá ré
 const BACK := 1.7                       # por quanto tempo (s)
 const PATIENCE := 40.0                  # atrás de quem só espera a vez dele, antes de procurar por onde passar (s)
 
@@ -33,6 +36,9 @@ var _look_t := 0.0
 var _held := 0.0                        # segundos parado querendo andar
 var _back := 0.0
 var _queue_t := 0.0                     # segundos parado na fila
+var _room := ROOM
+var _shut := false                      # o que está na frente não vai sair dali, e não há por onde passar
+var _tight_t := 0.0
 var _probe := PhysicsShapeQueryParameters3D.new()
 
 
@@ -52,20 +58,27 @@ func go(net: RoadNetwork, to: Vector3) -> bool:
 	if legs.is_empty():
 		return false
 	var pts := PackedVector3Array()
+	var s0 := minf(float(a.s) + 6.0, legs[0].length)
 	for k in legs.size():
 		var l := legs[k]
-		var s0: float = a.s + 6.0 if k == 0 else 0.0
-		var s1: float = b.s if k == legs.size() - 1 else l.length
-		# mudança de faixa: sai no meio de uma e entra adiante na outra
-		if k + 1 < legs.size() and (legs[k + 1] == l.left or legs[k + 1] == l.right):
-			s1 = clampf(s0 + 4.0, 0.0, l.length * 0.5)
-		if k > 0 and (legs[k - 1] == l.left or legs[k - 1] == l.right):
-			s0 = minf(l.length * 0.5 + 12.0, l.length)
+		var last := k == legs.size() - 1
+		var swaps := not last and (legs[k + 1] == l.left or legs[k + 1] == l.right)
+		var s1: float = b.s if last else clampf(s0 + 4.0, 0.0, l.length * 0.5) if swaps else l.length
 		var s := s0
 		while s < s1:
 			pts.append(l.at(s))
 			s += 1.5
-		pts.append(l.at(maxf(s0, s1)))
+		s = maxf(s0, s1)
+		pts.append(l.at(s))
+		if not swaps:
+			s0 = 0.0
+			continue
+		# mudança de faixa: entra na outra adiante de onde saiu desta
+		s0 = minf(maxf(s, l.length * 0.5) + 12.0, legs[k + 1].length)
+		var out := l.at(s)
+		var there := legs[k + 1].at(s0)
+		for i in range(1, int(out.distance_to(there) / 1.5)):
+			pts.append(out.lerp(there, i * 1.5 / out.distance_to(there)))
 	follow(pts)
 	return true
 
@@ -124,11 +137,13 @@ func tick(delta: float) -> void:
 	if careful:
 		_look_t -= delta
 		_queue_t = _queue_t + delta if absf(v) < 0.5 else 0.0
+		_tight_t = NARROW if _queue_t > NARROW else _tight_t - delta
+		_room = TIGHT if _tight_t > 0.0 else ROOM
 		if _look_t <= 0.0:
 			_look_t = LOOK_EVERY
 			_look(car)
 		_shift = move_toward(_shift, _shift_to, clampf(v * 0.35, 0.4, 2.4) * delta)
-		limit = minf(limit, _free)
+		limit = minf(limit, minf(_free, CREEP) if _tight_t > 0.0 and _shift_to != 0.0 else _free)
 	if _leader == null and _i >= path.size() - 2 and left < 3.5:
 		done = true
 	var to := car.global_transform.affine_inverse() * aim
@@ -149,7 +164,7 @@ func _backs_off(car: Vehicle, accel: float, delta: float) -> bool:
 		_back -= delta
 		return true
 	var touching := not _hits(car, car.global_position - car.global_transform.basis.z * 0.5, -car.global_transform.basis.z).is_empty()
-	_held = _held + delta if absf(car.speed) < 0.4 and (accel > 0.2 or touching) else 0.0
+	_held = _held + delta if absf(car.speed) < 0.4 and (accel > 0.2 or touching or _shut) else 0.0
 	if _held > GIVE_UP and _hits(car, car.global_position + car.global_transform.basis.z * 1.6, -car.global_transform.basis.z).is_empty():
 		_held = 0.0
 		_back = BACK
@@ -159,6 +174,22 @@ func _backs_off(car: Vehicle, accel: float, delta: float) -> bool:
 func stop() -> void:
 	done = true
 	driving.autopilot = {}
+
+
+## O que ele vê e tenta agora, para quem lê o registro de uma viagem que não chegou.
+func report() -> String:
+	var car := driving.car
+	if car == null:
+		return "fora do volante"
+	var out := "desvio de %.1f para %.1f m, livre até %.1f m/s, fila há %.0f s, parado há %.0f s" % [_shift, _shift_to, _free, _queue_t, stuck]
+	for m in RoadMover.near(car.global_position, 16.0):
+		if m == car.mover:
+			continue
+		var c := m.owner as TrafficCar
+		var at := car.mover.local(m.pos)
+		out += "\n    %s a (%.1f, %.1f) m, virado %.0f°, a %.1f m/s%s" % [c.body.kind if c != null else "parado", at.x, at.y,
+			rad_to_deg(car.mover.fwd.signed_angle_to(m.fwd, Vector3.UP)), m.speed, (", " + c.why) if c != null and c.why != "" else ""]
+	return out
 
 
 func _ahead(dist: float) -> Vector3:
@@ -182,6 +213,7 @@ func _look(car: Vehicle) -> void:
 	near.erase(car.mover)
 	var far := 9.0 + car.speed * 1.6 + car.speed * car.speed / 9.0
 	var hit := _first(near, car, _shift_to, far)
+	_shut = false
 	if hit.is_empty() and _shift_to != 0.0 and _first(near, car, 0.0, PASS, true).is_empty():
 		_shift_to = 0.0
 	if hit.is_empty():
@@ -204,6 +236,7 @@ func _look(car: Vehicle) -> void:
 				_shift_to = side
 				hit = way
 				top = PASSING
+		_shut = float(hit.at) < 1.5
 	var m: RoadMover = hit.who
 	var along := maxf(m.velocity().dot(-car.global_transform.basis.z), 0.0) if m != null else 0.0
 	_free = minf(along + sqrt(maxf(float(hit.at) - 2.6, 0.0) * 5.0), maxf(top, along))
@@ -229,7 +262,7 @@ func _slip(near: Array[RoadMover], car: Vehicle, far: float) -> void:
 ## `who` nulo para o que não anda (estacionado, poste, fora do asfalto). Vazio: livre.
 func _first(near: Array[RoadMover], car: Vehicle, side: float, far: float, beside: bool = false) -> Dictionary:
 	var layout: CityLayout = WorldRegistry.layout
-	var body := car.mover.half.x + ROOM
+	var body := car.mover.half.x + _room
 	var run := -car.mover.half.y
 	# `beside`: também o que ainda está ao lado da traseira
 	for k in range(maxi(_i - 3, 0) if beside else _i, path.size() - 1):
@@ -257,10 +290,10 @@ func _first(near: Array[RoadMover], car: Vehicle, side: float, far: float, besid
 func _hits(car: Vehicle, p: Vector3, dir: Vector3) -> Array[Dictionary]:
 	if _probe.shape == null:
 		var box := BoxShape3D.new()
-		box.size = Vector3(car.dims.x + ROOM * 2.0, 0.7, car.dims.z)
 		_probe.shape = box
 		_probe.collision_mask = Vehicle.MASK
 		_probe.exclude = [car.get_rid()]
+	(_probe.shape as BoxShape3D).size = Vector3(car.dims.x + _room * 2.0, 0.7, car.dims.z)
 	_probe.transform = Transform3D(Basis(Vector3.UP, CityLayout.yaw_from_dir(dir)), Vector3(p.x, 0.85, p.z))
 	return car.get_world_3d().direct_space_state.intersect_shape(_probe, 1)
 

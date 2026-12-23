@@ -100,28 +100,35 @@ Pista de testes (`tools/vehicle_bench.tscn`), pé no fundo e freada em linha ret
 
 | Teste | Resultado |
 |---|---|
-| Compilação dos 260 scripts | 0 erros |
-| Validação de dados (`validate_data`) | 5.076 verificações, 0 falhas |
-| Viatura: física, entrar e descer, batidas, atropelamento, socorro e rota (`vehicle_test`) | 41.774 verificações, 0 falhas |
-| Trânsito: fluxo de um dia, sinais, travessias e reações (`traffic_test`) | 5.483 verificações, 0 falhas |
+| Compilação dos 310 scripts | 0 erros |
+| Validação de dados (`validate_data`) | 7.302 verificações, 0 falhas |
+| Viatura: física, entrar e descer, batidas, atropelamento, socorro e rota (`vehicle_test`) | 42.267 verificações, 0 falhas |
+| Trânsito: fluxo de um dia, sinais, travessias e reações (`traffic_test`) | 6.649 verificações, 0 falhas |
 | Ônibus: linhas inteiras, pontos e embarque (`bus_test`) | 964 verificações, 0 falhas |
+| Viatura de apoio e ambulância pela malha das ruas (`support_test`) | 114 verificações, 0 falhas |
+| Mandar encostar: ordem, conversa e desfechos (`stop_test`) | 2.382 verificações, 0 falhas |
+| Perseguição de carro (`chase_test`) | 6.317 verificações, 0 falhas |
+| Parceiro de patrulha (`partner_test`) | 139 verificações, 0 falhas |
+| Do banco de trás ao balcão da delegacia (`custody_test`) | 408 verificações, 0 falhas |
+| Chamados de viatura: carro furtado e batida (`road_calls_test`) | 1.079 verificações, 0 falhas |
+| Tudo o que se anda a pé, percorrido (`paths_test`), e quem se cruza na calçada (`manners_test`) | 21.469 verificações, 0 falhas |
 | Partidas da 0.1.0, da 0.2.0 e da 0.3.0, arquivo cortado (`save_test`) | 1.289 verificações, 0 falhas |
-| Telas, HUD e toque em seis tamanhos (`ui_test`) | 7.443 verificações, 0 falhas |
+| Telas, HUD e toque em seis tamanhos (`ui_test`) | 7.587 verificações, 0 falhas |
 | Trabalho policial (`police_test`) | 83 verificações, 0 falhas |
-| Chamados, por todos os caminhos (`calls_test`) | 875 verificações, 0 falhas |
+| Chamados, por todos os caminhos (`calls_test`) | 933 verificações, 0 falhas |
 | Perseguição a pé (`pursuit_test`) | 200 verificações, 0 falhas |
-| Confronto (`combat_test`) | 388 verificações, 0 falhas |
-| Capítulo 1 (`chapter_test`) | 260 verificações, 0 falhas |
+| Confronto (`combat_test`) | 387 verificações, 0 falhas |
+| Capítulo 1 (`chapter_test`) | 262 verificações, 0 falhas |
 | Evidências (`evidence_test`) | 386 verificações, 0 falhas |
-| Rostos vivos (`faces_test`) | 145 verificações, 0 falhas |
-| Gerador de personagens (`characters_test`) | 856 verificações, 0 falhas |
-| Comércio, rotina, multidão e mapa por células (`shops_test`, `routine_test`, `crowd_test`, `streaming_test`) | 605 verificações, 0 falhas |
+| Rostos vivos (`faces_test`) | 151 verificações, 0 falhas |
+| Gerador de personagens (`characters_test`) | 930 verificações, 0 falhas |
+| Comércio, rotina, multidão e mapa por células (`shops_test`, `routine_test`, `crowd_test`, `streaming_test`) | 599 verificações, 0 falhas |
 | Fechar com trabalho em segundo plano (`exit_test`) | o programa encerra |
 | Bot: Prólogo nos três desfechos, partida da 0.1.0 continuada, Capítulo 1 nos três planos e plantão com a viatura | sucesso em 8 de 8, 0 erros de engine |
 | Prévia exportada para Linux: Prólogo, Capítulo 1 e plantão com a viatura, jogados pelo bot | sucesso nos três; o plantão também com a tela desenhada |
 | Prévia exportada para Windows: Prólogo e plantão jogados pelo bot no Wine 9.0, sem janela | sucesso nos dois; a cópia de teste recebeu o mesmo ajuste da 0.1.0 que contorna uma falha do Wine, o arquivo entregue é o original |
 
-Tudo roda com `tests/run_all.sh`: 61 etapas em cerca de 15 minutos, sem janela. O robô também dirige: no `vehicle_test`,
+Tudo roda com `tests/run_all.sh`: 61 etapas em cerca de 18 minutos, sem janela. O robô também dirige: no `vehicle_test`,
 leva a viatura da base ao Centro Velho e de lá à orla com as ruas vazias. No plantão, faz uma ocorrência inteira:
 atravessa o trânsito da tarde de sirene ligada, acha um carro com queixa de furto, manda encostar, conversa, detém, leva
 no banco de trás e entrega na delegacia, só com os comandos de quem joga. As cenas foram conferidas em imagens feitas com
@@ -158,6 +165,13 @@ no banco de trás e entrega na delegacia, só com os comandos de quem joga. As c
   quadra para chegar lá.
 - O céu de tempestade tinha buracos azuis, e o amanhecer era laranja em todas as direções. Agora a nuvem fecha o céu, e a
   cor quente fica do lado do sol. O asfalto, que de perto parecia quadriculado, ganhou grão de brita.
+- **Quem atravessava a avenida olhava o sinal da rua errada** (desde o começo do trânsito, também na prévia 1): nas 79
+  faixas de esquina com semáforo, o pedestre descia para a pista na hora em que o sinal ia abrir para os carros, e eram
+  eles que freavam. O teste não via porque perguntava a cor à própria faixa; agora pergunta a quem passa por cima dela.
+- Quem recebia ordem de encostar parado no vermelho, na faixa da esquerda, parava ali mesmo se alguém atravessasse na
+  frente. Agora espera, e avança com cuidado se a ordem for repetida ou se a sirene tocar atrás dele.
+- Quem encostava longe da viatura ia embora um segundo e meio depois, como se Ventura o tivesse largado ali, e o bairro
+  perdia confiança nele. Agora só conta como abandono quem se afasta; quem vem chegando encontra o motorista esperando.
 - À noite, o vermelho das lanternas riscava a roda do carro de trás.
 - O nome "Arcos", no mapa da cidade, ficava em cima da pedra, longe do bairro.
 

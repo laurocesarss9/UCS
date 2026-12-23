@@ -104,7 +104,7 @@ teste onibus_paradas         bus _parada _regresso _escala _acidente
 teste apoio_viagem           support _chega _leva _ambulancia _esquerda _sem_volta
 teste apoio_imprevistos      support _vermelho _na_fila _bloqueada _abalroada _recomeca
 teste parada_conversa        stop _ficha _olhar _costumes _conversa _desfechos _suborno
-teste parada_calcada         stop _encosta _desce _queixa _retem _largado _interrompe
+teste parada_calcada         stop _encosta _vermelho _desce _queixa _retem _largado _interrompe
 teste fuga_carro             chase _motivos _foge _a_pe _tranco _atropela _desiste _interrompe
 teste fuga_busca             chase _esconde _sirene _vazio _escapa
 teste fuga_avenidas          chase _avenidas

@@ -488,9 +488,10 @@ de retenção, antes da faixa de pedestres. São 233 faixas (16,7 km), 359 conve
 
 `SignalPlan` calcula de quem é a vez só pelo relógio: quem desenha as luzes, os motoristas e os pedestres fazem a
 mesma conta, sem estado para guardar. O ciclo tem 46,2 s, com onda verde nas avenidas. Da meia-noite às 5h os
-sinais piscam em amarelo. `Crosswalks` sabe quem espera em cada faixa. O pedestre só sai da calçada se o vermelho dos
-carros dura o bastante para ele chegar do outro lado ou, onde não há sinal, se nenhum carro chega antes disso. Boa
-parte dos motoristas para e dá a vez a quem espera.
+sinais piscam em amarelo. `Crosswalks` sabe quem espera em cada faixa e a que fase ela obedece: a de quem chega ao
+cruzamento pela rua que ela corta. O pedestre só sai da calçada se o vermelho dos carros dura o bastante para ele chegar
+do outro lado ou, onde não há sinal, se nenhum carro chega antes disso. Boa parte dos motoristas para e dá a vez a quem
+espera.
 
 ### Ônibus
 
@@ -588,8 +589,10 @@ PoliceDirector ── quem está na mira do olhar, a ordem de parada, uma ocorr�
   fugiria e por quê. Sai da identidade do carro, então parar o mesmo duas vezes dá a mesma história. Bairro, modelo e
   aparência não entram na conta (`stop_test` confere).
 - Quem recebe a ordem troca a sua viagem por um `PullOver`: leva um instante para entender, dá a seta e procura vaga
-  (`Curb`) nesta rua ou na próxima. Ventura desce, vai à janela, e a conversa (`StopTalk`) tem as escolhas de papéis,
-  Central, multa e destino do carro. Se a pessoa desce, vira uma abordagem comum, na calçada.
+  (`Curb`) nesta rua ou na próxima; se alguma coisa fecha o caminho, para onde está. Preso num sinal fechado, espera o
+  verde, a não ser que a ordem seja repetida ou a sirene toque atrás dele: aí olha e avança (`RoadTrip.is_waved_on`).
+  Ventura desce, vai à janela, e a conversa (`StopTalk`) tem as escolhas de papéis, Central, multa e destino do carro.
+  Se a pessoa desce, vira uma abordagem comum, na calçada.
 
 ### Perseguição de carro
 

@@ -25,6 +25,7 @@ var deaf := false                      # não abre caminho para sirenes: já est
 var signals := true                    # dá seta
 var stays := false                     # não pega rua que sai do mapa
 var stoppable := false                 # a polícia pode mandar encostar no meio desta viagem
+var late := false                      # muda de faixa mesmo já perto da esquina, com menos folga que os outros
 var blocks := false                    # parado no meio da rua: quem vem atrás guarda distância para dar a volta
 var squeeze := SQUEEZE
 
@@ -69,6 +70,11 @@ func stops_here() -> bool:
 
 ## Parado onde queria?
 func is_docked() -> bool:
+	return false
+
+
+## Mandaram ir em frente, mesmo no vermelho? Vai com cuidado, cedendo a quem já atravessa.
+func is_waved_on() -> bool:
 	return false
 
 
