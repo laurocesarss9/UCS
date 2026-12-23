@@ -116,7 +116,6 @@ sirene ligada. As cenas foram conferidas em imagens feitas com
 ### Limitações conhecidas desta etapa
 
 - A viatura só está nas ruas no plantão livre; na campanha, ela ainda não aparece.
-- A viatura de apoio e a ambulância ainda andam em linha reta, sem usar a malha das ruas.
 - Não há motos nem garagem, e Ventura ainda não anda de ônibus.
 - Continua sem medição em placa de vídeo e em celular reais, sem APK gerado e sem teste em Windows de verdade.
 
@@ -481,8 +480,8 @@ Tudo roda com `tests/run_all.sh` (cerca de 3 minutos, sem janela).
 ## Próximos passos (Fase 4 — Mundo aberto)
 
 1. **Trabalho policial de viatura** (F4.3): parceiro no banco ao lado, chamados mais longe, levar o detido até a base,
-   viatura de apoio pelas ruas de verdade, mandar encostar e **perseguição de carro**, com a mesma regra da
-   perseguição a pé: fugir não prova culpa.
+   mandar encostar e **perseguição de carro**, com a mesma regra da perseguição a pé: fugir não prova culpa. A viatura
+   de apoio já vem pelas ruas, no meio do trânsito.
 2. **Porto Novo** (F4.4 e F4.5), o bairro do ferro-velho do Galego, com túnel, hospital e base, e a parte 2 do
    Capítulo 1 lá.
 3. **Motos, garagem, atividades secundárias e economia** (F4.6).

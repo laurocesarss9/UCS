@@ -144,12 +144,8 @@ func _clean(test: String) -> void:
 	for u: SupportUnit in get_tree().get_nodes_in_group("apoio"):
 		units += " %s: %s, espera %.1f, policial em %s, passo %d/%d, %d a bordo" % [u.kind, SupportUnit.Phase.keys()[u.phase], u._timer,
 			str(u.officer.global_position) if u.officer != null else "-", u._walk_i, u._officer_path.size(), u._passengers.size()]
-		units += ", rodou %.1f m a %.1f m/s em %s" % [u._s, u._v, u.vehicle.global_position if u.vehicle != null else Vector3.ZERO]
-		var b := u.blocker() if u.vehicle != null else null
-		if b is NPC:
-			units += "; na frente: %s, pose '%s', andando %s, ocupado %s, cena %s" % [b.global_position, (b as NPC).rig.pose, (b as NPC).is_walking(), (b as NPC).is_busy(), (b as NPC).scene]
-		elif b != null:
-			units += "; na frente: %s" % b
+		if u.vehicle != null:
+			units += ", faltam %.1f m, a %.1f m/s em %s, parada por '%s' (%s)" % [u.distance_left(), u.trip.car.v, u.vehicle.global_position, u.trip.car.why, u.trip.car.held_by]
 	_check(units == "", "%s: a viatura não foi embora%s" % [test, units])
 	_check(calls._closing.is_empty(), "%s: a cena não se desfez" % test)
 	for s in calls._closing.duplicate():

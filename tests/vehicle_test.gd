@@ -442,7 +442,7 @@ func _desvio() -> void:
 			t += get_physics_process_delta_time()
 			for n in people:
 				closest = minf(closest, car.mover.gap(n.global_position))
-		_check(police.accident == null, "a %.0f m/s alguém não saiu da frente" % v)
+		_check(police.road.accident == null, "a %.0f m/s alguém não saiu da frente" % v)
 		_check(closest > 0.1, "a %.0f m/s a lataria passou a %.2f m de alguém" % [v, closest])
 		_check(car.global_position.x > LANE.x + v * 2.2 + 30.0, "a viatura não passou (%.0f m/s, em %s)" % [v, str(car.global_position)])
 		for n in people:
@@ -486,8 +486,8 @@ func _run_over(v: float) -> NPC:
 		return null
 	var n := _someone(LANE + Vector3(3.4 + v * 0.06, 0, 0.0))
 	_drive(1.0, 0.0)
-	await _until(func() -> bool: return police.accident != null, 2.0)
-	return n if _check(police.accident != null, "a %.0f m/s não houve atropelamento (gente em %s, carro em %s)" % [v, str(n.global_position), str(car.global_position)]) else null
+	await _until(func() -> bool: return police.road.accident != null, 2.0)
+	return n if _check(police.road.accident != null, "a %.0f m/s não houve atropelamento (gente em %s, carro em %s)" % [v, str(n.global_position), str(car.global_position)]) else null
 
 
 func _socorro() -> void:
@@ -506,10 +506,10 @@ func _socorro() -> void:
 	player.global_position = n.global_position + Vector3(0, 0.05, 1.3)      # sem teletransporte, que encerra tudo
 	player.reset_physics_interpolation()
 	await _seconds(0.4)
-	_check(police.accident != null and police.accident.npc_prompt(n) == "Socorrer", "sem o convite para socorrer")
-	police.accident.npc_interacted(n, player)
-	await _until(func() -> bool: return police.accident == null, 9.0)
-	_check(police.accident == null, "o socorro não acabou")
+	_check(police.road.accident != null and police.road.accident.npc_prompt(n) == "Socorrer", "sem o convite para socorrer")
+	police.road.accident.npc_interacted(n, player)
+	await _until(func() -> bool: return police.road.accident == null, 9.0)
+	_check(police.road.accident == null, "o socorro não acabou")
 	_check(player.control_enabled and player.rig.pose == "idle", "Ventura ficou preso na cena")
 	_check(GameState.reputation.comunidade < rep, "atropelar não pesou")
 	_check(car.locked == "", "a viatura foi bloqueada mesmo com socorro")
@@ -525,11 +525,11 @@ func _fuga() -> void:
 	if n == null:
 		return
 	var t := 0.0
-	while police.accident != null and t < 30.0:
+	while police.road.accident != null and t < 30.0:
 		_drive(clampf((14.0 - car.speed) * 0.4, 0.0, 1.0), 0.0)
 		await get_tree().physics_frame
 		t += get_physics_process_delta_time()
-	_check(police.accident == null and car.locked != "", "foi embora e nada aconteceu")
+	_check(police.road.accident == null and car.locked != "", "foi embora e nada aconteceu")
 	await _until(func() -> bool: return driving.phase == Driving.Phase.ON_FOOT, 12.0)
 	_check(driving.phase == Driving.Phase.ON_FOOT, "a viatura bloqueada continua andando")
 	_check(driving.why_not(car) != "", "dá para voltar a dirigir a viatura bloqueada")

@@ -314,12 +314,21 @@ func _foresee(v: Vehicle) -> void:
 func wake(c: FleetCar) -> Vehicle:
 	if c.awake != null:
 		return c.awake
-	if awake.size() >= MAX_AWAKE:
+	if awake.reduce(func(n: int, o: FleetCar) -> int: return n + int(not o.pinned), 0) >= MAX_AWAKE:
 		_sleep(_calmest())
+	var speed := c.velocity(get_physics_process_delta_time())
+	var v := _become_vehicle(c)
+	v.manned = c.lights & FleetCar.DRIVER != 0
+	v.visual.open_leaves(c.open > 0.0, c.open)
+	v.release()
+	v.start_moving(speed)
+	return v
+
+
+func _become_vehicle(c: FleetCar) -> Vehicle:
 	var v := Vehicle.new()
 	v.setup({"kind": c.kind, "pos": c.at.origin, "yaw": 0.0, "color": c.color(), "plate": c.plate})
 	v.name = "Acordado"
-	var speed := c.velocity(get_physics_process_delta_time())
 	_forget(c)
 	add_child(v)
 	v.global_transform = c.at
@@ -327,14 +336,20 @@ func wake(c: FleetCar) -> Vehicle:
 	for w in v.wheels:
 		w.spin = c.spin
 		w.steer = c.steer if w.front else 0.0
-	v.manned = c.lights & FleetCar.DRIVER != 0
-	v.visual.open_leaves(c.open > 0.0, c.open)
-	v.release()
-	v.start_moving(speed)
 	c.awake = v
 	awake.append(c)
 	_rest[c] = 0.0
 	return v
+
+
+## Vira um Vehicle parado, para um dono que o leva pela rua (viatura em serviço). Fica assim até unpin().
+func embody(c: FleetCar) -> Vehicle:
+	c.pinned = true
+	return _become_vehicle(c)
+
+
+func unpin(c: FleetCar) -> void:
+	c.pinned = false
 
 
 ## O carro do trânsito que tinha acordado volta a ser levado pelo dono, de onde está.
@@ -358,6 +373,8 @@ func _calmest() -> FleetCar:
 	var score := -INF
 	var eye := _eye()
 	for c in awake:
+		if c.pinned:
+			continue
 		var s := float(_rest[c]) * 10.0 + c.awake.global_position.distance_to(eye) - (60.0 if c.owner != null else 0.0) \
 			- (150.0 if _in_view(c.awake.global_position) else 0.0)
 		if s > score:

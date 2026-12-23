@@ -1,5 +1,5 @@
 class_name BusTrip
-extends RefCounted
+extends RoadTrip
 ## Um ônibus em serviço numa linha. Longe do jogador é só uma conta: quantos metros já andou. Perto, há um TrafficCar
 ## na rua (`car`), que anda como os outros e consulta a viagem para saber por onde seguir, em que faixa ficar e onde
 ## encostar. No ponto ele para com a porta da frente junto ao totem, abre as portas, espera quem sobe e quem desce
@@ -7,30 +7,22 @@ extends RefCounted
 
 enum Phase { ROAD, OPENING, OPEN, CLOSING }
 
-const Lane := RoadNetwork.Lane
 const CRUISE := 0.5                    # longe: fração do limite da rua que ele faz, contando sinais e paradas
 const CRUISE_TURN := 3.2
 const REST := [12.0, 35.0]             # no ponto final, fora do mapa (s)
 const DECIDE := 75.0                   # a esta distância do ponto resolve se para (m)
-const PULL_FROM := 19.0                # a esta começa a encostar, e mais cedo quanto mais tiver de ir para o lado
-const PULL_MORE := 3.6
-const PULL_END := 6.0                  # perto assim já está junto do meio-fio, só endireitando
 const GIVE_UP := 11.0                  # perto assim e ainda na outra faixa: perdeu o ponto
-const THERE := 0.6                     # folga para considerar que chegou
 const PASSED := 1.5
 const DOOR_TIME := 0.9
 const STAY := [4.5, 8.5]               # portas abertas, no mínimo (s)
 const LONGEST := 28.0                  # e no máximo
-const LET_PASS := 7.0                  # quanto espera uma brecha para sair da baia (s)
 
 var service: BusService
 var line: BusNetwork.Line
 var number := 0                        # qual ônibus da linha
 var at := 0.0                          # metros andados na linha (meio do ônibus)
-var car: TrafficCar = null
 var phase := Phase.ROAD
 var retiring := false                  # recolhe à garagem assim que sair de vista
-var blinker := 0
 var served := 0                        # pontos atendidos (testes)
 
 var _next := -1                        # próximo ponto da linha
@@ -80,14 +72,14 @@ func is_resting() -> bool:
 # ------------------------------------------------------------------ na rua
 
 func enter_street(c: TrafficCar) -> void:
-	car = c
+	super(c)
 	phase = Phase.ROAD
 	_seek()
 
 
 func leave_street() -> void:
 	_cancel()
-	car = null
+	super()
 	if at >= line.length - 2.0 and not line.loop:
 		at = line.length
 
@@ -127,7 +119,6 @@ func stop() -> BusNetwork.Stop:
 	return line.stops[_next] if _next >= 0 else null
 
 
-## O motorista pergunta: quantos metros faltam até onde tem de parar? INF: nada o segura; 0: fica onde está.
 func think() -> float:
 	blinker = 0
 	if car.limping or not line.start.has(car.lane.id):
@@ -159,18 +150,23 @@ func think() -> float:
 		if left < GIVE_UP and not coming:
 			_stops = false
 		return left if coming or car.route.has(st.lane) else INF
-	var from := PULL_FROM + PULL_MORE * st.pull
-	car.side_to = st.pull * (1.0 - smoothstep(PULL_END, from, left))
-	if left < from + 10.0:
-		blinker = 1
-	if left < THERE and car.v < 0.12:
+	_ease_in(left, st.pull)
+	if _is_there(left):
 		car.v = 0.0
 		_open()
 		return 0.0
 	return maxf(left, 0.0)
 
 
-## Em que faixa precisa estar: a do ponto, se vai parar nesta rua; senão, a que leva adiante. Nulo fora da linha.
+func turn_at(l: Lane) -> Lane:
+	return line.turns.get(l.id)
+
+
+func may_use(l: Lane) -> bool:
+	return line.start.has(l.id)
+
+
+## A do ponto, se vai parar nesta rua; senão, a que leva adiante. Nulo fora da linha.
 func lane_wanted() -> Lane:
 	if not line.keep.has(car.lane.id):
 		return null
@@ -181,12 +177,10 @@ func lane_wanted() -> Lane:
 	return line.keep[car.lane.id]
 
 
-## Vai parar antes do fim da faixa em que está? (não pede a vez no cruzamento seguinte)
 func stops_here() -> bool:
 	return phase != Phase.ROAD or _stops and car.lane == stop().lane
 
 
-## Parado no ponto?
 func is_docked() -> bool:
 	return phase != Phase.ROAD
 
@@ -205,7 +199,6 @@ func _open() -> void:
 	service.hiss(car)
 
 
-## A cada passo de física, enquanto está na rua.
 func step(dt: float) -> void:
 	if car.loose:
 		_cancel()
@@ -234,17 +227,6 @@ func step(dt: float) -> void:
 				phase = Phase.ROAD
 				served += 1
 				_pass()
-
-
-## Ninguém vem na faixa a ponto de ter de frear por causa dele.
-func _way_out() -> bool:
-	if car.side < 1.0:
-		return true
-	for c: TrafficCar in service.traffic.on_lane(car.lane):
-		var behind := car.s - car.half.y - c.s - c.half.y
-		if c != car and behind > -car.half.y * 2.0 and c.v > 1.5 and behind < c.v * 3.0:
-			return false
-	return true
 
 
 ## Bateram nele, ou ele saiu de cena: fecha tudo e quem estava subindo volta para a calçada.

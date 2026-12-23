@@ -1,12 +1,9 @@
 class_name SupportUnit
 extends Node3D
-## Viatura de apoio: vem pela rua com o giroflex ligado, para perto de quem chamou, um policial
-## desce, recebe quem vai ser levado e a viatura vai embora. No morro, onde não entra carro, ela
-## espera na boca da comunidade (a saída mais próxima pela rede de pedestres). Também serve de
-## ambulância (kind "ambulancia"), com um socorrista que vai até o paciente (`attend`).
-##
-## O trajeto é uma reta ao longo da via (dirigir de verdade é da Fase 4): começa o mais longe que a
-## rua permitir, de preferência fora da vista.
+## Viatura de apoio: atravessa o trânsito até a rua mais perto de quem chamou (ServiceTrip), um policial desce, recebe
+## quem vai ser levado e ela vai embora. No morro, onde não entra carro, ela espera na boca da comunidade (a saída
+## mais próxima pela rede de pedestres). Também serve de ambulância (kind "ambulancia"), com um socorrista que vai
+## até o paciente (`attend`).
 
 const GROUP := "apoio"                 # todas as viaturas em serviço (PoliceDirector.reset() as remove)
 
@@ -16,18 +13,18 @@ signal left()
 
 enum Phase { WAITING, COMING, ON_SCENE, BOARDING, LEAVING }
 
-const SPEED := 10.0
-const BRAKE := 4.2
-const MAX_RUN := 95.0
-const MIN_RUN := 24.0
 const RECEIVE_RANGE := 5.0
 const DELAY := 5.0
 const UNSEEN := 90.0                   # a esta distância e fora da vista, quem está a pé chega na hora
-const ASK_AFTER := 2.5                 # presa atrás de alguém: pede passagem depois disto (s)
-const ASK_EVERY := 8.0                 # e de novo a cada tanto
+const SEARCH := 130.0                  # ruas a até esta distância de quem chamou (m); se não houver, mais longe
 const CHOICES := 8                     # quantas ruas em volta compara antes de escolher onde parar
-const ENTRANCE := 16.0                 # quanto se aceita andar a mais por uma chegada melhor da viatura (m)
+const ENTRANCE := 10.0                 # quanto a caminhada pode ser maior que a reta: além disso nem compara (m)
 const FAR_WALK := 14.0                 # além disso, a pé vai pela calçada em vez de reto
+const SLIDE := 1.5                     # passo da procura por um bom lugar para encostar (m)
+const NOT_HERE := {"travessia": 9.0, "ponto": 6.0, "estacionado": 3.5, "aperto": 4.0}   # o que um lugar ruim custa (m)
+const LATE := 75.0                     # presa em algum lugar há tanto tempo (s): vem outra
+const HURT := 12.0                     # bateu e não volta para a rua em tanto tempo (s)
+const GONE_AT := 26.0                  # indo embora, já se afastou isto (m)
 
 var kind := "viatura"
 var delay := DELAY                     # segundos entre o pedido e a viatura aparecer na rua
@@ -35,10 +32,11 @@ var attend: Variant = null             # NPC ou ponto até onde vai quem desce (
 var walk: WalkGrid = null              # malha do lugar (um pátio murado): caminho a pé até a pessoa
 var layout: CityLayout
 var crowd: Crowd
+var traffic: Traffic
+var trip: ServiceTrip                  # a viagem dela pelas ruas
 var phase := Phase.WAITING
-var stop_point := Vector3.ZERO         # onde a viatura para
+var stop_point := Vector3.ZERO         # onde a viatura para (ou parou)
 var street := ""
-var vehicle: Vehicle
 var officer: NPC
 var officer_name := "Sd. Amaral"
 var officer_gender := "m"
@@ -46,16 +44,24 @@ var officer_gender := "m"
 var delivery: Callable
 signal delivery_requested()
 
+var vehicle: Vehicle:
+	get:
+		return trip.vehicle() if trip != null else null
+
+var _lane: RoadNetwork.Lane            # a rua e o lugar nela em que vai encostar
+var _at := 0.0
+var _pull := 0.0
+var _meet := Vector3.ZERO
 var _dir := Vector3.FORWARD
-var _s := 0.0                          # metros até o ponto de parada
-var _v := 0.0
-var _timer := DELAY
-var _wait_t := 0.0                     # há quanto tempo alguém está na frente
-var _passengers: Array[Dictionary] = []  # {npc, path, i, wait}: quem está indo para a porta de trás
 var _side := Vector3.RIGHT             # lado da calçada
+var _timer := DELAY
+var _tries := 0
+var _t := 0.0                          # segundos nesta fase
+var _hurt_t := 0.0
+var _carried := false                  # leva alguém
+var _passengers: Array[Dictionary] = []  # {npc, path, i, wait}: quem está indo para a porta de trás
 var _walk_i := 0
 var _officer_path := PackedVector3Array()
-var _stuck := 0.0                  # segundos parada por causa de alguém na pista
 var _walk_t := 0.0                 # tempo que o policial ainda tem para chegar (depois, dá-se por chegado)
 
 
@@ -67,6 +73,7 @@ func request(p_layout: CityLayout, p_crowd: Crowd, near: Vector3, p_kind: String
 	_timer = delay
 	layout = p_layout
 	crowd = p_crowd
+	traffic = Traffic.current
 	var base := near
 	# no morro, a referência é a saída para o asfalto
 	if layout.ped != null and not layout.is_carriageway(near.x, near.z):
@@ -75,7 +82,7 @@ func request(p_layout: CityLayout, p_crowd: Crowd, near: Vector3, p_kind: String
 			var ex := layout.ped.exit_of(n)
 			if float(ex[0]) >= 0.0:
 				base = ex[1]
-	if not _choose_stop(base):
+	if traffic == null or not _choose_stop(base):
 		return false
 	var list: Array = PoliceText.node("apoio/socorristas" if kind == "ambulancia" else "apoio/oficiais")
 	var o: Dictionary = list[randi() % list.size()]
@@ -84,81 +91,97 @@ func request(p_layout: CityLayout, p_crowd: Crowd, near: Vector3, p_kind: String
 	return true
 
 
-## Compara os pontos de parada das ruas em volta, nos dois sentidos, e fica com o de menor caminhada. Em linha
-## reta não serve: a rua mais próxima pode estar do outro lado do quarteirão, e a pessoa daria a volta inteira.
-## Uma chegada melhor (mais pista à frente, começo fora da vista) compensa uns metros a mais a pé.
+# ------------------------------------------------------------------ onde parar
+
+## Compara os lugares das ruas em volta e fica com o de menor caminhada. Em linha reta não serve: a rua mais
+## próxima pode estar do outro lado do quarteirão, e a pessoa daria a volta inteira.
 func _choose_stop(base: Vector3) -> bool:
-	var q := Vector2(base.x, base.z)
-	var roads: Array = []
-	for rd: Dictionary in layout.roads + layout.avenue:
-		var r: Rect2 = rd.rect
-		if rd.kind == "segment" and maxf(r.size.x, r.size.y) >= 20.0:
-			roads.append([q.distance_to(q.clamp(r.position, r.end)), rd])
-	roads.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
-	var best: Dictionary = {}
-	for o: Array in roads.slice(0, CHOICES):
-		if not best.is_empty() and float(o[0]) - ENTRANCE > float(best.cost):
+	var lanes: Array = []
+	for r: float in [SEARCH, SEARCH * 3.0]:
+		for l in layout.streets.lanes_near(base, r, true):
+			if l.right == null and l.length > VehicleCatalog.half_size(kind).z * 2.0 + 6.0:
+				lanes.append([l.at(RoadNetwork.project(l, base)).distance_to(Vector3(base.x, 0.0, base.z)), l])
+		if not lanes.is_empty():
+			break
+	lanes.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var best := INF
+	for o: Array in lanes.slice(0, CHOICES):
+		if float(o[0]) - ENTRANCE > best:
 			break          # nem em linha reta compensaria
-		for stop: Dictionary in _stops(o[1], q):
-			var path := _on_foot(base, _beside(stop))
-			stop.cost += base.distance_to(path[0]) + PedGraph.length_of(path)
-			if best.is_empty() or stop.cost < best.cost:
-				best = stop
-	if best.is_empty():
+		var l: RoadNetwork.Lane = o[1]
+		for left: bool in [false, true] if l.count == 1 and l.road.has("oneway") else [false]:
+			var stop := _stop_on(l, base, left)
+			var path := _on_foot(base, stop.meet)
+			var cost: float = stop.cost + base.distance_to(path[0]) + PedGraph.length_of(path)
+			if cost < best:
+				best = cost
+				_lane = l
+				_at = stop.at
+				_pull = stop.pull
+				_meet = stop.meet
+	if best == INF:
 		return false
-	street = String(best.street)
-	stop_point = best.point
-	_dir = best.dir
-	_side = best.side
-	_s = best.run
+	street = String(_lane.road.name)
+	_dir = _lane.dir
+	var right := Vector3(-_dir.z, 0.0, _dir.x)
+	_side = right if _pull >= 0.0 else -right
+	stop_point = _lane.at(_at) + right * _pull
 	return true
 
 
-## Os pontos de parada de uma rua, na mão da direita de cada sentido. "cost" sai negativo: o quanto a chegada
-## por ali é boa; com pista de menos à frente, piora (a viatura surgiria perto demais).
-func _stops(rd: Dictionary, q: Vector2) -> Array[Dictionary]:
-	var r: Rect2 = rd.rect
-	var along_x := String(rd.axis) == "x"
-	var out: Array[Dictionary] = []
-	for sgn: float in ([rd.oneway] if rd.has("avenue") else [1.0, -1.0]):
-		var dir := Vector3(sgn, 0, 0) if along_x else Vector3(0, 0, sgn)
-		var right := Vector3(-dir.z, 0, dir.x)
-		var half := (r.size.y if along_x else r.size.x) * 0.5
-		# ao lado dos carros parados; na avenida da orla não há, e ela encosta no meio-fio
-		var lane := half - 1.5
-		if RoadNetwork.parks(rd):
-			lane = maxf(half - 3.5, 1.2) if half < 7.0 else half - 3.6
-		var c := r.get_center()
-		var p := Vector3(clampf(q.x, r.position.x + 8.0, r.end.x - 8.0), 0.0, c.y) if along_x \
-			else Vector3(c.x, 0.0, clampf(q.y, r.position.y + 8.0, r.end.y - 8.0))
-		p += right * lane
-		var run := 0.0
-		while run < MAX_RUN:
-			var b := p - dir * (run + 4.0)
-			if not layout.is_carriageway(b.x, b.z):
+## O melhor lugar de uma faixa perto de `base`: fora da esquina, da faixa de pedestres e do ponto de ônibus, e onde
+## não haja carro estacionado entre a viatura e a calçada. `left`: do lado esquerdo (rua de mão única).
+func _stop_on(l: RoadNetwork.Lane, base: Vector3, left: bool) -> Dictionary:
+	var half := VehicleCatalog.half_size(kind)
+	var space := traffic.room_of(l)
+	var room := maxf((space.x if left else space.y) - half.x - 0.15, 0.02)
+	var low := half.z + 1.0
+	var high := maxf(l.length - half.z - 1.0, low)
+	var want := clampf(RoadNetwork.project(l, base), low, high)
+	var tight := 0.0 if l.count > 1 or (space.y if left else space.x) + room - half.x > TrafficCar.PASSAGE else float(NOT_HERE.aperto)
+	var best := {"cost": INF}
+	for k in 21:
+		@warning_ignore("integer_division")
+		var s := want + SLIDE * float((k + 1) / 2) * (1.0 if k % 2 == 1 else -1.0)
+		if s < low or s > high:
+			continue
+		var cost := absf(s - want) * 0.5 + tight
+		if l.walks.any(func(w: Vector3) -> bool: return s + half.z + 0.5 > w.x and s - half.z - 0.5 < w.y):
+			cost += float(NOT_HERE.travessia)
+		for st in layout.bus.stops:
+			if st.lane == l and absf(s - st.door + layout.bus.front_door) < half.z + layout.bus.half.z + 2.0:
+				cost += float(NOT_HERE.ponto)
+		var meet := _beside(l, s, left)
+		for c in traffic.fleet.parked_near(l.at(s) + (meet - l.at(s)) * 0.6, 4.0):
+			if absf((c.at.origin - meet).dot(l.dir)) < c.half.z + 0.55:
+				cost += float(NOT_HERE.estacionado)
 				break
-			run += 4.0
-		var good := 0.6 * minf(run / 60.0, 1.0) + (0.0 if crowd._in_view(p - dir * run) else 0.4)
-		# contra a mão só com a sirene, e se compensar
-		var wrong := 8.0 if rd.has("oneway") and float(rd.oneway) != sgn else 0.0
-		out.append({"street": rd.name, "point": p, "dir": dir, "side": right, "run": maxf(run, MIN_RUN),
-			"cost": maxf(MIN_RUN - run, 0.0) + wrong - ENTRANCE * good})
-	return out
+		if cost < float(best.cost):
+			best = {"cost": cost, "at": s, "pull": -room if left else room, "meet": meet}
+	return best
 
 
-## Onde o policial espera: na calçada, ao lado da viatura.
-func meeting_point() -> Vector3:
-	return _beside({"point": stop_point, "dir": _dir, "side": _side})
-
-
-func _beside(stop: Dictionary) -> Vector3:
-	var p: Vector3 = stop.point + stop.side * 2.6 + stop.dir * 0.4
+## Na calçada, ao lado da viatura.
+func _beside(l: RoadNetwork.Lane, s: float, left: bool) -> Vector3:
+	var off: float = RoadNetwork.lane_offsets(l.road)[l.index]
+	var curb := RoadNetwork.width_of(l.road) * 0.5 + (off if left else -off)
+	var p := l.at(s + 0.3) + Vector3(-l.dir.z, 0.0, l.dir.x) * (curb + 0.8) * (-1.0 if left else 1.0)
 	p.y = layout.surface_height(p.x, p.z)
 	return p
 
 
+## Onde o policial espera: na calçada, ao lado da viatura.
+func meeting_point() -> Vector3:
+	return _meet
+
+
 func is_ready() -> bool:
 	return phase == Phase.ON_SCENE
+
+
+## Quantos metros de rua faltam para chegar.
+func distance_left() -> float:
+	return trip.left() if trip != null and phase == Phase.COMING else INF
 
 
 ## A viatura para longe de `place` (no morro, onde não entra carro)? Quem desce vai até lá buscar.
@@ -167,82 +190,80 @@ func fetch_if_far(place: Vector3) -> void:
 		attend = place
 
 
+# ------------------------------------------------------------------ na rua
+
 func _physics_process(delta: float) -> void:
+	_t += delta
+	if phase != Phase.WAITING and vehicle == null:
+		_lost()
+		return
 	match phase:
 		Phase.WAITING:
 			_timer -= delta
 			if _timer <= 0.0:
-				_spawn_vehicle()
+				_send()
 		Phase.COMING:
-			var want := minf(SPEED, sqrt(maxf(0.0, 2.0 * BRAKE * _s)) + 0.25)
-			_v = move_toward(_v, 0.0, delta * 11.0) if _blocked() else minf(want, _v + delta * 6.0)
-			_s = maxf(0.0, _s - _v * delta)
-			vehicle.carry_to(stop_point - _dir * _s, _v * delta)
-			_stuck = _stuck + delta if _v < 0.1 and _s > 0.02 else 0.0
-			if _stuck > 2.5:
-				stop_point -= _dir * _s          # há alguém parado na pista: para antes e segue a pé
-				_s = 0.0
-			if _s <= 0.02:
-				_arrive()
+			_watch_trip(delta)
 		Phase.ON_SCENE:
 			_walk_officer(delta)
 		Phase.BOARDING:
 			_walk_officer(delta)
 			_board(delta)
 		Phase.LEAVING:
-			var stuck := _blocked()
-			_v = move_toward(_v, 0.0, delta * 11.0) if stuck else move_toward(_v, SPEED, delta * 2.6)
-			_ask_way(delta if stuck else -1.0)
-			vehicle.carry_to(vehicle.position + _dir * _v * delta, _v * delta)
-			_s += _v * delta
-			var p := vehicle.global_position + _dir * 4.0
-			if _s > 30.0 and (_s > 140.0 or not layout.is_carriageway(p.x, p.z) or not crowd._in_view(vehicle.global_position)):
-				left.emit()
-				queue_free()
+			if vehicle.global_position.distance_to(stop_point) > GONE_AT or _t > HURT:
+				_part()
 
 
-## Parada atrás de alguém: de tempos em tempos, um toque curto de sirene para pedir passagem.
-func _ask_way(delta: float) -> void:
-	if delta < 0.0:
-		_wait_t = 0.0
+## Põe a viatura na rua. Não achou de onde: tenta de novo daqui a pouco e, depois, aceita até um lugar à vista.
+func _send() -> void:
+	trip = ServiceTrip.new(kind, _lane, _at, _pull)
+	trip.crew = officer_name
+	_tries += 1
+	if not trip.set_out(traffic, _tries > 5):
+		trip = null
+		_timer = 0.7
 		return
-	var before := _wait_t
-	_wait_t += delta
-	if fmod(before, ASK_EVERY) < ASK_AFTER and fmod(_wait_t, ASK_EVERY) >= ASK_AFTER:
-		AudioManager.play_sfx_3d("sirene_curta", vehicle.global_position, -4.0, 1.1, 60.0)
-
-
-## Alguém na frente da viatura: ela freia e espera passar.
-func _blocked() -> bool:
-	return blocker() != null
-
-
-func blocker() -> Node3D:
-	var nose := vehicle.global_position + _dir * 2.3
-	var reach := 2.0 + _v * _v / 16.0
-	var list: Array[Node3D] = []
-	list.assign(crowd.people_near(nose + _dir * reach * 0.5, reach))
-	if WorldRegistry.player != null:
-		list.append(WorldRegistry.player)
-	for p in list:
-		var d := p.global_position - nose
-		var ahead := d.dot(_dir)
-		if ahead > -0.6 and ahead < reach and absf(d.dot(_side)) < 1.25 and absf(d.y) < 2.0:
-			return p
-	return null
-
-
-func _spawn_vehicle() -> void:
+	trip.arrived.connect(_arrive)
 	phase = Phase.COMING
-	_v = SPEED
-	vehicle = Vehicle.new()
-	vehicle.setup({"id": "", "kind": kind, "pos": stop_point - _dir * _s, "yaw": CityLayout.yaw_from_dir(_dir),
-		"color": Color(0.95, 0.95, 0.95), "plate": randi() % VehicleCatalog.PLATES})
-	add_child(vehicle)
-	vehicle.set_siren(true)
-	vehicle.headlights = TimeOfDay.night > 0.35
-	vehicle.set_engine(true)
-	AudioManager.play_sfx_3d("sirene_curta", stop_point - _dir * minf(_s, 30.0), 2.0, 1.0, 140.0)
+	_t = 0.0
+	_hurt_t = 0.0
+
+
+## A caminho: se bateu e não consegue voltar para a rua, ou não chega nunca, o policial segue a pé ou vem outra.
+func _watch_trip(delta: float) -> void:
+	_hurt_t = _hurt_t + delta if trip.car.loose else 0.0
+	if _hurt_t < HURT and _t < LATE and not trip.lost:
+		return
+	if vehicle.global_position.distance_to(_meet) < ServiceTrip.WALKABLE and vehicle.is_parked():
+		_arrive()
+	elif not traffic.sees(trip.car) or _hurt_t > HURT * 2.0 or _t > LATE * 2.0:
+		var car := trip.car
+		trip.car = null
+		if traffic.sees(car):
+			traffic.end_trip(car)          # fica para trás, como qualquer carro batido
+		else:
+			traffic.drop(car)
+		phase = Phase.WAITING
+		_timer = 1.0
+
+
+## A viatura sumiu da rua (o trânsito recomeçou). A caminho, vem outra; já aqui, a cena se desfaz.
+func _lost() -> void:
+	if phase != Phase.COMING:
+		remove_now()
+		return
+	phase = Phase.WAITING
+	_timer = 1.0
+
+
+## Já vai longe: o carro segue no trânsito, e a cena acabou.
+func _part() -> void:
+	trip.needed = false
+	if not trip.urgent and not trip.car.lane.blind:
+		traffic.end_trip(trip.car)
+	trip = null
+	left.emit()
+	queue_free()
 
 
 ## Farda do Grupamento para quem vem ajudar; o rosto e a pele são sorteados.
@@ -254,10 +275,32 @@ static func officer_look(gender: String) -> Dictionary:
 	}
 
 
+## Parou: a cena fica onde ela está de fato, que pode ser antes do lugar escolhido.
+func _anchor() -> void:
+	var xf := vehicle.global_transform
+	stop_point = Vector3(xf.origin.x, 0.0, xf.origin.z)
+	_dir = Vector3(-xf.basis.z.x, 0.0, -xf.basis.z.z).normalized()
+	var left := _pull < 0.0
+	_side = Vector3(-_dir.z, 0.0, _dir.x) * (-1.0 if left else 1.0)
+	if trip.car.lane.junction == null and not trip.car.loose:
+		_meet = _beside(trip.car.lane if left else LanePath.curbside(trip.car.lane), trip.car.s, left)
+
+
+## Da porta do motorista até a calçada: direto, ou pela frente do carro.
+func _way_to_curb() -> PackedVector3Array:
+	if _pull < 0.0:
+		return PackedVector3Array([meeting_point()])
+	var nose := _dir * (vehicle.dims.z * 0.5 + 0.65)
+	var flank := _side * (vehicle.dims.x * 0.5 + 0.4)
+	return PackedVector3Array([stop_point - flank + nose, stop_point + flank + nose, meeting_point()])
+
+
 func _arrive() -> void:
 	phase = Phase.ON_SCENE
-	vehicle.carry_to(vehicle.position, 0.0)
+	_t = 0.0
+	_anchor()
 	vehicle.set_engine(false)
+	vehicle.manned = false
 	vehicle.swing_door(0)
 	var look := officer_look(officer_gender)
 	if kind == "ambulancia":
@@ -266,11 +309,11 @@ func _arrive() -> void:
 	officer = crowd.borrow(a, "princesa")
 	officer.take_over(self)
 	officer.display_name = officer_name
-	# desce pelo lado do motorista (a pista) e dá a volta pela frente do carro
-	var door := stop_point - _side * 1.35 + _dir * 0.3
+	var door := vehicle.door_point(0)
+	door.y = layout.surface_height(door.x, door.z)
 	officer.place(door, CityLayout.yaw_from_dir(_dir), false)
 	officer.rig.pose = "idle"
-	_officer_path = PackedVector3Array([stop_point - _side * 1.3 + _dir * 2.9, stop_point + _side * 1.3 + _dir * 2.9, meeting_point()])
+	_officer_path = _way_to_curb()
 	if attend != null:
 		var to := _attend_point()
 		var back := meeting_point() - to
@@ -341,13 +384,14 @@ func take(npc: NPC) -> void:
 
 func take_all(list: Array[NPC]) -> void:
 	var longest := 0.0
+	_carried = true
 	for i in list.size():
 		var n := list[i]
 		n.take_over(self)
 		n.rig.look_target = null
 		var seated := n.is_seated()
 		n.stand_up()
-		var door := stop_point + _side * 1.15 - _dir * (0.7 if i == 0 else 1.5)
+		var door := stop_point + _side * (vehicle.dims.x * 0.5 + 0.28) - _dir * (0.7 if i == 0 else 1.5)
 		door.y = layout.surface_height(door.x, door.z)
 		var path := _on_foot(n.global_position, door)
 		longest = maxf(longest, n.global_position.distance_to(path[0]) + PedGraph.length_of(path))
@@ -355,15 +399,17 @@ func take_all(list: Array[NPC]) -> void:
 	_go_back(longest)
 
 
-## Quem desceu volta ao volante. `walk`: metros que os passageiros têm de andar.
-func _go_back(walk: float = 0.0) -> void:
+## Quem desceu volta ao volante. `metres`: quanto os passageiros têm de andar.
+func _go_back(metres: float = 0.0) -> void:
 	phase = Phase.BOARDING
-	_timer = 8.0 + walk / 0.9
+	_timer = 8.0 + metres / 0.9
 	_officer_path = PackedVector3Array()
 	if officer != null and officer.global_position.distance_to(meeting_point()) > 3.0:
 		_officer_path.append_array(_on_foot(officer.global_position, meeting_point()))
-	_officer_path.append_array(PackedVector3Array([stop_point + _side * 1.3 + _dir * 2.9, stop_point - _side * 1.3 + _dir * 2.9,
-		stop_point - _side * 1.35 + _dir * 0.3]))
+	var back := _way_to_curb()
+	back.reverse()
+	_officer_path.append_array(back.slice(1))
+	_officer_path.append(vehicle.door_point(0))
 	_walk_i = 0
 
 
@@ -381,8 +427,14 @@ func dismiss() -> void:
 	elif phase == Phase.ON_SCENE:
 		_go_back(officer.global_position.distance_to(meeting_point()))
 	elif phase == Phase.COMING:
-		phase = Phase.LEAVING
-		_s = 0.0
+		stop_point = vehicle.global_position
+		_drive_away()
+
+
+func _drive_away() -> void:
+	phase = Phase.LEAVING
+	_t = 0.0
+	trip.leave(kind == "ambulancia" and _carried)
 
 
 ## Ninguém para ver: as caminhadas acabam na hora, para não segurar a rua à toa.
@@ -413,16 +465,15 @@ func _board(delta: float) -> void:
 			vehicle.swing_door(0)
 			crowd.dismiss(officer, false)
 			officer = null
-		vehicle.set_siren(false)
+		vehicle.manned = true
 		vehicle.set_engine(true)
-		phase = Phase.LEAVING
-		_s = 0.0
-		_v = 0.0
+		_drive_away()
 
 
 ## Remove tudo na hora (teletransporte, fim da partida).
 func remove_now() -> void:
 	_send_people_away()
+	_take_off_street()
 	left.emit()
 	queue_free()
 
@@ -437,5 +488,12 @@ func _send_people_away() -> void:
 	_passengers.clear()
 
 
+func _take_off_street() -> void:
+	if trip != null and trip.car != null and is_instance_valid(traffic) and traffic.is_inside_tree():
+		traffic.drop(trip.car)
+	trip = null
+
+
 func _exit_tree() -> void:
 	_send_people_away()      # a viatura some junto; os NPCs voltam ao pool
+	_take_off_street()

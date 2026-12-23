@@ -52,6 +52,7 @@ class Lane:
 	var count := 1                           # faixas neste sentido
 	var free_side := 0.0                     # metros livres à direita (para encostar)
 	var open := true
+	var blind := false                       # rua sem volta: o trânsito não entra, só quem vai parar nela
 	var edge := 0                            # −1 nasce na borda do mapa, 1 acaba nela
 
 	func at(s: float) -> Vector3:
@@ -443,6 +444,7 @@ func _close_dead_ends() -> void:
 					queue.append(o)
 	for l in lanes:
 		l.open = seen[l][0] and seen[l][1]
+		l.blind = seen[l][0] and not seen[l][1]
 
 
 func _index() -> void:
@@ -462,7 +464,7 @@ func _index() -> void:
 			s += 6.0
 	for l in lanes:
 		for o in l.next:
-			if l.open and o.open:
+			if l.open and (o.open or o.blind) or l.blind:
 				astar.connect_points(l.id, o.id, false)
 		if l.right != null and l.open:
 			astar.connect_points(l.id, l.right.id)
@@ -499,9 +501,12 @@ func link_crossings(crossings: Array[Dictionary]) -> void:
 
 # ------------------------------------------------------------------ consultas
 
-## Faixas abertas que passam a até `r` metros de `p`.
-func lanes_near(p: Vector3, r: float) -> Array[Lane]:
+## Faixas abertas que passam a até `r` metros de `p`, mais ou menos (`blind`: também as das ruas sem volta).
+func lanes_near(p: Vector3, r: float, blind: bool = false) -> Array[Lane]:
 	var out: Array[Lane] = []
+	if blind:
+		out.append_array(lanes.filter(func(l: Lane) -> bool:
+			return l.blind and l.junction == null and l.at(project(l, p)).distance_to(Vector3(p.x, 0.0, p.z)) < r))
 	var a := _cell(p - Vector3(r, 0, r))
 	var b := _cell(p + Vector3(r, 0, r))
 	for x in range(a.x, b.x + 1):
@@ -557,6 +562,39 @@ func route(from: Lane, to: Lane) -> Array[Lane]:
 	var out: Array[Lane] = []
 	for id in astar.get_id_path(from.id, to.id):
 		out.append(lanes[id])
+	return out
+
+
+## Lugares de onde se chega a `s` metros da faixa `to` andando de `least` a `most` metros, de `step` em `step`:
+## [faixa, metros nela, distância a andar]. Do mais perto ao mais longe.
+func upstream(to: Lane, s: float, least: float, most: float, step: float = 9.0) -> Array:
+	var out: Array = []
+	var seen := {}
+	var queue: Array = [[0.0, to, s]]        # [distância do fim do trecho até lá, faixa, onde o trecho acaba]
+	while not queue.is_empty():
+		var near := 0
+		for i in queue.size():
+			if queue[i][0] < queue[near][0]:
+				near = i
+		var d: float = queue[near][0]
+		var l: Lane = queue[near][1]
+		var end: float = queue[near][2]
+		queue.remove_at(near)
+		if seen.has(l) or d > most:
+			continue
+		seen[l] = true
+		if l.junction == null:
+			var back := maxf(least - d, 0.0)
+			while back <= end and d + back <= most:
+				out.append([l, end - back, d + back])
+				back += step
+		for p in l.prev:
+			if (p.open or p.blind) and not seen.has(p):
+				queue.append([d + end, p, p.length])
+				for beside: Lane in [p.left, p.right] if p.junction == null else []:
+					if beside != null and not seen.has(beside):
+						queue.append([d + end, beside, beside.length])
+	out.sort_custom(func(a: Array, b: Array) -> bool: return a[2] < b[2])
 	return out
 
 

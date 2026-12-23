@@ -294,8 +294,8 @@ func _update_crowd() -> void:
 
 func _update_status() -> void:
 	var c := director.custody
-	var a := director.accident
-	var crash := director.crash.status_text() if director.crash != null else ""
+	var a := director.road.accident
+	var crash := director.road.crash.status_text() if director.road.crash != null else ""
 	_status.visible = c != null or a != null or crash != ""
 	if not _status.visible:
 		return

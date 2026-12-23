@@ -287,7 +287,7 @@ func _quase() -> void:
 		if t > 1.0:
 			session.driving.autopilot = {"accel": 0.8, "steer": 0.0, "handbrake": false}
 	_check(not o.loose and o.body.awake == null, "não voltou para a faixa (solto %s, batida %.1f)" % [o.loose, o.hit])
-	_check(o.hit <= 0.0 and police.crash == null, "contou batida onde não houve (%.1f)" % o.hit)
+	_check(o.hit <= 0.0 and police.road.crash == null, "contou batida onde não houve (%.1f)" % o.hit)
 	_check(o.v > 2.0, "não seguiu viagem (%s, %.1f m/s)" % [o.why, o.v])
 	print("  acordou: %s" % woke)
 	_end_drive()
@@ -308,15 +308,15 @@ func _batida() -> void:
 		await _until(func() -> bool: return o.hit > 0.0, 6.0)
 		session.driving.autopilot = {"accel": 0.0, "steer": 0.0, "handbrake": true}
 		_check(o.hit > 2.0 and o.body.awake != null and o.body.awake.visual.dent_count() > 0, "não amassou (%.1f)" % o.hit)
-		if not _check(police.crash != null and police.crash.was_still, "a cena da batida não começou"):
+		if not _check(police.road.crash != null and police.road.crash.was_still, "a cena da batida não começou"):
 			return
-		await _until(func() -> bool: return police.crash.phase == CarCrash.Phase.WAITING, 15.0)
-		_check(police.crash.npc != null and police.crash.npc.global_position.distance_to(o.position()) < 4.5, "o motorista não desceu para ver")
-		_check(police.crash.status_text() != "", "a HUD não diz o que fazer")
+		await _until(func() -> bool: return police.road.crash.phase == CarCrash.Phase.WAITING, 15.0)
+		_check(police.road.crash.npc != null and police.road.crash.npc.global_position.distance_to(o.position()) < 4.5, "o motorista não desceu para ver")
+		_check(police.road.crash.status_text() != "", "a HUD não diz o que fazer")
 		session.driving.autopilot = {}
 		session.driving.leave()
 		await _until(func() -> bool: return session.driving.phase == Driving.Phase.ON_FOOT, 8.0)
-		var crash := police.crash
+		var crash := police.road.crash
 		var before := int(GameState.reputation.comunidade)
 		player.global_position = crash.npc.global_position + Vector3(0, 0.05, 1.6)
 		player.velocity = Vector3.ZERO
@@ -330,8 +330,8 @@ func _batida() -> void:
 			_check(not _acts().has("perguntar"), "a pergunta continuou na lista")
 		await _choose(act)
 		await _advance_to_end()
-		await _until(func() -> bool: return police.crash == null, 12.0)
-		_check(police.crash == null, "a cena da batida não acabou")
+		await _until(func() -> bool: return police.road.crash == null, 12.0)
+		_check(police.road.crash == null, "a cena da batida não acabou")
 		var gain := int(GameState.reputation.comunidade) - before
 		_check(gain > 0 if act == "assumir" else gain < 0, "%s mudou a comunidade em %d" % [act, gain])
 		o.alarm = 0.0
@@ -357,13 +357,13 @@ func _fuga() -> void:
 	o.alarm_at = o.position() + o.forward() * 5.0
 	session.driving.autopilot = {"accel": 0.7, "steer": 0.0, "handbrake": false}
 	await _until(func() -> bool: return o.hit > 0.0, 6.0)
-	_check(police.crash != null, "a cena da batida não começou")
+	_check(police.road.crash != null, "a cena da batida não começou")
 	await _seconds(2.5)
 	var before := int(GameState.reputation.comunidade)
 	var car: Vehicle = st.car
 	session.driving.autopilot = {"accel": 0.0, "steer": 0.0, "handbrake": false}
 	car.place(Vector3(-100, 0.1, 25.5), PI * 0.5)
-	await _until(func() -> bool: return police.crash == null, 12.0)
+	await _until(func() -> bool: return police.road.crash == null, 12.0)
 	_check(police.last_outcome == "batida_fugiu" and int(GameState.reputation.comunidade) < before, "ir embora não teve consequência (%s)" % police.last_outcome)
 	_end_drive()
 
@@ -385,12 +385,12 @@ func _a_caminho() -> void:
 	o.alarm_at = o.position() + o.forward() * 5.0
 	session.driving.autopilot = {"accel": 0.7, "steer": 0.0, "handbrake": false}
 	await _until(func() -> bool: return o.hit > 0.0, 6.0)
-	_check(police.crash != null and police.calls.state == CallDirector.State.ACTIVE, "a batida não começou, ou derrubou o chamado")
+	_check(police.road.crash != null and police.calls.state == CallDirector.State.ACTIVE, "a batida não começou, ou derrubou o chamado")
 	await _seconds(1.0)
 	var before := int(GameState.reputation.comunidade)
 	session.driving.autopilot = {"accel": 0.0, "steer": 0.0, "handbrake": false}
 	car.place(Vector3(-100, 0.1, 25.5), PI * 0.5)
-	await _until(func() -> bool: return police.crash == null, 12.0)
+	await _until(func() -> bool: return police.road.crash == null, 12.0)
 	_check(police.last_outcome == "batida_chamado", "seguiu para o chamado e virou '%s'" % police.last_outcome)
 	_check(int(GameState.reputation.comunidade) >= before, "avisar a Central custou %d com a comunidade" % (int(GameState.reputation.comunidade) - before))
 	_check(police.calls.state == CallDirector.State.ACTIVE, "o chamado se perdeu no caminho")
@@ -408,7 +408,7 @@ func _imprudente() -> void:
 		var o: TrafficCar = st.other if i == 0 else traffic.spawn("hatch", l, 28.0 + i * 24.0)
 		if _check(o != null, "não surgiu o carro %d" % i):
 			o.v = 0.0
-			police.on_car_struck(o, car, 3.0)
+			police.road.on_car_struck(o, car, 3.0)
 			_check((int(GameState.reputation.corporacao) < before) == (i == 2), "com %d batidas, a corporação foi de %d a %d" % [i + 1, before, int(GameState.reputation.corporacao)])
 	_check(GameState.service_total("batidas") == logged + 3, "a folha de serviço não contou as batidas")
 	_end_drive()
@@ -431,7 +431,7 @@ func _sirene() -> void:
 		var street: RoadNetwork.Lane = st.lane
 		var rushed := false
 		var t := 0.0
-		while t < (4.0 if where == NARROW else 6.0):
+		while t < (4.0 if where == NARROW else 8.0):
 			await get_tree().physics_frame
 			t += STEP
 			_follow(car, o, 9.0)

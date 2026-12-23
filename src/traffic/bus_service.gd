@@ -33,9 +33,6 @@ func _init(t: Traffic) -> void:
 
 
 func tick(dt: float, hour: float) -> void:
-	for t in trips:
-		if t.car != null:
-			t.step(dt)
 	_t -= dt
 	if _t > 0.0:
 		return
@@ -61,9 +58,7 @@ func show(warm: bool) -> void:
 		if l.junction != null or l.length < net.half.z * 2.0 + 2.0 or traffic.is_closed(l):
 			continue
 		if traffic.may_appear(l.at(float(spot[1])), l.dir, net.half.z, warm):
-			var car := traffic.spawn(BusNetwork.MODEL, l, float(spot[1]), t)
-			if car != null:
-				t.enter_street(car)
+			traffic.spawn(BusNetwork.MODEL, l, float(spot[1]), t)
 
 
 # ------------------------------------------------------------------ quantos na rua

@@ -19,6 +19,7 @@
 #      transito_*   sinais, motoristas que não batem nem furam o vermelho, pedestre que espera a vez;
 #                   batida com e sem fuga, corredor para a sirene, tiro por perto, Ventura na frente
 #      onibus_*     as linhas, os pontos, parada com portas abertas, quem sobe e desce, batida com passageiros
+#      apoio_*      viatura de apoio e ambulância pelo trânsito: fila, vermelho, rua sem saída, bloqueio, batida
 #      policia      ficha, reação, revista, custódia, viatura de apoio, folha de serviço
 #      chamados_*   cada tipo de chamado da Central, por todos os caminhos, até o desfecho
 #      perseguicao_* rua, praia, centro e morro; rendição, esconderijo, fuga
@@ -89,6 +90,8 @@ teste transito_reacao        traffic _quase _batida _fuga _a_caminho _imprudente
 teste transito_fluxo         traffic _sinais _fluxo _madrugada _travessia _na_frente
 teste onibus_linhas          bus _mapa _volta _contorno _agenda
 teste onibus_paradas         bus _parada _regresso _escala _acidente
+teste apoio_viagem           support _chega _leva _ambulancia _esquerda _sem_volta
+teste apoio_imprevistos      support _vermelho _na_fila _bloqueada _abalroada _recomeca
 teste chamados_som           calls som_alto discussao central
 teste chamados_furto         calls furto perdida
 teste confronto_tiroteio     combat _with_partner _player_falls _shootout _blowup

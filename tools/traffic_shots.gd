@@ -1,7 +1,7 @@
 extends "res://tools/shot_stage.gd"
 ## Fotos do trânsito (validação visual): avenidas e ruas com carros, semáforos, gente atravessando, sirene e
 ## batida.
-##   xvfb-run godot --fixed-fps 20 --path . res://tools/traffic_shots.tscn -- <pasta> ruas sinal travessia ...
+##   xvfb-run godot --fixed-fps 20 --path . res://tools/traffic_shots.tscn -- <pasta> ruas sinal travessia ponto batida apoio ...
 ## HORA e CLIMA (variáveis de ambiente) mudam a cena.
 
 var traffic: Traffic
@@ -119,14 +119,14 @@ func _batida() -> void:
 	session.driving.autopilot = {"accel": 0.0, "steer": 0.0, "handbrake": true}
 	await _seconds(0.5)
 	await _shot("batida_1_volante")
-	await _until(func() -> bool: return police.crash != null and police.crash.phase == CarCrash.Phase.WAITING, 15.0)
-	if police.crash == null:
+	await _until(func() -> bool: return police.road.crash != null and police.road.crash.phase == CarCrash.Phase.WAITING, 15.0)
+	if police.road.crash == null:
 		push_error("fotos] sem batida")
 		return
 	session.driving.autopilot = {}
 	session.driving.leave()
 	await _until(func() -> bool: return session.driving.phase == Driving.Phase.ON_FOOT, 8.0)
-	var n := police.crash.npc
+	var n := police.road.crash.npc
 	var right := Vector3(-l.dir.z, 0, l.dir.x)
 	session.camera_rig.set_shot(n.global_position + right * 5.0 - l.dir * 5.5 + Vector3(0, 1.9, 0), o.position() + Vector3(0, 0.6, 0), 0.0, true, 56.0)
 	await _seconds(0.5)
@@ -140,6 +140,58 @@ func _batida() -> void:
 	await _shot("batida_3_conversa")
 	await _to_choice()
 	await _shot("batida_4_escolha")
+
+
+## A viatura de apoio: abrindo caminho na avenida, encostada com o policial na calçada, e indo embora. PEDIDO =
+## ambulancia fotografa a ambulância.
+func _apoio() -> void:
+	var kind := OS.get_environment("PEDIDO") if OS.has_environment("PEDIDO") else "viatura"
+	var at := Vector3(-60.0, 0.2, -140.6)
+	world.streamer.ensure_loaded(at)
+	player.teleport(at, 0.0)
+	await _seconds(0.5)
+	_run(12.0)
+	var u := SupportUnit.new()
+	world.entities_root.add_child(u)
+	u.set_physics_process(false)
+	u.delay = 0.0
+	if not u.request(world.layout, session.crowd, at, kind):
+		push_error("fotos] sem rua para o apoio")
+		return
+	for k in 40:
+		if u.trip == null:
+			u._send()
+			_run(0.4)
+	var car := u.trip.car
+	# sem desenhar, até ela estar no meio dos outros
+	var beside := func() -> int: return traffic.cars.filter(func(o: TrafficCar) -> bool: return o != car and o.position().distance_to(car.position() + car.forward() * 7.0) < 13.0).size()
+	var guard := 0
+	while guard < 60 * 40 and u.trip.phase == ServiceTrip.Phase.GOING and (beside.call() < 2 or car.position().distance_to(at) > 120.0):
+		_run(1.0 / 60.0)
+		guard += 1
+	var d := car.forward()
+	var right := Vector3(-d.z, 0, d.x)
+	world.streamer.ensure_loaded(car.position())
+	session.camera_rig.set_shot(car.position() + d * 17.0 + right * 1.0 + Vector3(0, 3.4, 0), car.position() + d * 1.0 + Vector3(0, 0.6, 0), 0.0, true, 52.0)
+	await _seconds(0.25)
+	await _shot("apoio_1_caminho")
+	guard = 0
+	while guard < 60 * 60 and u.trip.phase == ServiceTrip.Phase.GOING:
+		_run(1.0 / 60.0)
+		guard += 1
+	u.set_physics_process(true)
+	await _until(func() -> bool: return u._walk_i >= u._officer_path.size() and u.officer != null, 16.0)
+	d = u._dir
+	right = Vector3(-d.z, 0, d.x)
+	session.camera_rig.set_shot(u.meeting_point() + d * 6.6 + right * 1.6 + Vector3(0, 1.75, 0), u.stop_point - d * 0.4 + right * 1.0 + Vector3(0, 0.8, 0), 0.0, true, 56.0)
+	await _seconds(0.5)
+	await _shot("apoio_2_calcada")
+	u.dismiss()
+	await _until(func() -> bool: return u.phase == SupportUnit.Phase.LEAVING, 14.0)
+	await _until(func() -> bool: return car.position().distance_to(u.stop_point) > 6.0, 12.0)
+	session.camera_rig.set_shot(u.stop_point - d * 7.0 - right * 3.0 + Vector3(0, 2.2, 0), car.position() + d * 8.0 + Vector3(0, 0.8, 0), 0.0, true, 56.0)
+	await _seconds(0.3)
+	await _shot("apoio_3_sai")
 
 
 ## Uma parada de ônibus: chegando, com as portas abertas e gente subindo e descendo, e saindo. PONTO escolhe qual.
@@ -172,7 +224,6 @@ func _ponto() -> void:
 	if car == null:
 		push_error("fotos] sem ônibus")
 		return
-	trip.enter_street(car)
 	await _until(func() -> bool: return trip._boarding != null, 5.0)
 	trip._boarding._coming = [{"row": 5}, {"row": 30}]
 	await _until(func() -> bool: return trip.gap() < 9.0, 20.0)
@@ -208,7 +259,6 @@ func _onibus() -> void:
 		traffic.buses.trips.append(trip)
 		var car := traffic.spawn(BusNetwork.MODEL, lane, 8.0 + i * 26.0, trip)
 		if car != null:
-			trip.enter_street(car)
 			trip._asked = true
 	await _seconds(1.2)
 	await _shot("onibus_1_frente")

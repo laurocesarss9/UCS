@@ -45,6 +45,7 @@ var siren := Siren.OFF
 var headlights := false
 var indicator := 0                    # −1 esquerda, 1 direita, 2 alerta
 var condition := MAX_CONDITION        # 0 = não anda mais
+var least := 0.0                      # menos que isto não fica (viatura em serviço: amassa, mas não quebra)
 var brake_light := false              # quem leva o carro por roteiro acende o freio
 var manned := false:                  # há gente dentro sem personagem próprio (motorista do trânsito, passageiros)
 	set(v):
@@ -257,19 +258,8 @@ func place(at: Vector3, yaw: float) -> void:
 	_announce()
 
 
-## Levado por um roteiro (viatura de apoio): sem física própria, as rodas giram pelo deslocamento.
-func carry_to(at: Vector3, distance: float) -> void:
-	position = at
-	var before := speed
-	speed = distance / maxf(get_physics_process_delta_time(), 0.001)
-	engine.coast(speed)
-	visual.roll(distance)
-	mover.put(global_transform, speed)
-	brake_light = speed < before - 0.01 or (speed < 0.1 and engine_on)
-	refresh_lights()
-
-
-## O mesmo para um carro do trânsito que já bateu e segue viagem: vai para `xf`, com as rodas esterçadas.
+## Levado pela faixa (viatura em serviço, carro do trânsito que já bateu): sem física própria, as rodas giram pelo
+## deslocamento e esterçam conforme a curva.
 func follow_road(xf: Transform3D, distance: float, steer: float) -> void:
 	global_transform = xf
 	speed = distance / maxf(get_physics_process_delta_time(), 0.001)
@@ -583,7 +573,7 @@ func _check_crash(v: Vector3, delta: float) -> void:
 
 
 func harm(amount: float) -> void:
-	condition = maxf(0.0, condition - amount)
+	condition = maxf(minf(least, condition), condition - amount)
 	if condition <= 0.0 and engine_on:
 		set_engine(false)
 	visual.set_condition(condition / MAX_CONDITION)

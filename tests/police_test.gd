@@ -454,7 +454,7 @@ func _test_stops() -> void:
 		u.fetch_if_far(p)
 		if world.district_at(p) == "sabia":
 			hill += 1 if u.attend != null else 0
-		elif walk > _to_nearest_road(p) * 1.5 + 25.0:
+		elif walk > _to_nearest_road(p) * 1.5 + 25.0 and not _is_cut_off(p):
 			far += 1          # deu a volta no quarteirão com uma rua ali do lado
 			print("    a %.0f m a pé: de %s até %s" % [walk, p.round(), u.stop_point.round()])
 		if absf(p.z - 225.0) < 4.0 and absf(p.x) < 500.0:
@@ -468,12 +468,24 @@ func _test_stops() -> void:
 	_check(hill > 20, "no morro, o policial sobe para buscar (%d lugares)" % hill)
 
 
+## Está numa rua a que não se chega de carro (começa no pé do morro, com a mão para fora)?
+func _is_cut_off(p: Vector3) -> bool:
+	var best: RoadNetwork.Lane = null
+	var gap := INF
+	for l in world.layout.streets.lanes:
+		var d := p.distance_to(l.at(RoadNetwork.project(l, p)))
+		if l.junction == null and d < gap:
+			gap = d
+			best = l
+	return not best.open and not best.blind
+
+
+## Até a rua mais perto em que se pode chegar de carro.
 func _to_nearest_road(p: Vector3) -> float:
-	var q := Vector2(p.x, p.z)
 	var best := INF
-	for rd: Dictionary in world.layout.roads + world.layout.avenue:
-		var r: Rect2 = rd.rect
-		best = minf(best, q.distance_to(q.clamp(r.position, r.end)))
+	for l in world.layout.streets.lanes_near(p, 200.0, true):
+		var d := p.distance_to(l.at(RoadNetwork.project(l, p)))
+		best = minf(best, maxf(d - RoadNetwork.width_of(l.road) * 0.5, 0.0))
 	return best
 
 

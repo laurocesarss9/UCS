@@ -198,6 +198,24 @@
         "imprensa": -2
       },
       "registro": "Direção imprudente: uma batida atrás da outra com a viatura"
+    },
+    "bateu_viatura": {
+      "rep": {
+        "corporacao": -3
+      },
+      "xp": 0,
+      "registro": "Batida na viatura que vinha dar apoio"
+    },
+    "bateu_ambulancia": {
+      "rep": {
+        "comunidade": -2,
+        "corporacao": -3
+      },
+      "xp": 0,
+      "filmado": {
+        "imprensa": -2
+      },
+      "registro": "Batida na ambulância que vinha atender um chamado"
     }
   },
   "plateia_batida": [
@@ -280,6 +298,18 @@
     "guincho": [
       "Esse aí não anda mais. Vou ligar pro guincho.",
       "Morreu de vez. Vou ter que chamar alguém pra rebocar."
+    ]
+  },
+  "apoio": {
+    "viatura": [
+      "Ventura! Somos nós! Olha por onde anda!",
+      "Pô, Ventura... você pediu apoio ou pediu demolição?",
+      "Carcará 14, você bateu na viatura que veio te ajudar. Tá todo mundo inteiro, mas isso vai pro papel."
+    ],
+    "ambulancia": [
+      "Isso aqui é uma ambulância! Tem gente esperando a gente chegar!",
+      "Cuidado! Cada minuto parado aqui é um minuto a mais de dor pra alguém!",
+      "Olha a rua, viatura! A maca tá aqui atrás!"
     ]
   }
 }

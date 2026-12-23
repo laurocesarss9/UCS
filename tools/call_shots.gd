@@ -137,7 +137,7 @@ func _mal_subito() -> void:
 	_choose("bom:mao")
 	await _to_end()
 	var m := scene as CallMedical
-	await _until(func() -> bool: return m._unit.phase == SupportUnit.Phase.COMING and m._unit._s < 6.0, 30.0)
+	await _until(func() -> bool: return m._unit.phase == SupportUnit.Phase.COMING and m._unit.distance_left() < 6.0, 30.0)
 	session.camera_rig.yaw = CityLayout.yaw_from_dir(m._unit.stop_point - player.global_position)
 	await _seconds(0.4)
 	await _shot(kind + "_5_ambulancia")

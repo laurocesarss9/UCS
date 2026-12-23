@@ -119,7 +119,7 @@ func _scene(hour: float) -> void:
 	await _until(func() -> bool: return police.custody != null, 8.0, true)
 	await _until(func() -> bool: return police.custody.support != null and police.custody.support.phase == SupportUnit.Phase.COMING, 14.0)
 	var s := police.custody.support
-	await _until(func() -> bool: return s._s < 9.0, 14.0)
+	await _until(func() -> bool: return s.distance_left() < 9.0, 14.0)
 	session.camera_rig.yaw = CityLayout.yaw_from_dir(s.stop_point - player.global_position)
 	await _seconds(0.3)
 	await _shot("10_viatura")

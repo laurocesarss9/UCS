@@ -382,7 +382,9 @@ VehicleCatalog ── modelos (dados), malhas por nível de detalhe, materiais
   └─ Fleet          todos os outros carros, parados ou no trânsito, em MultiMesh
        └─ Traffic   quem está na rua: lotação, faixas, vez nos cruzamentos      (TrafficCar, um por motorista)
             ├─ SignalPlan · TrafficLights · Crosswalks     sinais e faixas de pedestres
-            ├─ BusService · BusTrip · BusBoarding          linhas, viagens e embarque
+            ├─ RoadTrip                                    quem tem destino: por onde segue e onde encosta
+            │    ├─ BusTrip       ônibus de linha                          (BusService, BusBoarding)
+            │    └─ ServiceTrip   viatura e ambulância em serviço, com pressa          (Weaver)
             └─ TrafficSound · FleetLights                  som e luz dos carros da rua
 RoadNetwork ── faixas, conversões e cruzamentos, saídos do mapa          BusNetwork ── linhas e pontos
 RoadMover ── o veículo visto de fora: é nesta lista que pedestres e motoristas olham para se desviar
@@ -466,6 +468,20 @@ parte dos motoristas para e dá a vez a quem espera.
   quando há brecha.
 - Quem embarca e desembarca é gente da rotina: moradores que trabalham em outro bairro vão e voltam de ônibus.
 
+### Quem vem com pressa
+
+- A viatura de apoio e a ambulância são carros do trânsito com uma viagem (`ServiceTrip`): surgem de 60 a 330 m de
+  distância, fora da vista, e seguem o caminho pelas faixas até o lugar escolhido. Perto dele calam a sirene e ficam
+  só com as luzes. Dispensadas, viram carros comuns e somem como os outros.
+- `Weaver` acha por onde passar: olha 62 m à frente, trata quem está na pista como um muro com começo, fim e
+  velocidade, e escolhe a brecha mais larga até o próximo aperto. A rua adiante pode ser mais estreita; por isso ele
+  guarda os limites da pista por trecho.
+- No vermelho, elas diminuem, olham e passam; quem tem o verde dá a vez (`Traffic.claim`). Quem encostou antes do
+  cruzamento perde a reserva que tinha, para não segurar a rua.
+- O motorista comum só para de vez quando a sirene está a 24 m; até lá, segue encostado. Parar cedo demais prendia a fila
+  entre ele e a viatura.
+- Um carro que ninguém vê e que prende a viatura some; à vista, ela espera ou para a até 45 m, e quem desce vai a pé.
+
 ### Gente e carros
 
 - Pedestre pula para fora do caminho de um carro que vem na direção dele e reclama. Atropelado, cai, consciente
@@ -499,6 +515,7 @@ PoliceDirector ── quem está na mira do olhar, a ordem de parada, uma ocorr�
   ├─ Witnesses     a plateia: para, comenta, filma; muda a reputação do que foi feito
   ├─ CallDirector  chamados da Central                             (CallScene e um tipo por arquivo)
   ├─ Promises      o que Ventura prometeu a comerciantes, com hora marcada
+  ├─ RoadDuty      o que ele causa ao volante: atropelamento, batida, susto      (Accident, CarCrash)
   ├─ Gunplay       o equipamento na mão de Ventura                 (Firearm, Ballistics, CombatFx)
   └─ Confrontation um confronto armado (chamado de assalto ou operação de missão)
 ```
@@ -516,12 +533,12 @@ PoliceDirector ── quem está na mira do olhar, a ordem de parada, uma ocorr�
   Quem sai correndo do lado de Ventura não é segurado no primeiro instante (`Pursuit.LEAP`), e quem se solta
   da algema ainda o deixa sem equilíbrio (`Player.stagger`).
 - **Descrição é de roupa e de direção**, nunca de cor da pele (`Descriptor`).
-- **Viatura de apoio** (`SupportUnit`): vem em linha reta pela via, de fora da vista, e nunca na contramão
-  na avenida da orla. Para onde a caminhada é menor: compara as oito ruas mais próximas, nos dois sentidos,
-  pelo caminho das calçadas (a mais perto em linha reta pode ficar do outro lado do quarteirão), e aceita uns
-  metros a mais por uma chegada melhor. No morro, onde não entra carro, espera na boca da comunidade, e o
-  policial sobe para buscar a pessoa. Se alguém estiver parado na frente na hora de sair, dá um toque de
-  sirene e espera. A mesma classe faz a ambulância.
+- **Viatura de apoio** (`SupportUnit`): atravessa o trânsito de verdade (ver "Quem vem com pressa"). Para onde a
+  caminhada é menor: compara as oito ruas mais próximas pelo caminho das calçadas (a mais perto em linha reta pode
+  ficar do outro lado do quarteirão), foge de esquina, faixa de pedestres e ponto de ônibus, e na mão única encosta do
+  lado em que a pessoa está. No morro, onde não entra carro, espera na boca da comunidade, e o policial sobe para
+  buscar a pessoa. A mesma classe faz a ambulância. Se Ventura bate nela, a corporação cobra; motorista civil nenhum
+  desce.
 
 ### Chamados da Central
 

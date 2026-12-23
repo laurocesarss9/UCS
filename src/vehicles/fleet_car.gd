@@ -20,6 +20,7 @@ var body := RID()
 var row := PackedFloat32Array()         # linha pronta da MultiMesh (estacionado)
 var cell := Vector2i.ZERO
 var awake: Vehicle = null
+var pinned := false                     # em serviço: fica acordado, e não conta no limite da frota
 var owner: Object = null                # quem o leva (TrafficCar): a frota não o guarda sem avisar
 
 const DRIVER := 128                     # há alguém ao volante (figura dentro da malha)

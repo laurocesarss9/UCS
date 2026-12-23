@@ -40,26 +40,15 @@ class Stop:
 	var lines: Array[Line] = []
 
 
-class Line:
+class Line extends LanePath:
 	var id := ""
 	var name := ""
 	var sign := ""
 	var index := 0                       # fileira dela no letreiro
 	var loop := false
 	var count := Vector2i.ONE            # ônibus na rua: de dia e de noite
-	var path: Array[Lane] = []           # faixas e conversões em ordem; nas avenidas, a faixa em que ele anda
-	var cum := PackedFloat32Array()      # metros do começo da linha até cada uma
-	var length := 0.0
-	var start: Dictionary = {}           # id de faixa ou conversão → metros até o começo dela (com as faixas ao lado)
-	var turns: Dictionary = {}           # id da faixa → conversão por onde a linha segue
-	var keep: Dictionary = {}            # id da faixa → a faixa em que ele anda nesse trecho
 	var stops: Array[Stop] = []          # na ordem em que passa
 	var marks := PackedFloat32Array()    # e a quantos metros da linha fica cada um
-
-	## Faixa e metros nela, a `d` metros do começo da linha.
-	func spot(d: float) -> Array:
-		var i := clampi(cum.bsearch(d, false) - 1, 0, path.size() - 1)
-		return [path[i], clampf(d - cum[i], 0.0, path[i].length)]
 
 	## Quanto falta de `a` até `b` andando para a frente (negativo: acabou de passar). Na linha circular, o que ficou
 	## mais para trás que isso só chega na próxima volta.
@@ -112,73 +101,25 @@ func _add_line(def: Dictionary) -> void:
 		if hit.is_empty():
 			push_error("BusNetwork: a linha %s passa longe de qualquer rua em %s" % [l.id, v])
 			return
-		legs.append(_curbside(hit.lane))
+		legs.append(LanePath.curbside(hit.lane))
 	if l.loop:
 		legs.append(legs[0])
-	# trechos entre cruzamentos, cada um representado pela faixa do meio-fio
 	var roads: Array[Lane] = [legs[0]]
 	for i in legs.size() - 1:
 		var way := _net.route(legs[i], legs[i + 1])
 		if way.is_empty():
 			push_error("BusNetwork: a linha %s não tem caminho de %s a %s" % [l.id, def.via[i], def.via[(i + 1) % def.via.size()]])
 			return
-		for step in way:
-			if step.junction == null and _curbside(step) != roads[roads.size() - 1]:
-				roads.append(_curbside(step))
+		for step in LanePath.roads_of(way):
+			if step != roads[roads.size() - 1]:
+				roads.append(step)
 	if l.loop and roads.size() > 1:
 		roads.pop_back()
-	_trace(l, roads)
+	var wrong := l.trace(roads, l.loop)
+	if wrong != "":
+		push_error("BusNetwork: a linha %s %s" % [l.id, wrong])
+		return
 	lines.append(l)
-
-
-## Em cada trecho, por que conversão a linha segue e em que faixa o ônibus anda.
-func _trace(l: Line, roads: Array[Lane]) -> void:
-	for i in roads.size():
-		var side_by_side := abreast(roads[i])
-		var next: Lane = roads[(i + 1) % roads.size()] if l.loop or i + 1 < roads.size() else null
-		var ride: Lane = roads[i]
-		if next != null:
-			ride = null
-			for a in side_by_side:
-				for t in a.next:
-					if _curbside(t.next[0]) == next:
-						l.turns[a.id] = t
-						ride = a if ride == null else ride
-		if ride == null:
-			push_error("BusNetwork: a linha %s não passa da faixa %d para a %d" % [l.id, roads[i].id, next.id])
-			return
-		for a in side_by_side:
-			if l.start.has(a.id):
-				push_error("BusNetwork: a linha %s passa duas vezes pela faixa %d" % [l.id, a.id])
-			l.start[a.id] = l.length
-			l.keep[a.id] = ride
-		l.path.append(ride)
-		l.cum.append(l.length)
-		l.length += ride.length
-		if next != null:
-			for a in side_by_side:
-				if l.turns.has(a.id):
-					l.start[(l.turns[a.id] as Lane).id] = l.length
-			var t: Lane = l.turns[ride.id]
-			l.path.append(t)
-			l.cum.append(l.length)
-			l.length += t.length
-
-
-static func _curbside(l: Lane) -> Lane:
-	while l.right != null:
-		l = l.right
-	return l
-
-
-## As faixas do mesmo sentido, da do meio-fio para a de dentro.
-static func abreast(l: Lane) -> Array[Lane]:
-	var out: Array[Lane] = []
-	var a := _curbside(l)
-	while a != null:
-		out.append(a)
-		a = a.left
-	return out
 
 
 # ------------------------------------------------------------------ pontos
@@ -198,7 +139,7 @@ func _place_stops(layout: CityLayout) -> void:
 			continue
 		var st := Stop.new()
 		st.prop = pr
-		st.lane = _curbside(_net.nearest(pr.pos).lane)
+		st.lane = LanePath.curbside(_net.nearest(pr.pos).lane)
 		for l in lines:
 			if l.start.has(st.lane.id):
 				st.lines.append(l)
@@ -262,7 +203,7 @@ func _settle(layout: CityLayout, st: Stop) -> void:
 func _comes_inside(ln: Line, l: Lane) -> bool:
 	for id: int in ln.turns:
 		var to: Lane = (ln.turns[id] as Lane).next[0]
-		if _curbside(to) == l and _net.lanes[id] == ln.keep[id]:
+		if LanePath.curbside(to) == l and _net.lanes[id] == ln.keep[id]:
 			return to != l
 	return false
 

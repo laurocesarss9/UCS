@@ -150,10 +150,13 @@ func advance(delta: float, hour: float) -> void:
 	if _fill_t <= 0.0 or _warm > 0.0:
 		_fill_t = TICK
 		buses.show(_warm > 0.0)
+		_clear_ways()
 		_fill(_warm > 0.0)
 	_warm = maxf(0.0, _warm - delta)
 	for i in range(cars.size() - 1, -1, -1):
 		var c := cars[i]
+		if c.trip != null:
+			c.trip.step(delta)
 		if c.body.awake != null and not (c.limping and c.body.awake.is_parked()):
 			_watch_loose(c, delta)
 			continue
@@ -161,7 +164,7 @@ func advance(delta: float, hour: float) -> void:
 			_free_boxes(c)
 			c.think(THINK * delta)
 			_reconsider(c)
-			if c.limping and c.position().distance_to(center()) > LIMP_AWAY and not sees(c):
+			if c.limping and not c.real and c.position().distance_to(center()) > LIMP_AWAY and not sees(c):
 				_heal(c)
 		c.step(delta)
 		if c.lane.edge == 1 and c.s > c.lane.length - 1.0:
@@ -179,7 +182,7 @@ func _reconsider(c: TrafficCar) -> void:
 			and not _signed_red(c):
 		c.route.clear()
 		extend(c)
-	if c.waiting > 40.0 and not _signed_red(c) and not sees(c):
+	if c.waiting > 40.0 and not _signed_red(c) and not is_needed(c) and not sees(c):
 		drop(c)
 
 
@@ -278,7 +281,7 @@ func _back_to_lane(c: TrafficCar) -> bool:
 	var best: Lane = null
 	var score := INF
 	for l: Lane in net.lanes_near(xf.origin, 6.0) + net.turns_at(xf.origin):
-		if not l.open or l.junction == null and not _fits_street(l, c):
+		if not l.open and not l.blind or l.junction == null and not _fits_street(l, c):
 			continue
 		var at := net.project(l, xf.origin)
 		if at < 1.0 and l.junction == null or at > l.length - 0.5:
@@ -313,7 +316,7 @@ func _back_to_lane(c: TrafficCar) -> bool:
 		c.claims.append(best)
 	c.loose = false
 	c.waiting = 0.0
-	c.limping = c.hit > 0.0
+	c.limping = c.hit > 0.0 or c.real
 	v.indicator = 0
 	if c.limping:
 		v.park()
@@ -385,6 +388,25 @@ func switch_lane(c: TrafficCar, to: Lane) -> void:
 	extend(c)
 
 
+## Invade a faixa ao lado sem mudar para ela: quem vem atrás, nas duas, conta com ele.
+func straddle(c: TrafficCar, l: Lane) -> void:
+	c.also = l
+	_join(c, l)
+
+
+## Entre duas faixas, passa a seguir a outra (e desiste da conversão que já tinha reservado).
+func swap_lanes(c: TrafficCar) -> void:
+	for i in range(c.claims.size() - 1, -1, -1):
+		if c.route.has(c.claims[i]):
+			_unclaim(c, c.claims[i])
+	var was := c.lane
+	c.lane = c.also
+	c.also = was
+	c.prev = null
+	c.route.clear()
+	extend(c)
+
+
 func left_lane(c: TrafficCar) -> void:
 	_on[c.also.id].erase(c)
 	c.also = null
@@ -395,12 +417,14 @@ func left_lane(c: TrafficCar) -> void:
 ## Esta conversão serve para este carro?
 func _may_take(t: Lane, c: TrafficCar) -> bool:
 	var to := t.next[0]
-	return t.open and to.open and _fits_street(to, c) and not is_closed(to)
+	if to.blind:
+		return c.trip != null and c.trip.may_use(to)
+	return t.open and to.open and _fits_street(to, c) and (not is_closed(to) or c.is_urgent())
 
 
 ## Ônibus só anda em avenida, a não ser nas ruas por onde passa a linha dele.
 func _fits_street(l: Lane, c: TrafficCar) -> bool:
-	return not c.long or l.count > 1 or c.trip != null and c.trip.line.start.has(l.id)
+	return not c.long or l.count > 1 or c.trip != null and c.trip.may_use(l)
 
 
 ## Há saída no fim desta faixa?
@@ -449,10 +473,9 @@ func turn_off(c: TrafficCar) -> void:
 
 
 func _pick_turn(l: Lane, c: TrafficCar) -> Lane:
-	if c.trip != null and c.trip.line.turns.has(l.id):
-		var way: Lane = c.trip.line.turns[l.id]
-		if _may_take(way, c) and float(_blocked.get(way.next[0].id, 0.0)) <= now:
-			return way
+	var way := c.trip.turn_at(l) if c.trip != null else null
+	if way != null and _may_take(way, c) and (c.is_urgent() or float(_blocked.get(way.next[0].id, 0.0)) <= now):
+		return way
 	var ways: Array[Lane] = []
 	var weights := PackedFloat32Array()
 	for t in l.next:
@@ -479,15 +502,16 @@ func claim(c: TrafficCar, t: Lane, d: float) -> bool:
 	var j := t.junction
 	var box := _boxes[j.id]
 	var signed := j.lights and not plan.asleep
+	var urgent := c.is_urgent()
 	# uma sirene vem pela outra rua: quem ainda pode parar, para, mesmo no verde e já com a vez
 	var yields := d > 0.2 and not sirens.is_empty() and _siren_due(c, j) and c.can_stop(d, 4.5)
 	if c.claims.has(t):
-		if not yields and (not signed or c.hurry or plan.aspect(j, t.group) == SignalPlan.Aspect.GREEN or d < 0.2 or not c.can_stop(d, 3.0)):
+		if not yields and (not signed or c.hurry or urgent or plan.aspect(j, t.group) == SignalPlan.Aspect.GREEN or d < 0.2 or not c.can_stop(d, 3.0)):
 			return true
 		_unclaim(c, t)                        # ou demorou demais e o sinal fechou
 	if yields:
 		return false
-	if signed:
+	if signed and not urgent:
 		match plan.aspect(j, t.group):
 			SignalPlan.Aspect.RED:
 				if not c.is_pushed():
@@ -500,26 +524,40 @@ func claim(c: TrafficCar, t: Lane, d: float) -> bool:
 					return false
 	if not box.queue.has(c):
 		box.queue.append(c)
-	if j.lights and plan.asleep and t.group == 1 and (c.line_t < 0.5 or _avenue_coming(t)) and c.line_t < 15.0:
+	if j.lights and plan.asleep and t.group == 1 and not urgent and (c.line_t < 0.5 or _avenue_coming(t)) and c.line_t < 15.0:
 		return false                          # sinal piscando: quem vem da rua para e espera a avenida
-	if not _room_beyond(c, t, box):
+	if not urgent and not _room_beyond(c, t, box):
 		return false
 	for o: TrafficCar in box.claims:
-		if o != c and _clash(c, t, o, box.claims[o]):
+		if o != c and _clash(c, t, o, box.claims[o]) and not (urgent and _went_through(o, box.claims[o], t)):
 			return false
 	for o in box.queue:
-		if o == c:
+		if o == c or urgent:
 			break
 		var way := o.next_turn()
-		var pushed := o.is_pushed() and c.can_stop(d, 4.0)
+		var pushed := (o.is_pushed() or o.is_urgent()) and c.can_stop(d, 4.0)
 		if way == null or way.junction != j or signed and not pushed and plan.aspect(j, way.group) != SignalPlan.Aspect.GREEN:
 			continue                          # o sinal fechou para ele: não segura quem está no verde
-		if (pushed or o.line_t > (10.0 if signed else 0.3)) and _clash(c, t, o, way) and _room_beyond(o, way, box):
-			return false                      # chegou antes, ou tem uma sirene atrás
+		if (pushed or o.line_t > (10.0 if signed else 0.3)) and _clash(c, t, o, way) \
+				and (o.is_urgent() or _room_beyond(o, way, box)):
+			return false                      # chegou antes, ou tem uma sirene (nele ou atrás)
 	box.queue.erase(c)
 	box.claims[c] = t
 	c.claims.append(t)
 	return true
+
+
+## Quem vai por esta conversão tem a preferência agora?
+func is_clear_way(t: Lane) -> bool:
+	if not t.junction.lights:
+		return false
+	return t.group == 0 if plan.asleep else plan.aspect(t.junction, t.group) == SignalPlan.Aspect.GREEN
+
+
+## Já atravessou e só a traseira ficou no cruzamento, na mesma rua para onde vai `t`: quem tem pressa o contorna.
+func _went_through(o: TrafficCar, by: Lane, t: Lane) -> bool:
+	var to := t.next[0]
+	return o.prev == by and o.lane.junction == null and (o.lane == to or o.lane == to.left or o.lane == to.right)
 
 
 ## Os dois não podem fazer estas conversões ao mesmo tempo?
@@ -527,9 +565,12 @@ func _clash(c: TrafficCar, t: Lane, o: TrafficCar, other: Lane) -> bool:
 	return t.conflicts.has(other) or (c.long or o.long) and t.tight.has(other)
 
 
-## Uma sirene chega a este cruzamento por outra rua?
+## Uma sirene chega a este cruzamento por outra rua, ou já espera na linha para atravessar?
 func _siren_due(c: TrafficCar, j: RoadNetwork.Junction) -> bool:
 	for m in sirens:
+		var on_lane := m.owner as TrafficCar
+		if on_lane != null and on_lane != c and on_lane.why == "vez" and on_lane.lane.to == j and _clash(c, c.next_turn(), on_lane, on_lane.next_turn()):
+			return true
 		var to := Vector3(j.center.x, 0.0, j.center.z) - Vector3(m.pos.x, 0.0, m.pos.z)
 		var ahead := to.dot(m.fwd)
 		if m.speed > 3.0 and ahead > -6.0 and ahead < 16.0 + m.speed * 3.0 and absf(to.dot(m.right)) < 10.0 and absf(m.fwd.dot(c.forward())) < 0.6:
@@ -550,7 +591,7 @@ func _free_boxes(c: TrafficCar) -> void:
 	for i in range(c.claims.size() - 1, -1, -1):
 		var t := c.claims[i]
 		if t == c.lane or c.route.has(t):
-			if t != c.lane and c.waiting > 2.5 and c.to_line() > 1.5:
+			if t != c.lane and (c.waiting > 2.5 and c.to_line() > 1.5 or c.gives_way()):
 				_unclaim(c, t)
 		elif c.lane.junction != null or c.s > c.half.y + 0.5:
 			_unclaim(c, t)
@@ -623,7 +664,8 @@ func _coming(w: Crosswalks.Walk, seconds: float, who: Node3D) -> bool:
 		var reach := absf(m.speed) * clampf(seconds, 1.5, 4.0) + m.half.y
 		if at.y > -3.0 and at.y < reach and absf(at.x) < w.length * 0.5 + 2.0:
 			return true
-		if m.loud and m.pos.distance_to(who.global_position) < 55.0 and at.y > 0.0:
+	for m in sirens:
+		if absf(m.speed) > 1.0 and m.pos.distance_to(who.global_position) < 55.0 and m.local(mid).y > 0.0:
 			return true                       # sirene chegando: espera passar
 	return false
 
@@ -667,7 +709,12 @@ func _look() -> void:
 	others.clear()
 	sirens.clear()
 	for m in RoadMover.all:
-		if m.owner is TrafficCar and not (m.owner as TrafficCar).astray or m.pos.distance_squared_to(c) > GONE * GONE:
+		if m.pos.distance_squared_to(c) > GONE * GONE:
+			continue
+		var on_lane := m.owner as TrafficCar
+		if on_lane != null and on_lane.real and on_lane.is_urgent():
+			sirens.append(m)
+		if on_lane != null and not on_lane.astray:
 			continue
 		others.append(m)
 		var car := m.owner as Vehicle
@@ -749,7 +796,7 @@ func _fill(warm: bool) -> void:
 	var want := target()
 	for i in range(cars.size() - 1, -1, -1):
 		var car := cars[i]
-		if car.tended:
+		if car.tended or is_needed(car):
 			continue
 		var d := car.position().distance_to(c)
 		if d > GONE and (d > SIGHT or not sees(car)):
@@ -770,6 +817,14 @@ func _fill(warm: bool) -> void:
 			spawn(_pick_kind(l), l, at)
 
 
+## Uma sirene presa numa fila que ninguém vê: quem tranca a rua some, em vez de atrasar o atendimento.
+func _clear_ways() -> void:
+	for c in cars.filter(func(o: TrafficCar) -> bool: return o.is_urgent() and o.waiting > 1.0 and o.why == "carro"):
+		var o: TrafficCar = c.weaver.leader
+		if o != null and cars.has(o) and not is_needed(o) and not o.tended and _is_hidden(o):
+			drop(o)
+
+
 ## Pode surgir um carro aqui? Longe e fora da vista (`reach`: até onde vai de cada lado do meio dele); depois de um
 ## corte de imagem, em qualquer lugar que não seja em cima do jogador.
 func may_appear(p: Vector3, dir: Vector3, reach: float, warm: bool) -> bool:
@@ -779,6 +834,11 @@ func may_appear(p: Vector3, dir: Vector3, reach: float, warm: bool) -> bool:
 	if d > OPEN_SPAWN + 20.0 or d < NEAR_SPAWN + reach:
 		return false
 	return d > OPEN_SPAWN or not _any_seen(p, dir, reach)
+
+
+## Está num serviço que ainda não acabou: não some, mesmo longe.
+func is_needed(c: TrafficCar) -> bool:
+	return c.trip != null and c.trip.needed
 
 
 func _find_lanes(c: Vector3) -> void:
@@ -801,8 +861,8 @@ func _pick_kind(_l: Lane) -> String:
 	return kinds[rng.rand_weighted(weights)]
 
 
-## Põe um carro na faixa (`trip`: ônibus em serviço numa linha). Nulo se não houver espaço para ele ali.
-func spawn(kind: String, l: Lane, at: float, trip: BusTrip = null) -> TrafficCar:
+## Põe um carro na faixa (`trip`: o que ele vai fazer, se tiver destino). Nulo se não houver espaço para ele ali.
+func spawn(kind: String, l: Lane, at: float, trip: RoadTrip = null) -> TrafficCar:
 	var c := TrafficCar.new(self, kind, rng.randf() * (1.0 if trip == null else 0.55))
 	c.trip = trip
 	if at < c.half.y or at > l.length - c.half.y:
@@ -819,7 +879,9 @@ func spawn(kind: String, l: Lane, at: float, trip: BusTrip = null) -> TrafficCar
 	c.v = minf(l.speed * 0.7, sqrt(2.0 * 2.0 * maxf(c.to_line(), 0.0)))
 	var m := VehicleCatalog.model(kind)
 	var paint := VehicleCatalog.paint_index(Color(String(m.color))) if m.has("color") else rng.randi() % VehicleCatalog.PAINTS.size()
-	var plate := trip.plate() if trip != null else rng.randi() % VehicleCatalog.PLATES
+	var plate := trip.plate() if trip != null else -1
+	if plate < 0:
+		plate = rng.randi() % VehicleCatalog.PLATES
 	c.body = fleet.add_moving(kind, paint, plate, Transform3D(Basis.IDENTITY, l.at(at)))
 	c.body.owner = c
 	stats.surgiram += 1
@@ -828,8 +890,33 @@ func spawn(kind: String, l: Lane, at: float, trip: BusTrip = null) -> TrafficCar
 	extend(c)
 	cars.append(c)
 	c.settle()
+	if trip != null and trip.real:
+		_make_real(c)
 	c.mover.show()
+	if trip != null:
+		trip.enter_street(c)
 	return c
+
+
+## Vira um Vehicle, levado pela faixa: com portas, giroflex e sirene.
+func _make_real(c: TrafficCar) -> void:
+	var v := fleet.embody(c.body)
+	c.real = true
+	c.limping = true
+	v.manned = true
+	v.set_engine(true)
+	v.headlights = dark
+	v.crashed.connect(_on_crashed.bind(c))
+	v.mover.hide()
+	c.settle()
+
+
+## O serviço acabou: vira um carro comum do trânsito.
+func end_trip(c: TrafficCar) -> void:
+	c.trip = null
+	c.real = false
+	c.weaver = null
+	fleet.unpin(c.body)
 
 
 ## Tira o carro das faixas e solta tudo o que ele reservou.
@@ -855,6 +942,15 @@ func drop(c: TrafficCar) -> void:
 	stats.sumiram += 1
 
 
+## Longe e fora da imagem, ou perto mas atrás de um prédio?
+func _is_hidden(c: TrafficCar) -> bool:
+	var d := c.position().distance_to(center())
+	if d > NEAR_SPAWN:
+		return not sees(c)
+	var cam := get_viewport().get_camera_3d()
+	return d > NEAR_SPAWN * 0.5 and cam != null and _is_covered(cam, c.position())
+
+
 ## Algum pedaço deste carro aparece na imagem agora?
 func sees(c: TrafficCar) -> bool:
 	return _any_seen(c.position(), c.forward(), c.half.y if c.long else 0.0)
@@ -870,15 +966,21 @@ func _seen(p: Vector3) -> bool:
 	if cam == null:
 		return false
 	var at := p + Vector3(0, 1.0, 0)
-	if not cam.is_position_in_frustum(at) or cam.global_position.distance_to(at) > SIGHT:
-		return false
-	var q := PhysicsRayQueryParameters3D.create(cam.global_position, at, 1)
-	return get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+	return cam.is_position_in_frustum(at) and cam.global_position.distance_to(at) < SIGHT and not _is_covered(cam, p)
+
+
+## Há um prédio entre a câmera e o ponto?
+func _is_covered(cam: Camera3D, p: Vector3) -> bool:
+	var q := PhysicsRayQueryParameters3D.create(cam.global_position, p + Vector3(0, 1.0, 0), 1)
+	return not get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
 # ------------------------------------------------------------------ sons
 
 func horn(c: TrafficCar) -> void:
+	if c.real and c.body.awake != null and c.body.awake.siren != Vehicle.Siren.OFF:
+		AudioManager.play_sfx_3d("sirene_curta", c.position(), -4.0, 1.1, 60.0)      # pede passagem com um toque curto
+		return
 	AudioManager.play_sfx_3d("buzina", c.position() + Vector3(0, 0.8, 0), -6.0, rng.randf_range(0.9, 1.12), 70.0)
 
 

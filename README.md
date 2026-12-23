@@ -237,6 +237,7 @@ projeto e compila todos os scripts; depois:
 | `ui_test` | menus, HUD e botões de toque em monitor, 4:3 e celular (com recorte de câmera): nada cortado, nada sobreposto |
 | `evidence_test` | evidências: exame em cada formato de tela, anotar, ligar, caderno por todos os controles |
 | `police_test` | abordagem, revista, algema, custódia e viatura de apoio; a mesma pessoa em outro bairro e com outra aparência reage igual |
+| `support_test` | viatura de apoio e ambulância pelo trânsito: fila, sinal vermelho, rua sem saída, rua bloqueada, batida, pedido cancelado |
 | `calls_test` | cada tipo de chamado, por todos os caminhos, até o desfecho, sem deixar ninguém preso nem objeto para trás |
 | `pursuit_test` | perseguição na rua, na praia, no centro e no morro; rendição, esconderijo e fuga |
 | `combat_test` | confronto: equipamento, cobertura, entrada silenciosa, impasse conversado, tiroteio com um robô, socorro |

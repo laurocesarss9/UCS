@@ -61,7 +61,7 @@ func _mapa() -> void:
 			_check(a.open, "a linha %s passa pela faixa fechada %d" % [l.id, a.id])
 			if i + 1 < l.path.size() or l.loop:
 				var b := l.path[(i + 1) % l.path.size()]
-				_check(a.next.has(b) or BusNetwork.abreast(b).any(func(x: RoadNetwork.Lane) -> bool: return a.next.has(x)),
+				_check(a.next.has(b) or LanePath.abreast(b).any(func(x: RoadNetwork.Lane) -> bool: return a.next.has(x)),
 					"na linha %s não se vai da faixa %d para a %d" % [l.id, a.id, b.id])
 		for i in l.marks.size() if l.loop else l.marks.size() - 1:
 			var gap := l.ahead(l.marks[i], l.marks[(i + 1) % l.marks.size()])
@@ -128,7 +128,6 @@ func _drive_line(l: BusNetwork.Line, things: Dictionary) -> void:
 	var car := traffic.spawn(BusNetwork.MODEL, first, net.half.z, trip)
 	if not _check(car != null, "linha %s: o ônibus não surgiu" % l.id):
 		return
-	trip.enter_street(car)
 	var t := 0.0
 	var i := 0
 	var touched := {}
@@ -201,7 +200,6 @@ func _contorno() -> void:
 		var car := traffic.spawn(BusNetwork.MODEL, l.path[0], net.half.z, trip)
 		if not _check(car != null, "linha %s: o ônibus não surgiu" % l.id):
 			continue
-		trip.enter_street(car)
 		var home := [car.lane, car.s]
 		var away: RoadNetwork.Lane = null
 		for k in traffic.net.lanes:
@@ -273,10 +271,7 @@ func _bring(l: BusNetwork.Line, st: BusNetwork.Stop, before: float) -> TrafficCa
 	var at := st.door - net.front_door - before
 	var trip := BusTrip.new(traffic.buses, l, 0, fposmod(float(l.start[st.lane.id]) + at, l.length))
 	traffic.buses.trips.append(trip)
-	var car := traffic.spawn(BusNetwork.MODEL, st.lane, at, trip)
-	if car != null:
-		trip.enter_street(car)
-	return car
+	return traffic.spawn(BusNetwork.MODEL, st.lane, at, trip)
 
 
 ## Alguém esperando no lugar `i` do ponto, para a linha `l`.
