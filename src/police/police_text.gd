@@ -1,11 +1,12 @@
 class_name PoliceText
 extends RefCounted
 ## Falas do trabalho policial: sorteia uma linha de uma lista, sem repetir a última, e troca os
-## marcadores pelos dados da pessoa. Caminhos em abordagem.json; os que começam por "confronto/" ou "direcao/"
+## marcadores pelos dados da pessoa. Caminhos em abordagem.json; os que começam por uma das chaves de PARTS
 ## ficam nos arquivos com esses nomes.
 
 const DATA_PATH := "res://data/police/abordagem.json"
-const PARTS := {"confronto": "res://data/police/confronto.json", "direcao": "res://data/police/direcao.json"}
+const PARTS := {"confronto": "res://data/police/confronto.json", "direcao": "res://data/police/direcao.json",
+	"transito": "res://data/police/transito.json"}
 
 static var _data: Dictionary = {}
 static var _last: Dictionary = {}      # caminho → última linha usada

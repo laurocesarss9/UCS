@@ -20,6 +20,7 @@ class Watch:
 	var lane_of: Dictionary = {}          # número do carro → faixa na última olhada
 	var hits: Array[String] = []          # carros um dentro do outro
 	var ran: Array[String] = []           # passaram no vermelho
+	var sneaked := 0                      # ... por costume (Motorist.RED_LIGHT): só quando não vinha ninguém
 	var off: Array[String] = []           # fora da pista
 	var stuck: Dictionary = {}            # número → maior espera
 	var turned := {}
@@ -44,7 +45,10 @@ class Watch:
 					turned[c.lane.turn] = int(turned.get(c.lane.turn, 0)) + 1
 					if c.lane.junction.lights and not plan.asleep and plan.aspect(c.lane.junction, c.lane.group) == SignalPlan.Aspect.RED \
 							and plan.since(c.lane.junction, c.lane.group) > SignalPlan.GREEN[c.lane.group] + SignalPlan.YELLOW + 1.2:
-						ran.append("carro %d no cruzamento %d" % [c.number, c.lane.junction.id])
+						if c.habit == Motorist.Habit.RED_LIGHT and traffic.now - c.ran_light < 4.0:
+							sneaked += 1
+						else:
+							ran.append("carro %d no cruzamento %d" % [c.number, c.lane.junction.id])
 				elif was != null and c.lane == was.left or was != null and c.lane == was.right:
 					changes += 1
 			stuck[c.number] = maxf(float(stuck.get(c.number, 0.0)), c.waiting)

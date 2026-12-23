@@ -20,8 +20,6 @@ const SEARCH := 130.0                  # ruas a até esta distância de quem cha
 const CHOICES := 8                     # quantas ruas em volta compara antes de escolher onde parar
 const ENTRANCE := 10.0                 # quanto a caminhada pode ser maior que a reta: além disso nem compara (m)
 const FAR_WALK := 14.0                 # além disso, a pé vai pela calçada em vez de reto
-const SLIDE := 1.5                     # passo da procura por um bom lugar para encostar (m)
-const NOT_HERE := {"travessia": 9.0, "ponto": 6.0, "estacionado": 3.5, "aperto": 4.0}   # o que um lugar ruim custa (m)
 const LATE := 75.0                     # presa em algum lugar há tanto tempo (s): vem outra
 const HURT := 12.0                     # bateu e não volta para a rua em tanto tempo (s)
 const GONE_AT := 26.0                  # indo embora, já se afastou isto (m)
@@ -40,6 +38,7 @@ var street := ""
 var officer: NPC
 var officer_name := "Sd. Amaral"
 var officer_gender := "m"
+var _crew := 0                         # qual da lista (Motorist.crew_look): é a mesma pessoa que se vê ao volante
 ## () -> Dictionary {npc, prompt} da pessoa a entregar agora (vazio se não houver ninguém perto)
 var delivery: Callable
 signal delivery_requested()
@@ -85,9 +84,9 @@ func request(p_layout: CityLayout, p_crowd: Crowd, near: Vector3, p_kind: String
 	if traffic == null or not _choose_stop(base):
 		return false
 	var list: Array = PoliceText.node("apoio/socorristas" if kind == "ambulancia" else "apoio/oficiais")
-	var o: Dictionary = list[randi() % list.size()]
-	officer_name = String(o.nome)
-	officer_gender = String(o.genero)
+	_crew = randi() % list.size()
+	officer_name = String(list[_crew].nome)
+	officer_gender = String(list[_crew].genero)
 	return true
 
 
@@ -96,10 +95,12 @@ func request(p_layout: CityLayout, p_crowd: Crowd, near: Vector3, p_kind: String
 ## Compara os lugares das ruas em volta e fica com o de menor caminhada. Em linha reta não serve: a rua mais
 ## próxima pode estar do outro lado do quarteirão, e a pessoa daria a volta inteira.
 func _choose_stop(base: Vector3) -> bool:
+	var size := VehicleCatalog.half_size(kind)
+	var half := Vector2(size.x, size.z)
 	var lanes: Array = []
 	for r: float in [SEARCH, SEARCH * 3.0]:
 		for l in layout.streets.lanes_near(base, r, true):
-			if l.right == null and l.length > VehicleCatalog.half_size(kind).z * 2.0 + 6.0:
+			if l.right == null and l.length > half.y * 2.0 + 6.0:
 				lanes.append([l.at(RoadNetwork.project(l, base)).distance_to(Vector3(base.x, 0.0, base.z)), l])
 		if not lanes.is_empty():
 			break
@@ -110,15 +111,17 @@ func _choose_stop(base: Vector3) -> bool:
 			break          # nem em linha reta compensaria
 		var l: RoadNetwork.Lane = o[1]
 		for left: bool in [false, true] if l.count == 1 and l.road.has("oneway") else [false]:
-			var stop := _stop_on(l, base, left)
-			var path := _on_foot(base, stop.meet)
-			var cost: float = stop.cost + base.distance_to(path[0]) + PedGraph.length_of(path)
+			var low := half.y + 1.0
+			var high := maxf(l.length - half.y - 1.0, low)
+			var stop := Curb.find(traffic, l, clampf(RoadNetwork.project(l, base), low, high), half, low, high, left)
+			var path := _on_foot(base, stop.beside)
+			var cost := stop.cost + base.distance_to(path[0]) + PedGraph.length_of(path)
 			if cost < best:
 				best = cost
 				_lane = l
 				_at = stop.at
 				_pull = stop.pull
-				_meet = stop.meet
+				_meet = stop.beside
 	if best == INF:
 		return false
 	street = String(_lane.road.name)
@@ -127,47 +130,6 @@ func _choose_stop(base: Vector3) -> bool:
 	_side = right if _pull >= 0.0 else -right
 	stop_point = _lane.at(_at) + right * _pull
 	return true
-
-
-## O melhor lugar de uma faixa perto de `base`: fora da esquina, da faixa de pedestres e do ponto de ônibus, e onde
-## não haja carro estacionado entre a viatura e a calçada. `left`: do lado esquerdo (rua de mão única).
-func _stop_on(l: RoadNetwork.Lane, base: Vector3, left: bool) -> Dictionary:
-	var half := VehicleCatalog.half_size(kind)
-	var space := traffic.room_of(l)
-	var room := maxf((space.x if left else space.y) - half.x - 0.15, 0.02)
-	var low := half.z + 1.0
-	var high := maxf(l.length - half.z - 1.0, low)
-	var want := clampf(RoadNetwork.project(l, base), low, high)
-	var tight := 0.0 if l.count > 1 or (space.y if left else space.x) + room - half.x > TrafficCar.PASSAGE else float(NOT_HERE.aperto)
-	var best := {"cost": INF}
-	for k in 21:
-		@warning_ignore("integer_division")
-		var s := want + SLIDE * float((k + 1) / 2) * (1.0 if k % 2 == 1 else -1.0)
-		if s < low or s > high:
-			continue
-		var cost := absf(s - want) * 0.5 + tight
-		if l.walks.any(func(w: Vector3) -> bool: return s + half.z + 0.5 > w.x and s - half.z - 0.5 < w.y):
-			cost += float(NOT_HERE.travessia)
-		for st in layout.bus.stops:
-			if st.lane == l and absf(s - st.door + layout.bus.front_door) < half.z + layout.bus.half.z + 2.0:
-				cost += float(NOT_HERE.ponto)
-		var meet := _beside(l, s, left)
-		for c in traffic.fleet.parked_near(l.at(s) + (meet - l.at(s)) * 0.6, 4.0):
-			if absf((c.at.origin - meet).dot(l.dir)) < c.half.z + 0.55:
-				cost += float(NOT_HERE.estacionado)
-				break
-		if cost < float(best.cost):
-			best = {"cost": cost, "at": s, "pull": -room if left else room, "meet": meet}
-	return best
-
-
-## Na calçada, ao lado da viatura.
-func _beside(l: RoadNetwork.Lane, s: float, left: bool) -> Vector3:
-	var off: float = RoadNetwork.lane_offsets(l.road)[l.index]
-	var curb := RoadNetwork.width_of(l.road) * 0.5 + (off if left else -off)
-	var p := l.at(s + 0.3) + Vector3(-l.dir.z, 0.0, l.dir.x) * (curb + 0.8) * (-1.0 if left else 1.0)
-	p.y = layout.surface_height(p.x, p.z)
-	return p
 
 
 ## Onde o policial espera: na calçada, ao lado da viatura.
@@ -218,6 +180,7 @@ func _physics_process(delta: float) -> void:
 func _send() -> void:
 	trip = ServiceTrip.new(kind, _lane, _at, _pull)
 	trip.crew = officer_name
+	trip.crew_index = _crew
 	_tries += 1
 	if not trip.set_out(traffic, _tries > 5):
 		trip = null
@@ -266,15 +229,6 @@ func _part() -> void:
 	queue_free()
 
 
-## Farda do Grupamento para quem vem ajudar; o rosto e a pele são sorteados.
-static func officer_look(gender: String) -> Dictionary:
-	return {
-		"skin": Appearance.SKIN_TONES[randi() % Appearance.SKIN_TONES.size()], "hair": "bun" if gender == "f" else "buzz",
-		"hair_color": Appearance.HAIR_COLORS[randi() % 4], "outfit": "tactical", "top": "#4B525B", "bottom": "#454B53",
-		"shoes": "#141414", "height": 0.96 if gender == "f" else 1.0, "extras": ["vest", "belt", "radio", "cap"],
-	}
-
-
 ## Parou: a cena fica onde ela está de fato, que pode ser antes do lugar escolhido.
 func _anchor() -> void:
 	var xf := vehicle.global_transform
@@ -283,7 +237,7 @@ func _anchor() -> void:
 	var left := _pull < 0.0
 	_side = Vector3(-_dir.z, 0.0, _dir.x) * (-1.0 if left else 1.0)
 	if trip.car.lane.junction == null and not trip.car.loose:
-		_meet = _beside(trip.car.lane if left else LanePath.curbside(trip.car.lane), trip.car.s, left)
+		_meet = Curb.sidewalk(layout, trip.car.lane if left else LanePath.curbside(trip.car.lane), trip.car.s, left)
 
 
 ## Da porta do motorista até a calçada: direto, ou pela frente do carro.
@@ -302,11 +256,7 @@ func _arrive() -> void:
 	vehicle.set_engine(false)
 	vehicle.manned = false
 	vehicle.swing_door(0)
-	var look := officer_look(officer_gender)
-	if kind == "ambulancia":
-		look.merge({"outfit": "hoodie", "top": "#C8401E", "bottom": "#23395B", "extras": ["belt", "radio"]}, true)
-	var a := Appearance.from_dict(look)
-	officer = crowd.borrow(a, "princesa")
+	officer = crowd.borrow(Appearance.from_dict(Motorist.crew_look(kind, _crew)), "princesa")
 	officer.take_over(self)
 	officer.display_name = officer_name
 	var door := vehicle.door_point(0)

@@ -1076,6 +1076,20 @@ def onibus_ar():
     return normalize(fade(x, 0.002, 0.2), -6)
 
 
+def vidro():
+    """Vidro elétrico descendo: o motorzinho, a borracha e o batente no fim."""
+    n = int(1.05 * SR)
+    t = np.arange(n) / SR
+    run = np.clip(t / 0.05, 0.0, 1.0) * np.clip((0.93 - t) / 0.03, 0.0, 1.0)
+    f = 172.0 * (1.0 - 0.07 * t) * (1.0 + 0.012 * np.sin(2 * np.pi * 11.0 * t))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    x = (np.sin(ph) * 0.5 + np.sin(ph * 2.0) * 0.34 + np.sin(ph * 5.0) * 0.16 + np.sin(ph * 9.0) * 0.07) * run
+    x += bandpass(noise(n), 900.0, 3200.0) * 0.13 * run
+    m = int(0.09 * SR)
+    add_at(x, tone(88.0, 0.09, ((1, 1.0), (2.4, 0.4)), decay=0.02)[:m] * 0.8, int(0.92 * SR))
+    return normalize(fade(x, 0.004, 0.04), -9)
+
+
 # ---------------------------------------------------------------- catálogo
 CATALOG = {
     "passo_asfalto": (lambda: footstep("asfalto"), False),
@@ -1112,6 +1126,7 @@ CATALOG = {
     "batida_forte": (batida_forte, False),
     "carro_porta_abre": (carro_porta_abre, False),
     "onibus_ar": (onibus_ar, False),
+    "vidro": (vidro, False),
     "festa": (festa, False),
     "tiro_arara": (lambda: shot(150, 1800, 0.75, 1.7), False),
     "tiro_carijo": (lambda: shot(110, 1200, 0.9, 1.9), False),

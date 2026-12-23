@@ -183,8 +183,9 @@ func _leva() -> void:
 	await _until(func() -> bool: return gone[1], 25.0)
 	_check(gone[1] and car.position().distance_to(at) > SupportUnit.GONE_AT - 1.0, "não foi embora (%.0f m)" % car.position().distance_to(at))
 	_check(car.trip == null and traffic.cars.has(car) and not car.is_urgent(), "não virou um carro do trânsito")
-	await _seconds(6.0)
-	_check(not traffic.cars.has(car) or car.v > 1.0 or car.why != "", "ficou parada na rua sem motivo")
+	await _until(func() -> bool: return not traffic.cars.has(car) or car.v > 2.0 or car.why != "", 8.0)
+	_check(not traffic.cars.has(car) or car.v > 1.0 or car.why != "", "ficou parada na rua sem motivo (%.1f m/s, %s, espera %.1f s, a %.1f m do fim)" \
+		% [car.v, "arranca" if car.a > 0.1 else "parada", car.waiting, car.to_line()])
 
 
 ## Quem desce vai até o paciente; com ele dentro, ela sai de sirene.

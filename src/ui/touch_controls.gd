@@ -51,7 +51,7 @@ func _ready() -> void:
 	_add_button("weapon_swap", "TROCAR", Vector2(-450, -230), 42.0, UITheme.TEXT)
 	_add_button("heal", "KIT", Vector2(-440, -340), 40.0, UITheme.TEAL)
 	for a: String in ["fire", "reload", "weapon_swap", "heal"]:
-		set_shown(a, false)
+		set_shown(a, false)        # aparecem quando servem para alguma coisa
 	# ao volante: pedais no canto, o resto em volta ("interact", para descer, fica onde está)
 	_add_button("drive_accel", "ACELERAR", Vector2(-116, -110), 74.0, UITheme.POSITIVE, false, "volante")
 	_add_button("drive_brake", "FREIO", Vector2(-292, -106), 62.0, UITheme.DANGER, false, "volante")
@@ -59,6 +59,8 @@ func _ready() -> void:
 	_add_button("drive_siren", "SIRENE", Vector2(-318, -238), 46.0, UITheme.TEAL, false, "volante")
 	_add_button("drive_horn", "BUZINA", Vector2(-78, -372), 44.0, UITheme.TEXT, false, "volante")
 	_add_button("drive_camera", "CÂMERA", Vector2(-196, -392), 44.0, UITheme.TEXT, false, "volante")
+	_add_button("drive_order", "ENCOSTAR", Vector2(-314, -358), 50.0, UITheme.ACCENT, false, "volante")
+	set_shown("drive_order", false)
 	_refresh_buttons()
 	EventBus.settings_changed.connect(_update_visibility)
 	EventBus.letterbox_requested.connect(_on_letterbox)

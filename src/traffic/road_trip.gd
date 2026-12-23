@@ -19,6 +19,7 @@ var blinker := 0
 var urgent := false                    # com pressa e com direito a ela: passa entre os carros e avança o sinal com cuidado
 var real := false                      # é um Vehicle desde que surge: tem portas, giroflex, sirene
 var needed := false                    # não some da rua enquanto a viagem não acabar
+var deaf := false                      # não abre caminho para sirenes: já está às voltas com a polícia
 
 
 func enter_street(c: TrafficCar) -> void:

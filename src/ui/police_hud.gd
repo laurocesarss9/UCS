@@ -296,13 +296,18 @@ func _update_status() -> void:
 	var c := director.custody
 	var a := director.road.accident
 	var crash := director.road.crash.status_text() if director.road.crash != null else ""
-	_status.visible = c != null or a != null or crash != ""
+	var stop := director.road.stop.status_text() if director.road.stop != null else ""
+	_status.visible = c != null or a != null or crash != "" or stop != ""
 	if not _status.visible:
 		return
 	place_status()
 	if crash != "":
 		_status_title.text = "BATIDA"
 		_status_text.text = crash
+		return
+	if stop != "" and c == null:
+		_status_title.text = "PARADA · " + director.road.stop.file.plate
+		_status_text.text = stop
 		return
 	if a != null:
 		_status_title.text = "ATROPELAMENTO"

@@ -47,12 +47,17 @@ var indicator := 0                    # −1 esquerda, 1 direita, 2 alerta
 var condition := MAX_CONDITION        # 0 = não anda mais
 var least := 0.0                      # menos que isto não fica (viatura em serviço: amassa, mas não quebra)
 var brake_light := false              # quem leva o carro por roteiro acende o freio
+var dead_lamp := false                # a lanterna esquerda queimou
 var manned := false:                  # há gente dentro sem personagem próprio (motorista do trânsito, passageiros)
 	set(v):
 		manned = v
 		refresh_lights()
 
 var mover: RoadMover                  # como a rua vê este carro (pedestres, motoristas)
+var led := false:                     # anda pela faixa: quem se anuncia à rua é o motorista (TrafficCar)
+	set(v):
+		led = v
+		_announce()
 var visual: VehicleVisual
 var audio: VehicleAudio
 var engine: Drivetrain
@@ -88,7 +93,7 @@ func setup(car: Dictionary) -> void:
 	model = VehicleCatalog.model(kind)
 	drivable = bool(car.get("drive", false))
 	color = car.get("color", Color.WHITE)
-	plate = int(car.get("plate", hash(vehicle_id if vehicle_id != "" else str(car.get("pos", Vector3.ZERO))) & 31))
+	plate = int(car.get("plate", hash(vehicle_id if vehicle_id != "" else str(car.get("pos", Vector3.ZERO))) % VehicleCatalog.PLATES))
 	var mech: Dictionary = model.mechanics
 	mass = float(mech.mass)
 	collision_layer = LAYER
@@ -219,7 +224,7 @@ func _exit_tree() -> void:
 
 ## Diz à rua onde está (ou que não está mais).
 func _announce() -> void:
-	if visible and is_inside_tree():
+	if visible and is_inside_tree() and not led:
 		mover.put(global_transform, speed, curvature())
 		mover.show()
 	else:
@@ -332,6 +337,8 @@ func refresh_lights() -> void:
 		on |= Light.SIREN
 	if manned and driver == null:
 		on |= FleetCar.DRIVER
+	if dead_lamp:
+		on |= FleetCar.DEAD_LAMP
 	visual.lights = on
 
 

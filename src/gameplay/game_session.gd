@@ -112,6 +112,8 @@ func setup(w: World, u: UIRoot) -> void:
 	ui.hud.combat.setup(police)
 	ui.hud.combat.touch = ui.touch
 	ui.hud.struggle.setup(police)
+	ui.hud.road.setup(police)
+	ui.hud.road.touch = ui.touch
 	ui.hud.drive.setup(driving)
 	ui.hud.drive.touch = ui.touch
 	ui.hud.drive.guide = guide

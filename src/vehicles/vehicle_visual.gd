@@ -11,6 +11,7 @@ const MID_RANGE := 100.0
 const LOD_EVERY := 0.2
 const DOOR_OPEN := 1.12              # rad
 const DOOR_RATE := 3.6
+const WINDOW_RATE := 1.1             # vidro da porta: desce em pouco menos de um segundo
 const LEAF_RATE := 1.2               # portas do ônibus: abrem em menos de um segundo
 const STEER_TURN := 1.5              # giro do volante com as rodas no batente (rad)
 const MAX_DENTS := 8
@@ -29,7 +30,7 @@ var _paint: ShaderMaterial
 var _glass: ShaderMaterial
 var _hero := Node3D.new()
 var _far := MeshInstance3D.new()
-var _doors: Dictionary = {}          # Part -> {pivot, now, want, side}
+var _doors: Dictionary = {}          # Part -> {pivot, now, want, side, pane?, down, to}
 var _wheels: Array[Node3D] = []
 var _ring: Node3D
 var _ring_basis := Basis.IDENTITY
@@ -66,8 +67,7 @@ func setup(car: Vehicle, kit: Dictionary) -> void:
 		pivot.name = CarShell.PART_NAMES[part].capitalize()
 		pivot.position = at
 		_hero.add_child(pivot)
-		_part(pivot, part, at)
-		_doors[part] = {"pivot": pivot, "now": 0.0, "want": 0.0, "side": signf(at.x)}
+		_doors[part] = {"pivot": pivot, "now": 0.0, "want": 0.0, "side": signf(at.x), "pane": _part(pivot, part, at), "down": 0.0, "to": 0.0}
 	for hub: Vector3 in kit.hubs:
 		var pivot := Node3D.new()
 		pivot.name = "Roda%d" % _wheels.size()
@@ -98,7 +98,9 @@ func setup(car: Vehicle, kit: Dictionary) -> void:
 	_set_level(0)
 
 
-func _part(parent: Node3D, part: int, offset: Vector3) -> void:
+## Uma peça da carroceria. Devolve o vidro dela, se tiver.
+func _part(parent: Node3D, part: int, offset: Vector3) -> MeshInstance3D:
+	var pane: MeshInstance3D = null
 	for pair: Array in [[_kit.solid, _paint], [_kit.glass, _glass]]:
 		var list: Dictionary = pair[0]
 		if not list.has(part):
@@ -108,8 +110,10 @@ func _part(parent: Node3D, part: int, offset: Vector3) -> void:
 		mi.material_override = pair[1]
 		if pair[1] == _glass:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			pane = mi
 		mi.set_instance_shader_parameter("part_offset", offset)
 		parent.add_child(mi)
+	return pane
 
 
 ## Luzes de verdade: um facho pelos dois faróis e, nas viaturas e ambulâncias, os lados do giroflex.
@@ -222,6 +226,33 @@ func door_amount(part: int) -> float:
 	return float(_doors[part].now) if _doors.has(part) else 0.0
 
 
+## Abaixa ou levanta o vidro de uma porta.
+func set_window(part: int, open: bool) -> void:
+	if _doors.has(part) and _doors[part].pane != null:
+		_doors[part].to = 1.0 if open else 0.0
+
+
+func is_window_down(part: int) -> bool:
+	return _doors.has(part) and float(_doors[part].down) > 0.98
+
+
+## O meio do peitoril da janela de uma porta, no espaço do carro.
+func sill_of(part: int) -> Vector3:
+	var pane: MeshInstance3D = _doors[part].pane
+	var box := pane.mesh.get_aabb()
+	var hinge := pane.get_parent() as Node3D
+	return hinge.position + Vector3(box.get_center().x, box.position.y, box.get_center().z)
+
+
+## O vidro desce para dentro da porta: some de cima para baixo, até a linha do peitoril.
+func _slide_pane(d: Dictionary) -> void:
+	var pane: MeshInstance3D = d.pane
+	var k := maxf(1.0 - float(d.down), 0.001)
+	var sill := pane.mesh.get_aabb().position.y
+	pane.visible = k > 0.02
+	pane.transform = Transform3D(Basis.from_scale(Vector3(1.0, k, 1.0)), Vector3(0.0, sill * (1.0 - k), 0.0))
+
+
 ## Portas do ônibus (as folhas dobram no sombreador). `now`: já começam abertas isto.
 func open_leaves(on: bool, now: float = -1.0) -> void:
 	_leaves_to = 1.0 if on else 0.0
@@ -244,6 +275,9 @@ func _process(delta: float) -> void:
 			d.now = move_toward(d.now, d.want, delta * DOOR_RATE)
 			var k: float = d.now
 			(d.pivot as Node3D).rotation.y = float(d.side) * DOOR_OPEN * k * k * (3.0 - 2.0 * k)
+		if d.down != d.to:
+			d.down = move_toward(d.down, d.to, delta * WINDOW_RATE)
+			_slide_pane(d)
 	if _leaves != _leaves_to:
 		_leaves = move_toward(_leaves, _leaves_to, delta * LEAF_RATE)
 		_paint.set_shader_parameter("leaves", smoothstep(0.0, 1.0, _leaves))

@@ -101,11 +101,9 @@ func _physics_process(delta: float) -> void:
 func _step_out() -> void:
 	phase = Phase.OUT
 	_t = 0.0
-	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(other.number) + 77
 	var district := director.world.district_at(place())
 	district = district if district != "" else "princesa"
-	person = PersonFile.passerby(int(rng.randi()), Appearance.random(rng, district), district, director.layout)
+	person = CarFile.of(other, district, director.layout).driver
 	npc = director.crowd.borrow(person.appearance, district)
 	npc.person = person
 	npc.person_seed = person.seed

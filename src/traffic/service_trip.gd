@@ -30,6 +30,7 @@ var pull := 0.0                          # e quanto vai para a direita do meio d
 var siren := true                        # vem com o som ligado
 var lost := false                        # saiu do caminho, e daqui não há outro
 var crew := ""                           # quem vem nela
+var crew_index := 0                      # e o lugar dessa pessoa na lista (Motorist.crew_look)
 var rammed := false                      # Ventura bateu nela
 
 var _way: LanePath = null
@@ -74,6 +75,13 @@ func _start(traffic: Traffic, l: Lane, at: float) -> bool:
 	if _way == null or _way.keep.get(l.id, l) != l and l.length - at < SORT_OUT:
 		return false
 	return traffic.spawn(kind, l, at, self) != null
+
+
+## Uma placa cujo motorista é quem vem nela.
+func plate() -> int:
+	var n := (Motorist.CREWS[kind] as Array).size()
+	@warning_ignore("integer_division")
+	return crew_index + n * (randi() % (VehicleCatalog.PLATES / n))
 
 
 func vehicle() -> Vehicle:

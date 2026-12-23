@@ -27,6 +27,7 @@ const LANES_EVERY := 25.0                # refaz a lista de faixas em volta quan
 const WARM := 1.5                        # depois de um corte de imagem, pode surgir em qualquer lugar (s)
 const MEDIAN := 2.3                      # meia largura do canteiro das avenidas largas
 const LIMP_AWAY := 70.0                  # amassado, longe e fora da vista: volta a ser um carro comum da frota
+const NOBODY := 4.5                      # quem avança o sinal só vai se ninguém chegar nestes segundos
 const WRECK := 25.0                      # com menos que isto de estado, não anda mais (Vehicle.condition)
 
 static var current: Traffic
@@ -163,7 +164,8 @@ func advance(delta: float, hour: float) -> void:
 		if (_tick + c.number) % THINK == 0:
 			_free_boxes(c)
 			c.think(THINK * delta)
-			_reconsider(c)
+			if not _reconsider(c):
+				continue
 			if c.limping and not c.real and c.position().distance_to(center()) > LIMP_AWAY and not sees(c):
 				_heal(c)
 		c.step(delta)
@@ -172,10 +174,10 @@ func advance(delta: float, hour: float) -> void:
 	buses.tick(delta, hour)
 
 
-## Quem está preso há muito tempo tenta outro caminho; fora da vista, some.
-func _reconsider(c: TrafficCar) -> void:
+## Quem está preso há muito tempo tenta outro caminho; fora da vista, some (e devolve falso).
+func _reconsider(c: TrafficCar) -> bool:
 	if c.waiting < 6.0:
-		return
+		return true
 	if c.held_by is Vehicle and c.waiting > 8.0:
 		_blocked[c.lane.id] = now + 20.0
 	if not c.has_right() and c.why == "vez" and c.waiting > 9.0 and fmod(c.waiting, 6.0) < THINK * 0.02 \
@@ -184,6 +186,8 @@ func _reconsider(c: TrafficCar) -> void:
 		extend(c)
 	if c.waiting > 40.0 and not _signed_red(c) and not is_needed(c) and not sees(c):
 		drop(c)
+		return false
+	return true
 
 
 # ------------------------------------------------------------------ batidas
@@ -199,7 +203,7 @@ func _watch_loose(c: TrafficCar, delta: float) -> void:
 		c.was_still = c.v < 0.6
 		_off_lanes(c)
 		c.mover.hide()
-		v.mover.show()
+		v.led = false
 		v.set_engine(true)
 		v.headlights = dark
 		if not c.limping:
@@ -320,7 +324,7 @@ func _back_to_lane(c: TrafficCar) -> bool:
 	v.indicator = 0
 	if c.limping:
 		v.park()
-		v.mover.hide()
+		v.led = true
 	else:
 		fleet.resume(c.body)
 	c.settle()
@@ -515,7 +519,9 @@ func claim(c: TrafficCar, t: Lane, d: float) -> bool:
 		match plan.aspect(j, t.group):
 			SignalPlan.Aspect.RED:
 				if not c.is_pushed():
-					return false
+					if not _sneaks_by(c, t, box):
+						return false
+					c.ran_light = now
 			SignalPlan.Aspect.YELLOW:
 				if c.can_stop(d):
 					return false
@@ -545,6 +551,22 @@ func claim(c: TrafficCar, t: Lane, d: float) -> bool:
 	box.claims[c] = t
 	c.claims.append(t)
 	return true
+
+
+## Tem quem avance o sinal fechado quando não vem ninguém: nem carro, nem gente a pé.
+func _sneaks_by(c: TrafficCar, t: Lane, box: Box) -> bool:
+	if c.habit != Motorist.Habit.RED_LIGHT or c.trip != null or not box.claims.is_empty():
+		return false
+	for l in t.junction.into:
+		if l == c.lane or l.group == t.group:
+			continue
+		for o: TrafficCar in _on[l.id]:
+			if o.to_line() < maxf(o.v, 4.0) * NOBODY:
+				return false
+	for m in others:
+		if absf(m.speed) > 1.0 and m.pos.distance_to(t.junction.center) < absf(m.speed) * NOBODY + 8.0 and absf(m.fwd.dot(c.forward())) < 0.6:
+			return false
+	return not walkers.any(func(w: Walker) -> bool: return w.pos.distance_to(t.junction.center) < 16.0)
 
 
 ## Quem vai por esta conversão tem a preferência agora?
@@ -881,7 +903,9 @@ func spawn(kind: String, l: Lane, at: float, trip: RoadTrip = null) -> TrafficCa
 	var paint := VehicleCatalog.paint_index(Color(String(m.color))) if m.has("color") else rng.randi() % VehicleCatalog.PAINTS.size()
 	var plate := trip.plate() if trip != null else -1
 	if plate < 0:
-		plate = rng.randi() % VehicleCatalog.PLATES
+		plate = _free_plate()
+	if trip == null and not c.long:
+		c.take_habit(Motorist.habit_of(kind, paint, plate))
 	c.body = fleet.add_moving(kind, paint, plate, Transform3D(Basis.IDENTITY, l.at(at)))
 	c.body.owner = c
 	stats.surgiram += 1
@@ -898,17 +922,38 @@ func spawn(kind: String, l: Lane, at: float, trip: RoadTrip = null) -> TrafficCa
 	return c
 
 
+## Uma placa que nenhum carro da rua tenha agora.
+func _free_plate() -> int:
+	var taken := {}
+	for c in cars:
+		taken[c.body.plate] = true
+	var i := rng.randi() % VehicleCatalog.PLATES
+	while taken.has(i) and taken.size() < VehicleCatalog.PLATES:
+		i = (i + 1) % VehicleCatalog.PLATES
+	return i
+
+
 ## Vira um Vehicle, levado pela faixa: com portas, giroflex e sirene.
 func _make_real(c: TrafficCar) -> void:
 	var v := fleet.embody(c.body)
 	c.real = true
+	if c.limping:
+		return                                 # já era: bateu e voltou a andar
 	c.limping = true
 	v.manned = true
 	v.set_engine(true)
 	v.headlights = dark
 	v.crashed.connect(_on_crashed.bind(c))
-	v.mover.hide()
+	v.led = true
 	c.settle()
+
+
+## Dá o que fazer a um carro que já está na rua.
+func assign(c: TrafficCar, trip: RoadTrip) -> void:
+	c.trip = trip
+	if trip.real:
+		_make_real(c)
+	trip.enter_street(c)
 
 
 ## O serviço acabou: vira um carro comum do trânsito.

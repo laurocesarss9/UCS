@@ -30,6 +30,9 @@ const BOXED := 1.5                       # preso na fila sem conseguir abrir ess
 const HURRY := 1.3                       # sem essa largura, vai a tanto do limite até a próxima esquina
 const LOOK_FIRST := 1.0                  # e, no vermelho, para este tempo antes de avançar com cuidado (s)
 const LONG_TURN := 0.78                  # quanto da velocidade de um carro o ônibus faz nas conversões
+const HASTE := 1.42                      # quanto do limite faz quem corre
+const FAST := 1.22                       # e a partir de quanto se nota
+const WEAVE := 0.42                      # quanto balança na faixa quem dirige olhando o celular (m)
 const INSIDE := 2.1                      # meia largura + desvio para o lado até aqui: não invade a faixa vizinha (m)
 
 var traffic: Traffic
@@ -63,6 +66,8 @@ var react := 0.5                         # demora para sair no verde
 var patience := 5.0                      # segundos esperando até buzinar
 var polite := true                       # para na faixa sem sinal
 var number := 0
+var habit := Motorist.Habit.NONE         # costume fora da regra que este motorista tem
+var ran_light := -INF                    # quando avançou um sinal fechado (Traffic.now)
 
 var waiting := 0.0                       # segundos parado
 var line_t := 0.0                        # segundos parado na linha de um cruzamento
@@ -121,6 +126,44 @@ func _init(t: Traffic, p_kind: String, temper: float) -> void:
 	patience = lerpf(8.0, 2.6, temper)
 	polite = temper < 0.68
 	mover = RoadMover.new(self, half)
+
+
+## O costume deste motorista muda como ele dirige.
+func take_habit(h: Motorist.Habit) -> void:
+	habit = h
+	match h:
+		Motorist.Habit.SPEEDING:
+			pace = HASTE
+			accel = 2.3
+			headway = minf(headway, 1.05)
+			polite = false
+		Motorist.Habit.PHONE:
+			pace = 0.84
+			react = 2.2
+
+
+## Depois de uma conversa com a polícia, dirige direito. A lâmpada queimada continua queimada.
+func mend_ways() -> void:
+	if habit != Motorist.Habit.DEAD_LAMP:
+		habit = Motorist.Habit.NONE
+	pace = minf(pace, 1.0)
+
+
+## O que ele está fazendo de errado agora, para quem olha.
+func offence() -> Motorist.Habit:
+	var shows := false
+	match habit:
+		Motorist.Habit.NO_LIGHTS:
+			shows = traffic.dark and v > 1.0
+		Motorist.Habit.DEAD_LAMP:
+			shows = traffic.dark or body.lights & Vehicle.Light.STOP != 0
+		Motorist.Habit.SPEEDING:
+			shows = lane.junction == null and v > lane.speed * FAST
+		Motorist.Habit.RED_LIGHT:
+			shows = traffic.now - ran_light < 5.0
+		Motorist.Habit.PHONE:
+			shows = v > 5.0 and trip == null
+	return habit if shows else Motorist.Habit.NONE
 
 
 # ------------------------------------------------------------------ lugar
@@ -219,13 +262,13 @@ func think(dt: float) -> void:
 	_horn_t = maxf(0.0, _horn_t - dt)
 	_change_t = maxf(0.0, _change_t - dt)
 	var urgent := is_urgent()
-	_aside = 0 if urgent or trip != null and trip.is_docked() else _hear_siren(dt)
+	_aside = 0 if urgent or trip != null and (trip.deaf or trip.is_docked()) else _hear_siren(dt)
 	if _aside == 0:
 		hurry = false
 		boxed_t = 0.0
 	if urgent and weaver == null:
 		weaver = Weaver.new(self)
-	side_to = weaver.find(trip.wish()) if urgent else 0.0
+	side_to = weaver.find(trip.wish()) if urgent else _drift()
 	var top := _top_speed()
 	var press := 0.0                       # quanto os obstáculos mandam frear (m/s²)
 	press = maxf(press, _mind_queue() if urgent else _mind_leader())
@@ -249,6 +292,13 @@ func think(dt: float) -> void:
 	_consider_lanes(dt)
 	_honk_at_blocker()
 	_signal()
+
+
+## Onde fica na faixa, sem nada que o faça desviar: no meio, a não ser quem dirige olhando o celular.
+func _drift() -> float:
+	if habit != Motorist.Habit.PHONE or trip != null or lane.junction != null or v < 4.0:
+		return 0.0
+	return sin(traffic.now * 0.95 + number) * WEAVE
 
 
 ## Limite da rua, do temperamento e das curvas que vêm.
@@ -718,17 +768,22 @@ func _signal() -> void:
 	if trip != null and trip.blinker != 0:
 		blinker = trip.blinker
 	var on := FleetCar.DRIVER | Vehicle.Light.ON
-	if traffic.dark:
+	var lit := traffic.dark and habit != Motorist.Habit.NO_LIGHTS
+	if lit:
 		on |= Vehicle.Light.HEAD
+	if habit == Motorist.Habit.DEAD_LAMP:
+		on |= FleetCar.DEAD_LAMP
 	if a < -0.7 or v < 0.15:
 		on |= Vehicle.Light.STOP
-	if blinker != 0:
-		on |= Vehicle.Light.LEFT if blinker < 0 else Vehicle.Light.RIGHT
+	if blinker in [-1, 2]:
+		on |= Vehicle.Light.LEFT
+	if blinker in [1, 2]:
+		on |= Vehicle.Light.RIGHT
 	body.lights = on
 	if limping:
 		var car := body.awake
 		car.indicator = blinker
-		car.headlights = traffic.dark
+		car.headlights = lit
 		car.brake_light = on & Vehicle.Light.STOP != 0
 		car.refresh_lights()
 

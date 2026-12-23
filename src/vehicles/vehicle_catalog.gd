@@ -17,7 +17,11 @@ const Detail := CarBody.Detail
 ## Cores de fábrica da frota. O índice viaja no INSTANCE_CUSTOM de cada carro (vehicle_fleet.gdshader).
 const PAINTS := ["#F2F2F0", "#C9CCCF", "#8E9399", "#1E2226", "#7A1E22", "#24415F", "#5E6B5C", "#B9B1A3", "#F2C230", "#F0F0EE",
 	"#4A3B33", "#A8551E", "#D9D3C2", "#2F3E36", "#9FB4C4", "#5A1B2C"]
-const PLATES := 32
+const PAINT_NAMES := ["branc{o}", "prata", "cinza", "pret{o}", "vinho", "azul-marinho", "verde-oliva", "bege", "amarel{o}", "branc{o}",
+	"marrom", "cor de cobre", "creme", "verde-escur{o}", "azul-clar{o}", "bordô"]
+const PAINT_SLOTS := 16                     # quantas cores cabem no número que vai para o sombreador
+const PLATES := 128                         # placas desenhadas (tools/vehicles/gen_liveries.py)
+const PLATE_TEXTS := "res://data/vehicles/placas.json"
 
 static var _models: Dictionary = {}
 static var _kits: Dictionary = {}           # "modelo/nível" → kit pronto
@@ -28,6 +32,7 @@ static var _fleet_materials: Dictionary = {}
 static var _fleet_glass: ShaderMaterial
 static var _crowding := 0.6
 static var _palette: ImageTexture
+static var _plate_texts: Array = []
 static var _hulls: Dictionary = {}          # modelo → volumes de colisão, os mesmos para todos os carros
 
 
@@ -46,6 +51,19 @@ static func model(id: String) -> Dictionary:
 		push_warning("[Veículos] modelo desconhecido: %s" % id)
 		return models().sedan
 	return models()[id]
+
+
+## O que está escrito na placa `i`.
+static func plate_text(i: int) -> String:
+	if _plate_texts.is_empty():
+		_plate_texts = Util.load_json(PLATE_TEXTS)
+	return String(_plate_texts[i % _plate_texts.size()])
+
+
+## Como se diz qual é o carro: "sedã prata", "picape branca".
+static func describe(id: String, paint: int) -> String:
+	var m := model(id)
+	return "%s %s" % [m.type, String(PAINT_NAMES[paint]).format({"o": m.ending}, "{_}")]
 
 
 static func dims(id: String) -> Vector3:
@@ -224,6 +242,8 @@ static func _dress(sm: ShaderMaterial, id: String) -> void:
 	var f: Dictionary = m.form
 	var l := float(f.length)
 	sm.set_shader_parameter("plates", load(TEXTURES + "placas.png"))
+	sm.set_shader_parameter("people", Motorist.people())
+	sm.set_shader_parameter("crew", Motorist.crew_columns(id))
 	sm.set_shader_parameter("half_track", float(f.track) * 0.5)
 	if m.has("livery"):
 		sm.set_shader_parameter("livery", load(TEXTURES + String(m.livery.file) + ".png"))
@@ -261,3 +281,4 @@ static func clear_cache() -> void:
 	_fleet_materials.clear()
 	_fleet_glass = null
 	_palette = null
+	Motorist.clear_cache()

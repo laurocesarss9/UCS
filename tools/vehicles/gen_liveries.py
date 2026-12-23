@@ -11,7 +11,8 @@ O que não tem tinta fica transparente: ali aparece a cor do carro.
 Os letreiros dos ônibus (letreiros.png) têm uma fileira por linha de data/world/onibus.json (até 8) e, embaixo,
 32 números de ordem.
 
-As placas usam um formato que não existe no Brasil (duas letras, dois números, duas letras, um número).
+As placas (placas.png) usam um formato que não existe no Brasil (duas letras, dois números, duas letras, um número); o
+que está escrito em cada uma vai para data/vehicles/placas.json, para o rádio e a interface dizerem o mesmo.
 
 Uso:  python3 tools/vehicles/gen_liveries.py            (gera tudo em assets/vehicles/)
       python3 tools/vehicles/gen_liveries.py viatura    (gera só as indicadas)
@@ -28,6 +29,7 @@ OUT = os.path.join(ROOT, "assets", "vehicles")
 FONTS = os.path.join(ROOT, "assets", "fonts")
 MODELS = json.load(open(os.path.join(ROOT, "data", "vehicles", "modelos.json"), encoding="utf-8"))
 LINES = os.path.join(ROOT, "data", "world", "onibus.json")
+PLATES = os.path.join(ROOT, "data", "vehicles", "placas.json")
 SIZE = 2048
 SS = 2                      # desenha no dobro e reduz: borda lisa
 SIDE = 0.34                 # fração da altura do atlas de cada lateral
@@ -317,23 +319,41 @@ def pulse(r, u, y, radius):
     r.line([(u + (-1 if r.mirror else 1) * x * k, y + z * k) for x, z in pts], WHITE, radius * 0.13)
 
 
-def placas():
-    """Atlas de 32 placas (4 colunas × 8 linhas)."""
+PLATE_COLS, PLATE_ROWS = 8, 16
+SKIP_PAIRS = {"SS", "KK", "CV", "TC", "AD", "PC", "PT", "PL"}      # siglas que ninguém quer ver numa placa
+
+
+def plate_codes():
     rng = random.Random(26)
-    n = 1024 * SS
+    letters = "ABCDEFGHJKLMNPRSTUVXZ"
+
+    def pair():
+        while True:
+            p = rng.choice(letters) + rng.choice(letters)
+            if p not in SKIP_PAIRS:
+                return p
+
+    codes = []
+    while len(codes) < PLATE_COLS * PLATE_ROWS:
+        c = "%s%d%d%s%d" % (pair(), rng.randint(0, 9), rng.randint(0, 9), pair(), rng.randint(0, 9))
+        if c not in codes:
+            codes.append(c)
+    return codes
+
+
+def placas(codes):
+    """Atlas de placas (8 colunas × 16 linhas)."""
+    n = 2048 * SS
     img = Image.new("RGB", (n, n), (236, 236, 232))
     d = ImageDraw.Draw(img)
-    letters = "ABCDEFGHJKLMNPRSTUVXZ"
-    cw, ch = n // 4, n // 8
-    for i in range(32):
-        x, y = (i % 4) * cw, (i // 4) * ch
+    cw, ch = n // PLATE_COLS, n // PLATE_ROWS
+    for i, code in enumerate(codes):
+        x, y = (i % PLATE_COLS) * cw, (i // PLATE_COLS) * ch
         d.rectangle([x, y, x + cw, y + ch], fill=(24, 25, 27))
         d.rounded_rectangle([x + 5 * SS, y + 5 * SS, x + cw - 5 * SS, y + ch - 5 * SS], 10 * SS, fill=(240, 240, 236))
         d.rectangle([x + 5 * SS, y + 14 * SS, x + cw - 5 * SS, y + 32 * SS], fill=(22, 58, 142))
         d.rounded_rectangle([x + 5 * SS, y + 5 * SS, x + cw - 5 * SS, y + 32 * SS], 10 * SS, fill=(22, 58, 142))
         d.text((x + cw / 2, y + 19 * SS), "BRASIL", font=font(19 * SS), fill=(240, 240, 236), anchor="mm")
-        code = "%s%s%d%d%s%s%d" % (rng.choice(letters), rng.choice(letters), rng.randint(0, 9), rng.randint(0, 9),
-                                   rng.choice(letters), rng.choice(letters), rng.randint(0, 9))
         t = word(code, (18, 18, 20), track=0.08).resize((int(cw * 0.86), int(ch * 0.55)), Image.LANCZOS)
         img.paste(t, (int(x + cw * 0.07), int(y + ch * 0.36)), t)
     return img
@@ -346,7 +366,10 @@ def main():
     for name in want:
         if name == "placas":
             path = os.path.join(OUT, "placas.png")
-            placas().resize((1024, 1024), Image.LANCZOS).save(path, optimize=True)
+            codes = plate_codes()
+            placas(codes).resize((2048, 2048), Image.LANCZOS).save(path, optimize=True)
+            with open(PLATES, "w", encoding="utf-8") as out:
+                out.write(json.dumps(codes, indent="\t") + "\n")
         elif name == "letreiros":
             path = os.path.join(OUT, "letreiros.png")
             letreiros().save(path, optimize=True)

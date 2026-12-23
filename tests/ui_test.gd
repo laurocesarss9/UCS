@@ -265,9 +265,11 @@ func _wheel() -> void:
 			session.driving.autopilot = {"accel": 0.0, "steer": 0.0, "handbrake": true}
 			hud.police.set_process(false)
 			hud.police._status.visible = true
-			hud.police._status_title.text = "ATROPELAMENTO"
-			hud.police._status_text.text = "Pare a viatura, desça e socorra a pessoa"
+			hud.police._status_title.text = "PARADA · GG69UB2"
+			hud.police._status_text.text = "Licenciamento atrasado\nPare perto, desça e vá até a janela"
 			hud.police.place_status()
+			hud.road.set_process(false)
+			ui.touch.set_shown("drive_order", ui.touch.visible)
 			await _frames(3)
 			var where := "%s ao volante, toque %s" % [s, mode]
 			if ui.touch.visible:
@@ -286,6 +288,7 @@ func _wheel() -> void:
 					_check(not r.grow(-1.0).intersects(seen[other]), "%s: %s em cima de %s" % [where, name, other])
 				seen[name] = r
 	hud.police.set_process(true)
+	hud.road.set_process(true)
 	Settings.values["controls/touch"] = "sempre"
 	EventBus.settings_changed.emit()
 	await _resize(SIZES[0])

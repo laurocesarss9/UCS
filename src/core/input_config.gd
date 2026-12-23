@@ -103,6 +103,8 @@ func register_actions() -> void:
 	_buttons("drive_look_back", [JOY_BUTTON_RIGHT_STICK])
 	_keys("drive_camera", [KEY_V])
 	_buttons("drive_camera", [JOY_BUTTON_DPAD_RIGHT])
+	_keys("drive_order", [KEY_Q])           # mandar um carro encostar: o mesmo botão da ordem a pé
+	_buttons("drive_order", [JOY_BUTTON_RIGHT_SHOULDER])
 	_keys("drive_lights", [KEY_L])
 	_buttons("drive_lights", [JOY_BUTTON_DPAD_DOWN])
 
@@ -134,6 +136,7 @@ const GLYPHS := {
 	"drive_accel": ["W", "RT", "ACELERA"], "drive_brake": ["S", "LT", "FREIO"], "drive_handbrake": ["Espaço", "A", "FREIO DE MÃO"],
 	"drive_siren": ["G", "←", "SIRENE"], "drive_horn": ["H", "L3", "BUZINA"], "drive_look_back": ["C", "R3", "ATRÁS"],
 	"drive_camera": ["V", "→", "CÂMERA"], "drive_lights": ["L", "↓", "FAROL"],
+	"drive_order": ["Q", "RB", "ENCOSTAR"],
 }
 
 

@@ -1,0 +1,541 @@
+class_name TrafficStop
+extends Node
+## Um carro que Ventura mandou encostar, da ordem ao fim. O motorista procura onde parar (PullOver); Ventura desce,
+## vai até uma das janelas e conversa (StopTalk). Dali a pessoa segue viagem, com ou sem multa, ou desce: para continuar
+## a conversa na calçada, que é uma abordagem comum (Encounter) com este nó como cena, ou para ir embora a pé, se o
+## carro ficar retido.
+
+signal resolved(outcome: String)
+
+enum Phase { ORDERED, WAITING, COMING, TALKING, STEPPING_OUT, ON_FOOT, BACK, BOARDING }
+
+const MARKER := "parada"
+const LOST := 130.0                      # a viatura ficou para trás antes de ele parar (m): segue a vida
+const LIMIT := 80.0                      # idem, sem achar onde parar (s)
+const INSIST := 6.0                      # dá para repetir a ordem depois de tantos segundos
+const PLATE_AT := 2.6                    # consulta a placa pouco depois da ordem (s)
+const LEFT_BEHIND := 70.0                # Ventura foi embora e o deixou esperando (m)
+const LEFT_TIME := 1.5
+const PATIENCE := 75.0                   # e quanto espera por ele (s)
+const NEAR := 18.0
+const BESIDE := 0.44                     # da lataria até onde Ventura fica, na janela (m)
+const STEP_LIMIT := 1.8                  # segundos para cada trecho da caminhada até ela
+
+var road: RoadDuty
+var director: PoliceDirector
+var player: Player
+var other: TrafficCar
+var car: Vehicle                         # o carro parado
+var trip := PullOver.new()
+var file: CarFile
+var person: PersonFile
+var npc: NPC                             # quem dirige, depois de parar
+var habit := Motorist.Habit.NONE         # o que Ventura o viu fazer
+var talk: StopTalk
+var phase := Phase.ORDERED
+var orders := 0
+var checked := false                     # a Central já respondeu sobre a placa
+
+var _t := 0.0                            # segundos nesta fase
+var _order_t := 0.0                      # e desde a última ordem
+var _asked_plate := false
+var _away := 0.0
+var _alone := 0.0
+var _side := -1.0                        # de que lado do carro Ventura está: −1 motorista, 1 passageiro
+var _steps: Array[Vector3] = []          # por onde ele vai até a janela, no espaço do carro
+var _walks_off := false                  # a pessoa desce e vai embora: o carro fica
+var _district := ""
+var _before := {}                        # como terminou a última vez que parou este carro
+
+
+func begin(p_road: RoadDuty, c: TrafficCar, p_habit: Motorist.Habit) -> void:
+	name = "Parada"
+	road = p_road
+	director = road.director
+	player = director.player
+	other = c
+	habit = p_habit
+	_district = director.world.district_at(c.position())
+	_district = _district if _district != "" else "princesa"
+	file = CarFile.of(c, _district, director.layout)
+	person = file.driver
+	_before = road.memory.get(file.seed, {})
+	checked = not _before.is_empty()
+	trip.notice = randf_range(0.7, 1.5)
+	if file.slow and _before.is_empty():
+		trip.notice += 2.5
+		trip.skip = 1
+	trip.arrived.connect(_on_docked)
+	Traffic.current.assign(c, trip)
+	director.witnesses.begin()
+	director.witnesses.lines.assign((PoliceText.node("transito/plateia") as Array).map(func(s: String) -> String: return person.format(s)))
+	director.radio_net.finished.connect(_on_radio)
+	DialogueManager.choice_made.connect(_on_choice)
+	DialogueManager.line_started.connect(_on_line)
+	DialogueManager.finished.connect(_on_talk_over)
+	DialogueManager.stopped.connect(_on_talk_over)
+	GameState.service_count("paradas")
+	order()
+
+
+## Pelo alto-falante, com as luzes ligadas.
+func order() -> void:
+	orders += 1
+	_order_t = 0.0
+	var patrol := player.ride
+	if patrol != null:
+		if patrol.siren == Vehicle.Siren.OFF:
+			patrol.set_siren_mode(Vehicle.Siren.LIGHTS)
+		AudioManager.play_sfx_3d("sirene_curta", patrol.global_position, -2.0, 1.0, 60.0)
+	DialogueManager.bark_as("Ventura, no alto-falante", PoliceText.line("transito/ordem" + ("" if orders == 1 else "_de_novo"), person, file.words()), player)
+	if orders > 1:
+		trip.skip = 0
+		trip.anywhere = true
+		trip.notice = minf(trip.notice, 0.4)
+
+
+func can_insist() -> bool:
+	return phase == Phase.ORDERED and _order_t > INSIST
+
+
+## A conversa agora é com a abordagem: o PoliceDirector está livre para ela.
+func is_handed_over() -> bool:
+	return phase == Phase.ON_FOOT
+
+
+func place() -> Vector3:
+	return other.position()
+
+
+# ------------------------------------------------------------------ o que a HUD mostra
+
+func status_text() -> String:
+	match phase:
+		Phase.ORDERED:
+			if can_insist() and trip.skip > 0:
+				return "Ele não parou. Repita a ordem"
+			return "Procurando onde encostar"
+		Phase.WAITING:
+			return record_text() + ("\n" if checked else "") \
+				+ ("Pare perto, desça e vá até a janela" if player.ride != null else "Fale com quem dirige, pela janela")
+		Phase.STEPPING_OUT, Phase.ON_FOOT:
+			return person.format("{Ele} vai a pé: o carro fica" if _walks_off else "Continue a conversa na calçada")
+	return ""
+
+
+## Resposta da Central sobre a placa ("": ainda não respondeu).
+func record_text() -> String:
+	return {"limpo": "Sem queixa, em dia", "atrasado": "Licenciamento atrasado", "queixa": "QUEIXA DE FURTO"}[file.record()] if checked else ""
+
+
+# ------------------------------------------------------------------ ciclo
+
+func _physics_process(delta: float) -> void:
+	if not Traffic.current.cars.has(other) or phase != Phase.ORDERED and not is_instance_valid(car):
+		cancel()
+		return
+	_t += delta
+	_order_t += delta
+	match phase:
+		Phase.ORDERED:
+			_follow_order()
+			return
+		Phase.WAITING:
+			if _t > 1.2 and car.engine_on:
+				car.set_engine(false)
+			if player.ride == null and player.global_position.distance_to(car.global_position) < 8.0:
+				npc.rig.look_target = player.head_position()
+			_watch_leaving(delta)
+		Phase.COMING:
+			_come_closer()
+		Phase.TALKING:
+			npc.rig.look_target = player.head_position()
+			_lean_on_sill()
+		Phase.STEPPING_OUT:
+			_step_out()
+		Phase.ON_FOOT:
+			_watch_encounter()
+			return
+		Phase.BACK:
+			if not npc.is_walking() or _t > 12.0:
+				_board()
+		Phase.BOARDING:
+			if _t > 0.8:
+				_drive_off()
+			return
+	director.witnesses.watch(place(), 0)
+
+
+func _enter(p: Phase) -> void:
+	phase = p
+	_t = 0.0
+
+
+func _follow_order() -> void:
+	if not _asked_plate and _t > PLATE_AT and not checked:
+		_asked_plate = true
+		director.radio("placa", [["ventura", PoliceText.line("transito/consulta", person, file.words())],
+			["central", PoliceText.line("transito/central/" + file.record(), person, file.words())]])
+	if other.loose and other.body.awake != null and other.body.awake.is_parked() and other.loose_t > 1.0:
+		_on_docked()                         # bateu no caminho: fica onde parou
+		return
+	var far := player.global_position.distance_to(place()) > LOST
+	if far or _t > LIMIT:
+		director.last_outcome = "nao_parou"
+		_let_go()
+
+
+func _on_radio(id: String) -> void:
+	if id != "placa" or checked:
+		return
+	checked = true
+	if file.record() != "limpo":
+		AudioManager.play_ui("anotar" if file.complaint == "" else "objetivo")
+
+
+## Encostou. O boneco da malha dá lugar à pessoa.
+func _on_docked() -> void:
+	if phase != Phase.ORDERED:
+		return
+	_enter(Phase.WAITING)
+	car = other.body.awake
+	other.tended = true
+	npc = director.crowd.borrow(person.appearance, _district)
+	npc.person = person
+	npc.person_seed = person.seed
+	npc.busy_by = self
+	npc.place(car.global_position, car.rotation.y, false)
+	npc.sit_in(car, 0, true)
+	npc.rig.mood = "medo" if person.fear > 0.66 else "serio"
+	car.manned = false
+	car.refresh_lights()
+	WorldRegistry.set_marker(MARKER, car.global_position, {"label": file.label()})
+
+
+## Ventura foi embora sem resolver?
+func _watch_leaving(delta: float) -> void:
+	var d := player.global_position.distance_to(place())
+	_away = _away + delta if d > LEFT_BEHIND else 0.0
+	_alone = _alone + delta if d > NEAR else 0.0
+	if _away < LEFT_TIME and _alone < PATIENCE:
+		return
+	npc.comment(PoliceText.line("transito/largado", person))
+	_conclude("largou")
+	_drive_off()
+
+
+# ------------------------------------------------------------------ até a janela
+
+func npc_prompt(_n: NPC) -> String:
+	if phase != Phase.WAITING or player.ride != null or DialogueManager.is_active():
+		return ""
+	return person.format("Falar com {o} motorista")
+
+
+func npc_interacted(n: NPC, _by: Node) -> void:
+	if npc_prompt(n) == "":
+		return
+	_enter(Phase.COMING)
+	WorldRegistry.clear_marker(MARKER)
+	director.gunplay.holster(true)
+	player.set_control(false)
+	var at := car.to_local(player.global_position)
+	var edge := car.dims.x * 0.5
+	_side = signf(at.x) if absf(at.x) > edge * 0.6 else (1.0 if trip.car.side >= 0.0 else -1.0)
+	var door := _door()
+	car.visual.set_window(door, true)
+	AudioManager.play_sfx_3d("vidro", car.global_position + Vector3(0, 1.0, 0), -8.0)
+	var spot := Vector3(_side * (edge + BESIDE), 0.0, lerpf(car.visual.sill_of(door).z, car.seat(0).z, 0.45))
+	_steps.clear()
+	if absf(at.x) < edge + 0.3 and absf(at.z - spot.z) > 1.0:
+		_steps.append(Vector3(spot.x + _side * 0.15, 0.0, at.z))      # veio por trás ou pela frente: contorna a quina
+	_steps.append(spot)
+	_walk_on()
+
+
+func _door() -> int:
+	return CarShell.Part.DOOR_FL if _side < 0.0 else CarShell.Part.DOOR_FR
+
+
+func _walk_on() -> void:
+	_t = 0.0
+	player.glide_to(_ground(_steps.pop_front()), 1.9)
+
+
+## Ponto no chão, a partir do espaço do carro.
+func _ground(local: Vector3) -> Vector3:
+	var p := car.to_global(local)
+	p.y = director.layout.surface_height(p.x, p.z)
+	return p
+
+
+func _come_closer() -> void:
+	if player.is_gliding() and _t < STEP_LIMIT:
+		return
+	if not _steps.is_empty():
+		_walk_on()
+		return
+	player.glide_to(null)
+	_enter(Phase.TALKING)
+	player.face_towards(car.to_global(Vector3(0.0, 0.0, car.to_local(player.global_position).z)))
+	var eyes := npc.head_position().y - player.global_position.y
+	player.rig.bow = clampf((1.66 - eyes) * 1.25, 0.1, 0.72)
+	player.rig.pose = "window"
+	if talk == null:
+		talk = StopTalk.new(self)
+	talk.start(_before)
+
+
+## O braço de Ventura apoiado no peitoril da janela.
+func _lean_on_sill() -> void:
+	if player.rig.pose != "window":
+		player.rig.reach = {}
+		return
+	var sill := car.visual.sill_of(_door())
+	var p := car.to_global(sill + Vector3(_side * 0.05, 0.05, 0.16 * -_side))
+	player.rig.reach = {"mao_d": player.rig.global_transform.affine_inverse() * p}
+
+
+func _on_line(line: Dictionary) -> void:
+	if phase != Phase.TALKING or DialogueManager.active_id != StopTalk.ID:
+		return
+	# entrega os documentos pela janela
+	var giving := String(line.get("stage", "")) == "papeis"
+	npc.rig.set_prop("documento", giving, _side < 0.0)
+	npc.seating.limbs = {"mao_e" if _side < 0.0 else "mao_d": car.visual.sill_of(_door()) + Vector3(-_side * 0.06, 0.1, 0.02)} if giving else {}
+
+
+func _on_choice(id: String, c: Dictionary) -> void:
+	if id == StopTalk.ID and phase == Phase.TALKING:
+		talk.on_choice(c)
+
+
+func _on_talk_over(id: String) -> void:
+	if id != StopTalk.ID or phase != Phase.TALKING:
+		return
+	_straighten()
+	if talk.steps_out:
+		talk.steps_out = false
+		_enter(Phase.STEPPING_OUT)
+		player.glide_to(_ground(Vector3(_side * (car.dims.x * 0.5 + 1.5), 0.0, car.to_local(player.global_position).z + 1.2)), 1.7)
+		return
+	if talk.outcome == "":
+		_enter(Phase.WAITING)                # a conversa foi interrompida: continua esperando
+		return
+	_settle(talk.outcome)
+
+
+## Ventura se endireita.
+func _straighten() -> void:
+	player.rig.reach = {}
+	if player.rig.pose == "window":
+		player.rig.pose = "idle"
+	if npc != null and npc.seating != null:
+		npc.seating.limbs = {}
+		npc.rig.set_prop("documento", false, _side < 0.0)
+
+
+## Decidido: segue viagem, ou deixa o carro e vai a pé.
+func _settle(outcome: String) -> void:
+	_conclude(outcome)
+	_walks_off = outcome.begins_with("reteve")
+	if _walks_off and npc.seating != null:
+		_enter(Phase.STEPPING_OUT)
+	elif _walks_off:
+		_walk_off()
+	elif npc.seating != null:
+		_drive_off()
+	else:
+		_go_back()
+
+
+# ------------------------------------------------------------------ descer e voltar
+
+func _step_out() -> void:
+	if npc.seating != null:
+		if not npc.seating.leaving and _t > 0.35:
+			car.swing_door(0)
+			npc.get_out(_ground(Vector3(signf(car.seat(0).x) * (car.dims.x * 0.5 + 0.5), 0.0, car.seat(0).z)))
+			npc.rig.look_target = null
+			_t = 0.0
+		return
+	if not npc.is_walking() and _t < 1.6:
+		_walk_to(_sidewalk())
+		_t = 1.6
+		return
+	if npc.is_walking() and _t < 14.0:
+		return
+	if player.is_gliding() and _t < 16.0:
+		return
+	if _walks_off:
+		_walk_off()
+		return
+	_enter(Phase.ON_FOOT)
+	person.reason = {"kind": "transito", "scene": self, "weak": not talk._suspects() and not talk.is_stolen(),
+		"guilty": talk.is_stolen() and file.complaint == "furto", "ground": "O carro consta como furtado" if talk.is_stolen() else "",
+		"opening": PoliceText.line("transito/a_pe/" + ("abertura_queixa" if talk._suspects() else "abertura"), person),
+		"answer": PoliceText.line("transito/a_pe/" + ("resposta_orgulho" if person.pride > 0.6 else "resposta"), person)}
+	npc.busy_by = null
+	director.open_talk(npc, true)
+
+
+## Na calçada, ao lado do carro.
+func _sidewalk() -> Vector3:
+	if other.loose:
+		return _ground(Vector3(car.dims.x * 0.5 + 1.1, 0.0, 0.0))
+	var left := other.side < -0.2 and other.lane.count == 1 and other.lane.road.has("oneway")
+	return Curb.sidewalk(director.layout, other.lane if left else LanePath.curbside(other.lane), other.s, left)
+
+
+## Contorna o carro pela frente ou, se não houver espaço, por trás.
+func _walk_to(goal: Vector3) -> void:
+	var path := PackedVector3Array([npc.global_position])
+	var from := car.to_local(npc.global_position)
+	var to := car.to_local(goal)
+	var out := car.dims.x * 0.5 + 0.5
+	if absf(from.x) > car.dims.x * 0.4 and absf(to.x) > car.dims.x * 0.4 and signf(from.x) != signf(to.x):
+		for ahead: float in [-1.0, 1.0]:
+			var z := ahead * (car.dims.z * 0.5 + 0.6)
+			var a := _ground(Vector3(signf(from.x) * out, 0.0, z))
+			var b := _ground(Vector3(signf(to.x) * out, 0.0, z))
+			if ahead > 0.0 or npc.fits_at(a) and npc.fits_at(b):
+				path.append_array([a, b])
+				break
+	path.append(goal)
+	npc.walk_path(path, false, 1.4)
+
+
+func _watch_encounter() -> void:
+	if director.encounter != null or director.custody != null or director.pursuit != null:
+		if director.encounter == null:
+			_leave_car()                     # foi detida ou saiu correndo
+			_finish("custodia" if director.custody != null else "fugiu")
+		return
+	if not is_instance_valid(npc) or not npc.take_over(self):
+		_leave_car()
+		_finish("")
+		return
+	if talk.outcome != "":
+		_settle(talk.outcome)
+	else:
+		_remember(true)
+		_go_back()
+
+
+func _go_back() -> void:
+	_enter(Phase.BACK)
+	npc.held = false
+	npc.rig.look_target = null
+	npc.rig.pose = "idle"
+	_walk_to(_ground(Vector3(signf(car.seat(0).x) * (car.dims.x * 0.5 + 0.5), 0.0, car.seat(0).z)))
+
+
+func _board() -> void:
+	_enter(Phase.BOARDING)
+	car.swing_door(0)
+	npc.sit_in(car, 0)
+
+
+## Vai embora a pé, e o carro fica.
+func _walk_off() -> void:
+	npc.busy_by = null
+	npc.rig.look_target = null
+	director.crowd.reattach(npc)
+	npc = null
+	_leave_car()
+	_finish(director.last_outcome)
+
+
+# ------------------------------------------------------------------ fim
+
+## Consequências do desfecho.
+func _conclude(outcome: String) -> void:
+	director.apply_outcome("transito/" + outcome, person)
+	director.last_outcome = outcome
+	if outcome.begins_with("multou") or outcome in ["suborno_recusou", "suborno_registrou"]:
+		GameState.service_count("multas")
+	elif outcome.begins_with("reteve"):
+		GameState.service_count("carros_retidos")
+	_remember(outcome in ["orientou", "liberou", "multou"])
+
+
+func _remember(kind: bool) -> void:
+	road.memory[file.seed] = {"gentil": kind}
+	road.watch.noted.erase(other)
+
+
+## O motorista volta a ser o boneco da malha e o carro segue viagem.
+func _drive_off() -> void:
+	if car != null:
+		for part: int in [CarShell.Part.DOOR_FL, CarShell.Part.DOOR_FR]:
+			car.visual.set_window(part, false)
+		car.set_engine(true)
+		car.manned = true
+	if npc != null:
+		npc.rig.set_prop("documento", false)
+		director.crowd.dismiss(npc, false)
+		npc = null
+	_let_go()
+
+
+## Solta o carro para o trânsito.
+func _let_go() -> void:
+	other.tended = false
+	other.calm_t = 0.0
+	other.mend_ways()
+	trip.leave()
+	_finish(director.last_outcome)
+
+
+## O carro fica onde está, sem ninguém, até o guincho: some quando Ventura não estiver vendo.
+func _leave_car() -> void:
+	other.tended = false
+	trip.needed = false
+	car.set_engine(false)
+
+
+func _finish(outcome: String) -> void:
+	set_physics_process(false)
+	director.witnesses.release()
+	WorldRegistry.clear_marker(MARKER)
+	resolved.emit(outcome)
+
+
+## Desfaz na hora, sem consequências.
+func cancel() -> void:
+	if DialogueManager.active_id == StopTalk.ID:
+		phase = Phase.BACK                   # ninguém trata o fim desta conversa
+		DialogueManager.stop()
+	_straighten()
+	if phase in [Phase.COMING, Phase.STEPPING_OUT]:
+		player.glide_to(null)
+		if phase == Phase.COMING:
+			player.set_control(player.health > 0.0)
+	if npc != null and is_instance_valid(npc) and npc.busy_by in [self, null]:
+		director.crowd.dismiss(npc, false)
+		npc = null
+	if Traffic.current != null and Traffic.current.cars.has(other):
+		if is_instance_valid(car):
+			car.manned = true
+			car.set_engine(true)
+		other.tended = false
+		trip.leave()
+	_finish("")
+
+
+# ------------------------------------------------------------------ cena da abordagem na calçada (Encounter)
+
+func encounter_choices(_enc: Encounter) -> Array:
+	return talk.choices_on_foot()
+
+
+func encounter_act(enc: Encounter, act: String) -> String:
+	return talk.act_on_foot(enc, act)
+
+
+func _exit_tree() -> void:
+	for pair: Array in [[director.radio_net.finished, _on_radio], [DialogueManager.choice_made, _on_choice], [DialogueManager.line_started, _on_line],
+			[DialogueManager.finished, _on_talk_over], [DialogueManager.stopped, _on_talk_over]]:
+		var s: Signal = pair[0]
+		if s.is_connected(pair[1]):
+			s.disconnect(pair[1])

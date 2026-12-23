@@ -73,7 +73,7 @@ void vertex() {
 	v_scar = apply_dents(p, NORMAL);
 	VERTEX = p - part_offset;
 	v_paint = linear_in(paint);
-	v_glow = lamp_glow(int(UV2.x + 0.5), lights, clock);
+	v_glow = lamp_glow(int(UV2.x + 0.5), lights, clock, p.x);
 	v_plate = plate;
 	v_screen = abs(UV2.x - 10.0) < 0.1 ? 1.0 : 0.0;
 }

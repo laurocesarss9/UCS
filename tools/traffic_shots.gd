@@ -96,6 +96,108 @@ func _travessia() -> void:
 	await _shot("travessia_2_vai")
 
 
+## Mandar encostar: a mira na HUD, o carro parado, a conversa pela janela (dos dois lados) e na calçada.
+## MODELO, PLACA e LADO (passageiro) mudam a cena.
+func _parada() -> void:
+	traffic.enabled = false
+	traffic.restart()
+	var car := session.entities.vehicle(GameSession.SHIFT_CAR)
+	car.set_present(true)
+	player.teleport(car.door_point(0) + Vector3(0, 0.05, -0.6), PI)
+	await _seconds(0.4)
+	session.driving.enter(car)
+	await _until(func() -> bool: return session.driving.phase == Driving.Phase.DRIVING, 6.0)
+	var l: RoadNetwork.Lane = traffic.net.nearest(Vector3(-160, 0, 207)).lane
+	car.place(l.at(6.0) + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir(l.dir))
+	car.release()
+	car.start_moving(l.dir * 6.0)
+	var model := OS.get_environment("MODELO") if OS.has_environment("MODELO") else "sedan"
+	var o := traffic.spawn(model, l, 32.0)
+	o.body.plate = int(OS.get_environment("PLACA")) if OS.has_environment("PLACA") else 0
+	o.habit = Motorist.Habit.NONE
+	o.take_habit(Motorist.Habit.DEAD_LAMP)
+	o.v = 7.0
+	traffic.enabled = true
+	var bot := DriveBot.new(session.driving)
+	bot.tail(o, 7.0)
+	await _drive(bot, 3.0)
+	await _shot("parada_1_mira")
+	var stop := police.road.pull_over(o)
+	await _drive(bot, 1.2)
+	await _shot("parada_2_ordem")
+	var t := 0.0
+	while stop.phase == TrafficStop.Phase.ORDERED and t < 60.0:
+		await _drive(bot, 0.2)
+		t += 0.2
+	await _drive(bot, 2.5)
+	bot.stop()
+	await _shot("parada_3_encostou")
+	session.driving.leave()
+	await _until(func() -> bool: return session.driving.phase == Driving.Phase.ON_FOOT, 8.0)
+	var other := OS.get_environment("LADO") == "passageiro"
+	var beside := Vector3((stop.car.dims.x * 0.5 + 0.6) * (1.0 if other else -1.0), 0.0, 1.6)
+	player.global_position = stop.car.to_global(beside) + Vector3(0, 0.05, 0)
+	player.velocity = Vector3.ZERO
+	player.rotation.y = stop.car.rotation.y
+	session.camera_rig.snap_behind(stop.car.rotation.y)
+	await _seconds(0.6)
+	await _shot("parada_4_chegando")
+	stop.npc._on_interacted(player)
+	await _until(func() -> bool: return stop.phase == TrafficStop.Phase.TALKING, 5.0)
+	await _seconds(1.4)
+	await _shot("parada_5_abertura")
+	await _line_by("driver", "parada_6_motorista")
+	await _until_choice()
+	await _seconds(0.9)
+	await _shot("parada_7_escolhas")
+	await _pick("documentos")
+	await _line_by("ventura", "parada_7b_ventura")
+	await _line_by("driver", "parada_8_documentos")
+	await _until_choice()
+	await _pick("descer")
+	await _until(func() -> bool: return not DialogueManager.is_active() or _skip(), 12.0)
+	await _until(func() -> bool: return stop.phase == TrafficStop.Phase.ON_FOOT, 20.0)
+	await _seconds(0.4)
+	await _shot("parada_9_calcada")
+
+
+func _drive(bot: DriveBot, seconds: float) -> void:
+	var t := 0.0
+	while t < seconds:
+		await get_tree().physics_frame
+		t += 1.0 / 60.0
+		bot.tick(1.0 / 60.0)
+
+
+func _skip() -> bool:
+	DialogueManager.advance()
+	return false
+
+
+## Passa as falas até a primeira de Ventura (ou de quem dirige), espera a boca abrir e fotografa.
+func _line_by(who: String, file: String) -> void:
+	for i in 40:
+		if (String(DialogueManager.current_line.get("speaker", "ventura")) == "ventura") == (who == "ventura"):
+			break
+		DialogueManager.advance()
+		await get_tree().create_timer(0.1).timeout
+	await _seconds(0.8)
+	await _shot(file)
+
+
+func _until_choice() -> void:
+	await _until(func() -> bool: return DialogueManager.is_awaiting_choice() or _skip(), 15.0)
+
+
+func _pick(act: String) -> void:
+	var list: Array = DialogueManager.current_line.get("choices", [])
+	for i in list.size():
+		if String((list[i] as Dictionary).get("act", "")) == act:
+			DialogueManager.choose(i)
+			break
+	await get_tree().physics_frame
+
+
 ## Batida da viatura num carro do trânsito: o motorista desce, olha o estrago e espera Ventura.
 func _batida() -> void:
 	traffic.enabled = false

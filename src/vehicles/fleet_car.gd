@@ -24,6 +24,7 @@ var pinned := false                     # em serviço: fica acordado, e não con
 var owner: Object = null                # quem o leva (TrafficCar): a frota não o guarda sem avisar
 
 const DRIVER := 128                     # há alguém ao volante (figura dentro da malha)
+const DEAD_LAMP := 256                  # a lanterna esquerda queimou
 const ROW := 20                         # números por instância: transformação (12), cor (4) e dados (4)
 
 
@@ -33,7 +34,7 @@ func write(to: PackedFloat32Array, xf: Transform3D) -> void:
 	var b := xf.basis
 	var o := xf.origin
 	to.append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z, 1.0, 1.0, 1.0, 1.0,
-		paint + 64.0 * plate, spin, 10.0 + open if open > 0.0 else steer, lights])
+		paint + VehicleCatalog.PAINT_SLOTS * plate, spin, 10.0 + open if open > 0.0 else steer, lights])
 
 
 ## Medidas do modelo, para colidir e para escolher o nível de detalhe.

@@ -17,6 +17,8 @@ uniform vec2 livery_top = vec2(0.0);                        // meia largura e la
 uniform float livery_split = 0.68;                          // onde acaba o teto no atlas; o que sobra até 0,68 é a frente
 uniform sampler2D plates : source_color, hint_default_white, filter_linear_mipmap_anisotropic, repeat_disable;
 uniform sampler2D signs : source_color, hint_default_black, filter_linear_mipmap_anisotropic, repeat_disable;   // ônibus
+uniform sampler2D people : hint_default_white, filter_nearest, repeat_disable;   // quem dirige, por placa (Motorist)
+uniform ivec2 crew = ivec2(-1, 1);                          // nela, as colunas de quem trabalha no carro: (primeira, quantas)
 uniform float crowding = 0.6;                               // quanto dos lugares do ônibus vai ocupado
 uniform float half_track = 0.75;                            // do meio do carro ao centro da roda
 uniform float flake = 0.3;                                  // brilho metálico da pintura
@@ -30,6 +32,9 @@ const int L_REVERSE = 16;
 const int L_SIREN = 32;
 const int L_ON = 64;                                        // chave ligada (painel, luz de rodagem)
 const int L_CREW = 128;                                     // há gente dentro (FleetCar.DRIVER)
+const int L_DEAD = 256;                                     // a lanterna esquerda queimou (FleetCar.DEAD_LAMP)
+
+const float PAINT_SLOTS = 16.0;                             // cores na paleta (VehicleCatalog.PAINT_SLOTS)
 
 const vec3 SKINS[6] = {vec3(0.94, 0.76, 0.63), vec3(0.82, 0.61, 0.47), vec3(0.69, 0.48, 0.35), vec3(0.55, 0.37, 0.26), vec3(0.41, 0.27, 0.19), vec3(0.3, 0.2, 0.15)};
 const vec3 HAIRS[5] = {vec3(0.07, 0.06, 0.06), vec3(0.13, 0.09, 0.07), vec3(0.24, 0.16, 0.11), vec3(0.52, 0.5, 0.48), vec3(0.4, 0.27, 0.15)};
@@ -62,7 +67,8 @@ void turn_wheel(inout vec3 p, inout vec3 n, vec2 at, float kind, float spin_angl
 	n = m * n;
 }
 
-// Gente dentro do carro (CarPeople): `at` = lugar e pedaço. Quem não está some num ponto só, debaixo do piso.
+// Gente dentro do carro (CarPeople): `at` = lugar e pedaço. Quem não está some num ponto só, debaixo do piso. As cores de
+// quem dirige vêm da textura `people` (uma coluna por placa, uma fileira por pedaço); as dos passageiros, de um sorteio.
 void seat_person(inout vec3 p, inout vec4 col, vec2 at, int on, float plate) {
 	float seat = floor(at.x + 0.5);
 	vec2 who = vec2(seat * 1.7 + 0.3, plate * 3.1 + 0.7);
@@ -70,9 +76,11 @@ void seat_person(inout vec3 p, inout vec4 col, vec2 at, int on, float plate) {
 		p = vec3(0.0, 0.35, 0.0);
 		return;
 	}
-	float pick = hash12(who + 5.3);
-	if (at.y < 0.5) {
-		col.rgb = SKINS[int(pick * 5.99)];
+	if (seat < 0.5) {
+		int i = int(plate + 0.5);
+		col.rgb = texelFetch(people, ivec2(crew.x < 0 ? i : crew.x + i % crew.y, int(at.y + 0.5)), 0).rgb;
+	} else if (at.y < 0.5) {
+		col.rgb = SKINS[int(hash12(who + 5.3) * 5.99)];
 	} else if (at.y < 1.5) {
 		col.rgb = HAIRS[int(hash12(who + 9.1) * 4.99)];
 	} else if (at.y < 2.5) {
@@ -113,8 +121,9 @@ float siren_flash(float t, float side) {
 	return step(c, 0.42) * step(0.3, fract(c * 9.5));
 }
 
-// Energia da lâmpada deste vértice.
-float lamp_glow(int channel, int on, float t) {
+// Energia da lâmpada deste vértice (`x`: lado do carro em que ele está).
+float lamp_glow(int channel, int on, float t, float x) {
+	if ((on & L_DEAD) != 0 && x < -0.2 && (channel == 3 || channel == 4)) return 0.0;
 	float dark = mix(0.35, 1.0, night_factor);
 	float blink = smoothstep(0.42, 0.5, abs(fract(t * 1.45) - 0.5) * 2.0);
 	if (channel == 1) return (on & L_HEAD) != 0 ? 5.0 * dark : 0.0;

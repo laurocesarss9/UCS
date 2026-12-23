@@ -12,7 +12,7 @@ signal footstep(left: bool)
 
 const BLEND_RATE := 9.0
 const UPPER_POSES := ["arms_crossed", "phone", "hands_up", "cuffed", "resist", "talk", "point", "radio", "umbrella",
-	"halt", "hands_head", "palms", "film", "search", "cuffing", "peek", "grab", "bandage", "carry", "carry_reach"]
+	"halt", "hands_head", "palms", "film", "search", "cuffing", "peek", "grab", "bandage", "carry", "carry_reach", "window"]
 const FULL_POSES := ["sit", "sit_floor", "kneel", "tend", "dance", "tired", "cower", "wounded", "sit_cuffed", "stunned",
 	"drive", "ride", "ride_cuffed"]
 const ARM_LAYERS := ["armed", "aim", "aim_one", "ready_high", "reload"]
@@ -52,6 +52,7 @@ var aim_pitch := 0.0              # inclinação da mira em radianos (+ para cim
 var reload_t := 0.0               # andamento da recarga, 0..1
 var strafe := Vector2(0, 1)       # direção do passo em relação ao corpo: x direita, y frente
 var lean := 0.0                   # tronco inclinado para o lado (espiar por uma quina): − esquerda
+var bow := 0.4                    # pose "window": quanto se curva para falar pela janela de um carro (rad)
 var reach: Dictionary = {}        # membro (LimbReach.LIMBS) → ponto que ele alcança, no espaço do boneco
 
 var _phase := 0.0
@@ -467,6 +468,16 @@ func _pose_target(p: String, breathe: float) -> Dictionary:
 				HumanoidMesh.SPINE: _q(-0.42 + breathe), HumanoidMesh.CHEST: _q(-0.16), HumanoidMesh.HEAD: _q(0.2),
 				HumanoidMesh.UARM_R: _q(1.75, 0.0, 0.1), HumanoidMesh.LARM_R: _q(1.95, 0.0, -0.45),
 				HumanoidMesh.UARM_L: _q(0.7, 0.0, -0.1), HumanoidMesh.LARM_L: _q(0.35),
+			}
+		"window":
+			# curvado para falar com quem está num carro: o peso num braço, apoiado no peitoril (`reach`)
+			return {
+				HumanoidMesh.HIPS: _q(-bow * 0.3), HumanoidMesh.SPINE: _q(-bow * 0.45 + breathe), HumanoidMesh.CHEST: _q(-bow * 0.25),
+				HumanoidMesh.NECK: _q(bow * 0.4), HumanoidMesh.HEAD: _q(bow * 0.45),
+				HumanoidMesh.ULEG_L: _q(bow * 0.3 + 0.1, 0.0, 0.05), HumanoidMesh.LLEG_L: _q(-0.16),
+				HumanoidMesh.ULEG_R: _q(bow * 0.3 - 0.08, 0.0, -0.05), HumanoidMesh.LLEG_R: _q(-0.04),
+				HumanoidMesh.UARM_L: _q(-0.32, 0.0, -0.42), HumanoidMesh.LARM_L: _q(1.25, 0.0, 0.75),
+				HumanoidMesh.UARM_R: _q(0.7, 0.0, 0.1), HumanoidMesh.LARM_R: _q(0.8),
 			}
 		"point":
 			return {HumanoidMesh.UARM_R: _q(1.45, 0.0, 0.1), HumanoidMesh.LARM_R: _q(0.1)}

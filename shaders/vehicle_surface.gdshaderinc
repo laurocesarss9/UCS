@@ -51,7 +51,7 @@ void fragment() {
 	} else if (k < 0.75) {
 		rough = 0.4;
 		if (UV.x < 1.5) {
-			col *= linear_in(texture(plates, vec2(UV.x * 0.25 + 0.25 * mod(v_plate, 4.0), UV.y * 0.125 + 0.125 * floor(mod(v_plate, 32.0) / 4.0))).rgb);
+			col *= linear_in(texture(plates, (UV + vec2(mod(v_plate, 8.0), floor(v_plate / 8.0))) * vec2(0.125, 0.0625)).rgb);
 		} else if (UV.x < 3.5) {
 			// letreiro de lâmpadas: 8 linhas, uma por fileira do atlas (tools/vehicles/gen_liveries.py)
 			vec3 led = linear_in(texture(signs, vec2(UV.x - 2.0, (UV.y + mod(v_plate, 8.0)) * 0.1)).rgb);

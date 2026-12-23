@@ -137,8 +137,13 @@ func can_talk() -> bool:
 # ------------------------------------------------------------------ olhar e ordem
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed("order") and not event.is_echo() and can_act():
+	if event.is_echo():
+		return
+	if event.is_action_pressed("order") and can_act():
 		give_order()
+		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed("drive_order") and can_talk() and player.ride != null:
+		road.give_order()
 		get_viewport().set_input_as_handled()
 
 
@@ -229,7 +234,7 @@ func _visible(n: NPC) -> bool:
 	return player.get_world_3d().direct_space_state.intersect_ray(q).is_empty()
 
 
-## O verbo do botão de ordem agora ("" = nada a fazer): a HUD mostra, give_order() executa.
+## O verbo do botão de ordem agora ("" = nada a fazer): a HUD mostra, give_order() executa. Ao volante, ver RoadDuty.
 func order_verb() -> String:
 	if confrontation != null:
 		return confrontation.verb()
@@ -282,12 +287,14 @@ func start_encounter(n: NPC, firm: bool = false) -> Encounter:
 	return encounter
 
 
-## Conversa direto com quem já está parado (o chamado levou Ventura até a pessoa), sem dar ordem.
-func open_talk(n: NPC) -> Encounter:
+## Conversa direto com quem já está parado (o chamado levou Ventura até a pessoa), sem dar ordem. `later`: a pessoa
+## espera Ventura chegar perto e falar com ela.
+func open_talk(n: NPC, later: bool = false) -> Encounter:
 	if not _open(n):
 		return null
 	encounter.begin_held(self, n, person_for(n), "coopera")
-	encounter.talk()
+	if not later:
+		encounter.talk()
 	return encounter
 
 
@@ -577,12 +584,13 @@ func begin_duty() -> void:
 	_wrong_shots = 0
 	_bared_cd = 0.0
 	gunplay.resupply()
+	road.memory.clear()
 
 
 # ------------------------------------------------------------------ consequências
 
-## Consequências do desfecho de uma abordagem ou custódia (abordagem.json/consequencias) ou, com o prefixo
-## "confronto/" ou "direcao/", do arquivo com esse nome.
+## Consequências do desfecho de uma abordagem ou custódia (abordagem.json/consequencias) ou, com um prefixo como
+## "confronto/", do arquivo com esse nome (PoliceText.PARTS).
 func apply_outcome(outcome: String, person: PersonFile, note: String = "") -> void:
 	var part := outcome.get_slice("/", 0) + "/" if outcome.contains("/") else ""
 	var c: Variant = PoliceText.node(part + "consequencias/" + outcome.trim_prefix(part))

@@ -1,7 +1,8 @@
 {
   "viatura": {
     "name": "Cerrado 4x4",
-    "type": "utilitário",
+    "type": "viatura",
+    "ending": "a",
     "livery": {"file": "adesivo_viatura", "y": 0.3},
     "mechanics": {"mass": 1680, "torque": 300, "gears": [3.7, 2.15, 1.42, 1.03, 0.79], "reverse": 3.5, "final": 4.1, "drive": "4x4", "grip": 1.06, "drag": 0.62, "redline": 6200},
     "cladding": 0.1,
@@ -84,6 +85,7 @@
   "hatch": {
     "name": "Tiê 1.0",
     "type": "hatch",
+    "ending": "o",
     "rim": "calota",
     "mechanics": {"mass": 1040, "torque": 118, "gears": [3.9, 2.2, 1.45, 1.03, 0.82], "reverse": 3.6, "final": 4.3, "drive": "front", "grip": 0.96, "drag": 0.44, "redline": 6400},
     "cladding": 0.0,
@@ -163,6 +165,7 @@
   "sedan": {
     "name": "Marola 1.6",
     "type": "sedã",
+    "ending": "o",
     "rim": "liga",
     "mechanics": {"mass": 1190, "torque": 158, "gears": [3.75, 2.15, 1.42, 1.03, 0.8], "reverse": 3.5, "final": 4.1, "drive": "front", "grip": 0.98, "drag": 0.42, "redline": 6300},
     "cladding": 0.0,
@@ -244,6 +247,7 @@
   "taxi": {
     "name": "Marola Táxi",
     "type": "táxi",
+    "ending": "o",
     "color": "#F2C230",
     "rim": "calota",
     "livery": {"file": "adesivo_taxi", "y": 0.2},
@@ -329,6 +333,7 @@
   "van": {
     "name": "Carreto Furgão",
     "type": "furgão",
+    "ending": "o",
     "rim": "aco",
     "mechanics": {"mass": 1900, "torque": 240, "gears": [4.2, 2.4, 1.5, 1.05, 0.82], "reverse": 4.0, "final": 4.2, "drive": "rear", "grip": 0.92, "drag": 0.85, "redline": 4800},
     "cladding": 0.1,
@@ -409,6 +414,7 @@
   "ambulancia": {
     "name": "Carreto Resgate",
     "type": "ambulância",
+    "ending": "a",
     "color": "#F0F0EE",
     "rim": "aco",
     "livery": {"file": "adesivo_ambulancia", "y": 0.5},
@@ -493,6 +499,7 @@
   "picape": {
     "name": "Boiadeiro CD",
     "type": "picape",
+    "ending": "a",
     "rim": "estrela",
     "mechanics": {"mass": 1780, "torque": 320, "gears": [3.9, 2.2, 1.42, 1.03, 0.8], "reverse": 3.7, "final": 4.1, "drive": "rear", "grip": 0.98, "drag": 0.72, "redline": 5000},
     "cladding": 0.08,
@@ -568,6 +575,7 @@
   "suv": {
     "name": "Jandaia 1.6",
     "type": "SUV",
+    "ending": "o",
     "rim": "estrela",
     "mechanics": {"mass": 1290, "torque": 186, "gears": [3.8, 2.15, 1.42, 1.03, 0.8], "reverse": 3.6, "final": 4.2, "drive": "front", "grip": 0.98, "drag": 0.52, "redline": 6200},
     "cladding": 0.1,
@@ -635,6 +643,7 @@
   "onibus": {
     "name": "Três Morros 1722",
     "type": "ônibus",
+    "ending": "o",
     "color": "#F0F0EE",
     "rim": "pesado",
     "livery": {"file": "adesivo_onibus", "y": 0.0, "front": true},

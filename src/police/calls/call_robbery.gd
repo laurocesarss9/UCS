@@ -23,7 +23,7 @@ var _shout := 1.2
 var _turn := 0
 var _panic: Panic
 var _backup_t := 0.0
-var _backup: Dictionary = {}         # {nome, genero}
+var _backup := 0                     # quem vem, na lista de oficiais
 var _officer: NPC
 var _joined := false
 var _path := PackedVector3Array()
@@ -55,9 +55,9 @@ func compose() -> void:
 		p.fear = rng.randf_range(float(a.medo[0]), float(a.medo[1]))
 		p.pride = rng.randf_range(float(a.orgulho[0]), float(a.orgulho[1]))
 	var list: Array = PoliceText.node("apoio/oficiais")
-	_backup = list[rng.randi() % list.size()]
+	_backup = rng.randi() % list.size()
 	_backup_t = rng.randf_range(BACKUP[0], BACKUP[1])
-	words.merge({"na_loja": at_shop(_shop), "loja": String(_shop.title), "apoio": String(_backup.nome)}, true)
+	words.merge({"na_loja": at_shop(_shop), "loja": String(_shop.title), "apoio": _backup_name()}, true)
 
 
 func accept() -> void:
@@ -177,7 +177,7 @@ func _step_backup(delta: float) -> void:
 		if fight == null:
 			return
 		_backup_t -= delta
-		fight.note = "Apoio (%s) chega em %d s" % [_backup.nome, ceili(maxf(_backup_t, 0.0)) + 9]
+		fight.note = "Apoio (%s) chega em %d s" % [_backup_name(), ceili(maxf(_backup_t, 0.0)) + 9]
 		if _backup_t <= 0.0:
 			_send_officer()
 		return
@@ -189,6 +189,10 @@ func _step_backup(delta: float) -> void:
 		_i += 1
 	if _officer.global_position.distance_to(player.global_position) < JOIN or _i >= _path.size():
 		_join()
+
+
+func _backup_name() -> String:
+	return String(PoliceText.node("apoio/oficiais")[_backup].nome)
 
 
 ## Surge numa esquina fora da vista, a algumas dezenas de metros.
@@ -207,9 +211,9 @@ func _send_officer() -> void:
 	if not best.is_finite():
 		_backup_t = 3.0
 		return
-	_officer = crowd.borrow(Appearance.from_dict(SupportUnit.officer_look(String(_backup.genero))), "princesa")
+	_officer = crowd.borrow(Appearance.from_dict(Motorist.crew_look("viatura", _backup)), "princesa")
 	_officer.take_over(self)
-	_officer.display_name = String(_backup.nome)
+	_officer.display_name = _backup_name()
 	_officer.place(best, 0.0)
 	_officer.rig.set_prop("pistola", false)
 	_replan = 0.0
@@ -225,8 +229,8 @@ func _join() -> void:
 	if fight == null:
 		_officer.hold(player.global_position)
 		return
-	DialogueManager.bark_as(String(_backup.nome), String(CallBook.pick(def.chegou, "assalto/chegou")), _officer)
-	fight.add_ally(_officer, String(_backup.nome))
+	DialogueManager.bark_as(_backup_name(), String(CallBook.pick(def.chegou, "assalto/chegou")), _officer)
+	fight.add_ally(_officer, _backup_name())
 
 
 # ------------------------------------------------------------------ depois

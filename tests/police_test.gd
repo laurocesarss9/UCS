@@ -93,6 +93,7 @@ func _test_texts() -> void:
 		people.append(PersonFile.passerby(hash([i, "t"]), Appearance.random(rng, "princesa"), "princesa"))
 	var ext := {"motivo": "camisa vermelha", "motivo_conducao": "Há um mandado", "rua": "Rua A", "periodo": "Bom dia", "periodo_min": "bom dia",
 		"na_rua": "na Rua A", "Descricao": "Um homem de camisa azul"}
+	ext.merge(CarFile.make("sedan", 0, 0, "princesa", null).words("lanterna queimada"))
 	var lines: Array[String] = []
 	_collect(PoliceText.data(), lines)
 	var bad := 0

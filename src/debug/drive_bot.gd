@@ -21,6 +21,8 @@ var done := true
 var stuck := 0.0                        # segundos tentando andar sem sair do lugar
 var careful := false
 
+var _leader: TrafficCar = null           # quem ele segue (tail), e a quantos metros
+var _gap := 9.0
 var _i := 0
 var _shift := 0.0                       # quanto sai do caminho para a direita, contornando alguém (m)
 var _shift_to := 0.0
@@ -65,7 +67,15 @@ func go(net: RoadNetwork, to: Vector3) -> bool:
 	return true
 
 
+## Vai atrás de um carro do trânsito, por onde ele for passando, a `gap` metros. Não acaba sozinho: ver stop().
+func tail(c: TrafficCar, gap: float = 9.0) -> void:
+	follow(PackedVector3Array([driving.car.global_position, c.path_at(-c.half.y)]))
+	_leader = c
+	_gap = gap
+
+
 func follow(points: PackedVector3Array) -> void:
+	_leader = null
 	path = points
 	done = path.size() < 2
 	_i = 0
@@ -81,6 +91,10 @@ func tick(delta: float) -> void:
 		driving.autopilot = {"accel": 0.0, "steer": 0.0, "handbrake": true}
 		return
 	var p := car.global_position
+	if _leader != null:
+		var tip := _leader.position() - _leader.forward() * _leader.half.y
+		if _flat(tip - path[path.size() - 1]) > 1.2:
+			path.append(tip)
 	while _i < path.size() - 1 and _flat(path[_i + 1] - p) < _flat(path[_i] - p) + 0.05:
 		_i += 1
 	var v := car.speed
@@ -100,6 +114,8 @@ func tick(delta: float) -> void:
 			limit = minf(limit, sqrt(3.6 / bend + run * 6.0))
 	var left := _flat(path[path.size() - 1] - p)
 	limit = minf(limit, sqrt(maxf(left - 2.0, 0.0) * 5.0) + 0.6)
+	if _leader != null:
+		limit = minf(cruise, maxf(_leader.v + (left - _gap - car.dims.z * 0.5) * 0.7, 0.0))
 	if wait.is_valid() and wait.call():
 		limit = 0.0
 	if careful:
@@ -109,7 +125,7 @@ func tick(delta: float) -> void:
 			_look(car)
 		_shift = move_toward(_shift, _shift_to, clampf(v * 0.35, 0.4, 2.4) * delta)
 		limit = minf(limit, _free)
-	if _i >= path.size() - 2 and left < 3.5:
+	if _leader == null and _i >= path.size() - 2 and left < 3.5:
 		done = true
 	var to := car.global_transform.affine_inverse() * aim
 	var steer := clampf(atan2(to.x, -to.z) * 2.6, -1.0, 1.0)

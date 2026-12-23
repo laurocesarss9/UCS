@@ -329,6 +329,7 @@ func _become_vehicle(c: FleetCar) -> Vehicle:
 	var v := Vehicle.new()
 	v.setup({"kind": c.kind, "pos": c.at.origin, "yaw": 0.0, "color": c.color(), "plate": c.plate})
 	v.name = "Acordado"
+	v.dead_lamp = c.lights & FleetCar.DEAD_LAMP != 0
 	_forget(c)
 	add_child(v)
 	v.global_transform = c.at
@@ -345,7 +346,7 @@ func _become_vehicle(c: FleetCar) -> Vehicle:
 ## Vira um Vehicle parado, para um dono que o leva pela rua (viatura em serviço). Fica assim até unpin().
 func embody(c: FleetCar) -> Vehicle:
 	c.pinned = true
-	return _become_vehicle(c)
+	return c.awake if c.awake != null else _become_vehicle(c)
 
 
 func unpin(c: FleetCar) -> void:

@@ -110,6 +110,50 @@ static func close(p: Pair, choices: bool) -> Shot:
 	return s
 
 
+## Conversa pela janela de um carro de tamanho `dims`: primeiro os dois, vistos da frente dele, com a rua atrás; depois
+## quem dirige, pelo vão da janela, e Ventura: de dentro do carro ou, se ele é baixo, por cima do capô.
+static func window(p: Pair, car: Transform3D, dims: Vector3, opens: bool, choices: bool) -> Shot:
+	var s := Shot.new()
+	var ahead := -car.basis.z
+	var side := signf((p.ventura - car.origin).dot(car.basis.x))
+	var out := car.basis.x * side
+	# do meio do carro, na altura da cabeça e ao lado de quem dirige: metros para o lado de Ventura, para cima e à frente
+	var seat := p.other - out * (p.other - car.origin).dot(out)
+	var head := (p.other - car.origin).dot(out)
+	var edge := dims.x * 0.5
+	var at := func(o: Vector3) -> Vector3: return seat + out * o.x + Vector3.UP * o.y + ahead * o.z
+	if opens:
+		s.look = p.mid - Vector3(0, 0.08, 0)
+		s.fov = 46.0
+		s.rate = 2.2
+		s.fly_in = true
+		s.must_see = [p.other, p.ventura]
+		var mid := (p.mid - car.origin).dot(out)
+		for o: Vector3 in [Vector3(1.35, 0.3, 2.5), Vector3(2.3, 0.35, 1.7), Vector3(2.4, 0.4, -1.6), Vector3(1.2, 0.45, -2.6)]:
+			s.from.append(at.call(o + Vector3(mid, 0.0, 0.0)))
+		return s
+	s.listener_blocks = true
+	if p.ventura_speaks:
+		var up := p.ventura.y - p.other.y
+		s.look = p.ventura - Vector3(0, 0.1, 0)
+		if p.ventura.y > car.origin.y + dims.y + 0.04:
+			s.fov = 36.0
+			for o: Vector3 in [Vector3(0.2, up, 1.6), Vector3(0.0, up + 0.1, 1.2), Vector3(edge + 0.5, up, 1.6)]:
+				s.from.append(at.call(o))
+		else:
+			s.fov = 44.0
+			for o: Vector3 in ([Vector3(head - 0.42, -0.04, 0.42), Vector3(head - 0.5, 0.0, 0.1)] if head > 0.0
+					else [Vector3(head + 0.3, -0.04, 0.3), Vector3(head + 0.4, 0.0, 0.05)]):
+				s.from.append(at.call(o))
+		return s
+	s.look = p.other - Vector3(0, 0.16 if choices else 0.08, 0)
+	s.fov = 34.0 if head > 0.0 else 40.0
+	for o: Vector3 in ([Vector3(edge + 0.5, -0.03, 0.72), Vector3(edge + 0.75, 0.0, 1.1), Vector3(edge + 0.6, -0.02, -0.9)] if head > 0.0
+			else [Vector3(edge - 0.2, -0.06, 0.42), Vector3(edge - 0.35, -0.04, 0.2)]):
+		s.from.append(at.call(o))
+	return s
+
+
 ## Plano aberto de ação (revista, algemas, socorro): os dois de corpo inteiro, juntos de quem recebe
 ## a ação, do ângulo em que nada (poste, árvore, carro) fica na frente.
 static func wide(p: Pair) -> Shot:

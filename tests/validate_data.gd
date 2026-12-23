@@ -53,6 +53,7 @@ func _ready() -> void:
 	_check_cinematics()
 	_check_confronts()
 	_check_driving()
+	_check_stops()
 	_check_operations(world.layout)
 	_check_buses(world.layout)
 	for w in warnings:
@@ -717,6 +718,35 @@ func _check_driving() -> void:
 		var c: Variant = PoliceText.node("direcao/consequencias/" + key)
 		if _expect(c is Dictionary, "direcao.json: sem consequência '%s'" % key):
 			_check_outcome(c, "direcao.json: consequência '%s'" % key)
+
+
+## Mandar um carro encostar (data/police/transito.json) e o que identifica cada carro da rua: placa, cor, quem dirige.
+func _check_stops() -> void:
+	var drawn: Array = Util.load_json("res://data/vehicles/placas.json")
+	var seen := {}
+	for t: String in drawn:
+		seen[t] = true
+	_expect(seen.size() == VehicleCatalog.PLATES and drawn.size() == VehicleCatalog.PLATES,
+		"placas.json: %d placas diferentes em %d; rode tools/vehicles/gen_liveries.py placas" % [seen.size(), drawn.size()])
+	_expect(VehicleCatalog.PAINT_NAMES.size() == VehicleCatalog.PAINTS.size() and VehicleCatalog.PAINTS.size() <= VehicleCatalog.PAINT_SLOTS,
+		"VehicleCatalog: %d nomes para %d cores" % [VehicleCatalog.PAINT_NAMES.size(), VehicleCatalog.PAINTS.size()])
+	for kind: String in VehicleCatalog.models():
+		var m: Dictionary = VehicleCatalog.model(kind)
+		_expect(str(m.get("type", "")) != "" and str(m.get("ending", "")) in ["o", "a"], "modelos.json: '%s' sem 'type' ou 'ending'" % kind)
+	for pair: Array in [["viatura", "oficiais"], ["ambulancia", "socorristas"]]:
+		var list: Array = PoliceText.node("apoio/" + String(pair[1]))
+		_expect(list.map(func(d: Dictionary) -> String: return str(d.genero)) == Motorist.CREWS[pair[0]], "Motorist.CREWS não bate com apoio/%s" % pair[1])
+	for h: int in Motorist.PER_THOUSAND:
+		for what: String in ["titulo", "nota"]:
+			_expect(CarFile.habit_text(h as Motorist.Habit, what) != "", "transito.json: costume %d sem '%s'" % [h, what])
+	for path: String in ["ordem", "ordem_de_novo", "consulta", "gestos", "largado", "plateia", "a_pe/abertura", "a_pe/abertura_queixa", "a_pe/resposta",
+			"a_pe/resposta_orgulho"]:
+		_check_lines(PoliceText.node("transito/" + path), "transito.json: %s" % path)
+	for outcome: String in ["orientou", "multou", "multou_sem_motivo", "liberou", "deixou_passar", "reteve", "reteve_furto", "suborno_recusou",
+			"suborno_registrou", "suborno_aceitou", "largou", "nao_parou"]:
+		var c: Variant = PoliceText.node("transito/consequencias/" + outcome)
+		if _expect(c is Dictionary, "transito.json: sem consequência '%s'" % outcome):
+			_check_outcome(c, "transito.json: consequência '%s'" % outcome)
 
 
 ## Linhas de ônibus (data/world/onibus.json): cada uma achou caminho e pontos na malha, e os letreiros

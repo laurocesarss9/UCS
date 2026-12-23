@@ -1,7 +1,7 @@
 class_name RoadDuty
 extends Node
-## O trabalho de viatura que cabe ao PoliceDirector: o que Ventura causa ao volante (gente atropelada, batidas,
-## sustos) e quem ele deixa esperando por causa disso.
+## O trabalho de viatura que cabe ao PoliceDirector: mandar um carro encostar, e o que Ventura causa ao volante (gente
+## atropelada, batidas, sustos) e quem ele deixa esperando por causa disso.
 
 const SCARES := 4                  # sustos seguidos até virar "direção perigosa"
 const SCARE_WINDOW := 25.0
@@ -11,6 +11,9 @@ const CRASH_WINDOW := 45.0
 var director: PoliceDirector
 var accident: Accident             # alguém atropelado esperando socorro
 var crash: CarCrash                # batida da viatura com um carro do trânsito
+var stop: TrafficStop              # carro mandado encostar
+var watch: RoadWatch               # o que Ventura vê do trânsito
+var memory: Dictionary = {}        # carros já parados neste plantão: identidade (Motorist) → {gentil}
 
 var _scares: Array[float] = []     # momentos em que alguém saltou da frente da viatura
 var _crashes: Array[float] = []    # momentos das batidas da viatura
@@ -19,12 +22,15 @@ var _crashes: Array[float] = []    # momentos das batidas da viatura
 func setup(d: PoliceDirector) -> void:
 	name = "Volante"
 	director = d
+	watch = RoadWatch.new()
+	add_child(watch)
+	watch.setup(self)
 	d.crowd.sense.struck.connect(_on_struck)
 	d.crowd.sense.scared.connect(_on_scared)
 
 
 func is_busy() -> bool:
-	return accident != null or crash != null
+	return accident != null or crash != null or stop != null and not stop.is_handed_over()
 
 
 ## Desfaz o que estiver em andamento, sem consequências.
@@ -33,8 +39,44 @@ func reset() -> void:
 		accident.cancel()
 	if crash != null:
 		crash.cancel()
+	if stop != null:
+		stop.cancel()
+	watch.reset()
 	_scares.clear()
 	_crashes.clear()
+
+
+# ------------------------------------------------------------------ mandar encostar
+
+## O que o botão de ordem faz agora, ao volante ("" = nada).
+func verb() -> String:
+	if stop != null:
+		return "Repetir a ordem" if stop.can_insist() else ""
+	return "Mandar encostar" if watch.target != null and director.is_idle() else ""
+
+
+func give_order() -> void:
+	match verb():
+		"Repetir a ordem":
+			stop.order()
+		"Mandar encostar":
+			pull_over(watch.target)
+
+
+func pull_over(c: TrafficCar) -> TrafficStop:
+	if not director.is_idle() or not RoadWatch.can_stop(c):
+		return null
+	stop = TrafficStop.new()
+	add_child(stop)
+	stop.resolved.connect(_on_stop_resolved)
+	stop.begin(self, c, watch.fault_of(c))
+	return stop
+
+
+func _on_stop_resolved(_outcome: String) -> void:
+	var s := stop
+	stop = null
+	s.queue_free()
 
 
 # ------------------------------------------------------------------ gente

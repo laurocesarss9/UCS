@@ -75,6 +75,9 @@ func _on_line(line: Dictionary) -> void:
 
 func _shot_for(line: Dictionary, p: DialogueShots.Pair) -> DialogueShots.Shot:
 	var choices := not (line.get("choices", []) as Array).is_empty()
+	var car := (_partner as NPC).ride if _partner is NPC else null
+	if car != null and player.ride == null:
+		return DialogueShots.window(p, car.global_transform, car.dims, _shot_count == 0, choices)
 	match str(line.get("shot", "")):
 		"wide":
 			return DialogueShots.wide(p)

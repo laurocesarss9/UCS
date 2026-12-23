@@ -470,13 +470,13 @@ func _recycle(npc: NPC) -> void:
 # ------------------------------------------------------------------ quem está por perto e custódia
 
 ## Pessoas à vista a até `radius` m de um ponto (multidão de passagem e moradores da rotina), sem os
-## figurantes de fundo.
+## figurantes de fundo nem quem está dentro de um carro.
 func people_near(center: Vector3, radius: float) -> Array[NPC]:
 	var out: Array[NPC] = []
 	var r2 := radius * radius
 	for list: Array[NPC] in [active, guests]:
 		for n in list:
-			if n.visible and n.global_position.distance_squared_to(center) <= r2:
+			if n.visible and n.seating == null and n.global_position.distance_squared_to(center) <= r2:
 				out.append(n)
 	if routine != null:
 		for a: Dictionary in routine.agents.values():
@@ -650,6 +650,8 @@ func send_walking(npc: NPC, speed: float = 1.35) -> void:
 ## Devolve o NPC ao pool (escondido, sem física).
 func _park(npc: NPC) -> void:
 	release_spot(npc)
+	if npc.seating != null:
+		npc.stand_free()
 	npc.stop_walking()
 	npc.set_umbrella(false)
 	npc.set_pose("idle")

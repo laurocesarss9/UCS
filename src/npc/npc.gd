@@ -40,6 +40,10 @@ var person: PersonFile = null   # ficha de quem já foi abordado ou envolvido nu
 var busy_by: Object = null      # sistema no comando (ver acima)
 var scene: Object = null        # chamado que responde pela interação sem assumir a pessoa (ela segue livre)
 var held := false               # parada por quem está no comando: a rota espera
+var seating: Seating = null     # no banco de um veículo (sit_in, get_out)
+var ride: Vehicle:              # o veículo em que está
+	get:
+		return seating.car if seating != null and is_instance_valid(seating.car) else null
 var umbrella_color: Color:      # cor do guarda-chuva (o figurante usa a mesma)
 	get:
 		return _umbrella.color if _umbrella != null else Color(0.1, 0.1, 0.12)
@@ -247,6 +251,48 @@ func is_walking() -> bool:
 	return _moving
 
 
+## Senta no banco `seat` do veículo e passa a acompanhá-lo. `settled`: já vinha no carro.
+func sit_in(car: Vehicle, seat: int, settled: bool = false) -> void:
+	stop_walking()
+	_dodge = {}
+	_face_yaw = NAN
+	_snap_pending = false
+	set_umbrella(false)
+	seating = Seating.new(car, seat, self, settled)
+	collision_layer = 0
+	_shape.disabled = true
+
+
+## Desce para `spot` (chão, no mundo) e fica de pé lá.
+func get_out(spot: Vector3) -> void:
+	seating.leave(spot)
+
+
+## De pé, fora do carro, onde estiver.
+func stand_free() -> void:
+	seating = null
+	_shape.disabled = false
+	collision_layer = 4 if visible else 0
+	Seating.stand(rig)
+	reset_physics_interpolation()
+
+
+func _ride_along(delta: float) -> void:
+	if ride == null:
+		stand_free()                 # o carro sumiu
+		return
+	seating.step(self, rig, delta)
+	_speed = 0.0
+	_bark_cooldown = maxf(0.0, _bark_cooldown - delta)
+	_talk_timer = maxf(0.0, _talk_timer - delta)
+	rig.listening = is_in_dialogue()
+	if seating.is_out():
+		var yaw := rotation.y
+		stand_free()
+		rotation = Vector3(0, yaw, 0)
+	_update_lod(delta)
+
+
 # ------------------------------------------------------------------ comando externo
 
 ## O corpo do pool passa a ser outra pessoa.
@@ -257,6 +303,8 @@ func new_identity(p_seed: int) -> void:
 	busy_by = null
 	scene = null
 	held = false
+	if seating != null:
+		stand_free()
 	_seat = {}
 	_dodge = {}
 	_curb = null
@@ -438,6 +486,8 @@ func is_noticing() -> bool:
 
 
 func face_point(p: Vector3) -> void:
+	if seating != null:
+		return                       # preso ao banco: só a cabeça vira
 	var d := p - global_position
 	d.y = 0.0
 	if d.length() > 0.05:
@@ -545,6 +595,9 @@ func is_in_dialogue() -> bool:
 
 # ------------------------------------------------------------------ ciclo
 func _physics_process(delta: float) -> void:
+	if seating != null:
+		_ride_along(delta)
+		return
 	if _snap_pending:
 		_snap_pending = false
 		_snap_to_floor()
