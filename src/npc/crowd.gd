@@ -42,6 +42,7 @@ var guests: Array[NPC] = []             # gente de cena (chamados, apoio): fora 
 var routine: CityRoutine
 var far: FarCrowd                        # figuração de fundo (pedestres distantes)
 var sense: RoadSense                     # quem está a pé diante de um carro
+var manners: SidewalkSense               # e diante de outra pessoa
 var alerts: Dictionary = {}             # bairro → true (operação policial em andamento)
 
 var _pool: Array[NPC] = []
@@ -108,6 +109,7 @@ func setup(l: CityLayout, tod: TimeOfDay, w: Weather) -> void:
 	add_child(far)
 	far.setup(self)
 	sense = RoadSense.new(self)
+	manners = SidewalkSense.new(self)
 
 
 func _exit_tree() -> void:
@@ -181,6 +183,8 @@ func _on_district_alert(district: String, on: bool) -> void:
 
 func _physics_process(delta: float) -> void:
 	sense.tick(delta)
+	if WorldRegistry.player != null:
+		manners.tick(WorldRegistry.player.global_position)
 
 
 ## Onde a rua precisa estar cheia: em volta do jogador ou, de carro, à frente dele.
@@ -447,6 +451,7 @@ func _acquire(a: Dictionary, district: String) -> NPC:
 	var npc: NPC
 	if _pool.is_empty():
 		npc = NPC.new()
+		npc.manners = manners
 		npc.setup_ambient(a, _bark_lines(district), district)
 		add_child(npc)
 	else:

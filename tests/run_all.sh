@@ -11,6 +11,7 @@
 #      rotina       moradores com agenda, rede de pedestres, chuva, operação policial
 #      caminhos     por onde se anda a pé: chão na altura certa no morro, nada no meio, Ventura nas escadarias
 #      multidao     nível de detalhe (figurantes de fundo, troca com NPCs, perfis)
+#      calcada      quem se cruza a pé: cada um chega para o lado, sem entrar em parede nem descer do meio-fio
 #      personagens  gerador de personagens (malhas válidas, rosto no lugar, orçamento, cache)
 #      rostos       rostos vivos (boca, piscada, olhar, expressões, leitura labial das falas)
 #      telas        menus, HUD e botões de toque em cada formato de tela: nada cortado nem sobreposto
@@ -129,6 +130,7 @@ teste chamados_denuncia      calls denuncia
 junto dados                  "$GODOT" --headless --path . res://tests/validate_data.tscn
 teste personagens            characters
 teste multidao               crowd
+teste calcada                manners
 teste rotina                 routine
 teste rostos                 faces
 teste streaming              streaming

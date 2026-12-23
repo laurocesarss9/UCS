@@ -16,6 +16,7 @@ enum Mode { STORY, AMBIENT }
 
 const TURN_RATE := 6.0
 const CROSS_PACE := 1.45           # passo mínimo de quem atravessa a rua (m/s)
+const SIDE_PACE := 0.62            # quanto vai para o lado ao desviar de alguém (m/s)
 const COMPANY_RANGE := 5.0         # quem está a esta distância entra na mesma conversa
 const STANDING_POSES := ["idle", "arms_crossed", "phone", "talk", "radio", "point", "umbrella", "hands_up", "cuffed", "tired"]
 
@@ -40,6 +41,9 @@ var person: PersonFile = null   # ficha de quem já foi abordado ou envolvido nu
 var busy_by: Object = null      # sistema no comando (ver acima)
 var scene: Object = null        # chamado que responde pela interação sem assumir a pessoa (ela segue livre)
 var held := false               # parada por quem está no comando: a rota espera
+var sway := 0.0                 # quanto quer andar à direita da linha do caminho, para passar por alguém (SidewalkSense)...
+var pace := 1.0                 # ... e que parte do passo dele, enquanto não dá
+var manners: SidewalkSense      # quem sabe das pessoas em volta (nulo: ninguém)
 var seating: Seating = null     # no banco de um veículo (sit_in, get_out)
 var ride: Vehicle:              # o veículo em que está
 	get:
@@ -74,6 +78,8 @@ var _speed := 0.0
 var _base_y_offset := 0.0
 var _casting := true
 var _driven := false            # andou neste tique por drive()
+var _way := Vector3.ZERO        # o rumo em que anda, e quanto está fora da linha dele (sway)
+var _off := Vector3.ZERO
 var _dodge := {}                # saindo da frente de um carro: {to, pace, from}
 var _cars: Array[RoadMover] = []  # veículos por perto (para contornar os parados)
 var _curb: Crosswalks.Walk = null  # esperando a vez de atravessar esta faixa de pedestres
@@ -144,6 +150,10 @@ func place(pos: Vector3, yaw: float, snap: bool = true) -> void:
 		position = pos
 	rotation = Vector3(0, yaw, 0)
 	_face_yaw = NAN
+	_way = Vector3.ZERO
+	_off = Vector3.ZERO
+	sway = 0.0
+	pace = 1.0
 	_snap_pending = snap
 	if is_inside_tree():
 		reset_physics_interpolation()
@@ -416,6 +426,7 @@ func drive(point: Vector3, speed: float, delta: float, face_move: bool = true) -
 		return 0.0
 	var k := minf(_speed * delta / dist, 1.0)
 	global_position = pos + flat * k + Vector3(0.0, (point.y - pos.y) * k, 0.0)
+	_way = flat / dist
 	if face_move and dist > 0.05:
 		_face_yaw = CityLayout.yaw_from_dir(flat / dist)
 	return dist * (1.0 - k)
@@ -667,7 +678,7 @@ func _step_path(delta: float, player: Node3D) -> void:
 	if not _sides.is_empty():
 		target += _sides[_path_i] * route_lane
 	var pos := global_position
-	var to := target - pos
+	var to := target - (pos - _off)
 	var flat := Vector3(to.x, 0.0, to.z)
 	var dist := flat.length()
 	# Cede passagem ao jogador; se ele continua parado no caminho, contorna
@@ -696,12 +707,12 @@ func _step_path(delta: float, player: Node3D) -> void:
 		return
 	if _crossing and pos.y > 0.12 and target.y > 0.1:
 		_crossing = false
-	_speed = move_toward(_speed, maxf(walk_speed, CROSS_PACE) if _crossing else walk_speed, delta * 2.5)
+	_speed = move_toward(_speed, maxf(walk_speed, CROSS_PACE) if _crossing else walk_speed * pace, delta * 2.5)
 	if not _cars.is_empty() and _pass_car(delta, target, dist):
 		return
 	var step := minf(_speed * delta, dist)
 	var dir := flat / dist
-	var next := pos + dir * step
+	var next := pos - _off + dir * step
 	# altura: interpola entre o ponto anterior e o alvo (indo para o primeiro ponto, de onde está)
 	var prev := _prev_point()
 	var seg := Vector2(target.x - prev.x, target.z - prev.z)
@@ -710,8 +721,43 @@ func _step_path(delta: float, player: Node3D) -> void:
 		next.y = lerpf(prev.y, target.y, t)
 	else:
 		next.y = pos.y + (target.y - pos.y) * step / dist
-	global_position = next
-	_face_yaw = CityLayout.yaw_from_dir(dir)
+	_way = dir
+	_shift(delta, dir, dist)
+	global_position = next + _off
+	_face_yaw = CityLayout.yaw_from_dir(global_position - pos if step > 0.004 else dir)
+
+
+## Sai da linha para passar por alguém, e volta a ela; quem está chegando aonde ia já não desvia.
+func _shift(delta: float, dir: Vector3, dist: float) -> void:
+	var arriving := not _route_mode and _path_i == _path.size() - 1 and dist < 1.6
+	if sway == 0.0 and _off == Vector3.ZERO:
+		return
+	_off = _off.move_toward(Vector3.ZERO if arriving else Vector3(-dir.z, 0.0, dir.x) * sway, SIDE_PACE * clampf(_speed, 0.3, 1.5) * delta)
+
+
+## Anda por conta própria agora, e pode desviar de quem encontrar?
+func is_strolling() -> bool:
+	return _moving and not held and _wait <= 0.0 and _curb == null and _dodge.is_empty() and not _driven
+
+
+## O rumo em que anda, ou para onde está virado.
+func heading() -> Vector3:
+	return _way if _way != Vector3.ZERO else -global_transform.basis.z
+
+
+## A quantos metros à direita da linha do caminho está agora.
+func off_line() -> float:
+	return _off.dot(Vector3(-_way.z, 0.0, _way.x))
+
+
+## O ponto da linha do caminho `ahead` metros adiante, sem passar do próximo ponto dela.
+func on_line(ahead: float) -> Vector3:
+	var from := global_position - _off
+	if _path.is_empty():
+		return from
+	var to := _path[_path_i] + (_sides[_path_i] * route_lane if not _sides.is_empty() else Vector3.ZERO)
+	var d := Vector2(to.x - from.x, to.z - from.z).length()
+	return from.lerp(to, clampf(ahead / maxf(d, 0.01), 0.0, 1.0))
 
 
 ## O próximo passo é descer para a pista numa faixa de pedestres? Então espera a vez na calçada.
@@ -812,7 +858,7 @@ func _advance_point() -> void:
 				ni = _path_i + _path_dir
 			_path_i = clampi(ni, 0, n - 1)
 		# pausas ocasionais (vitrine, celular)
-		if randf() < 0.12:
+		if randf() < 0.12 and (manners == null or manners.has_room(self)):
 			_wait = randf_range(1.5, 4.0)
 		return
 	_path_i += 1

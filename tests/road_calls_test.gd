@@ -829,12 +829,13 @@ func _batida_de_carro() -> void:
 	var c: TrafficCar = s.cars.b
 	bot.careful = true
 	_check(bot.go(traffic.net, c.lane.at(maxf(c.s - 13.0, 2.0))), "sem caminho até a batida")
+	var way := PedGraph.length_of(bot.path)
 	var t := 0.0
-	while t < 170.0 and not bot.done and bot.stuck < 20.0 and car.global_position.distance_to(c.position()) > 16.0:
+	while t < 60.0 + way / 4.0 and not bot.done and bot.stuck < 20.0 and car.global_position.distance_to(c.position()) > 16.0:
 		await get_tree().physics_frame
 		t += STEP
 		bot.tick(STEP)
-	_check(car.global_position.distance_to(c.position()) < 26.0, "não chegou: a %.0f m, em %.0f s (%s)" % [car.global_position.distance_to(c.position()), t, bot.stuck])
+	_check(car.global_position.distance_to(c.position()) < 26.0, "não chegou: a %.0f m, em %.0f s, num caminho de %.0f m (%s)" % [car.global_position.distance_to(c.position()), t, way, bot.stuck])
 	bot.stop()
 	session.driving.autopilot = {"accel": -1.0}
 	await _until(func() -> bool: return absf(car.speed) < 0.2, 6.0)

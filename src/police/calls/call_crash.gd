@@ -453,10 +453,6 @@ func on_over(outcome: String) -> void:
 	for id: String in _clues:
 		(_clues[id] as Interactable).queue_free()
 	_clues.clear()
-	for k: String in cars:
-		var trip := (cars[k] as TrafficCar).trip as Stranded
-		if trip != null:
-			trip.needed = false              # daqui em diante, longe e fora da vista, pode sumir
 	if not entered:
 		return
 	if outcome != "" and hurt != "":

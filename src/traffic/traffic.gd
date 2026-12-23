@@ -27,6 +27,7 @@ const LANES_EVERY := 25.0                # refaz a lista de faixas em volta quan
 const WARM := 1.5                        # depois de um corte de imagem, pode surgir em qualquer lugar (s)
 const MEDIAN := 2.3                      # meia largura do canteiro das avenidas largas
 const LIMP_AWAY := 70.0                  # amassado, longe e fora da vista: volta a ser um carro comum da frota
+const JAM := Vector2(40.0, 40.0)         # preso há tantos segundos, a mais de tantos metros e fora da vista: some
 const LAST_ONE := 4.2                    # quem está na calçada conta com o último carro a cruzar até este tempo antes (s)
 const NOBODY := 4.5                      # quem avança o sinal só vai se ninguém chegar nestes segundos
 const WRECK := 25.0                      # com menos que isto de estado, não anda mais (Vehicle.condition)
@@ -185,7 +186,7 @@ func _reconsider(c: TrafficCar) -> bool:
 			and not _signed_red(c):
 		c.route.clear()
 		extend(c)
-	if c.waiting > 40.0 and not _signed_red(c) and not is_needed(c) and not sees(c):
+	if c.waiting > JAM.x and not _signed_red(c) and not is_needed(c) and c.position().distance_to(center()) > JAM.y and not sees(c):
 		drop(c)
 		return false
 	return true
