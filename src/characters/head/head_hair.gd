@@ -5,6 +5,13 @@ extends RefCounted
 ## mandíbula). `shell` também veste bonés, capuz e lenço (Headwear).
 
 
+const LONG_TOP := 0.034        # o cabelo comprido, em relação ao centro da cabeça: onde nasce...
+const LONG_LOW := -0.212       # ... e onde acaba, atrás
+# altura, meia-largura, distância até a nuca, até onde vem para a frente (atrás da orelha, some; no ombro, volta)
+const FALL := [[0.034, 0.080, 0.101, 1.34], [0.012, 0.081, 0.103, 1.32], [-0.022, 0.080, 0.101, 1.20], [-0.07, 0.077, 0.097, 1.34],
+	[-0.12, 0.076, 0.099, 1.52], [-0.17, 0.084, 0.116, 1.52], [-0.212, 0.093, 0.133, 1.44]]
+
+
 ## Altura da linha do cabelo em cada direção em volta da cabeça (0 = frente, ±π = nuca).
 static func hairline(ph: float, f: Dictionary) -> float:
 	var a := absf(ph)
@@ -134,6 +141,7 @@ static func hair(w: HumanoidMesh.W, s: Dictionary, f: Dictionary, style: String,
 	if flat:
 		depth = minf(depth, 0.0055)
 	var curly := style == "curly" and not flat
+	var long := style == "long"
 	# por coluna: a altura da linha do cabelo e quanto encurtar a distância até ela onde ela é íngreme
 	var line := {}
 	for ph: float in s.ph:
@@ -147,6 +155,8 @@ static func hair(w: HumanoidMesh.W, s: Dictionary, f: Dictionary, style: String,
 		var t := depth * (0.75 + 0.35 * smoothstep(-0.02, 0.09, y))
 		if curly:
 			t += 0.0035 * sin(ph * 15.0 + y * 85.0) * sin(ph * 9.0 - y * 140.0) + 0.006 * smoothstep(0.02, 0.1, y)
+		elif long:
+			t *= 1.0 - 0.7 * smoothstep(0.045, 0.0, y) * smoothstep(0.1, -0.3, cos(ph))      # atrás, some por baixo do comprido
 		return t * minf(sd, 1.0)
 	var color := func(y: float, ph: float, _p: Vector3) -> Color:
 		var v := 0.92 + 0.1 * sin(ph * 31.0 + y * 400.0) * sin(ph * 7.0)
@@ -157,7 +167,7 @@ static func hair(w: HumanoidMesh.W, s: Dictionary, f: Dictionary, style: String,
 	if style == "bun" and not flat:
 		_bun(w, col, lod)
 	elif style == "long":
-		_long(w, s, col)
+		_long(w, s, f, col, lod)
 
 
 ## Cabelo da nuca: desce do crânio pelo pescoço, até uma linha reta com os cantos arredondados. A
@@ -211,39 +221,65 @@ static func _bun(w: HumanoidMesh.W, col: Color, lod: int) -> void:
 	w.tube(ring, rad, 5, Color(col.r * 0.6, col.g * 0.6, col.b * 0.6, HumanoidMesh.K_HAIR), wt, false, false, PackedColorArray(), true)
 
 
-## Cabelo comprido: cortina atrás, da nuca até os ombros.
-static func _long(w: HumanoidMesh.W, s: Dictionary, col: Color) -> void:
-	var base := Color(col.r, col.g, col.b, HumanoidMesh.K_HAIR)
+## Cabelo comprido: uma massa com espessura, que nasce por dentro do cabelo do crânio, passa por trás da orelha e cai em
+## mechas até os ombros. Cada fila é um anel: por fora de uma ponta à outra e, por dentro, de volta.
+static func _long(w: HumanoidMesh.W, s: Dictionary, f: Dictionary, col: Color, lod: int) -> void:
+	# as mesmas colunas da cabeça, ou a emenda com o cabelo do crânio sairia em dentes
+	var reach: float = FALL[0][3]
+	var across := PackedFloat32Array([-1.0, 1.0])
+	for ph: float in s.ph:
+		var b := wrapf(PI - ph, -PI, PI)
+		if absf(b) < reach - 0.06:
+			across.append(b / reach)
+	across.sort()
+	var n := across.size()
+	var rows := 14 if lod == FaceSculpt.HERO else 9
 	var pts: Array = []
 	var cols: Array = []
 	var wts: Array = []
-	var top := row_at(s, -0.02)
-	var src: PackedVector3Array = s.pts[top]
-	var nrm: PackedVector3Array = s.nrm[top]
-	var ph: PackedFloat32Array = s.ph
-	var sel: Array[int] = []
-	for j in ph.size():
-		if absf(ph[j]) > 1.25:
-			sel.append(j)
-	sel.sort_custom(func(x: int, y: int) -> bool: return fposmod(ph[x], TAU) < fposmod(ph[y], TAU))
-	for k in 6:
-		var t := k / 5.0
+	for i in rows:
+		var v := float(i) / (rows - 1)
 		var row := PackedVector3Array()
 		var crow := PackedColorArray()
 		var wrow: Array = []
-		for j in sel:
-			var p := src[j] + nrm[j] * 0.009
-			p.y = -0.02 - 0.2 * t
-			p.x *= 1.0 + 0.25 * t
-			p.z = p.z * (1.0 + 0.1 * t) + 0.02 * t
-			row.append(FaceSculpt.C + p)
-			crow.append(base)
-			wrow.append(HumanoidMesh._w(HumanoidMesh.HEAD, 1.0 - 0.6 * t, HumanoidMesh.NECK, 0.6 * t))
+		for k in n * 2:
+			var outside := k < n
+			var c := k if outside else n * 2 - 1 - k
+			var u := across[c]
+			var y := lerpf(LONG_TOP, LONG_LOW + 0.034 * pow(absf(u), 4.0), v)
+			var fall := _fall(y)
+			var b := u * fall.z                       # direção, a partir da nuca
+			# rente ao crânio em cima; mais embaixo, cai por fora da nuca
+			var skin := FaceSculpt.point(maxf(y, -0.05), PI - b, f)
+			var hang := Vector3(sin(b) * fall.x * float(f.width), 0.0, cos(b) * fall.y)
+			var at := skin.lerp(hang, smoothstep(0.0, -0.05, y))
+			at.y = y
+			var strand := (1.0 if c % 2 == 0 else -1.0) * smoothstep(-0.035, -0.10, y)
+			var ends := 1.0 - pow(absf(u), 6.0)
+			var thick := lerpf(0.004, 0.0135, smoothstep(0.034, -0.045, y)) * (1.0 - 0.75 * smoothstep(0.8, 1.0, v)) * lerpf(0.35, 1.0, ends)
+			if outside:
+				at += Vector3(sin(b), 0.0, cos(b)) * (thick + 0.0016 * strand * ends)
+			row.append(FaceSculpt.C + at)
+			var tone := 0.96 + 0.06 * strand - (0.0 if outside else 0.25)
+			crow.append(Color(col.r * tone, col.g * tone, col.b * tone, HumanoidMesh.K_HAIR))
+			var t := 0.6 * smoothstep(-0.03, -0.17, y)
+			wrow.append(HumanoidMesh._w(HumanoidMesh.HEAD, 1.0 - t, HumanoidMesh.NECK, t))
 		pts.append(row)
 		cols.append(crow)
 		wts.append(wrow)
-	w.grid(pts, cols, wts, false, false, [], FaceSculpt.C + Vector3(0, -0.1, 0))
-	w.grid(pts, cols, wts, false, true, [], FaceSculpt.C + Vector3(0, -0.1, 0.2))
+	w.grid(pts, cols, wts, true, false, [], FaceSculpt.C + Vector3(0, -0.1, 0.04))
+
+
+## O caimento do cabelo comprido na altura `y`: meia-largura, distância até a nuca e até que direção ele vem para a
+## frente (radianos a partir da nuca).
+static func _fall(y: float) -> Vector3:
+	for i in range(1, FALL.size()):
+		var b: Array = FALL[i]
+		if y >= b[0] or i == FALL.size() - 1:
+			var a: Array = FALL[i - 1]
+			var t := smoothstep(0.0, 1.0, clampf((y - a[0]) / (b[0] - a[0]), 0.0, 1.0))
+			return Vector3(lerpf(a[1], b[1], t), lerpf(a[2], b[2], t), lerpf(a[3], b[3], t))
+	return Vector3.ZERO
 
 
 ## Bigode ou barba.

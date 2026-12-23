@@ -77,7 +77,7 @@ static func _hero(w: HumanoidMesh.W, a: Dictionary, skin: Color, hair: Color) ->
 	var f := FaceSculpt.params(a)
 	var s := FaceSculpt.surface(f, FaceSculpt.HERO)
 	var extras: Array = a.get("extras", [])
-	var style := String(a.get("hair", "short"))
+	var style := _hair_of(a)
 	var fem := float(f.fem)
 	_skin(w, s, _masks(s, f), skin, fem)
 	FaceParts.eyes(w, f, FaceSculpt.HERO)
@@ -99,6 +99,12 @@ static func _hero(w: HumanoidMesh.W, a: Dictionary, skin: Color, hair: Color) ->
 		Headwear.beret(w, s, f, HumanoidMesh._c("#5C5446", HumanoidMesh.K_FABRIC))
 	if "glasses" in extras:
 		Headwear.glasses(w, f)
+
+
+## O penteado que aparece: de capuz, o cabelo comprido vai por dentro da roupa.
+static func _hair_of(a: Dictionary) -> String:
+	var style := String(a.get("hair", "short"))
+	return "bun" if style == "long" and "hood" in (a.get("extras", []) as Array) else style
 
 
 static func _covered(extras: Array) -> bool:
@@ -168,7 +174,7 @@ static func _crowd(w: HumanoidMesh.W, a: Dictionary, skin: Color, hair: Color) -
 static func _dress(w: HumanoidMesh.W, kit: Kit, a: Dictionary, skin: Color, hair: Color) -> void:
 	var f: Dictionary = kit.face
 	var extras: Array = a.get("extras", [])
-	var style := String(a.get("hair", "short"))
+	var style := _hair_of(a)
 	# pele: as cores saem da máscara, na ordem dos vértices da peça
 	var cols := PackedColorArray()
 	cols.resize(kit.skin.verts.size())
