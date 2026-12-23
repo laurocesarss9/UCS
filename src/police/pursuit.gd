@@ -120,7 +120,7 @@ func _run(delta: float) -> void:
 	var d := distance()
 	if _within(TOUCH) and player.velocity.length() > 1.0:
 		_catch("segurada")
-	elif runner.cornered and d < 8.0:
+	elif runner.cornered and d < 8.0 and time > LEAP:
 		_catch("encurralada")
 	elif runner.is_spent():
 		_spent += delta

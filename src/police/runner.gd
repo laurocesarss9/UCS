@@ -16,6 +16,7 @@ const BREATH_TIME := [16.0, 29.0]        # segundos correndo até esgotar (varia
 const RECOVER_TIME := 26.0               # andando, para recuperar tudo
 const CUT_AHEAD := 12.0                  # até onde corta caminho em linha reta
 const CUT_HILL := 4.5                    # nos becos do morro
+const SIDESTEP := 2.4                    # desvia de uma árvore ou de um abrigo de ponto a esta distância (m)
 const CANDIDATES := 15                   # destinos comparados em cada decisão...
 const PER_TICK := 3                      # ...alguns por tique, para não pesar num quadro só
 const BURSTS := 2
@@ -25,7 +26,7 @@ var layout: CityLayout
 var breath := 1.0                        # 1 inteiro, 0 esgotado
 var cornered := false                    # todo caminho passa por quem persegue
 var strolling := false                   # despistou: anda como quem não quer nada
-var direction := Vector3.FORWARD         # para onde vai agora
+var direction := Vector3.ZERO            # para onde vai agora
 
 var _graph: PedGraph
 var _rng := RandomNumberGenerator.new()
@@ -85,6 +86,8 @@ func run_again() -> void:
 
 
 func tick(delta: float, chaser: Vector3) -> void:
+	if direction == Vector3.ZERO:
+		direction = _away(chaser)        # o primeiro caminho já começa para o lado contrário
 	_think(delta, chaser)
 	_aim_t -= delta
 	if _aim_t <= 0.0 or _flat(npc.global_position, _aim) < 0.5:
@@ -237,9 +240,7 @@ func _next_aim(chaser: Vector3) -> Vector3:
 	var pos := npc.global_position
 	if _path.is_empty():
 		# ainda decidindo: sai na direção contrária
-		var away := pos - chaser
-		away.y = 0.0
-		away = away.normalized() if away.length() > 0.1 else direction
+		var away := _away(chaser)
 		for deg: float in [0.0, 35.0, -35.0, 70.0, -70.0]:
 			var p := pos + away.rotated(Vector3.UP, deg_to_rad(deg)) * 2.5
 			if _clear(pos, p):
@@ -252,7 +253,27 @@ func _next_aim(chaser: Vector3) -> Vector3:
 		if _flat(pos, _path[j]) <= reach and _clear(pos, _path[j]):
 			_i = j
 			break
-	return _path[_i]
+	return _way_round(pos, _path[_i])
+
+
+## Alguma coisa no caminho (árvore, banco, abrigo de ponto): o menor desvio que passa ao lado dela.
+func _way_round(pos: Vector3, to: Vector3) -> Vector3:
+	var way := to - pos
+	var reach := minf(way.length(), SIDESTEP)
+	if reach < 0.3 or _clear(pos, pos + way.limit_length(reach)):
+		return to
+	for deg: float in [20.0, -20.0, 40.0, -40.0, 60.0, -60.0, 80.0, -80.0]:
+		var p := pos + way.limit_length(reach).rotated(Vector3.UP, deg_to_rad(deg))
+		if _clear(pos, p):
+			return p
+	return to
+
+
+func _away(chaser: Vector3) -> Vector3:
+	var d := (npc.global_position - chaser) * Vector3(1, 0, 1)
+	if d.length() > 0.1:
+		return d.normalized()
+	return direction if direction != Vector3.ZERO else Vector3.FORWARD
 
 
 static func _flat(a: Vector3, b: Vector3) -> float:

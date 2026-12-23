@@ -216,6 +216,7 @@ func _point_blank() -> void:
 	if p == null:
 		return
 	p.forced_answer = 0
+	police.crowd.clear_stage([n.global_position] as Array[Vector3], 6.0)      # sem ninguém em quem tropeçar na largada
 	var back := (player.global_position - n.global_position) * Vector3(1, 0, 1)
 	_put(n.global_position + back.normalized() * 0.75)
 	player.stagger(Struggle.STAGGER)
@@ -225,7 +226,7 @@ func _point_blank() -> void:
 		police.give_order()
 		await get_tree().physics_frame
 	bot.stop()
-	_check(p.phase == Pursuit.Phase.RUN, "quem se solta não é segurado antes do primeiro passo")
+	_check(p.phase == Pursuit.Phase.RUN, "quem se solta não é segurado antes do primeiro passo (%s)" % ("corre" if p.phase == Pursuit.Phase.RUN else p.how))
 	_check(p.distance() > Pursuit.GRAB, "e fica fora do alcance da mão (%.1f m)" % p.distance())
 	var r := await _chase(p, 110.0)
 	_check(r.outcome == "alcancada", "depois é alcançado como qualquer um (deu '%s')" % r.outcome)

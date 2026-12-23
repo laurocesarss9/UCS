@@ -5,18 +5,20 @@ extends RefCounted
 
 const MASK := 1 | 8 | 32            # cenário, veículos e objetos
 const RADIUS := 0.28
+const SLIM := 0.2                   # de quem já está encostado em alguma coisa: passa rente a ela
 const LOW := 0.46                   # obstáculos mais baixos que isso são degrau, não parede
 const HIGH := 1.68
 
-static var _shape: CapsuleShape3D
+static var _shapes: Dictionary = {}
 
 
-static func shape() -> CapsuleShape3D:
-	if _shape == null:
-		_shape = CapsuleShape3D.new()
-		_shape.radius = RADIUS
-		_shape.height = HIGH - LOW
-	return _shape
+static func shape(radius: float = RADIUS) -> CapsuleShape3D:
+	if not _shapes.has(radius):
+		var c := CapsuleShape3D.new()
+		c.radius = radius
+		c.height = HIGH - LOW
+		_shapes[radius] = c
+	return _shapes[radius]
 
 
 ## Altura do chão físico debaixo de um ponto (null sem chão por perto).
@@ -26,15 +28,20 @@ static func ground_y(space: PhysicsDirectSpaceState3D, p: Vector3) -> Variant:
 
 
 ## Dá para ir andando em linha reta de `a` a `b`? Nada no caminho e chão contínuo, sem degrau alto.
-## Quem começa encostado numa parede ou num banco pode sair dali (o que já toca não conta).
+## Quem começa encostado numa parede ou num banco passa rente; quem está dentro de alguma coisa pode sair dali: o
+## corpo físico em que está não conta (e ele pode ser a quadra inteira, por isso só em último caso).
 static func clear(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3) -> bool:
 	var q := PhysicsShapeQueryParameters3D.new()
-	q.shape = shape()
 	q.transform = Transform3D(Basis.IDENTITY, a + Vector3(0, (LOW + HIGH) * 0.5, 0))
 	q.collision_mask = MASK
 	var touching: Array[RID] = []
-	for hit: Dictionary in space.intersect_shape(q, 4):
-		touching.append(hit["rid"])
+	for radius: float in [RADIUS, SLIM]:
+		q.shape = shape(radius)
+		touching.clear()
+		for hit: Dictionary in space.intersect_shape(q, 4):
+			touching.append(hit["rid"])
+		if touching.is_empty():
+			break
 	q.exclude = touching
 	q.motion = b - a
 	var r := space.cast_motion(q)
