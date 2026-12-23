@@ -529,10 +529,12 @@ static func _geometry(a: Dictionary) -> W:
 	var hero := bool(a.get("hero", false))
 	var fem := float(HeadBuilder.face_of(a).fem)
 
-	# Tronco (da virilha aos ombros)
+	# Tronco (da virilha aos ombros); embaixo a bacia afina para dentro das coxas
 	var waist_top := top if not dress else bottom
 	var rings := [
-		[Vector3(0, 0.84, 0), 0.15 * s, 0.105 * s, bottom, _w(HIPS)],
+		[Vector3(0, 0.805, 0), 0.05 * s, 0.056 * s, bottom, _w(HIPS)],
+		[Vector3(0, 0.83, 0), 0.105 * s, 0.086 * s, bottom, _w(HIPS)],
+		[Vector3(0, 0.868, 0.002), 0.153 * s, 0.108 * s, bottom, _w(HIPS)],
 		[Vector3(0, 0.92, 0), 0.165 * s, 0.115 * s, bottom, _w(HIPS)],
 		[Vector3(0, 0.99, 0), 0.155 * s, 0.11 * s, bottom, _w(HIPS, 0.7, SPINE, 0.3)],
 		[Vector3(0, 0.99, 0), 0.155 * s, 0.11 * s, waist_top, _w(HIPS, 0.7, SPINE, 0.3)],
@@ -545,15 +547,18 @@ static func _geometry(a: Dictionary) -> W:
 	]
 	if fem > 0.5:
 		# cintura mais fina e quadril mais largo
-		rings[1][1] *= 1.06
-		for k in [4, 5]:
+		for k in [2, 3]:
+			rings[k][1] *= 1.06
+		for k in [6, 7]:
 			rings[k][1] *= 0.88
 		if not tactical:
 			# busto: o peito avança na frente (anéis mais fundos, centro um pouco à frente)
-			rings[6][0] = Vector3(0, 1.3, -0.012 * s)
-			rings[6][2] *= 1.12
-			rings[7][0] = Vector3(0, 1.4, -0.006 * s)
-			rings[7][2] *= 1.06
+			rings[8][0] = Vector3(0, 1.3, -0.012 * s)
+			rings[8][2] *= 1.12
+			rings[9][0] = Vector3(0, 1.4, -0.006 * s)
+			rings[9][2] *= 1.06
+	if dress:                                    # a cintura separa a blusa da saia
+		rings.insert(7, [rings[6][0], rings[6][1], rings[6][2], top, rings[6][4]])
 	w.loft(rings, 14, true, true)
 	HeroBody.shoulders(w, s, top, hero)
 	# Pescoço e cabeça
@@ -596,6 +601,13 @@ static func _geometry(a: Dictionary) -> W:
 			arm_rings.append([Vector3(x, 0.975, -0.005), 0.036 * arm_r, 0.037 * arm_r, lower, _w(la, 0.8, hd, 0.2)])
 			arm_rings.append([Vector3(x, 0.975, -0.005), 0.031 * arm_r, 0.031 * arm_r, wrist, _w(la, 0.8, hd, 0.2)])
 		arm_rings.append([Vector3(x, 0.955, -0.005), 0.03 * arm_r, 0.028 * arm_r, wrist, _w(la, 0.5, hd, 0.5)])
+		# o punho entra na mão: dobrada para qualquer lado, ela não se solta do braço
+		if hero:
+			arm_rings.append([Vector3(x, 0.937, -0.007), 0.019, 0.032, hand_col, _w(hd, 0.85, la, 0.15)])
+			arm_rings.append([Vector3(x, 0.92, -0.007), 0.016, 0.034, hand_col, _w(hd)])
+		else:
+			arm_rings.append([Vector3(x, 0.935, -0.0055), 0.0245, 0.032, hand_col, _w(hd, 0.85, la, 0.15)])
+			arm_rings.append([Vector3(x, 0.912, -0.006), 0.026, 0.04, hand_col, _w(hd)])
 		w.loft(arm_rings, 10)
 		if hero:
 			HeroBody.hand(w, x, side, hand_col, hd, tactical)
@@ -612,8 +624,13 @@ static func _geometry(a: Dictionary) -> W:
 		var leg_col := bottom
 		var lower_leg := bottom if not (shorts or dress) else skin
 		var hip_r := leg_r * (1.0 if not dress else 0.84)       # sob a saia, o quadril não aparece
-		var leg_rings := [
-			[Vector3(x, 0.9, 0), 0.086 * hip_r, 0.09 * hip_r, leg_col, _w(ul, 0.7, HIPS, 0.3)],
+		var flank := hip_r * (1.0 + 0.07 * fem)                 # acompanha o quadril mais largo
+		var leg_rings := [                                      # começa numa cúpula em volta da junta (y 0,93), dentro da bacia
+			[Vector3(x * 0.86, 0.982, 0), 0.02 * hip_r, 0.026 * hip_r, leg_col, _w(ul, 0.5, HIPS, 0.5)],
+			[Vector3(x * 0.88, 0.968, 0), 0.05 * hip_r, 0.056 * hip_r, leg_col, _w(ul, 0.5, HIPS, 0.5)],
+			[Vector3(x * 0.93, 0.942, 0), 0.071 * flank, 0.077 * hip_r, leg_col, _w(ul, 0.55, HIPS, 0.45)],
+			[Vector3(x * 0.98, 0.9, 0), 0.084 * flank, 0.089 * hip_r, leg_col, _w(ul, 0.7, HIPS, 0.3)],
+			[Vector3(x, 0.85, 0), 0.084 * flank, 0.088 * hip_r, leg_col, _w(ul, 0.9, HIPS, 0.1)],
 			[Vector3(x, 0.78, 0), 0.077 * leg_r, 0.081 * leg_r, leg_col, _w(ul)],
 		]
 		if dress:                                               # o forro vai com a perna, até quase o joelho
@@ -642,7 +659,8 @@ static func _geometry(a: Dictionary) -> W:
 	# Saia / vestido: para baixo, cada lado acompanha a perna dele
 	if dress:
 		w.loft([
-			[Vector3(0, 1.0, 0), 0.158 * s, 0.113 * s, bottom, _w(HIPS, 0.8, SPINE, 0.2)],
+			[Vector3(0, 1.045, 0), 0.134 * s, 0.102 * s, bottom, _w(SPINE, 0.65, HIPS, 0.35)],
+			[Vector3(0, 1.0, 0), 0.158 * s, 0.114 * s, bottom, _w(HIPS, 0.8, SPINE, 0.2)],
 			[Vector3(0, 0.9, 0), 0.184 * s, 0.143 * s, bottom, _skirt.bind(0.12)],
 			[Vector3(0, 0.8, 0), 0.2 * s, 0.162 * s, bottom, _skirt.bind(0.4)],
 			[Vector3(0, 0.68, 0.0), 0.213 * s, 0.176 * s, bottom, _skirt.bind(0.66)],
@@ -653,6 +671,7 @@ static func _geometry(a: Dictionary) -> W:
 		w.loft([
 			[Vector3(0, 0.93, 0), 0.168 * s, 0.122 * s, top, _w(HIPS, 0.6, SPINE, 0.4)],
 			[Vector3(0, 1.02, 0), 0.162 * s, 0.118 * s, top, _w(SPINE)],
+			[Vector3(0, 1.05, 0), 0.146 * s, 0.101 * s, top, _w(SPINE)],
 		], 14)
 		w.ellipsoid(Vector3(0, 1.49, 0.07), Vector3(0.13, 0.06, 0.08), top, _w(CHEST))
 	# Estampa
