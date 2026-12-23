@@ -90,6 +90,8 @@ Pista de testes (`tools/vehicle_bench.tscn`), pé no fundo e freada em linha ret
 | Comércio, rotina, multidão e mapa por células (`shops_test`, `routine_test`, `crowd_test`, `streaming_test`) | 605 verificações, 0 falhas |
 | Fechar com trabalho em segundo plano (`exit_test`) | o programa encerra |
 | Bot: Prólogo nos três desfechos, partida da 0.1.0 continuada, Capítulo 1 nos três planos e plantão com a viatura | sucesso em 8 de 8, 0 erros de engine |
+| Prévia exportada para Linux: Prólogo, Capítulo 1 e plantão com a viatura, jogados pelo bot | sucesso nos três; o plantão também com a tela desenhada |
+| Prévia exportada para Windows: Prólogo e plantão jogados pelo bot no Wine 9.0, sem janela | sucesso nos dois; a cópia de teste recebeu o mesmo ajuste da 0.1.0 que contorna uma falha do Wine, o arquivo entregue é o original |
 
 Tudo roda com `tests/run_all.sh`: 42 etapas em cerca de 8 minutos, sem janela. O robô também dirige: no `vehicle_test`,
 leva a viatura da base ao Centro Velho e de lá à orla com as ruas vazias, e no plantão atravessa o trânsito da tarde de
