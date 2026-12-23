@@ -24,6 +24,8 @@ var _spot: Dictionary = {}
 var _last := Vector3.INF          # cobertura de onde não se via ninguém
 var _blind := 0
 var _t := 0.0
+var _slow := 0.0                  # tempo sem sair do lugar, a caminho...
+var _from := Vector3.ZERO         # ... e o lugar
 var _seen := 0.0
 var _shots := 0
 var _order_t := 2.0
@@ -70,6 +72,9 @@ func tick(delta: float) -> void:
 		return
 	if not gunplay.drawn:
 		gunplay.draw()
+	if not fight.grid.contains(player.global_position):
+		_come_closer(delta)
+		return
 	match doing:
 		Do.MOVE:
 			_move(delta)
@@ -97,6 +102,21 @@ func _go(to: Vector3) -> bool:
 	_i = 0
 	_stick.rest()
 	return not _path.is_empty()
+
+
+## Longe demais para resolver qualquer coisa: chega perto antes de pensar em cobertura.
+func _come_closer(delta: float) -> void:
+	gunplay.bot_aim = false
+	if player.cover.active:
+		player.cover.leave()
+	player.crouching = false
+	if _i >= _path.size() or _goal != fight.center:
+		_goal = fight.center
+		_path = fight.way_in(player.global_position, _goal)
+		_i = 0
+	_spot = {}
+	doing = Do.MOVE
+	_walk(delta, true)
 
 
 ## Segue o caminho com o eixo de movimento. Verdadeiro quando chega.
@@ -146,6 +166,16 @@ func _move(delta: float) -> void:
 			return
 	_look_at_foe()
 	if not _walk(delta, true):
+		# preso em alguma coisa no caminho, ou só balançando de um lado para o outro: desiste daquele lugar
+		_slow += delta
+		if player.global_position.distance_to(_from) > 0.9:
+			_from = player.global_position
+			_slow = 0.0
+		if _slow > 2.6:
+			_slow = 0.0
+			fails += 1
+			_last = _spot.pos
+			_spot = {}
 		return
 	covers += 1
 	if not player.take_cover():

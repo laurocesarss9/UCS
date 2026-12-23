@@ -299,6 +299,18 @@ func _physics_process(delta: float) -> void:
 		_abandon()
 
 
+## Caminho até `to` para quem ficou fora da malha: pela calçada até entrar nela, e dali em diante por ela.
+func way_in(from: Vector3, to: Vector3) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for p in director.layout.ped.route(from, center):
+		out.append(p)
+		if grid.contains(p):
+			var rest := grid.path(p, to)
+			if not rest.is_empty():
+				return out + rest
+	return PackedVector3Array()
+
+
 ## Ventura saiu de perto?
 func is_far() -> bool:
 	return player.global_position.distance_to(center) > LEFT_RANGE + maxf(grid.size.x, grid.size.y) * WalkGrid.CELL * 0.5

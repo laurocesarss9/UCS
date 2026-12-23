@@ -60,6 +60,8 @@ func has_gun_out() -> bool:
 ## Traça o caminho; falso se não houver.
 func go(to: Vector3) -> bool:
 	_path = fight.grid.path(npc.global_position, to)
+	if _path.is_empty() and not fight.grid.contains(npc.global_position):
+		_path = fight.way_in(npc.global_position, to)
 	_i = 0
 	return not _path.is_empty()
 

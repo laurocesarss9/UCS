@@ -10,6 +10,7 @@ const PATIENCE := 80.0               # segundos até irem embora com o dinheiro,
 const BACKUP := [30.0, 46.0]         # segundos até o apoio despontar na esquina, com Ventura já perto
 const SHOUT_RANGE := 34.0
 const JOIN := 13.0                   # a esta distância de Ventura, o apoio entra na situação
+const CORNERS := 8                   # quantas esquinas compara para o apoio surgir
 const CAR_SEEN := 20.0               # uma viatura a esta distância da porta espanta todo mundo...
 const SIREN_HEARD := 60.0            # ... e a sirene, de bem mais longe
 
@@ -91,8 +92,10 @@ func _begin() -> void:
 		var n: NPC = people[k]
 		foes.append({"role": String(a.papel), "key": k, "npc": n, "person": files[k], "pose": "idle",
 			"posto": n.global_position, "yaw": n.rotation.y, "ameaca": people.vitima if bool(a.get("aponta", false)) else null})
+	# a malha da cena alcança Ventura onde ele estiver ao chegar
+	var half := clampf(player.global_position.distance_to(place) + 5.0, 21.0, 32.0)
 	fight = police.start_confrontation({
-		"id": "assalto", "center": place, "half": Vector2(21, 21), "phase": Confrontation.Phase.SNEAK, "tension": 0.4,
+		"id": "assalto", "center": place, "half": Vector2(half, half), "phase": Confrontation.Phase.SNEAK, "tension": 0.4,
 		"leader": "lider", "foes": foes, "civilians": [people.vitima],
 		"exits": [along_path(place, along, 17.0), along_path(place, -along, 17.0)],
 	})
@@ -195,19 +198,25 @@ func _backup_name() -> String:
 	return String(PoliceText.node("apoio/oficiais")[_backup].nome)
 
 
-## Surge numa esquina fora da vista, a algumas dezenas de metros.
+## Surge numa esquina fora da vista, a algumas dezenas de metros: a que tiver o caminho a pé mais curto até Ventura (o outro
+## lado da avenida parece perto, e leva um minuto de volta pela faixa).
 func _send_officer() -> void:
 	var g := layout.ped
-	var best := Vector3.INF
-	var best_d := INF
+	var at := player.global_position
+	var near: Array[Vector3] = []
 	for id in g.nodes_near(place, 80.0):
 		var p := g.position(id)
-		var d := p.distance_to(player.global_position)
-		if d < 38.0 or crowd._in_view(p) or g.kinds[id] in [PedGraph.Kind.CROSS, PedGraph.Kind.ENTRANCE]:
-			continue
+		if p.distance_to(at) >= 38.0 and not crowd._in_view(p) and not g.kinds[id] in [PedGraph.Kind.CROSS, PedGraph.Kind.ENTRANCE]:
+			near.append(p)
+	near.sort_custom(func(a: Vector3, b: Vector3) -> bool: return a.distance_squared_to(at) < b.distance_squared_to(at))
+	var best := Vector3.INF
+	var best_d := INF
+	for k in range(0, near.size(), maxi(1, near.size() / CORNERS)):
+		var way := g.route(near[k], at)
+		var d := near[k].distance_to(way[0]) + PedGraph.length_of(way)
 		if d < best_d:
 			best_d = d
-			best = p
+			best = near[k]
 	if not best.is_finite():
 		_backup_t = 3.0
 		return

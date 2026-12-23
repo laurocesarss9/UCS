@@ -4,6 +4,7 @@ extends Node
 ## quem está mais longe corre para longe, um ou outro filma de trás de alguma coisa. Quando acaba
 ## (calm), cada um se levanta aos poucos e segue a vida.
 
+const GROUP := "panico"              # pode haver mais de um susto ao mesmo tempo
 const TICK := 0.35
 const NEAR := 8.0                    # mais perto que isso, quase todo mundo se encolhe
 const MAX_PEOPLE := 26
@@ -24,6 +25,7 @@ var _rng := RandomNumberGenerator.new()
 static func start(parent: Node, p_crowd: Crowd, at: Vector3, p_radius: float = 45.0) -> Panic:
 	var p := Panic.new()
 	p.name = "Panico"
+	p.add_to_group(GROUP)
 	p.crowd = p_crowd
 	p.center = at
 	p.radius = p_radius

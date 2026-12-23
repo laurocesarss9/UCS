@@ -21,6 +21,7 @@ var _follow_t := 0.0
 var _said := 6.0
 var _work := 0.0
 var _blind := 0                    # vezes seguidas em que espiou e não viu ninguém
+var _coming := false               # ainda vem pela rua, de fora da malha do confronto
 
 
 func setup(p_fight: Confrontation, p_npc: NPC, p_name: String, gun_id: String = "arara9") -> void:
@@ -91,6 +92,9 @@ func engage() -> void:
 func take_cover() -> void:
 	state = State.MOVE
 	set_low(false)
+	_coming = not fight.grid.contains(npc.global_position) and go(fight.player.global_position)
+	if _coming:
+		return
 	var threats := fight.foe_points(npc.global_position)
 	if threats.is_empty() or not find_cover(threats, {"reach": 13.0, "near": 7.0, "far": 28.0, "around": fight.player.global_position}):
 		spot = {"pos": npc.global_position, "out": npc.global_position, "low": true}
@@ -100,7 +104,10 @@ func take_cover() -> void:
 
 func _move(delta: float) -> void:
 	npc.rig.arms = "armed"
-	if walk(delta, RUN):
+	var there := walk(delta, RUN)
+	if _coming and (there or fight.grid.contains(npc.global_position)):
+		take_cover()
+	elif there:
 		state = State.COVER
 		set_low(bool(spot.low))
 		_t = fight.rng.randf_range(0.6, 1.4)
