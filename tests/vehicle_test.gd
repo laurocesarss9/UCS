@@ -1,11 +1,11 @@
 extends "res://tests/game_test.gd"
 ## Teste de quem dirige (src/vehicles, src/player/drive_camera.gd, src/world/layout/road_network.gd): a malha das
-## ruas, entrar e descer da viatura, as mãos no volante, um passeio pela cidade com um robô ao volante, batidas,
-## carros estacionados que acordam com o choque, e o salvamento.
+## ruas, entrar e descer da viatura, as mãos no volante, gente de todo tamanho debaixo do teto de cada modelo, um
+## passeio pela cidade com um robô ao volante, batidas, carros estacionados que acordam com o choque, e o salvamento.
 ##
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/vehicle_test.tscn [-- _malha _passeio ... vezes=N]
 
-const CASES := ["_malha", "_entrar", "_descer", "_passeio", "_batida", "_estacionados", "_empurrao", "_interrompido", "_salvar",
+const CASES := ["_malha", "_entrar", "_descer", "_tamanhos", "_passeio", "_batida", "_estacionados", "_empurrao", "_interrompido", "_salvar",
 	"_desvio", "_contorno", "_socorro", "_fuga", "_assalto", "_rota"]
 
 var driving: Driving
@@ -51,6 +51,55 @@ func _clean() -> void:
 	player.teleport(GameSession.SHIFT_START, PI)
 	player.revive()
 	await _seconds(0.6)
+
+
+## Da pessoa mais baixa à mais alta, com qualquer cabelo ou de boné, em qualquer banco: a cabeça fica debaixo do forro,
+## e quem dirige enxerga por cima da porta.
+func _tamanhos() -> void:
+	for id: String in ["hatch", "sedan", "taxi", "suv", "picape", "viatura", "van", "ambulancia"]:
+		var v := Vehicle.new()
+		v.setup({"id": "tamanhos_" + id, "kind": id, "pos": Vector3.ZERO})
+		world.add_child(v)
+		v.global_position = player.global_position + Vector3(0, 40.0, 0)
+		v.freeze = true
+		var sat: Array[Dictionary] = []
+		for i: int in ([0, 1, Vehicle.REAR_RIGHT, Vehicle.REAR_LEFT] if v.has_rear() else [0, 1]):
+			for size: float in [0.9, 1.0, 1.06]:
+				for look: Array in [["curly", []], ["bun", []], ["short", ["cap"]]]:
+					var body := Node3D.new()
+					world.add_child(body)
+					var rig := HumanoidRig.new()
+					body.add_child(rig)
+					var a := Appearance.from_dict({"height": size, "hair": look[0], "extras": look[1]})
+					rig.setup(a)
+					var seating := Seating.new(v, i, body, true)
+					seating.pose = "ride_cuffed" if i >= Vehicle.REAR_RIGHT else ""
+					sat.append({"seating": seating, "body": body, "rig": rig, "what": "%s, banco %d, %.2f, %s %s" % [id, i, size, look[0], look[1]]})
+		for k in 45:
+			for s in sat:
+				(s.seating as Seating).step(s.body, s.rig, 1.0 / 60.0)
+			await get_tree().process_frame
+		for s in sat:
+			var gap := _under_roof(s.rig, v)
+			_check(gap > 0.015, "%s: a cabeça fica a %.1f cm do teto" % [s.what, gap * 100.0])
+			var eyes := (v.global_transform.affine_inverse() * (s.rig as HumanoidRig).head_position()).y
+			_check(eyes > v.visual.sill_of(CarShell.Part.DOOR_FL).y + 0.12, "%s: os olhos ficam abaixo da janela" % s.what)
+			(s.body as Node3D).queue_free()
+		v.queue_free()
+		await get_tree().physics_frame
+
+
+## Menor folga entre os pontos da cabeça e a chapa do teto (m; negativo: passou do teto).
+func _under_roof(rig: HumanoidRig, v: Vehicle) -> float:
+	var rest := rig.skeleton.get_bone_global_rest(HumanoidMesh.HEAD)
+	var into := v.global_transform.affine_inverse() * rig.skeleton.global_transform * rig.skeleton.get_bone_global_pose(HumanoidMesh.HEAD) * rest.affine_inverse()
+	var least := INF
+	for s in rig.mesh_instance.mesh.get_surface_count():
+		for p: Vector3 in rig.mesh_instance.mesh.surface_get_arrays(s)[Mesh.ARRAY_VERTEX]:
+			if p.y > rest.origin.y + 0.08:
+				var q := into * p
+				least = minf(least, VehicleCatalog.roof_over(v.kind, q.x, q.z) - q.y)
+	return least
 
 
 func _board() -> bool:

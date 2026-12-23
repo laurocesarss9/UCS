@@ -19,6 +19,7 @@ const TRAFFIC := 64                   # carros do trânsito andando: colidem, ma
 const MASK := 1 | 8 | 32 | TRAFFIC    # cenário, veículos e objetos. Gente não: quem desvia é a multidão
 const REAR_RIGHT := 2                 # assentos do banco de trás
 const REAR_LEFT := 3
+const LINING := 0.045                 # da chapa do teto até onde a cabeça pode chegar (m)
 const MAX_STEER := deg_to_rad(35.0)
 const VOID_Y := -12.0
 const MAX_CONDITION := 100.0
@@ -647,6 +648,12 @@ func seat(i: int) -> Vector3:
 	if i >= REAR_RIGHT and s.size() > 3:          # [x, y, z, largura]: um banco inteiriço
 		return Vector3(float(s[3]) * (0.27 if i == REAR_RIGHT else -0.27), s[1], s[2])
 	return Vector3(s[0], s[1], s[2])
+
+
+## Do quadril de quem senta no banco `i` até o forro do teto, por cima da cabeça (m).
+func headroom(i: int) -> float:
+	var s := seat(i)
+	return VehicleCatalog.roof_over(kind, s.x, s.z + 0.16) - LINING - s.y
 
 
 ## Tem banco de trás, com portas?

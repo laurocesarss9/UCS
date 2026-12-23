@@ -16,7 +16,8 @@
 #      rostos       rostos vivos (boca, piscada, olhar, expressões, leitura labial das falas)
 #      telas        menus, HUD e botões de toque em cada formato de tela: nada cortado nem sobreposto
 #      evidencias   anotar, ligar, exame em cada formato de tela, caderno por todos os controles
-#      veiculos_*   malha das ruas, entrar e descer, robô ao volante, batida, estacionados, salvamento;
+#      veiculos_*   malha das ruas, entrar e descer, gente de todo tamanho debaixo do teto, robô ao volante, batida,
+#                   estacionados, salvamento;
 #                   gente que sai da frente, atropelamento com e sem socorro, carro parado na calçada
 #      transito_*   sinais, motoristas que não batem nem furam o vermelho, pedestre que espera a vez;
 #                   batida com e sem fuga, corredor para a sirene, tiro por perto, Ventura na frente
@@ -93,7 +94,7 @@ teste chamados_assalto       calls assalto
 teste capitulo_operacao      chapter _doors _story _talked _silent
 teste chamados_ajuda         calls mal_subito ronda promessa
 teste veiculos_passeio       vehicle _malha _passeio
-teste veiculos_uso           vehicle _entrar _descer _batida _estacionados _empurrao _interrompido _salvar
+teste veiculos_uso           vehicle _entrar _descer _tamanhos _batida _estacionados _empurrao _interrompido _salvar
 teste veiculos_gente         vehicle _desvio _contorno _socorro _fuga _assalto _rota
 teste transito_reacao        traffic _quase _batida _fuga _a_caminho _imprudente _sirene _estreita _cruzamento _fila _tiro _atropelado
 teste transito_fluxo         traffic _sinais _fluxo _madrugada _travessia _na_frente

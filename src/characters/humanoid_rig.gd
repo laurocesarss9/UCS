@@ -17,6 +17,7 @@ const FULL_POSES := ["sit", "sit_floor", "kneel", "tend", "dance", "tired", "cow
 	"drive", "ride", "ride_cuffed"]
 const ARM_LAYERS := ["armed", "aim", "aim_one", "ready_high", "reload"]
 const DANCE_TEMPO := 2.1          # batidas por segundo (126 bpm, o tempo da música das festas)
+const SEATED_DROP := 0.99         # quanto o alto da cabeça baixa de pé para sentado, contado do quadril (m)
 const EYES_ONLY := Vector2(0.13, 0.07)   # desvio (lado, altura) que os olhos resolvem sem a cabeça
 
 var skeleton: Skeleton3D
@@ -54,6 +55,7 @@ var strafe := Vector2(0, 1)       # direção do passo em relação ao corpo: x 
 var lean := 0.0                   # tronco inclinado para o lado (espiar por uma quina): − esquerda
 var bow := 0.4                    # pose "window": quanto se curva para falar pela janela de um carro (rad)
 var reach: Dictionary = {}        # membro (LimbReach.LIMBS) → ponto que ele alcança, no espaço do boneco
+var slouch := 0.0                 # sentado num carro baixo para o seu tamanho: 1 = escorregado no banco (ver Seating)
 
 var _phase := 0.0
 var _time := 0.0
@@ -363,6 +365,11 @@ func _apply_pose_layers(t: Array[Quaternion], dt: float) -> void:
 			_hips_pos = _hips_pos.lerp(target[-1], wgt)
 
 
+## Do quadril ao alto da cabeça (com cabelo e chapéu), sentado e encostado num banco de carro (m).
+func sitting_height() -> float:
+	return (mesh_instance.mesh.get_aabb().end.y - SEATED_DROP) * scale.y
+
+
 ## Quanto desta pose o corpo já tomou (0 a 1).
 func pose_weight(p: String) -> float:
 	return float(_pose_blend.get(p, 0.0))
@@ -500,15 +507,16 @@ func _pose_target(p: String, breathe: float) -> Dictionary:
 				HumanoidMesh.SPINE: _q(-0.05 + breathe), HumanoidMesh.HIPS: _q(0.0),
 			}
 		"drive", "ride", "ride_cuffed":
-			# sentado num carro: o ponto do banco é a origem do boneco; braços e pés de quem dirige são do LimbReach
+			# sentado num carro, encostado no banco: o ponto do banco é a origem do boneco; mãos e pés são do LimbReach
 			var out := {
-				-1: Vector3(0, 0.05, 0.03),
-				HumanoidMesh.HIPS: _q(0.1),
+				-1: Vector3(0, -0.045 * slouch, 0.02 - 0.05 * slouch),
+				HumanoidMesh.HIPS: _q(0.16 + 0.17 * slouch),
 				HumanoidMesh.ULEG_L: _q(1.62, 0, 0.1), HumanoidMesh.LLEG_L: _q(-1.2), HumanoidMesh.FOOT_L: _q(0.1),
 				HumanoidMesh.ULEG_R: _q(1.62, 0, -0.1), HumanoidMesh.LLEG_R: _q(-1.2), HumanoidMesh.FOOT_R: _q(0.1),
 				HumanoidMesh.UARM_L: _q(0.55, 0.0, 0.0), HumanoidMesh.LARM_L: _q(0.95, 0.0, 0.25),
 				HumanoidMesh.UARM_R: _q(0.55, 0.0, 0.0), HumanoidMesh.LARM_R: _q(0.95, 0.0, -0.25),
-				HumanoidMesh.SPINE: _q(0.06 + breathe), HumanoidMesh.CHEST: _q(-0.03), HumanoidMesh.NECK: _q(-0.06), HumanoidMesh.HEAD: _q(-0.06),
+				HumanoidMesh.SPINE: _q(0.05 + breathe), HumanoidMesh.CHEST: _q(-0.01),
+				HumanoidMesh.NECK: _q(-0.1 - 0.1 * slouch), HumanoidMesh.HEAD: _q(-0.07 - 0.07 * slouch),
 			}
 			if p == "ride_cuffed":
 				out[HumanoidMesh.UARM_L] = _q(-0.5, 0.0, -0.1)

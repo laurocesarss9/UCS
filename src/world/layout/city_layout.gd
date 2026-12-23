@@ -602,10 +602,13 @@ static func yaw_from_dir(dir: Vector3) -> float:
 	return atan2(-dir.x, -dir.z)
 
 
+## Nome de cada bairro no mapa: no meio dele ou onde o arquivo diz ("label"), quando o meio cai longe das ruas.
 func _build_map_labels() -> void:
 	for d in districts:
 		var pos := Vector2.ZERO
-		if d.get("favela", false) and favela != null:
+		if d.has("label"):
+			pos = Util.vec2(d.label)
+		elif d.get("favela", false) and favela != null:
 			pos = favela.label_position()
 		elif d.has("rect"):
 			var r := _rect_from(d.rect)

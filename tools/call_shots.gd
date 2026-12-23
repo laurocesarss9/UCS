@@ -1,11 +1,12 @@
 extends "res://tools/shot_stage.gd"
 ## Fotos dos chamados da Central (validação visual):
 ##   xvfb-run godot --fixed-fps 20 --path . res://tools/call_shots.tscn -- <pasta> <tipo>[:<caso>] ...
-##   tipo: som_alto discussao furto perdida mal_subito ronda denuncia assalto; caso: id do sorteio do tipo
-##   ("retrovisor", "leite", "fotos"...). Vários tipos na mesma execução montam o mundo uma vez só.
+##   tipo: som_alto discussao furto perdida mal_subito ronda denuncia assalto batida; caso: id do sorteio do tipo
+##   ("retrovisor", "leite", "fotos"...). Vários tipos na mesma execução montam o mundo uma vez só. HORA (variável de
+##   ambiente) muda a hora da cena. O chamado do carro furtado é fotografado ao volante, em traffic_shots.
 
-const HOURS := {"som_alto": 21.0, "discussao": 16.0, "furto": 10.5, "perdida": 9.0, "mal_subito": 12.0, "ronda": 17.0, "denuncia": 14.0, "assalto": 15.5}
-const TOPICS := {"som_alto": "festa", "discussao": "pretextos", "furto": "variantes", "denuncia": "situacoes", "assalto": "variantes"}
+const HOURS := {"som_alto": 21.0, "discussao": 16.0, "furto": 10.5, "perdida": 9.0, "mal_subito": 12.0, "ronda": 17.0, "denuncia": 14.0, "assalto": 15.5, "batida": 16.0}
+const TOPICS := {"som_alto": "festa", "discussao": "pretextos", "furto": "variantes", "denuncia": "situacoes", "assalto": "variantes", "batida": "casos"}
 
 var scene: CallScene
 var kind := ""
@@ -24,7 +25,8 @@ func _ready() -> void:
 
 func _shoot(what: String) -> void:
 	kind = what.get_slice(":", 0)
-	world.time_of_day.set_hour(float(HOURS[kind]))
+	world.time_of_day.set_hour(float(OS.get_environment("HORA")) if OS.has_environment("HORA") else float(HOURS[kind]))
+	await _seconds(0.5)                    # a cidade sabe que anoiteceu
 	CallBook.forced = {TOPICS[kind]: what.get_slice(":", 1)} if what.contains(":") else {}
 	police.calls.offer(kind)
 	scene = police.calls.scene
@@ -34,6 +36,8 @@ func _shoot(what: String) -> void:
 	await _seconds(1.2)
 	await _shot(kind + "_1_oferta")
 	police.calls.accept()
+	if scene is CallCrash:                 # os carros surgem na rua enquanto Ventura ainda está longe
+		await _until(func() -> bool: return not (scene as CallCrash).cars.is_empty(), 20.0)
 	_stand(scene.place, scene.place + Vector3.FORWARD)
 	await _until(func() -> bool: return scene.entered, 6.0)
 	_view(7.5 if kind != "assalto" else 16.0)
@@ -167,6 +171,74 @@ func _denuncia() -> void:
 	await _to_choice()
 	await _seconds(0.4)
 	await _shot(kind + "_4_conversa")
+
+
+## Os carros onde pararam, as duas versões, as pistas, a decisão e cada um indo embora.
+func _batida() -> void:
+	var s := scene as CallCrash
+	var ends: Array = [s.cars.a.position(), s.cars.b.position()]
+	var mid: Vector3 = (ends[0] + ends[1]) * 0.5
+	var ahead: Vector3 = s._lane.dir
+	session.camera_rig.set_shot(mid + s.curb * 5.6 + ahead * 5.4 + Vector3(0, 2.5, 0), mid - s.curb * 0.8 + Vector3(0, 0.6, 0), 0.0, true, 54.0)
+	await _seconds(0.5)
+	await _shot(kind + "_3_carros")
+	var hit: Vector3 = (ends[0] - ahead * s.cars.a.half.y if String(s._case.frente) == "a" else ends[1] - ahead * s.cars.b.half.y)
+	session.camera_rig.set_shot(hit + s.curb * 3.4 + ahead * 1.2 + Vector3(0, 1.5, 0), hit + Vector3(0, 0.55, 0), 0.0, true, 48.0)
+	await _seconds(0.3)
+	await _shot(kind + "_3b_amassado")
+	session.camera_rig.release_shot()
+	for k: String in ["a", "b"]:
+		await _until(func() -> bool: return s.prompt_for(k) != "", 6.0)
+		await _talk_to(k)
+		await _shot("%s_4_conta_%s" % [kind, k])
+		await _to_choice()
+		await _seconds(0.4)
+		await _shot("%s_5_escolhas_%s" % [kind, k])
+		await _leave_talk()
+	for id: String in s._clues.keys():
+		var it: Interactable = s._clues[id]
+		var side: Vector3 = s.vehicle("a").global_transform.basis.x if it.ignore_body != null else -ahead
+		_stand(it.global_position + side * 0.8, it.global_position)
+		await _seconds(0.6)
+		await _shot("%s_6_pista_%s" % [kind, id])
+		it.interact(player)
+		await _seconds(1.2)
+	await _until(func() -> bool: return s.prompt_for("a") != "", 6.0)
+	await _talk_to("a")
+	await _to_choice()
+	await _follow("decide")
+	await _to_choice()
+	await _seconds(0.5)
+	await _shot(kind + "_7_decide")
+	_choose("culpa:" + String(s._case.culpa))
+	await _seconds(1.5)
+	await _shot(kind + "_8_fala")
+	DialogueManager.advance()
+	await _seconds(1.5)
+	await _shot(kind + "_9_reage")
+	await _to_end()
+	_stand(s.place - s._lane.dir * 13.0, s.place)
+	for i in 4:
+		await _seconds(2.6)
+		await _shot("%s_10_vai_%d" % [kind, i])
+
+
+## Escolhe a resposta que leva à fala `next`.
+func _follow(next: String) -> void:
+	var list: Array = DialogueManager.current_line.get("choices", [])
+	var i := list.find_custom(func(c: Dictionary) -> bool: return String(c.get("next", "")) == next)
+	if i < 0:
+		print("[fotos] nenhuma escolha leva a ", next)
+		return
+	DialogueManager.choose(i)
+	await get_tree().process_frame
+
+
+## Encerra a conversa pela última resposta, que é sempre a de sair.
+func _leave_talk() -> void:
+	DialogueManager.choose((DialogueManager.current_line.choices as Array).size() - 1)
+	await _to_end()
+	await _seconds(0.4)
 
 
 func _to_end() -> void:

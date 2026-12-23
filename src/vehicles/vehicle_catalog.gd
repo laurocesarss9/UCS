@@ -34,6 +34,7 @@ static var _crowding := 0.6
 static var _palette: ImageTexture
 static var _plate_texts: Array = []
 static var _hulls: Dictionary = {}          # modelo → volumes de colisão, os mesmos para todos os carros
+static var _forms: Dictionary = {}          # modelo → curvas da carroceria (CarForm), para medir
 
 
 static func models() -> Dictionary:
@@ -86,6 +87,13 @@ static func hull_shapes(id: String) -> Array:
 			list.append(s)
 		_hulls[id] = list
 	return _hulls[id]
+
+
+## Altura da chapa do teto em (x, z), no espaço do carro.
+static func roof_over(id: String, x: float, z: float) -> float:
+	if not _forms.has(id):
+		_forms[id] = CarForm.new(model(id).form)
+	return (_forms[id] as CarForm).roof_y(x, z)
 
 
 ## Cor da frota mais próxima de `c`.
@@ -278,6 +286,7 @@ static func clear_cache() -> void:
 	_raw.clear()
 	_kits.clear()
 	_hulls.clear()
+	_forms.clear()
 	_fleet_materials.clear()
 	_fleet_glass = null
 	_palette = null

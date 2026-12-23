@@ -37,7 +37,7 @@
     {"id": "praia", "name": "Praia da Princesa", "subtitle": "Orla · Zona Sul", "rect": [-640, 196, 640, 480], "map_color": "#E9D7A8"},
     {"id": "sabia", "name": "Morro do Sabiá", "subtitle": "Comunidade", "favela": true, "map_color": "#C9A27E"},
     {"id": "princesa", "name": "Princesa", "subtitle": "Zona Sul", "rect": [-640, -150, 640, 196], "map_color": "#D9D3C6"},
-    {"id": "arcos", "name": "Arcos", "subtitle": "Lapa Velha", "rect": [-110, -600, 640, -150], "map_color": "#E0CBA8"},
+    {"id": "arcos", "name": "Arcos", "subtitle": "Lapa Velha", "rect": [-110, -600, 640, -150], "label": [10, -482], "map_color": "#E0CBA8"},
     {"id": "centro", "name": "Centro Velho", "subtitle": "Centro Histórico", "rect": [-640, -600, -110, -150], "map_color": "#E2C99A"}
   ],
 

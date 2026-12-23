@@ -5,6 +5,7 @@ extends RefCounted
 
 const MOVE := 0.48                     # segundos para sentar ou levantar...
 const REAR_MOVE := 1.1                 # ... e no banco de trás: senta de lado e só então traz as pernas
+const SLIDE := 0.065                   # quanto a cabeça baixa quando alguém alto escorrega no banco (m; HumanoidRig.slouch)
 const THROUGH := 0.36                  # descendo por trás, daqui em diante a cabeça já passou do teto (0 fora, 1 sentado)
 
 var car: Vehicle
@@ -61,6 +62,7 @@ func step(body: Node3D, rig: HumanoidRig, delta: float) -> void:
 	rig.crouch = 0.0
 	rig.airborne = false
 	rig.strafe = Vector2(0, 1)
+	rig.slouch = clampf((rig.sitting_height() - car.headroom(seat)) / SLIDE, 0.0, 1.0)
 	var seated := pose if pose != "" else ("drive" if seat == 0 else "ride")
 	rig.pose = "idle" if leaving and (k < THROUGH or not _is_rear()) else seated
 	# atrás, o quadril desce junto com o corpo que se dobra, sem afundar antes de chegar ao banco

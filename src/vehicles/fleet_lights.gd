@@ -11,6 +11,7 @@ const HEAD_COLOR := Color(1.0, 0.93, 0.8)
 const TAIL_COLOR := Color(1.0, 0.1, 0.06)
 const CABIN_COLOR := Color(0.8, 0.93, 1.0)
 const LIFT := 0.2                        # acima da pista, para a mancha passar também por cima da calçada
+const LOW := 0.035                       # o vermelho vai rente ao asfalto: na altura do facho, riscava a roda do carro de trás
 const REACH := 170.0                     # mais longe que isto o chão quase não aparece
 const LAMP_REACH := 55.0                 # refletor de verdade, só até aqui
 const LAMP_ENERGY := 3.4
@@ -126,6 +127,11 @@ func _put(xf: Transform3D, z: float, size: Vector2, col: Color, shape: float, ba
 	var y := xf.basis.y
 	var f := xf.basis.z * (size.y * way)
 	var o := xf * Vector3(0.0, LIFT, z)
+	if back:                              # deitado no chão, mesmo com o carro de frente baixa ou empinada
+		x.y = 0.0
+		y = Vector3.UP
+		f.y = 0.0
+		o.y = maxf(xf.origin.y, 0.0) + LOW
 	_buf.append_array([x.x, y.x, f.x, o.x, x.y, y.y, f.y, o.y, x.z, y.z, f.z, o.z, col.r, col.g, col.b, shape])
 
 

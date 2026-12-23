@@ -1,7 +1,7 @@
 extends "res://tools/shot_stage.gd"
 ## Fotos do trânsito (validação visual): avenidas e ruas com carros, semáforos, gente atravessando, sirene e
 ## batida.
-##   xvfb-run godot --fixed-fps 20 --path . res://tools/traffic_shots.tscn -- <pasta> ruas sinal travessia ponto batida apoio parada fuga ...
+##   xvfb-run godot --fixed-fps 20 --path . res://tools/traffic_shots.tscn -- <pasta> ruas sinal travessia ponto batida apoio parada fuga furtado ...
 ## HORA e CLIMA (variáveis de ambiente) mudam a cena.
 
 var traffic: Traffic
@@ -213,6 +213,104 @@ func _fuga() -> void:
 	await _seconds(0.8)
 	await _shot("fuga_7_achado")
 
+
+
+## O chamado do carro com queixa de furto: a área no mapa, um igual com outra placa, o carro achado, a ordem e a
+## conversa. CASO (furto, comprou, parente, engano) escolhe a história.
+func _furtado() -> void:
+	await _take_wheel(Vector3(-60, 0, -141))
+	var calls := police.calls
+	CallBook.forced = {"casos": OS.get_environment("CASO") if OS.has_environment("CASO") else "parente"}
+	for i in 20:
+		if calls.offer("carro_furtado") and (calls.scene as CallStolenCar).file.flight == "":
+			break
+		calls.cancel()
+		await _seconds(0.3)
+	CallBook.forced = {}
+	var s := calls.scene as CallStolenCar
+	if s == null:
+		print("[fotos] o chamado do carro não foi oferecido")
+		return
+	await _seconds(1.0)
+	await _shot("furtado_1_oferta")
+	calls.accept()
+	await _until(func() -> bool: return s.car != null, 10.0)
+	await _seconds(2.0)
+	await _shot("furtado_2_procura")
+	ui.push(ui.map_screen)
+	await _seconds(0.8)
+	await _shot("furtado_3_mapa")
+	ui.pop()
+	var c := s.car
+	await _until(func() -> bool: return c.lane.junction == null and c.lane.length > 50.0 and c.s > 26.0 and c.s < c.lane.length - 16.0, 90.0)
+	var car := session.entities.vehicle(GameSession.SHIFT_CAR)
+	world.streamer.ensure_loaded(c.position())
+	_clear_street(c.position(), c)
+	car.place(c.lane.at(c.s - 19.0) + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir(c.lane.dir))
+	car.release()
+	car.start_moving(c.lane.dir * maxf(c.v, 3.0))
+	session.camera_rig.snap_behind(CityLayout.yaw_from_dir(c.lane.dir))
+	bot = DriveBot.new(session.driving)
+	bot.tail(c, 7.0)
+	var t := 0.0
+	while t < 6.0 and not s.found:
+		await _drive(0.1)
+		t += 0.1
+	await _drive(0.8)
+	await _shot("furtado_4_achou")
+	var stop := police.road.pull_over(c)
+	if stop == null:
+		print("[fotos] a ordem não foi dada")
+		return
+	await _drive(1.0)
+	await _shot("furtado_5_ordem")
+	t = 0.0
+	while stop.phase == TrafficStop.Phase.ORDERED and t < 60.0:
+		await _drive(0.2)
+		t += 0.2
+	await _drive(2.5)
+	bot.stop()
+	session.driving.leave()
+	await _until(func() -> bool: return session.driving.phase == Driving.Phase.ON_FOOT, 8.0)
+	player.global_position = stop.car.to_global(Vector3(-stop.car.dims.x * 0.5 - 0.6, 0.05, 1.6))
+	player.velocity = Vector3.ZERO
+	player.rotation.y = stop.car.rotation.y
+	session.camera_rig.snap_behind(stop.car.rotation.y)
+	await _seconds(0.6)
+	stop.npc._on_interacted(player)
+	await _until(func() -> bool: return stop.phase == TrafficStop.Phase.TALKING, 5.0)
+	await _until_choice()
+	await _seconds(0.8)
+	await _shot("furtado_6_escolhas")
+	await _pick("queixa")
+	await _line_by("driver", "furtado_7_responde")
+	await _until_choice()
+	await _seconds(0.8)
+	await _shot("furtado_8_depois")
+
+
+## Abre espaço na rua para a viatura surgir: tira os carros em volta de `at`, menos `keep`.
+func _clear_street(at: Vector3, keep: TrafficCar = null) -> void:
+	for o: TrafficCar in traffic.cars.duplicate():
+		if o != keep and o.position().distance_to(at) < 34.0:
+			traffic.drop(o)
+
+
+## Ventura ao volante da viatura, na rua mais perto de `at`, com o trânsito correndo.
+func _take_wheel(at: Vector3) -> void:
+	var car := session.entities.vehicle(GameSession.SHIFT_CAR)
+	car.set_present(true)
+	player.teleport(car.door_point(0) + Vector3(0, 0.05, -0.6), PI)
+	await _seconds(0.4)
+	session.driving.enter(car)
+	await _until(func() -> bool: return session.driving.phase == Driving.Phase.DRIVING, 6.0)
+	var l: RoadNetwork.Lane = LanePath.curbside(traffic.net.nearest(at).lane)
+	_clear_street(l.at(l.length * 0.4))
+	car.place(l.at(l.length * 0.4) + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir(l.dir))
+	car.release()
+	world.streamer.ensure_loaded(car.global_position)
+	session.camera_rig.snap_behind(CityLayout.yaw_from_dir(l.dir))
+	await _seconds(0.5)
 
 
 ## Ventura na viatura, com o carro `id` (kind, paint, plate) à frente.

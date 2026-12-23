@@ -148,7 +148,7 @@ static func window(p: Pair, car: Transform3D, dims: Vector3, opens: bool, choice
 		return s
 	s.look = p.other - Vector3(0, 0.16 if choices else 0.08, 0)
 	s.fov = 34.0 if head > 0.0 else 40.0
-	for o: Vector3 in ([Vector3(edge + 0.5, -0.03, 0.72), Vector3(edge + 0.75, 0.0, 1.1), Vector3(edge + 0.6, -0.02, -0.9)] if head > 0.0
+	for o: Vector3 in ([Vector3(edge + 0.46, 0.0, 0.92), Vector3(edge + 0.72, 0.02, 1.25), Vector3(edge + 0.6, -0.02, -0.9)] if head > 0.0
 			else [Vector3(edge - 0.2, -0.06, 0.42), Vector3(edge - 0.35, -0.04, 0.2)]):
 		s.from.append(at.call(o))
 	return s
