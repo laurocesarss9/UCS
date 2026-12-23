@@ -27,6 +27,7 @@ const LANES_EVERY := 25.0                # refaz a lista de faixas em volta quan
 const WARM := 1.5                        # depois de um corte de imagem, pode surgir em qualquer lugar (s)
 const MEDIAN := 2.3                      # meia largura do canteiro das avenidas largas
 const LIMP_AWAY := 70.0                  # amassado, longe e fora da vista: volta a ser um carro comum da frota
+const LAST_ONE := 4.2                    # quem está na calçada conta com o último carro a cruzar até este tempo antes (s)
 const NOBODY := 4.5                      # quem avança o sinal só vai se ninguém chegar nestes segundos
 const WRECK := 25.0                      # com menos que isto de estado, não anda mais (Vehicle.condition)
 
@@ -215,9 +216,11 @@ func _watch_loose(c: TrafficCar, delta: float) -> void:
 	c.waiting = c.waiting + delta if c.v < 0.3 else 0.0
 	if v.condition <= WRECK and v.engine_on:
 		v.set_engine(false)
+	if c.trip != null and c.trip.wrestle(delta):
+		return
 	if c.hit <= 0.0:
-		if c.loose_t > 0.5 and not _crowded(v, 0.9):
-			_back_to_lane(c)
+		if c.loose_t > 0.5:
+			rejoin(c, 0.9)
 		return
 	if not v.is_parked():
 		return
@@ -228,7 +231,7 @@ func _watch_loose(c: TrafficCar, delta: float) -> void:
 	if c.tended:
 		return
 	var away := v.global_position.distance_to(center()) > LIMP_AWAY and not sees(c)
-	if c.calm_t > 5.0 + c.patience and v.condition > WRECK and not _crowded(v, 0.6) and _back_to_lane(c):
+	if c.calm_t > 5.0 + c.patience and v.condition > WRECK and rejoin(c, 0.6):
 		return
 	if away and c.calm_t > 8.0:
 		drop(c)
@@ -277,9 +280,12 @@ func _crowded(v: Vehicle, gap: float) -> bool:
 	return false
 
 
-## Retoma a faixa mais perto, se estiver virado para ela e houver lugar. Amassado, continua sendo o mesmo carro.
-func _back_to_lane(c: TrafficCar) -> bool:
+## Retoma a faixa mais perto, se estiver virado para ela e houver lugar (`room`: metros livres em volta). Amassado,
+## continua sendo o mesmo carro.
+func rejoin(c: TrafficCar, room: float) -> bool:
 	var v := c.body.awake
+	if _crowded(v, room):
+		return false
 	var xf := v.global_transform.orthonormalized()
 	var fwd := Vector3(-xf.basis.z.x, 0.0, -xf.basis.z.z).normalized()
 	var best: Lane = null
@@ -667,8 +673,10 @@ func _coming(w: Crosswalks.Walk, seconds: float, who: Node3D) -> bool:
 	for i in w.lanes.size():
 		var l := w.lanes[i]
 		var span := w.spans[i]
+		# o sinal acabou de fechar e alguém ainda atravessa o cruzamento: espera ele sair, mesmo que esteja longe
+		var ahead := maxf(seconds, LAST_ONE) if l.junction != null and l.turn == Turn.STRAIGHT and obeys_signal(w) else seconds
 		for c: TrafficCar in _on[l.id]:
-			if _reaches(c, span.x - c.s, span.y - c.s, seconds, w):
+			if _reaches(c, span.x - c.s, span.y - c.s, ahead, w):
 				return true
 		if l.junction == null:
 			continue
@@ -676,7 +684,7 @@ func _coming(w: Crosswalks.Walk, seconds: float, who: Node3D) -> bool:
 			for c: TrafficCar in _on[up.id]:
 				if c.next_turn() == l and (c.claims.has(l) or not obeys_signal(w)):
 					var d := up.length - c.s
-					if _reaches(c, d + span.x, d + span.y, seconds, w):
+					if _reaches(c, d + span.x, d + span.y, ahead, w):
 						return true
 	var mid := Vector3(w.rect.get_center().x, 0.0, w.rect.get_center().y)
 	for m in others:
@@ -937,8 +945,8 @@ func _free_plate() -> int:
 func _make_real(c: TrafficCar) -> void:
 	var v := fleet.embody(c.body)
 	c.real = true
-	if c.limping:
-		return                                 # já era: bateu e voltou a andar
+	if c.limping or c.loose:
+		return                                 # já era: bateu, e está solto ou voltou a andar
 	c.limping = true
 	v.manned = true
 	v.set_engine(true)

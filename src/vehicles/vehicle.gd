@@ -22,6 +22,9 @@ const VOID_Y := -12.0
 const MAX_CONDITION := 100.0
 const CRASH_MIN := 2.4                # variação de velocidade num instante que já conta como batida (m/s)
 const LEAN := 0.1                     # 0 deita como um carro de verdade; 1 não deita
+const SWAY := 0.0056                  # levado pela faixa: quanto a carroceria deita por m/s² (rad)
+const TIPPING := 10.0                 # e a força que mais sente (m/s²)
+const SQUEAL := Vector2(6.0, 9.5)     # a partir de quanto o pneu canta, e quando já canta tudo
 const SURFACES := {
 	"asfalto": {"grip": 1.0, "drag": 0.0}, "calcada": {"grip": 0.95, "drag": 0.0},
 	"terra": {"grip": 0.68, "drag": 0.35}, "areia": {"grip": 0.55, "drag": 1.6},
@@ -40,6 +43,7 @@ var accel := 0.0                      # −1 a 1: para trás ou para a frente (c
 var steer_input := 0.0                # −1 (esquerda) a 1 (direita)
 var handbrake := false
 var driver: Node3D                    # quem está ao volante
+var hands := false                    # ou um motorista da malha, que não largou o volante (Wheelman)
 var engine_on := false
 var siren := Siren.OFF
 var headlights := false
@@ -80,6 +84,7 @@ var _surface_t := 0.0
 var _firm_t := 0.0
 var _flipped := 0.0
 var _still := 0.0
+var _pull := Vector2.ZERO             # o que a curva e o pedal fazem na carroceria (follow_road)
 
 
 # ------------------------------------------------------------------ montagem
@@ -180,6 +185,7 @@ func park() -> void:
 	freeze = true
 	speed = 0.0
 	slip = 0.0
+	_pull = Vector2.ZERO
 	loose.erase(self)
 	set_physics_process(false)
 	visual.settle()
@@ -210,6 +216,11 @@ func start_moving(v: Vector3) -> void:
 
 func is_parked() -> bool:
 	return freeze
+
+
+## Alguém comanda este carro agora?
+func is_driven() -> bool:
+	return driver != null or hands
 
 
 func _enter_tree() -> void:
@@ -263,13 +274,24 @@ func place(at: Vector3, yaw: float) -> void:
 	_announce()
 
 
-## Levado pela faixa (viatura em serviço, carro do trânsito que já bateu): sem física própria, as rodas giram pelo
-## deslocamento e esterçam conforme a curva.
+## Levado pela faixa (viatura em serviço, carro do trânsito que já bateu, quem foge): sem física própria, as rodas giram
+## pelo deslocamento e esterçam conforme a curva; a carroceria deita, e o pneu canta se a curva for forte demais.
 func follow_road(xf: Transform3D, distance: float, steer: float) -> void:
+	var dt := maxf(get_physics_process_delta_time(), 0.001)
+	var yaw := angle_difference(atan2(global_transform.basis.z.x, global_transform.basis.z.z), atan2(xf.basis.z.x, xf.basis.z.z))
 	global_transform = xf
-	speed = distance / maxf(get_physics_process_delta_time(), 0.001)
+	var was := speed
+	speed = distance / dt
 	engine.coast(speed)
-	visual.roll(distance, steer)
+	var pull := Vector2(speed * yaw / dt, (speed - was) / dt).limit_length(TIPPING)      # para a esquerda e para a frente (m/s²)
+	_pull = _pull.lerp(pull, 1.0 - exp(-7.0 * dt))
+	slip = smoothstep(SQUEAL.x, SQUEAL.y, _pull.length())
+	for w in wheels:
+		w.grounded = true
+		w.slip = slip
+		w.contact = xf * (w.at - Vector3(0, w.radius, 0))
+		w.normal = Vector3.UP
+	visual.roll(distance, steer, _pull * SWAY)
 
 
 ## Abre e fecha a porta de um assento (quem entra ou sai sem cena própria). `left`: lado, no banco de trás.
@@ -327,7 +349,7 @@ func refresh_lights() -> void:
 			on |= Light.HEAD
 	if engine_on and speed < 1.0 and engine.gear < 0:
 		on |= Light.REVERSE
-	if _braking():
+	if engine_on and _braking():
 		on |= Light.STOP
 	if indicator in [-1, 2]:
 		on |= Light.LEFT
@@ -343,7 +365,7 @@ func refresh_lights() -> void:
 
 
 func _braking() -> bool:
-	return brake_light or driver != null and (handbrake or (accel < -0.05 and speed > 0.8) or (accel > 0.05 and speed < -0.8))
+	return brake_light or is_driven() and (handbrake or (accel < -0.05 and speed > 0.8) or (accel > 0.05 and speed < -0.8))
 
 
 # ------------------------------------------------------------------ física
@@ -366,7 +388,7 @@ func _physics_process(delta: float) -> void:
 	var throttle := 0.0
 	var brake := 0.0
 	var back := engine.gear < 0
-	if driver != null and engine_on:
+	if is_driven() and engine_on:
 		if accel > 0.02:
 			if speed < -1.0:
 				brake = accel
@@ -379,7 +401,7 @@ func _physics_process(delta: float) -> void:
 			else:
 				throttle = -accel
 				back = true
-	elif driver == null:
+	elif not is_driven():
 		brake = 0.6
 	if condition < 30.0:
 		throttle *= lerpf(0.45, 1.0, condition / 30.0)
@@ -543,7 +565,7 @@ func _update_surface(delta: float) -> void:
 
 ## Sem ninguém ao volante e parado: congela de novo.
 func _rest(brake: float, delta: float) -> void:
-	if driver != null or brake <= 0.0 or linear_velocity.length() > 0.12 or angular_velocity.length() > 0.08:
+	if is_driven() or brake <= 0.0 or linear_velocity.length() > 0.12 or angular_velocity.length() > 0.08:
 		_still = 0.0
 		return
 	_still += delta

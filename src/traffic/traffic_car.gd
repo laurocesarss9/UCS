@@ -18,6 +18,7 @@ const LINE := 0.5                        # e atrás da linha de retenção
 const SLIDE := 1.7                       # velocidade máxima para o lado, ao mudar de faixa (m/s)
 const PLAN := 3                          # quantas faixas à frente o caminho já está escolhido
 const SAMPLES := [0.0, 0.5, 1.0, 1.6, 2.3]  # instantes em que prevê onde os outros vão estar (s)
+const SAMPLES_SLOW := [0.0, 0.5, 1.0, 1.6, 2.3, 3.0]        # devagar, leva mais tempo para sair da frente de quem atravessa
 const ROOM_BESIDE := 0.32                # folga ao passar rente a alguma coisa
 const HEARD := 55.0                      # de quão longe ouve a sirene que vem atrás (m)
 const ONCOMING := 7.0                    # de frente, só abre caminho se ela vem pela faixa ao lado, sem canteiro entre os dois (m)
@@ -63,6 +64,8 @@ var pace := 1.0                          # quanto do limite da rua ele usa
 var accel := 1.7
 var headway := 1.35                      # segundos atrás do da frente
 var react := 0.5                         # demora para sair no verde
+var bite := 1.6                          # quanto freia para as curvas que vêm (m/s²)
+var nimble := SLIDE                      # e o quanto vai para o lado, no máximo (m/s)
 var patience := 5.0                      # segundos esperando até buzinar
 var polite := true                       # para na faixa sem sinal
 var number := 0
@@ -282,7 +285,7 @@ func think(dt: float) -> void:
 	if alarm > 0.0 and not urgent:
 		top = _mind_alarm(top)
 	var x := v / maxf(top, 0.2)
-	a = clampf(maxf(accel * (1.0 - x * x * x * x), -BRAKE * 1.4) - press, -HARD, accel)
+	a = clampf(maxf(accel * (1.0 - x * x * x * x), -maxf(BRAKE, bite) * 1.4) - press, -HARD, accel)
 	if top <= 0.0:
 		a = minf(a, -BRAKE if alarm <= 0.0 else -HARD * 0.75)
 	if v < 0.05 and a < 0.05:
@@ -305,15 +308,15 @@ func _drift() -> float:
 func _top_speed() -> float:
 	var top := _limit(lane)
 	var d := lane.length - s
-	var reach := v * v / (2.0 * 1.6) + 6.0
+	var reach := v * v / (2.0 * bite) + 6.0
 	for l in route:
 		if d > reach:
 			break
 		var most := _limit(l)
 		if most < top:
-			top = minf(top, sqrt(most * most + 2.0 * 1.6 * maxf(d - 1.0, 0.0)))
+			top = minf(top, sqrt(most * most + 2.0 * bite * maxf(d - 1.0, 0.0)))
 		d += l.length
-	return minf(top, Weaver.PASSING) if is_urgent() and weaver.squeezed else top
+	return minf(top, trip.squeeze) if is_urgent() and weaver.squeezed else top
 
 
 ## Até quanto ele anda em `l`. Nas conversões a pressa conta pouco, e o ônibus vai mais devagar.
@@ -550,18 +553,17 @@ func _mind_people() -> float:
 		var d := w.pos - _xf.origin
 		if d.length_squared() > (reach + half.y) ** 2:
 			continue
-		for t: float in SAMPLES:
+		for t: float in SAMPLES if v > 3.0 else SAMPLES_SLOW:
 			if t > 0.0 and w.vel.length_squared() < 0.05:
 				break
 			if not locate(w.pos + w.vel * t, reach):
 				continue
 			var gap := spot.x - half.y - 0.3
-			if gap < -half.y * 1.5 or absf(spot.y - side) > half.x + 0.75:
+			# à frente dele, quem chega perto já conta; ao lado, só quem vai encostar na lataria
+			if gap < -half.y * 1.5 or absf(spot.y - side) > half.x + (0.75 if gap >= 0.0 else 0.12):
 				continue
-			if gap < 0.0 and absf(spot.y - side) > half.x + 0.1:
-				continue                    # já está ao lado da porta
-			if t > 0.0 and absf(gap / maxf(v, 1.4) - t) > 1.0:
-				continue
+			if t > 0.0 and (t < _time_to(gap) - 1.0 or t > _time_to(gap + half.y * 2.0 + 0.8) + (0.3 if gap >= 0.0 else 0.0)):
+				continue                    # a pessoa chega ali antes dele, ou depois que ele já passou inteiro
 			var p := press_for(maxf(gap, 0.05), v, 1.3, 0.5)
 			if p > out:
 				out = p
@@ -569,6 +571,11 @@ func _mind_people() -> float:
 				held_by = w.who
 			break
 	return out
+
+
+## Em quanto tempo anda mais `d` metros, acelerando de onde está.
+func _time_to(d: float) -> float:
+	return (sqrt(v * v + 2.0 * accel * maxf(d, 0.0)) - v) / accel
 
 
 ## Vem uma sirene por trás, ou de frente na mesma rua? Para que lado encostar (-1, 1), ou 0. Quem está na faixa
@@ -765,7 +772,9 @@ func _signal() -> void:
 		var t := next_turn()
 		if t != null and t.turn != Turn.STRAIGHT and (lane.junction != null or lane.length - s < 38.0):
 			blinker = 1 if t.turn == Turn.RIGHT else -1
-	if trip != null and trip.blinker != 0:
+	if trip != null and not trip.signals:
+		blinker = 0
+	elif trip != null and trip.blinker != 0:
 		blinker = trip.blinker
 	var on := FleetCar.DRIVER | Vehicle.Light.ON
 	var lit := traffic.dark and habit != Motorist.Habit.NO_LIGHTS
@@ -807,7 +816,7 @@ func step(delta: float) -> void:
 ## Vai para o lado que quer, tão mais devagar quanto menor a velocidade.
 func _slide(delta: float) -> void:
 	var gap := side_to - side
-	var most := minf(SLIDE, v * (0.34 if weaver == null else Weaver.STEER))
+	var most := minf(nimble, v * (0.34 if weaver == null else Weaver.STEER))
 	var want := clampf(gap * 1.5, -most, most)
 	side_v = move_toward(side_v, want, delta * 3.2)
 	if v < 0.05:

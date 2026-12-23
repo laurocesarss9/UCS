@@ -8,8 +8,7 @@ const Lane := RoadNetwork.Lane
 const LOOK := 62.0                       # até onde procura (m)
 const ROOM := 0.24                       # folga de cada lado (m)
 const SLOW := 2.6                        # quem anda mais que isto é seguido (m/s)
-const PASSING := 9.0                     # a que velocidade passa rente a alguém (m/s)
-const CLOSE := 26.0                      # e a que distância já vai nessa velocidade (m)
+const CLOSE := 26.0                      # a que distância de quem vai passar rente já diminuiu (RoadTrip.squeeze) (m)
 const DRIFT := 1.3                       # quanto consegue ir para o lado por segundo (m), para saber se dá tempo
 const STEER := 0.55                      # e, devagar, por metro que anda
 const LINE_UP := 32.0                    # vai virar a tão pouco (m): prefere a faixa dela às brechas
@@ -96,7 +95,7 @@ func press() -> float:
 		if not shut and not w.holds(car.side):
 			continue
 		# metros que precisa andar até ter saído da frente dele
-		var need := (car.side - w.from if slot < car.side else w.to - car.side) * maxf(1.0 / STEER, car.v / DRIFT) + 0.4
+		var need := (car.side - w.from if slot < car.side else w.to - car.side) * maxf(1.0 / STEER, car.v * TrafficCar.SLIDE / (DRIFT * car.nimble)) + 0.4
 		if not shut and need < w.gap:
 			continue
 		if w.who is TrafficCar and w.gap < leader_gap:

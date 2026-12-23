@@ -342,6 +342,8 @@ func _draw_marker(cam: Camera3D, w: Dictionary, col: Color, label: String = "") 
 	if not cam.is_position_behind(p):
 		sp = cam.unproject_position(p)
 		on_screen = Rect2(Vector2(40, 40), vp - Vector2(80, 80)).has_point(sp)
+	if on_screen and bool(w.get("framed", false)):
+		return      # já tem as cantoneiras (RoadHud); aqui, só a seta na borda quando sai da imagem
 	if not on_screen:
 		var local := cam.global_transform.affine_inverse() * p
 		var dir := Vector2(local.x, -local.y)

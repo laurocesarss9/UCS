@@ -81,9 +81,7 @@ func compose() -> void:
 			var f := person("parecido%d" % i, {"gender": thief.gender, "max_age": 56, "look": look})
 			if Descriptor.match_score(a, f.appearance) < 0.99:
 				break
-	var dir := _point_at(_route, 45.0) - place
-	var way := "praia" if absf(dir.z) >= absf(dir.x) and dir.z > 0.0 else ("Centro" if absf(dir.z) >= absf(dir.x)
-		else ("morro" if dir.x > 0.0 else "UPA"))
+	var way := PoliceDirector.toward(_point_at(_route, 45.0) - place)
 	words.merge({
 		"relato": _case.relato, "obrigado": _case.obrigado, "objeto": _case.objeto,
 		"descricao": Descriptor.person_text(thief.appearance, thief.gender), "peca": Descriptor.clothes(thief.appearance)[0],

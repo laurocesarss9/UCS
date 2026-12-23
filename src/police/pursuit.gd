@@ -118,7 +118,7 @@ func _run(delta: float) -> void:
 	_remember_witnesses()
 	_mark_runner()
 	var d := distance()
-	if _within(TOUCH) and player.velocity.length() > 1.0:
+	if _within(TOUCH) and player.velocity.length() > 1.0 and player.ride == null:
 		_catch("segurada")
 	elif runner.cornered and d < 8.0 and time > LEAP:
 		_catch("encurralada")
@@ -281,6 +281,8 @@ func npc_interacted(n: NPC, _by: Node) -> void:
 
 ## O verbo do botão de ordem agora ("" = nada).
 func verb() -> String:
+	if player.ride != null:
+		return ""
 	if phase == Phase.RUN:
 		return "Segurar" if _within(GRAB) else ("Mandar parar" if distance() < SHOUT_RANGE and _seen else "")
 	if phase == Phase.SEARCH and director.target != null:

@@ -72,6 +72,9 @@ func _ready() -> void:
 func subject() -> TrafficCar:
 	if road == null or cinematic or road.watch.patrol_car() == null:
 		return null
+	var chase := road.chase()
+	if chase != null:
+		return chase.other if chase.phase == CarChase.Phase.RUN and chase.is_seen() else null
 	if road.stop != null:
 		return road.stop.other if road.stop.phase == TrafficStop.Phase.ORDERED else null
 	return road.watch.target if road.director.is_idle() else null
@@ -93,14 +96,16 @@ func _process(delta: float) -> void:
 	_name.text = words.to_upper()
 	_plate.text = VehicleCatalog.plate_text(c.body.plate)
 	var habit := stop.habit if stop != null else road.watch.fault_of(c)
-	_fault.visible = habit != Motorist.Habit.NONE
-	_fault.text = CarFile.habit_text(habit, "titulo")
+	var fled := stop != null and stop.fled
+	_fault.visible = fled or habit != Motorist.Habit.NONE
+	_fault.text = String(PoliceText.node("transito/fuga/titulo")) if fled else CarFile.habit_text(habit, "titulo")
+	_fault.add_theme_color_override("font_color", UITheme.DANGER if fled else UITheme.ACCENT)
 	var record := stop.record_text() if stop != null else ""
 	_record.visible = record != ""
 	_record.text = record
 	_record.add_theme_color_override("font_color", UITheme.DANGER if stop != null and stop.file.complaint != "" else UITheme.MUTED)
 	var verb := road.verb()
-	_hint.visible = verb != "" and not _by_touch()
+	_hint.visible = verb != "" and not _by_touch() and road.chase() == null      # na perseguição, a tecla fica no painel dela
 	_key.text = InputConfig.glyph("drive_order")
 	_verb.text = verb
 	_place_tag(c)
@@ -115,6 +120,7 @@ func _update_touch() -> void:
 		return
 	var verb := road.verb() if road.watch.patrol_car() != null and not cinematic else ""
 	touch.set_shown("drive_order", verb != "")
+	touch.set_label("drive_order", "PARAR" if road.chase() != null else "ENCOSTAR")
 
 
 ## Acima do carro; sem espaço, encostada na borda da tela.
@@ -150,7 +156,8 @@ func _draw_marks() -> void:
 		return
 	var c := subject()
 	if c != null:
-		_draw_corners(box_of(c).grow(7.0), road.watch.fault_of(c) != Motorist.Habit.NONE or road.stop != null)
+		var col := UITheme.ACCENT if road.watch.fault_of(c) != Motorist.Habit.NONE or road.stop != null else Color(1, 1, 1, 0.8)
+		_draw_corners(box_of(c).grow(7.0), UITheme.DANGER if road.chase() != null else col)
 	if road.watch.patrol_car() == null or road.stop != null:
 		return
 	for o: TrafficCar in road.watch.noted:
@@ -161,10 +168,9 @@ func _draw_marks() -> void:
 			_draw_note(Vector2(r.get_center().x, r.position.y - 14.0), CarFile.habit_text(road.watch.fault_of(o), "titulo"))
 
 
-func _draw_corners(r: Rect2, strong: bool) -> void:
+func _draw_corners(r: Rect2, col: Color) -> void:
 	if not r.has_area():
 		return
-	var col := UITheme.ACCENT if strong else Color(1, 1, 1, 0.8)
 	var l := clampf(minf(r.size.x, r.size.y) * 0.24, 8.0, 30.0)
 	for q: Array in [[r.position, 1, 1], [Vector2(r.end.x, r.position.y), -1, 1], [Vector2(r.position.x, r.end.y), 1, -1], [r.end, -1, -1]]:
 		var p: Vector2 = q[0]

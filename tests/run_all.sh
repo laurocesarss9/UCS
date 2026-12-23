@@ -20,6 +20,7 @@
 #                   batida com e sem fuga, corredor para a sirene, tiro por perto, Ventura na frente
 #      onibus_*     as linhas, os pontos, parada com portas abertas, quem sobe e desce, batida com passageiros
 #      parada_*     mandar um carro encostar: quem Ventura vê errar, onde o carro para, a conversa e cada desfecho
+#      fuga_*       quem não para e foge de carro: o cerco, os trancos, o esconderijo, a desistência, a corrida a pé
 #      apoio_*      viatura de apoio e ambulância pelo trânsito: fila, vermelho, rua sem saída, bloqueio, batida
 #      policia      ficha, reação, revista, custódia, viatura de apoio, folha de serviço
 #      chamados_*   cada tipo de chamado da Central, por todos os caminhos, até o desfecho
@@ -95,6 +96,10 @@ teste apoio_viagem           support _chega _leva _ambulancia _esquerda _sem_vol
 teste apoio_imprevistos      support _vermelho _na_fila _bloqueada _abalroada _recomeca
 teste parada_conversa        stop _ficha _olhar _costumes _conversa _desfechos _suborno
 teste parada_calcada         stop _encosta _desce _queixa _retem _largado _interrompe
+teste fuga_carro             chase _motivos _foge _a_pe _tranco _atropela _desiste _interrompe
+teste fuga_busca             chase _esconde _sirene _vazio _escapa
+teste fuga_avenidas          chase _avenidas
+teste fuga_ruas              chase _ruas
 teste chamados_som           calls som_alto discussao central
 teste chamados_furto         calls furto perdida
 teste confronto_tiroteio     combat _with_partner _player_falls _shootout _blowup

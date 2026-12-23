@@ -3,7 +3,8 @@
     "Mandar um carro encostar (src/police/traffic_stop.gd): o que se diz e o que cada saída custa ou rende.",
     "Marcadores da pessoa: os de abordagem.json. Do carro: {carro} 'sedã prata', {um_carro}, {o_carro}, {do_carro}, {placa}, {falta} (o que há para multar).",
     "costumes: por Motorist.Habit. titulo e nota vão para a HUD e para o registro; motivo é a fala de Ventura; admite, desculpa e nega são as respostas.",
-    "chances: sorteadas pela identidade do carro. Bairro, aparência e modelo não entram na conta."
+    "chances: sorteadas pela identidade do carro. Bairro, aparência e modelo não entram na conta.",
+    "fuga: quem não encosta e acelera (src/police/car_chase.gd). chances: por motivo, também pela identidade do carro; a_pe: quem larga o carro e corre. {rumo} 'sentido praia', {na_rua} 'na Rua X'. Fugir não prova nada: o motivo só aparece na conversa."
   ],
   "chances": {
     "licenciamento": 0.14,
@@ -509,6 +510,266 @@
       "rep": {},
       "xp": 0,
       "registro": "Mandou um carro encostar e o perdeu de vista"
+    },
+    "fuga_alcancou": {
+      "rep": {
+        "corporacao": 2
+      },
+      "xp": 30,
+      "registro": "Alcançou um carro que não parou"
+    },
+    "fuga_alcancou_batendo": {
+      "rep": {
+        "corporacao": 1,
+        "comunidade": -2
+      },
+      "xp": 15,
+      "registro": "Alcançou um carro em fuga na base da batida",
+      "filmado": {
+        "imprensa": -3
+      }
+    },
+    "fuga_carro_escapou": {
+      "rep": {
+        "corporacao": -1
+      },
+      "xp": 4,
+      "registro": "Perdeu de vista um carro em fuga; a placa ficou anotada"
+    },
+    "fuga_desistiu": {
+      "rep": {
+        "corporacao": -1
+      },
+      "xp": 4,
+      "registro": "Encerrou uma perseguição; a placa ficou anotada"
+    },
+    "fuga_desistiu_risco": {
+      "rep": {
+        "comunidade": 3
+      },
+      "xp": 20,
+      "registro": "Encerrou uma perseguição para não arriscar quem estava na rua"
+    },
+    "fuga_carro_vazio": {
+      "rep": {
+        "corporacao": 1,
+        "comunidade": 1
+      },
+      "xp": 25,
+      "registro": "Achou abandonado um carro que não parou"
+    },
+    "fuga_acolheu_medo": {
+      "rep": {
+        "comunidade": 2
+      },
+      "xp": 12,
+      "registro": "Explicou como parar com segurança a quem teve medo"
+    },
+    "fuga_acolheu_propina": {
+      "rep": {
+        "comunidade": 3,
+        "corporacao": -1
+      },
+      "xp": 30,
+      "registro": "Anotou uma denúncia de cobrança em blitz, com o próprio nome"
+    }
+  },
+  "fuga": {
+    "titulo": "Não parou",
+    "nota": "fugiu da ordem de parada",
+    "nota_atropelou": "atropelou uma pessoa",
+    "chances": {
+      "furto": 0.6,
+      "mandado": 0.5,
+      "carteira": 0.3,
+      "medo": 0.03,
+      "propina": 0.03
+    },
+    "a_pe": {
+      "furto": 0.55,
+      "mandado": 0.4,
+      "carteira": 0.15,
+      "medo": 0.1,
+      "propina": 0.0
+    },
+    "ordem": [
+      "Motorista {do_carro}, para! Tem gente na rua!",
+      "Encosta agora, antes que alguém se machuque!",
+      "Para esse carro! A gente conversa, mas para!",
+      "{Carro}, encosta! Não vale a pena!",
+      "Polícia! Reduz e encosta à direita!"
+    ],
+    "povo": [
+      "Olha o carro!",
+      "Sai da rua, sai da rua!",
+      "Que loucura é essa?!",
+      "Segura as crianças!",
+      "Vai machucar alguém desse jeito!",
+      "Meu Deus, passou raspando!",
+      "Isso aqui é rua, não é pista!"
+    ],
+    "radio_inicio": [
+      "Central, {um_carro}, placa {placa}, não parou. Tô atrás, {na_rua}.",
+      "Carcará 14 em acompanhamento: {um_carro}, {placa}, fugindo {na_rua}."
+    ],
+    "central_inicio": [
+      "Copiado, Carcará 14. Olho em quem tá na rua.",
+      "Copiado, a rede é sua. Vai dizendo por onde."
+    ],
+    "radio_rumo": [
+      "Agora {na_rua}, sentido {rumo}.",
+      "Central, virou {na_rua}, sentido {rumo}.",
+      "Segue {na_rua}, sentido {rumo}. Tô com o carro à vista."
+    ],
+    "central_rumo": [
+      "Copiado.",
+      "Copiado. Avisando quem tá por perto.",
+      "Se ficar perigoso, larga, Carcará 14. A placa a gente já tem."
+    ],
+    "radio_perdeu": [
+      "Perdi {o_carro} {na_rua}. Vou rodar por aqui.",
+      "Central, sumiu {na_rua}. {Carro}, placa {placa}. Alguém viu?"
+    ],
+    "central_perdeu": [
+      "Não deve ter ido longe, Carcará 14. Olha as ruas do lado.",
+      "Copiado. Vou perguntar pras outras viaturas."
+    ],
+    "central_dica": [
+      "Carcará 14, ligaram agora: {um_carro} entrou depressa e parou {na_rua}.",
+      "Carcará 14, um morador viu {um_carro} encostar {na_rua}, tudo apagado."
+    ],
+    "radio_de_novo": [
+      "Achei! Saiu de novo, {na_rua}!",
+      "Central, me ouviu chegando e arrancou. {Na_rua}, sentido {rumo}!"
+    ],
+    "central_de_novo": [
+      "Copiado! Vai com calma.",
+      "Copiado, Carcará 14."
+    ],
+    "radio_vazio": [
+      "Central, achei {o_carro} {na_rua}. Vazio, porta aberta. Quem dirigia foi embora.",
+      "{Carro} tá aqui, {na_rua}, sem ninguém dentro."
+    ],
+    "central_vazio": [
+      "Copiado. Com queixa de furto, o dono vai gostar de saber. Mando o guincho.",
+      "Copiado, Carcará 14. Carro achado já é notícia boa. O guincho tá indo."
+    ],
+    "radio_escapou": [
+      "Negativo, Central. Perdi de vez.",
+      "Central, não achei. Encerro o acompanhamento."
+    ],
+    "central_escapou": [
+      "Copiado. A placa fica anotada. Volta pra patrulha.",
+      "Tudo bem, Carcará 14. Com a placa, a gente chega no dono depois."
+    ],
+    "radio_desistiu": [
+      "Central, vou parar por aqui. Tem gente demais na rua pra isso.",
+      "Central, encerrando o acompanhamento. A placa é {placa}."
+    ],
+    "central_desistiu": [
+      "Boa decisão, Carcará 14. A placa a gente tem.",
+      "Copiado. Todo mundo inteiro: é assim que termina bem."
+    ],
+    "radio_fim": [
+      "Parou, Central. {Na_rua}. Vou conversar com quem dirige.",
+      "Central, {o_carro} parou {na_rua}. Tá sob controle."
+    ],
+    "central_fim": [
+      "Copiado. Respira antes de descer.",
+      "Boa, Carcará 14. Qualquer coisa, chama."
+    ],
+    "radio_a_pe": [
+      "Largou o carro {na_rua} e correu! Vou atrás a pé!",
+      "Central, abandonou {o_carro} {na_rua}. Fuga a pé!"
+    ],
+    "central_a_pe": [
+      "Copiado! O carro a gente recolhe.",
+      "Copiado, Carcará 14. Vai cantando a posição."
+    ],
+    "rendeu": [
+      "Tá bom, tá bom! Tô parando!",
+      "Chega! Vou encostar!",
+      "Parei! Parei!"
+    ],
+    "cercado": [
+      "Tá, tá! Não tem pra onde ir.",
+      "Calma! Minhas mãos tão no volante!"
+    ],
+    "bateu": [
+      "Ai... já parei, já parei.",
+      "Acabou... o carro não anda mais.",
+      "Minha cabeça... tá tudo rodando."
+    ],
+    "achado": [
+      "...Você me achou.",
+      "Tá. Cansei de me esconder."
+    ],
+    "abertura": [
+      "Desliga o carro e deixa as mãos onde eu veja. Por que você não parou?",
+      "Acabou. Respira. Agora me diz: por que não encostou quando eu pedi?"
+    ],
+    "abertura_bateu": [
+      "Fica calm{o}, não se mexe de uma vez. Tá doendo em algum lugar? ...Por que você não parou?",
+      "Olha pra mim. Você se machucou? ...O que é que te deu pra fugir assim?"
+    ],
+    "abertura_atropelou": [
+      "Desliga o carro. Você atropelou uma pessoa lá atrás. Você viu?",
+      "Mãos onde eu veja. Tem uma pessoa no chão por causa dessa corrida. Você sabe disso?"
+    ],
+    "atropelou": [
+      "Não... não, eu senti a batida e não tive coragem de olhar. Ela tá viva? Fala que tá viva.",
+      "Eu não vi! Eu juro que não vi ninguém! Meu Deus... como ela tá?",
+      "Eu sei. Eu sei. Eu só queria sumir dali. ...Ela vai ficar bem?"
+    ],
+    "motivos": {
+      "furto": [
+        "Eu... só ia levar o carro até um lugar. Quando vi a viatura, o pé foi sozinho.",
+        "Não sei explicar. Ouvi a sirene e não pensei em mais nada."
+      ],
+      "mandado": [
+        "Hoje não dava pra parar. Eu tinha que chegar em casa primeiro. Só isso.",
+        "Eu tenho uma coisa antiga pra resolver. Achei que ia dar tempo de resolver antes."
+      ],
+      "carteira": [
+        "Minha carteira tá vencida. Se o carro fica preso, eu perco o emprego. Fiz besteira.",
+        "Sem carteira eu não trabalho, {policial}. Eu nem pensei, só fui."
+      ],
+      "medo": [
+        "Eu não sabia se era polícia de verdade! Pararam meu vizinho mês passado com um giroflex de mentira.",
+        "Luz alta atrás de mim, rua vazia... eu ia parar onde tivesse gente. Eu juro."
+      ],
+      "propina": [
+        "Da última vez que eu parei, levaram o dinheiro da minha semana. E não era ladrão, não. Era farda.",
+        "Toda vez que me param, some alguma coisa da minha carteira. Dessa vez eu não quis parar."
+      ]
+    },
+    "ventura": {
+      "acolher_medo": [
+        "Olha aqui: Soldado Ventura, Carcará 14, tá no meu peito e na viatura. Se desconfiar, liga o pisca, vai devagar até um lugar claro e para lá. Isso não é fugir.",
+        "Você fez certo em desconfiar e errado em correr. Pisca ligado, devagar, até onde tiver gente. Eu vou entender. Qualquer policial tem que entender."
+      ],
+      "acolher_propina": [
+        "Que dia foi isso? Onde? Eu vou escrever do jeito que você contou, com o meu nome embaixo.",
+        "Isso é crime, e quem fez usa a mesma farda que eu. Me conta direito, que vai pro papel hoje."
+      ],
+      "orientar": [
+        "Podia ter alguém atravessando naquela esquina. Da próxima vez, para. A conversa é sempre mais barata.",
+        "Eu ouvi o que você disse. Mas ninguém na calçada tem culpa disso. Não faz mais."
+      ],
+      "atropelou": [
+        "Tá consciente, e com socorro. Agora me diz: por que você não parou?",
+        "Tá sendo atendida. Isso não apaga o que você fez. Por que você fugiu?"
+      ]
+    },
+    "resposta": {
+      "acolher_medo": [
+        "...Isso ninguém nunca me explicou. Obrigad{o}. E desculpa a correria.",
+        "Tá. Eu vou lembrar disso. Desculpa, viu? Eu tava tremendo."
+      ],
+      "acolher_propina": [
+        "Você vai escrever? Com o nome deles? ...Foi numa quinta, perto do túnel. Eu lembro do número da viatura.",
+        "Achei que ninguém ia querer saber. ...Tá. Eu conto."
+      ]
     }
   }
 }

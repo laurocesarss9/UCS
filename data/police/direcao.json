@@ -1,5 +1,5 @@
 {
-  "_doc": "O que se ouve e o que pesa quando Ventura dirige. Falas sorteadas por PoliceText (caminhos \"direcao/...\"); consequencias no formato de abordagem.json. {na_rua} = lugar do acidente.",
+  "_doc": "O que se ouve e o que pesa quando Ventura dirige. Falas sorteadas por PoliceText (caminhos \"direcao/...\"); consequencias no formato de abordagem.json. {na_rua} = lugar do acidente. \"fuga\": as mesmas falas quando quem atropelou foi o carro que Ventura persegue.",
   "quase": [
     "Ei! Olha por onde anda!",
     "Pelo amor de Deus, devagar!",
@@ -96,6 +96,35 @@
     "Avisa lá em casa que eu vou demorar, por favor.",
     "Eu só ia comprar pão..."
   ],
+  "fuga": {
+    "plateia": [
+      "O carro que fugia pegou a pessoa! Eu vi!",
+      "Alguém chama uma ambulância!",
+      "Não mexe, não mexe! Espera o socorro!",
+      "Vocês dois correndo assim no meio da rua!"
+    ],
+    "ventura": {
+      "socorro": [
+        "Não levanta. Olha pra mim. A ajuda já vem.",
+        "Respira comigo. Devagar. Eu não vou sair do seu lado.",
+        "Esquece o carro. Agora é você. Já chamei a ambulância."
+      ],
+      "radio": [
+        "Central, Carcará 14. O carro em fuga atropelou uma pessoa {na_rua}. Parei aqui. Preciso de ambulância.",
+        "Central, tem gente ferida {na_rua}, foi o carro que fugia. Fico com a pessoa. Manda socorro."
+      ]
+    },
+    "central": {
+      "socorro": [
+        "Copiado, Carcará 14. Ambulância a caminho. Fez bem em parar.",
+        "Copiado. O socorro já saiu. Do carro a gente tem a placa."
+      ],
+      "fuga": [
+        "Carcará 14, ligaram de {na_rua}: o carro que você seguia atropelou uma pessoa. Quem chamou a ambulância foi a vizinhança.",
+        "Carcará 14, tem gente ferida {na_rua}, do carro em fuga. Disseram que a viatura passou direto. Vai ter que explicar."
+      ]
+    }
+  },
   "consequencias": {
     "perigosa": {
       "rep": {
@@ -140,6 +169,27 @@
         "imprensa": -4
       },
       "registro": "Atropelamento sem prestar socorro. A viatura foi bloqueada"
+    },
+    "socorreu_fuga": {
+      "rep": {
+        "comunidade": 4
+      },
+      "xp": 25,
+      "plateia": {
+        "comunidade": 1
+      },
+      "registro": "O carro em fuga atropelou uma pessoa: Ventura parou e prestou socorro"
+    },
+    "seguiu_fuga": {
+      "rep": {
+        "comunidade": -6,
+        "corporacao": -2
+      },
+      "xp": 0,
+      "filmado": {
+        "imprensa": -3
+      },
+      "registro": "O carro em fuga atropelou uma pessoa, e Ventura seguiu atrás dele"
     },
     "batida_assumiu": {
       "rep": {

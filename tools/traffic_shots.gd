@@ -1,10 +1,11 @@
 extends "res://tools/shot_stage.gd"
 ## Fotos do trânsito (validação visual): avenidas e ruas com carros, semáforos, gente atravessando, sirene e
 ## batida.
-##   xvfb-run godot --fixed-fps 20 --path . res://tools/traffic_shots.tscn -- <pasta> ruas sinal travessia ponto batida apoio ...
+##   xvfb-run godot --fixed-fps 20 --path . res://tools/traffic_shots.tscn -- <pasta> ruas sinal travessia ponto batida apoio parada fuga ...
 ## HORA e CLIMA (variáveis de ambiente) mudam a cena.
 
 var traffic: Traffic
+var bot: DriveBot                      # ao volante da viatura, em parada e fuga
 
 
 func _ready() -> void:
@@ -99,37 +100,18 @@ func _travessia() -> void:
 ## Mandar encostar: a mira na HUD, o carro parado, a conversa pela janela (dos dois lados) e na calçada.
 ## MODELO, PLACA e LADO (passageiro) mudam a cena.
 func _parada() -> void:
-	traffic.enabled = false
-	traffic.restart()
-	var car := session.entities.vehicle(GameSession.SHIFT_CAR)
-	car.set_present(true)
-	player.teleport(car.door_point(0) + Vector3(0, 0.05, -0.6), PI)
-	await _seconds(0.4)
-	session.driving.enter(car)
-	await _until(func() -> bool: return session.driving.phase == Driving.Phase.DRIVING, 6.0)
-	var l: RoadNetwork.Lane = traffic.net.nearest(Vector3(-160, 0, 207)).lane
-	car.place(l.at(6.0) + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir(l.dir))
-	car.release()
-	car.start_moving(l.dir * 6.0)
-	var model := OS.get_environment("MODELO") if OS.has_environment("MODELO") else "sedan"
-	var o := traffic.spawn(model, l, 32.0)
-	o.body.plate = int(OS.get_environment("PLACA")) if OS.has_environment("PLACA") else 0
-	o.habit = Motorist.Habit.NONE
-	o.take_habit(Motorist.Habit.DEAD_LAMP)
-	o.v = 7.0
-	traffic.enabled = true
-	var bot := DriveBot.new(session.driving)
-	bot.tail(o, 7.0)
-	await _drive(bot, 3.0)
+	var o := await _behind({"kind": OS.get_environment("MODELO") if OS.has_environment("MODELO") else "sedan",
+		"plate": int(OS.get_environment("PLACA"))}, Motorist.Habit.DEAD_LAMP)
+	await _drive(3.0)
 	await _shot("parada_1_mira")
 	var stop := police.road.pull_over(o)
-	await _drive(bot, 1.2)
+	await _drive(1.2)
 	await _shot("parada_2_ordem")
 	var t := 0.0
 	while stop.phase == TrafficStop.Phase.ORDERED and t < 60.0:
-		await _drive(bot, 0.2)
+		await _drive(0.2)
 		t += 0.2
-	await _drive(bot, 2.5)
+	await _drive(2.5)
 	bot.stop()
 	await _shot("parada_3_encostou")
 	session.driving.leave()
@@ -161,7 +143,94 @@ func _parada() -> void:
 	await _shot("parada_9_calcada")
 
 
-func _drive(bot: DriveBot, seconds: float) -> void:
+## Quem não para: a arrancada, a viatura colada nele, um tranco, a busca e o carro escondido. MOTIVO (medo, furto,
+## mandado, carteira, propina) escolhe quem foge; MODELO, em que carro.
+func _fuga() -> void:
+	var why := OS.get_environment("MOTIVO") if OS.has_environment("MOTIVO") else "medo"
+	var id := CarFile.find([OS.get_environment("MODELO") if OS.has_environment("MODELO") else "sedan"],
+		func(f: CarFile) -> bool: return f.flight == why and f.bails == (why == "furto") and not f.leaves, "princesa", world.layout)
+	var o := await _behind(id, Motorist.Habit.NONE)
+	var stop := police.road.pull_over(o)
+	while stop.phase == TrafficStop.Phase.ORDERED:
+		await _drive(0.1)
+	var chase := police.road.chase()
+	bot.careful = true
+	bot.cruise = 27.0
+	bot.grip = 6.5
+	await _drive(1.0)
+	await _shot("fuga_1_arrancou")
+	for i in 5:
+		await _drive(3.0)
+		await _shot("fuga_2_atras_%d" % i)
+	if why == "furto":
+		chase.pressure = 1.0
+		while stop.phase == TrafficStop.Phase.FLEEING:
+			await _drive(0.1)
+		bot.stop()
+		for i in 5:
+			await _seconds(0.45)
+			await _shot("fuga_3_desce_%d" % i)
+		return
+	bot.stop()
+	var car := player.ride
+	await _until(func() -> bool: return not o.loose and o.lane.junction == null and o.v > 7.0, 10.0)
+	car.place(o.position() - o.forward() * (o.half.y + car.dims.z * 0.5 + 1.0) + o.forward().cross(Vector3.UP) * 0.5 + Vector3(0, 0.08, 0), CityLayout.yaw_from_dir(o.forward()))
+	car.release()
+	car.start_moving(o.forward() * (o.v + 7.0))
+	await _until(func() -> bool: return chase.hits > 0, 3.0)
+	await _seconds(0.15)
+	await _shot("fuga_4_tranco")
+	await _seconds(0.6)
+	await _shot("fuga_5_depois")
+	# some de vista, esconde-se, e a viatura chega devagar
+	await _until(func() -> bool: return not o.loose, 10.0)
+	car.set_siren_mode(Vehicle.Siren.OFF)
+	var at := traffic.net.nearest(Vector3(200.0, 0.0, -100.0))
+	car.place(at.lane.at(at.s) + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir(at.lane.dir))
+	car.set_siren_mode(Vehicle.Siren.SOUND)
+	await _until(func() -> bool: return chase.phase == CarChase.Phase.SEARCH, 15.0)
+	car.set_siren_mode(Vehicle.Siren.OFF)
+	await _until(func() -> bool: return chase.is_parked(), 60.0)
+	await _until(func() -> bool: return chase._tipped, 20.0)
+	car.place(o.position() - o.forward() * 30.0 + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir(o.forward()))
+	session.camera_rig.snap_behind(CityLayout.yaw_from_dir(o.forward()))
+	await _seconds(0.5)
+	await _shot("fuga_6_busca")
+	car.place(o.position() - o.forward() * 12.0 + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir(o.forward()))
+	session.camera_rig.snap_behind(CityLayout.yaw_from_dir(o.forward()))
+	await _until(func() -> bool: return stop.phase == TrafficStop.Phase.WAITING, 4.0)
+	await _seconds(0.8)
+	await _shot("fuga_7_achado")
+
+
+
+## Ventura na viatura, com o carro `id` (kind, paint, plate) à frente.
+func _behind(id: Dictionary, habit: Motorist.Habit) -> TrafficCar:
+	traffic.enabled = false
+	traffic.restart()
+	var car := session.entities.vehicle(GameSession.SHIFT_CAR)
+	car.set_present(true)
+	player.teleport(car.door_point(0) + Vector3(0, 0.05, -0.6), PI)
+	await _seconds(0.4)
+	session.driving.enter(car)
+	await _until(func() -> bool: return session.driving.phase == Driving.Phase.DRIVING, 6.0)
+	var l: RoadNetwork.Lane = traffic.net.nearest(Vector3(-160, 0, 207)).lane
+	car.place(l.at(6.0) + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir(l.dir))
+	car.release()
+	car.start_moving(l.dir * 6.0)
+	var o := traffic.spawn(id.kind, l, 32.0)
+	o.body.paint = id.get("paint", o.body.paint)
+	o.body.plate = id.plate
+	o.habit = Motorist.Habit.NONE
+	o.take_habit(habit)
+	o.v = 7.0
+	traffic.enabled = true
+	bot = DriveBot.new(session.driving)
+	bot.tail(o, 7.0)
+	return o
+
+
+func _drive(seconds: float) -> void:
 	var t := 0.0
 	while t < seconds:
 		await get_tree().physics_frame

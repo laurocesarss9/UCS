@@ -20,6 +20,9 @@ var owner := "proprio"                 # de quem é o carro: proprio | familia |
 var complaint := ""                    # queixa de furto em aberto, e o que há por trás: engano | comprou | furto
 var offers := false                    # tenta resolver a multa "de outro jeito"
 var slow := false                      # demora a encostar
+var flight := ""                       # por que fugiria de uma ordem de parada: furto | mandado | carteira | medo | propina
+var bails := false                     # e, no fim, larga o carro e corre
+var leaves := false                    # escondido, abandona o carro (só quem está com um carro furtado)
 
 var _words: Dictionary = {}
 
@@ -47,17 +50,42 @@ static func make(p_kind: String, paint: int, p_plate: int, district: String, lay
 			f.owner = "patrao"
 		elif f._chance("familia"):
 			f.owner = "familia"
+	f._plan_flight()
 	var name := VehicleCatalog.describe(p_kind, paint)
 	var o := String(VehicleCatalog.model(p_kind).ending)
 	f._words = {"carro": name, "Carro": name.left(1).to_upper() + name.substr(1), "o_carro": "%s %s" % [o, name],
-		"um_carro": "%s %s" % ["uma" if o == "a" else "um", name], "do_carro": "d%s %s" % [o, name], "placa": f.plate}
+		"um_carro": "%s %s" % ["uma" if o == "a" else "um", name], "Um_carro": "%s %s" % ["Uma" if o == "a" else "Um", name], "do_carro": "d%s %s" % [o, name], "placa": f.plate}
 	var call: String = PersonFile.pick(["policial", "seu guarda", "policial"], f.seed, "chama")
 	f._words.merge({"policial": call, "policial_c": call.left(1).to_upper() + call.substr(1)})
 	return f
 
 
+## Um carro (modelo, cor e placa) cuja ficha satisfaz `want`, procurando a partir do `from`-ésimo. Vazio se não houver.
+static func find(kinds: Array, want: Callable, district: String, layout: CityLayout, from: int = 0) -> Dictionary:
+	var paints := VehicleCatalog.PAINTS.size()
+	var total := VehicleCatalog.PLATES * paints * kinds.size()
+	for i in total:
+		var k := (from + i) % total
+		var id := {"kind": kinds[k % kinds.size()], "paint": k / kinds.size() % paints, "plate": k / (kinds.size() * paints)}
+		if want.call(make(id.kind, id.paint, id.plate, district, layout)):
+			return id
+	return {}
+
+
 func _chance(topic: String) -> bool:
 	return PersonFile.roll(seed, topic) < float(PoliceText.node("transito/chances/" + topic))
+
+
+## Fugiria? Quase ninguém, e nem sempre quem deve: tem quem corra só de medo.
+func _plan_flight() -> void:
+	var due := {"furto": complaint == "furto", "mandado": String(driver.issue.get("tipo", "")) == "mandado", "carteira": licence == "vencida",
+		"medo": true, "propina": true}
+	for why: String in due:
+		if due[why] and PersonFile.roll(seed, "fuga_" + why) < float(PoliceText.node("transito/fuga/chances/" + why)):
+			flight = why
+			bails = PersonFile.roll(seed, "larga") < float(PoliceText.node("transito/fuga/a_pe/" + why))
+			leaves = why == "furto" and PersonFile.roll(seed, "abandona") < 0.4
+			return
 
 
 func label() -> String:

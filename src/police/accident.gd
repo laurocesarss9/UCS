@@ -2,11 +2,16 @@ class_name Accident
 extends Node
 ## Atropelamento. A pessoa cai, consciente, e não levanta sem ajuda. Ventura pode parar, descer e ficar com ela
 ## até a ambulância estar a caminho, ou ir embora: aí quem estava na rua socorre, e a conta chega para ele.
+## Se quem atropelou foi o carro que ele persegue, parar conta a favor, e seguir atrás também pesa.
 ## Ninguém morre, e o que se vê é só alguém sentado no chão com dor.
 
 signal resolved(outcome: String)
 
+enum Cause { PATROL, PUSHED, FUGITIVE }  # a viatura, um carro que ela jogou em cima da pessoa, o carro em fuga
+
 const MARKER := "acidente"
+const NEWS := {Cause.PATROL: "Você atropelou uma pessoa", Cause.PUSHED: "O carro que você empurrou atropelou uma pessoa",
+	Cause.FUGITIVE: "O carro em fuga atropelou uma pessoa"}
 const FLEE_DIST := 70.0                 # longe assim por FLEE_TIME, foi embora
 const FLEE_TIME := 2.0
 const STAY := 14.0
@@ -19,7 +24,8 @@ var player: Player
 var victims: Array[Dictionary] = []     # {npc, person, from, to, t, time, spin, helped}
 var place := Vector3.ZERO
 var grave := false
-var car: Vehicle
+var cause := Cause.PATROL
+var patrol: Vehicle                     # a que Ventura dirigia
 
 var _alone := 0.0
 var _away := 0.0
@@ -28,19 +34,31 @@ var _called := false
 var _voice := 2.4
 
 
-func begin(p_director: PoliceDirector, p_car: Vehicle) -> void:
+func begin(p_director: PoliceDirector, p_cause: Cause) -> void:
 	name = "Acidente"
 	director = p_director
 	player = director.player
-	car = p_car
+	patrol = player.ride
+	cause = p_cause
 	director.witnesses.begin()
-	director.witnesses.lines.assign(PoliceText.node("direcao/plateia"))
-	GameState.service_count("atropelamentos")
-	EventBus.notify("Você atropelou uma pessoa. Pare e preste socorro.", "negative")
+	director.witnesses.lines.assign(PoliceText.node(_path("plateia")))
+	if not is_fugitive():
+		GameState.service_count("atropelamentos")
+	EventBus.notify(NEWS[cause] + ". Pare e preste socorro.", "negative")
 
 
-## Mais uma pessoa atingida (com a velocidade do carro na hora).
-func add(n: NPC, velocity: Vector3) -> void:
+## Foi o carro que Ventura persegue?
+func is_fugitive() -> bool:
+	return cause == Cause.FUGITIVE
+
+
+## As falas mudam com quem atropelou.
+func _path(key: String) -> String:
+	return "direcao/%s%s" % ["fuga/" if is_fugitive() else "", key]
+
+
+## Mais uma pessoa atingida (por qual carro, e a velocidade dele na hora).
+func add(n: NPC, car: Vehicle, velocity: Vector3) -> void:
 	var space := n.get_world_3d().direct_space_state
 	var person := director.person_for(n)
 	n.set_umbrella(false)
@@ -105,7 +123,7 @@ func _physics_process(delta: float) -> void:
 	_away = _away + delta if near > FLEE_DIST else 0.0
 	_alone = _alone + delta if near > STAY or player.ride != null else 0.0
 	if _away > FLEE_TIME or _alone > PATIENCE:
-		_finish("fugiu")
+		_finish("seguiu_fuga" if is_fugitive() else "fugiu")
 
 
 func _fly(d: Dictionary, delta: float) -> void:
@@ -146,7 +164,7 @@ func npc_interacted(n: NPC, _by: Node) -> void:
 			spot = n.global_position + s
 			break
 	player.glide_to(spot, 2.8)
-	DialogueManager.bark("ventura", PoliceText.line("direcao/ventura/socorro"))
+	DialogueManager.bark("ventura", PoliceText.line(_path("ventura/socorro")))
 
 
 func _step_help(delta: float) -> void:
@@ -161,8 +179,8 @@ func _step_help(delta: float) -> void:
 	if float(_help.t) > 1.2 and not _called:
 		_called = true
 		var at := {"na_rua": director.where(place)}
-		director.radio("acidente", [["ventura", PoliceText.line("direcao/ventura/radio", null, at)],
-			["central", PoliceText.line("direcao/central/socorro", null, at)]])
+		director.radio("acidente", [["ventura", PoliceText.line(_path("ventura/radio"), null, at)],
+			["central", PoliceText.line(_path("central/socorro"), null, at)]])
 	if float(_help.t) < HELP_TIME:
 		return
 	d.helped = true
@@ -173,16 +191,16 @@ func _step_help(delta: float) -> void:
 	_speak(d, "direcao/vitima_f" if gender == "f" else "direcao/vitima")
 	GameState.service_count("socorros")
 	if not is_open():
-		_finish("socorreu_grave" if grave else "socorreu")
+		_finish("socorreu" + ("_fuga" if is_fugitive() else ("_grave" if grave else "")))
 
 
 # ------------------------------------------------------------------ fim
 
 func _finish(outcome: String) -> void:
-	if outcome == "fugiu":
-		var at := {"na_rua": director.where(place)}
-		director.radio("acidente", [["central", PoliceText.line("direcao/central/fuga", null, at)]])
-		car.locked = "Esta viatura foi bloqueada pela Corregedoria até o fim do plantão."
+	if outcome in ["fugiu", "seguiu_fuga"]:
+		director.radio("acidente", [["central", PoliceText.line(_path("central/fuga"), null, {"na_rua": director.where(place)})]])
+	if outcome == "fugiu" and is_instance_valid(patrol):
+		patrol.locked = "Esta viatura foi bloqueada pela Corregedoria até o fim do plantão."
 	director.apply_outcome("direcao/" + outcome, null)
 	_close()
 	var hurt: Array[NPC] = []

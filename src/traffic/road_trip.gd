@@ -2,7 +2,8 @@ class_name RoadTrip
 extends RefCounted
 ## O que um carro do trânsito com destino tem a fazer: por onde segue, em que faixa fica e onde para. Quem dirige é o
 ## TrafficCar, como os outros; ele pergunta e a viagem responde. Há uma para cada serviço: a linha de um ônibus
-## (BusTrip), a viatura e a ambulância que vêm atender (ServiceTrip), quem foi mandado encostar (PullOver).
+## (BusTrip), a viatura e a ambulância que vêm atender (ServiceTrip), quem foi mandado encostar (PullOver), quem foge da
+## polícia (Getaway).
 
 const Lane := RoadNetwork.Lane
 const PULL_FROM := 19.0                # a esta distância começa a encostar, e mais cedo quanto mais tiver de ir para o lado
@@ -13,6 +14,7 @@ const LET_PASS := 7.0                  # quanto espera uma brecha para sair de o
 const RUSH := 1.4                      # com pressa: quanto do limite da rua faz
 const RUSH_TURN := 6.4                 # nas conversões (m/s)
 const RUSH_CROSS := 7.5                # e ao atravessar um cruzamento em que não tem a preferência
+const SQUEEZE := 9.0                   # e a que velocidade passa rente a alguém
 
 var car: TrafficCar = null
 var blinker := 0
@@ -20,6 +22,8 @@ var urgent := false                    # com pressa e com direito a ela: passa e
 var real := false                      # é um Vehicle desde que surge: tem portas, giroflex, sirene
 var needed := false                    # não some da rua enquanto a viagem não acabar
 var deaf := false                      # não abre caminho para sirenes: já está às voltas com a polícia
+var signals := true                    # dá seta
+var squeeze := SQUEEZE
 
 
 func enter_street(c: TrafficCar) -> void:
@@ -68,6 +72,12 @@ func is_docked() -> bool:
 ## A cada passo de física, enquanto está na rua.
 func step(_dt: float) -> void:
 	pass
+
+
+## Solto na física depois de um tranco: continua dirigindo? Quem responde que sim cuida de voltar para a faixa
+## (Traffic.rejoin); os outros param, ou o trânsito os põe de volta.
+func wrestle(_dt: float) -> bool:
+	return false
 
 
 ## Com pressa: até quanto anda em `l` (m/s).

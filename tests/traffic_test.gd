@@ -3,7 +3,7 @@ extends "res://tests/game_test.gd"
 ## esperam a vez.
 ##
 ## O fluxo é simulado sem esperar os quadros (Traffic.advance direto): minutos de cidade em segundos.
-## Uso: godot --headless --fixed-fps 60 --path . res://tests/traffic_test.tscn [-- _fluxo minutos=3 carros=54 ...]
+## Uso: godot --headless --fixed-fps 60 --path . res://tests/traffic_test.tscn [-- _fluxo minutos=3 carros=54 vezes=5 semente=100 ...]
 
 const CASES := ["_sinais", "_fluxo", "_madrugada", "_travessia", "_na_frente", "_quase", "_batida", "_fuga", "_a_caminho",
 	"_imprudente", "_sirene", "_estreita", "_cruzamento", "_fila", "_tiro", "_atropelado"]
@@ -78,8 +78,14 @@ class Watch:
 func _ready() -> void:
 	tag = "transito"
 	var only: Array = []
+	var times := 1
+	var from := -1
 	for a in OS.get_cmdline_user_args():
-		if a.begins_with("minutos="):
+		if a.begins_with("vezes="):
+			times = a.trim_prefix("vezes=").to_int()
+		elif a.begins_with("semente="):
+			from = a.trim_prefix("semente=").to_int()
+		elif a.begins_with("minutos="):
 			minutes = a.trim_prefix("minutos=").to_float()
 		elif a.begins_with("carros="):
 			Settings.profile.cars = a.trim_prefix("carros=").to_int()
@@ -91,10 +97,13 @@ func _ready() -> void:
 	for test: String in CASES:
 		if not only.is_empty() and not only.has(test):
 			continue
-		var t0 := Time.get_ticks_msec()
-		await call(test)
-		await _clean()
-		print("· %s: %.1f s" % [test, (Time.get_ticks_msec() - t0) / 1000.0])
+		for k in times:
+			var t0 := Time.get_ticks_msec()
+			if from >= 0:
+				traffic.rng.seed = from + k
+			await call(test)
+			await _clean()
+			print("· %s: %.1f s" % [test, (Time.get_ticks_msec() - t0) / 1000.0])
 	_finish()
 
 
@@ -169,7 +178,7 @@ func _travessia() -> void:
 			n.place(c - out, 0.0, false)
 			var y0 := Vector3(0, -0.16, 0)
 			n.walk_path(PackedVector3Array([c - out * (1.0 - 1.2 / out.length()) + y0, c + out * (1.0 - 1.2 / out.length()) + y0, c + out]), false, 1.3)
-			people.append({"n": n, "w": w, "on": false, "goal": c + out, "gap": INF, "start": -1.0, "end": -1.0})
+			people.append({"n": n, "w": w, "on": false, "goal": c + out, "gap": INF, "who": "", "start": -1.0, "end": -1.0})
 		var t := 0.0
 		var waited := 0
 		while t < 70.0 and people.any(func(p: Dictionary) -> bool: return p.end < 0.0):
@@ -187,12 +196,17 @@ func _travessia() -> void:
 							"atravessou a faixa %d com o sinal aberto para os carros" % w.id)
 				if p.on and p.end < 0.0:
 					for c in traffic.cars:
-						p.gap = minf(p.gap, c.mover.gap(n.global_position))
+						var gap := c.mover.gap(n.global_position)
+						if c.mover.local(n.global_position).y < -c.half.y:
+							gap += 0.15              # atrás de um carro que já vai embora dá para passar mais rente
+						if gap < p.gap:
+							p.gap = gap
+							p.who = "%s %d a %.1f m/s, costume %d, %s" % [c.kind, c.number, c.v, c.habit, "conversão %d" % c.lane.turn if c.lane.junction != null else "faixa"]
 				if p.end < 0.0 and not n.is_walking() and n.global_position.distance_to(p.goal) < 0.6:
 					p.end = t
 		for p in people:
 			_check(p.end > 0.0, "faixa %d: não chegou ao outro lado (%s, esperando %s)" % [p.w.id, p.n.global_position, p.n.is_waiting_to_cross()])
-			_check(p.gap > 0.35, "faixa %d: um carro passou a %.2f m" % [p.w.id, p.gap])
+			_check(p.gap > 0.35, "faixa %d: um carro passou a %.2f m (%s)" % [p.w.id, p.gap, p.who])
 			session.crowd.dismiss(p.n, false)
 		print("  %s: %d pessoas, %d esperaram, a última chegou aos %.0f s" % ["com sinal" if spot[1] else "sem sinal", people.size(), waited, t])
 

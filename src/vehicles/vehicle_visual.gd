@@ -151,6 +151,7 @@ func _add_lamps() -> void:
 
 ## Acompanha a física: rodas (curso, esterço e giro) e volante.
 func follow(_delta: float) -> void:
+	rotation = Vector3.ZERO
 	var list := _car.wheels
 	for i in list.size():
 		var w := list[i]
@@ -161,6 +162,7 @@ func follow(_delta: float) -> void:
 
 ## Parado: rodas retas no curso de repouso.
 func settle() -> void:
+	rotation = Vector3.ZERO
 	for i in _wheels.size():
 		var w := _car.wheels[i]
 		w.compression = 0.0
@@ -169,13 +171,15 @@ func settle() -> void:
 		_place_wheel(i, 0.0, w.steer, w.spin)
 
 
-## Rodou `distance` metros sem física (viatura levada por roteiro).
-func roll(distance: float, steer: float = 0.0) -> void:
+## Rodou `distance` metros sem física. `lean`: quanto a carroceria deita (rad), para fora da curva e para trás; as rodas
+## continuam no chão.
+func roll(distance: float, steer: float = 0.0, lean: Vector2 = Vector2.ZERO) -> void:
+	rotation = Vector3(lean.y, 0.0, -lean.x)
 	for i in _wheels.size():
 		var w := _car.wheels[i]
 		w.spin = fposmod(w.spin - distance / w.radius, TAU)
 		w.steer = steer if w.front else 0.0
-		_place_wheel(i, 0.0, w.steer, w.spin)
+		_place_wheel(i, w.at.x * lean.x + w.at.z * lean.y, w.steer, w.spin)
 	_spin = _car.wheels[2].spin
 	_turn_ring(steer)
 

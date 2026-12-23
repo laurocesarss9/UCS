@@ -54,6 +54,7 @@ class Lane:
 	var open := true
 	var blind := false                       # rua sem volta: o trânsito não entra, só quem vai parar nela
 	var edge := 0                            # −1 nasce na borda do mapa, 1 acaba nela
+	var goes_on := true                      # dá para seguir por ela sem nunca sair do mapa
 
 	func at(s: float) -> Vector3:
 		var i := _seg(s)
@@ -64,6 +65,10 @@ class Lane:
 	func heading(s: float) -> Vector3:
 		var i := _seg(s)
 		return (pts[i + 1] - pts[i]).normalized()
+
+	## Do fim dela, sem mudar de faixa, dá para seguir sem sair do mapa?
+	func leads_inside() -> bool:
+		return next.any(func(o: Lane) -> bool: return o.goes_on)
 
 	func _seg(s: float) -> int:
 		if pts.size() == 2 or s <= 0.0:
@@ -105,6 +110,7 @@ static func build(layout: CityLayout) -> RoadNetwork:
 	for j in n.junctions:
 		n._turns(j)
 	n._close_dead_ends()
+	n._mark_ways_on()
 	n._index()
 	return n
 
@@ -445,6 +451,19 @@ func _close_dead_ends() -> void:
 	for l in lanes:
 		l.open = seen[l][0] and seen[l][1]
 		l.blind = seen[l][0] and not seen[l][1]
+
+
+## Risca, até não sobrar mudança, as faixas que só levam para fora do mapa, mesmo mudando para a do lado.
+func _mark_ways_on() -> void:
+	for l in lanes:
+		l.goes_on = l.open and l.edge != 1
+	var changed := true
+	while changed:
+		changed = false
+		for l in lanes:
+			if l.goes_on and not [l, l.left, l.right].any(func(o: Lane) -> bool: return o != null and o.leads_inside()):
+				l.goes_on = false
+				changed = true
 
 
 func _index() -> void:

@@ -198,9 +198,9 @@ func _process(delta: float) -> void:
 	_reticle.queue_redraw()
 	_update_call()
 	_update_card()
+	_update_chase()
 	_update_crowd()
 	_update_status()
-	_update_chase()
 	if touch != null:
 		var verb := director.order_verb()
 		touch.set_label("order", ORDER_LABELS.get(verb, "ABORDAR"))
@@ -209,6 +209,10 @@ func _process(delta: float) -> void:
 ## Perseguição: quanto falta alcançar e quanto fôlego a pessoa ainda tem; na busca, quem procurar
 ## e o tempo que resta.
 func _update_chase() -> void:
+	var c := director.road.chase()
+	if c != null:
+		_show_car_chase(c)
+		return
 	var p := director.pursuit
 	_chase.visible = p != null and p.phase in [Pursuit.Phase.RUN, Pursuit.Phase.SEARCH]
 	if not _chase.visible:
@@ -229,6 +233,32 @@ func _update_chase() -> void:
 	_chase_key.text = InputConfig.glyph("order")
 	_chase_verb.text = verb
 	_chase_verb.modulate.a = 1.0 if p.can_shout() or verb == "Segurar" else 0.5
+
+
+## De carro: a que distância ele vai e o quanto o cerco já apertou; na busca, que carro procurar e o tempo que resta.
+func _show_car_chase(c: CarChase) -> void:
+	_chase.visible = c.phase in [CarChase.Phase.RUN, CarChase.Phase.SEARCH]
+	if not _chase.visible:
+		return
+	var searching := c.phase == CarChase.Phase.SEARCH
+	_chase_text.visible = searching
+	if searching:
+		_chase_title.text = "PERDEU DE VISTA"
+		_chase_text.text = "Procure %s, placa %s" % [c.file.words().um_carro, c.file.plate]
+		_chase_bar.value = 1.0 - clampf(c.search_time / CarChase.SEARCH_TIME, 0.0, 1.0)
+		_chase_note.text = "De sirene ligada, quem se escondeu ouve você chegar"
+	else:
+		_chase_title.text = "PERSEGUIÇÃO · %d m" % int(c.gap())
+		_chase_bar.value = c.pressure
+		if c.quitting > 0.0:
+			_chase_note.text = "Sirene desligada: desistindo em %d" % ceili(maxf(CarChase.QUIT - c.quitting, 0.0))
+		else:
+			_chase_note.text = "Cerco: fique perto e não perca de vista" if c.is_seen() else "Fora de vista"
+	var verb := c.verb()
+	_chase_hint.visible = verb != ""
+	_chase_key.text = InputConfig.glyph("drive_order")
+	_chase_verb.text = verb
+	_chase_verb.modulate.a = 1.0 if c.can_shout() else 0.5
 
 
 ## Chamado oferecido (com o tempo que resta para atender) ou em andamento.
@@ -283,8 +313,8 @@ func _update_card() -> void:
 
 func _update_crowd() -> void:
 	var w := director.witnesses
-	_crowd_box.visible = w.count > 0
-	if w.count == 0:
+	_crowd_box.visible = w.count > 0 and not _chase.visible      # os dois ficam no mesmo lugar, e a perseguição tem a vez
+	if not _crowd_box.visible:
 		return
 	_crowd_text.text = "1 pessoa olhando" if w.count == 1 else "%d pessoas olhando" % w.count
 	_film_text.visible = w.filming > 0

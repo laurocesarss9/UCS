@@ -15,6 +15,7 @@ const BACK := 1.7                       # por quanto tempo (s)
 
 var driving: Driving
 var cruise := 13.0                      # m/s
+var grip := 3.6                         # quanto aceita ser jogado para o lado nas curvas (m/s²)
 var wait: Callable                      # () -> bool: verdadeiro = pare
 var path := PackedVector3Array()
 var done := true
@@ -111,7 +112,7 @@ func tick(delta: float) -> void:
 		var bend := absf(prev.signed_angle_to(d.normalized(), Vector3.UP)) / maxf(d.length(), 0.3)
 		prev = d.normalized()
 		if bend > 0.02:
-			limit = minf(limit, sqrt(3.6 / bend + run * 6.0))
+			limit = minf(limit, sqrt(grip / bend + run * 6.0))
 	var left := _flat(path[path.size() - 1] - p)
 	limit = minf(limit, sqrt(maxf(left - 2.0, 0.0) * 5.0) + 0.6)
 	if _leader != null:

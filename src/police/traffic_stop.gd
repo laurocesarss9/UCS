@@ -4,12 +4,17 @@ extends Node
 ## vai até uma das janelas e conversa (StopTalk). Dali a pessoa segue viagem, com ou sem multa, ou desce: para continuar
 ## a conversa na calçada, que é uma abordagem comum (Encounter) com este nó como cena, ou para ir embora a pé, se o
 ## carro ficar retido.
+##
+## Tem quem não encoste: finge que obedece e acelera (CarChase). Alcançada, a pessoa para e a conversa é a mesma, com
+## mais uma pergunta; ou larga o carro e corre (Pursuit).
 
 signal resolved(outcome: String)
 
-enum Phase { ORDERED, WAITING, COMING, TALKING, STEPPING_OUT, ON_FOOT, BACK, BOARDING }
+enum Phase { ORDERED, FLEEING, WAITING, COMING, TALKING, STEPPING_OUT, ON_FOOT, BACK, BOARDING, BAILING, RUNNING }
 
 const MARKER := "parada"
+const PLATE := "placa"                     # consulta pelo rádio
+const CHASE_PLATE := "fuga_inicio"       # a conversa pelo rádio em que a Central responde sobre a placa de quem fugiu
 const LOST := 130.0                      # a viatura ficou para trás antes de ele parar (m): segue a vida
 const LIMIT := 80.0                      # idem, sem achar onde parar (s)
 const INSIST := 6.0                      # dá para repetir a ordem depois de tantos segundos
@@ -20,6 +25,7 @@ const PATIENCE := 75.0                   # e quanto espera por ele (s)
 const NEAR := 18.0
 const BESIDE := 0.44                     # da lataria até onde Ventura fica, na janela (m)
 const STEP_LIMIT := 1.8                  # segundos para cada trecho da caminhada até ela
+const NO_WAY := 12.0                     # quem ia fugir e não achou brecha por tanto tempo acaba encostando (s)
 
 var road: RoadDuty
 var director: PoliceDirector
@@ -35,6 +41,10 @@ var talk: StopTalk
 var phase := Phase.ORDERED
 var orders := 0
 var checked := false                     # a Central já respondeu sobre a placa
+var chase: CarChase                      # a perseguição, enquanto ele foge
+var fled := false                        # tentou fugir, e como terminou: rendeu, cercado, bateu, achado
+var fled_how := ""
+var hurt := false                        # atropelou alguém no caminho
 
 var _t := 0.0                            # segundos nesta fase
 var _order_t := 0.0                      # e desde a última ordem
@@ -44,6 +54,7 @@ var _alone := 0.0
 var _side := -1.0                        # de que lado do carro Ventura está: −1 motorista, 1 passageiro
 var _steps: Array[Vector3] = []          # por onde ele vai até a janela, no espaço do carro
 var _walks_off := false                  # a pessoa desce e vai embora: o carro fica
+var _bolts_at := INF                     # acelera em vez de encostar, a tantos segundos da ordem
 var _district := ""
 var _before := {}                        # como terminou a última vez que parou este carro
 
@@ -64,6 +75,9 @@ func begin(p_road: RoadDuty, c: TrafficCar, p_habit: Motorist.Habit) -> void:
 	trip.notice = randf_range(0.7, 1.5)
 	if file.slow and _before.is_empty():
 		trip.notice += 2.5
+		trip.skip = 1
+	if file.flight != "" and not bool(_before.get("gentil", false)):
+		_bolts_at = trip.notice + randf_range(1.2, 2.6)      # quem já foi bem tratado uma vez não foge
 		trip.skip = 1
 	trip.arrived.connect(_on_docked)
 	Traffic.current.assign(c, trip)
@@ -95,16 +109,21 @@ func order() -> void:
 
 
 func can_insist() -> bool:
-	return phase == Phase.ORDERED and _order_t > INSIST
+	return phase == Phase.ORDERED and _order_t > INSIST and not fled
 
 
-## A conversa agora é com a abordagem: o PoliceDirector está livre para ela.
+## A conversa agora é com a abordagem, ou a corrida é a pé: o PoliceDirector está livre para elas.
 func is_handed_over() -> bool:
-	return phase == Phase.ON_FOOT
+	return phase == Phase.ON_FOOT or phase == Phase.RUNNING
 
 
 func place() -> Vector3:
 	return other.position()
+
+
+## O carro não tem mais condição de rodar?
+func is_wrecked() -> bool:
+	return is_instance_valid(car) and car.condition <= Traffic.WRECK
 
 
 # ------------------------------------------------------------------ o que a HUD mostra
@@ -120,6 +139,8 @@ func status_text() -> String:
 				+ ("Pare perto, desça e vá até a janela" if player.ride != null else "Fale com quem dirige, pela janela")
 		Phase.STEPPING_OUT, Phase.ON_FOOT:
 			return person.format("{Ele} vai a pé: o carro fica" if _walks_off else "Continue a conversa na calçada")
+		Phase.RUNNING:
+			return "Largou o carro e correu. O guincho recolhe" if director.pursuit != null else ""
 	return ""
 
 
@@ -131,7 +152,7 @@ func record_text() -> String:
 # ------------------------------------------------------------------ ciclo
 
 func _physics_process(delta: float) -> void:
-	if not Traffic.current.cars.has(other) or phase != Phase.ORDERED and not is_instance_valid(car):
+	if phase != Phase.RUNNING and (not Traffic.current.cars.has(other) or phase not in [Phase.ORDERED, Phase.FLEEING] and not is_instance_valid(car)):
 		cancel()
 		return
 	_t += delta
@@ -139,6 +160,11 @@ func _physics_process(delta: float) -> void:
 	match phase:
 		Phase.ORDERED:
 			_follow_order()
+			return
+		Phase.BAILING:
+			_bail_out()
+		Phase.RUNNING:
+			_watch_run()
 			return
 		Phase.WAITING:
 			if _t > 1.2 and car.engine_on:
@@ -172,10 +198,15 @@ func _enter(p: Phase) -> void:
 
 
 func _follow_order() -> void:
+	if _t > _bolts_at + NO_WAY:
+		_bolts_at = INF
+		trip.skip = 0
+	elif _t > _bolts_at and other.why != "carro" and not other.loose:
+		_bolt()                              # um sinal fechado não segura quem vai fugir; uma fila, sim
+		return
 	if not _asked_plate and _t > PLATE_AT and not checked:
 		_asked_plate = true
-		director.radio("placa", [["ventura", PoliceText.line("transito/consulta", person, file.words())],
-			["central", PoliceText.line("transito/central/" + file.record(), person, file.words())]])
+		director.radio(PLATE, [["ventura", PoliceText.line("transito/consulta", person, file.words())], _plate_answer()])
 	if other.loose and other.body.awake != null and other.body.awake.is_parked() and other.loose_t > 1.0:
 		_on_docked()                         # bateu no caminho: fica onde parou
 		return
@@ -185,19 +216,40 @@ func _follow_order() -> void:
 		_let_go()
 
 
+func _plate_answer() -> Array:
+	return ["central", PoliceText.line("transito/central/" + file.record(), person, file.words())]
+
+
+## A resposta sobre a placa, para outra conversa do rádio que a leve no lugar da consulta que estava na fila.
+func take_plate_talk() -> Array:
+	if checked:
+		return []
+	_asked_plate = true
+	director.radio_net.drop(PLATE)
+	return [_plate_answer()]
+
+
 func _on_radio(id: String) -> void:
-	if id != "placa" or checked:
+	if id not in [PLATE, CHASE_PLATE] or checked:
 		return
 	checked = true
+	if phase == Phase.RUNNING:
+		person.reason.merge(talk.reason(), true)
 	if file.record() != "limpo":
 		AudioManager.play_ui("anotar" if file.complaint == "" else "objetivo")
 
 
-## Encostou. O boneco da malha dá lugar à pessoa.
+## Encostou.
 func _on_docked() -> void:
 	if phase != Phase.ORDERED:
 		return
 	_enter(Phase.WAITING)
+	_embody()
+	WorldRegistry.set_marker(MARKER, car.global_position, {"label": file.label()})
+
+
+## O boneco da malha dá lugar à pessoa, sentada ao volante.
+func _embody() -> void:
 	car = other.body.awake
 	other.tended = true
 	npc = director.crowd.borrow(person.appearance, _district)
@@ -206,10 +258,9 @@ func _on_docked() -> void:
 	npc.busy_by = self
 	npc.place(car.global_position, car.rotation.y, false)
 	npc.sit_in(car, 0, true)
-	npc.rig.mood = "medo" if person.fear > 0.66 else "serio"
+	npc.rig.mood = "dor" if fled_how == "bateu" else ("medo" if fled or person.fear > 0.66 else "serio")
 	car.manned = false
 	car.refresh_lights()
-	WorldRegistry.set_marker(MARKER, car.global_position, {"label": file.label()})
 
 
 ## Ventura foi embora sem resolver?
@@ -222,6 +273,99 @@ func _watch_leaving(delta: float) -> void:
 	npc.comment(PoliceText.line("transito/largado", person))
 	_conclude("largou")
 	_drive_off()
+
+
+# ------------------------------------------------------------------ fuga
+
+func _bolt() -> void:
+	_bolts_at = INF
+	fled = true
+	_enter(Phase.FLEEING)
+	director.last_outcome = "fugiu"
+	chase = CarChase.new()
+	add_child(chase)
+	chase.ended.connect(_on_chase_ended)
+	chase.begin(self)
+
+
+func _on_chase_ended(outcome: String, how: String) -> void:
+	var c := chase
+	chase = null
+	c.queue_free()
+	fled_how = how
+	var patrol := player.ride
+	if patrol != null and patrol.siren == Vehicle.Siren.SOUND:
+		patrol.set_siren_mode(Vehicle.Siren.LIGHTS)
+	if outcome in ["parou", "desceu"]:
+		GameState.service_count("alcancados")
+		director.apply_outcome("transito/fuga_alcancou" + ("_batendo" if c.hits >= 3 or c.worst > CarChase.DAZED else ""), null)
+	match outcome:
+		"parou":
+			_enter(Phase.ORDERED)
+			_pull_in(c.hide)
+		"desceu":
+			_embody()
+			_enter(Phase.BAILING)
+		"vazio":
+			car = other.body.awake
+			_conclude("reteve_furto" if file.complaint == "furto" and checked else "fuga_carro_vazio")
+			_leave_car()
+			_finish("vazio")
+		"escapou", "desistiu":
+			_conclude("fuga_carro_escapou" if outcome == "escapou" else "fuga_desistiu" + ("_risco" if how == "risco" else ""))
+			_let_go()
+
+
+## Desistiu de fugir: encosta onde der. `hidden`: já estava parado, escondido.
+func _pull_in(hidden: PullOver) -> void:
+	if hidden != null and not other.loose:
+		trip = hidden
+		_on_docked()
+		return
+	trip = PullOver.new()
+	trip.anywhere = true
+	trip.notice = 0.0
+	trip.arrived.connect(_on_docked)
+	Traffic.current.assign(other, trip)
+	other.tended = other.loose
+
+
+## Abre a porta e corre.
+func _bail_out() -> void:
+	if npc.seating == null:
+		_start_running()
+	elif not npc.seating.leaving and _t > 0.25:
+		car.swing_door(0)
+		npc.get_out(_ground(Vector3(signf(car.seat(0).x) * (car.dims.x * 0.5 + 0.5), 0.0, car.seat(0).z)))
+
+
+func _start_running() -> void:
+	director.radio("fuga_a_pe", ["radio", "central"].map(func(who: String) -> Array:
+		return ["ventura" if who == "radio" else "central", PoliceText.line("transito/fuga/%s_a_pe" % who, person,
+			file.words().merged({"na_rua": director.where(place())}))]))
+	talk = StopTalk.new(self)
+	talk.explained = true
+	person.reason = {"kind": "transito", "scene": self, "opening": PoliceText.line("transito/fuga/abertura_atropelou" if hurt else "ventura/abertura/fuga", person),
+		"why": PoliceText.line("transito/fuga/" + ("atropelou" if hurt else "motivos/" + file.flight), person, file.words())}.merged(talk.reason())
+	npc.busy_by = null
+	npc.rig.mood = ""
+	_enter(Phase.RUNNING)
+	if director.start_pursuit(npc) == null:
+		director.crowd.settle(npc)
+
+
+## A corrida, a conversa e a custódia são de outros; o carro fica onde ele largou.
+func _watch_run() -> void:
+	if director.pursuit != null or director.encounter != null:
+		return
+	npc = null
+	if director.custody == null and talk.outcome != "":
+		_conclude(talk.outcome)
+	else:
+		_remember(false)
+	if Traffic.current.cars.has(other) and is_instance_valid(car):
+		_leave_car()
+	_finish("custodia" if director.custody != null else director.last_outcome)
 
 
 # ------------------------------------------------------------------ até a janela
@@ -371,10 +515,9 @@ func _step_out() -> void:
 		_walk_off()
 		return
 	_enter(Phase.ON_FOOT)
-	person.reason = {"kind": "transito", "scene": self, "weak": not talk._suspects() and not talk.is_stolen(),
-		"guilty": talk.is_stolen() and file.complaint == "furto", "ground": "O carro consta como furtado" if talk.is_stolen() else "",
-		"opening": PoliceText.line("transito/a_pe/" + ("abertura_queixa" if talk._suspects() else "abertura"), person),
-		"answer": PoliceText.line("transito/a_pe/" + ("resposta_orgulho" if person.pride > 0.6 else "resposta"), person)}
+	person.reason = {"kind": "transito", "scene": self,
+		"opening": PoliceText.line("transito/a_pe/" + ("abertura_queixa" if talk.must_ask() else "abertura"), person),
+		"answer": PoliceText.line("transito/a_pe/" + ("resposta_orgulho" if person.pride > 0.6 else "resposta"), person)}.merged(talk.reason())
 	npc.busy_by = null
 	director.open_talk(npc, true)
 
@@ -460,7 +603,7 @@ func _conclude(outcome: String) -> void:
 
 
 func _remember(kind: bool) -> void:
-	road.memory[file.seed] = {"gentil": kind}
+	road.memory[file.seed] = {"gentil": kind, "fugiu": fled}
 	road.watch.noted.erase(other)
 
 
@@ -482,15 +625,29 @@ func _drive_off() -> void:
 func _let_go() -> void:
 	other.tended = false
 	other.calm_t = 0.0
-	other.mend_ways()
-	trip.leave()
+	if not fled or talk != null:
+		other.mend_ways()
+	_release()
 	_finish(director.last_outcome)
+
+
+## A viagem de quem estava com a polícia acabou: volta a ser um carro comum.
+func _release() -> void:
+	var pulled := other.trip as PullOver
+	if pulled != null:
+		if other.body.awake != null:
+			other.body.awake.set_engine(true)
+		pulled.leave()
+	elif other.trip != null:
+		Traffic.current.end_trip(other)
 
 
 ## O carro fica onde está, sem ninguém, até o guincho: some quando Ventura não estiver vendo.
 func _leave_car() -> void:
 	other.tended = false
-	trip.needed = false
+	if other.trip != null:
+		other.trip.needed = false
+	car.manned = false
 	car.set_engine(false)
 
 
@@ -503,6 +660,8 @@ func _finish(outcome: String) -> void:
 
 ## Desfaz na hora, sem consequências.
 func cancel() -> void:
+	if chase != null:
+		chase.cancel()
 	if DialogueManager.active_id == StopTalk.ID:
 		phase = Phase.BACK                   # ninguém trata o fim desta conversa
 		DialogueManager.stop()
@@ -519,7 +678,7 @@ func cancel() -> void:
 			car.manned = true
 			car.set_engine(true)
 		other.tended = false
-		trip.leave()
+		_release()
 	_finish("")
 
 

@@ -25,6 +25,11 @@ func say(id: String, lines: Array) -> void:
 			_queue.append({"id": id, "who": String(lines[i][0]), "text": text, "last": i == lines.size() - 1})
 
 
+## Tira da fila o que ainda não foi dito de uma conversa (apareceu coisa mais urgente).
+func drop(id: String) -> void:
+	_queue = _queue.filter(func(l: Dictionary) -> bool: return l.id != id)
+
+
 func is_busy() -> bool:
 	return not _queue.is_empty() or _timer > 0.0
 

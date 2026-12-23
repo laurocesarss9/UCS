@@ -410,7 +410,11 @@ func end_struggle() -> void:
 
 ## Dá para fugir a pé daqui? (fora de missão e com calçada ou beco por perto)
 func can_chase(n: NPC) -> bool:
-	return not MissionManager.is_active() and layout.ped.nearest(n.global_position, 20.0) >= 0
+	return can_chase_from(n.global_position)
+
+
+func can_chase_from(p: Vector3) -> bool:
+	return not MissionManager.is_active() and layout.ped.nearest(p, 20.0) >= 0
 
 
 func start_pursuit(n: NPC) -> Pursuit:
@@ -635,6 +639,13 @@ static func _add(into: Dictionary, more: Dictionary) -> void:
 ## "na Rua das Amendoeiras" ou "no Morro do Sabiá" (falas do rádio).
 func where(p: Vector3) -> String:
 	return "no Morro do Sabiá" if world.district_at(p) == "sabia" else "na " + PersonFile.street_near(layout, p)
+
+
+## Para que lado fica `dir`, como se fala na rua: "praia", "Centro", "morro" ou "UPA".
+static func toward(dir: Vector3) -> String:
+	if absf(dir.z) >= absf(dir.x):
+		return "praia" if dir.z > 0.0 else "Centro"
+	return "morro" if dir.x > 0.0 else "UPA"
 
 
 ## "Rua das Amendoeiras, Princesa" ou "Morro do Sabiá".

@@ -9,6 +9,9 @@ const LABELS := ["Câmera perto", "Câmera longe", "Câmera interna"]
 const DISTANCE := [3.4, 5.4]         # além da metade do comprimento do carro
 const HEIGHT := [1.55, 2.1]
 const PITCH := [-0.13, -0.19]
+const CHASE_UP := 0.8                 # perseguindo: mais alta, um pouco mais longe e mais inclinada, para ver por cima do
+const CHASE_ARM := 1.0               # teto da viatura quem vai à frente
+const CHASE_PITCH := -0.045
 const LOOK_UP := 0.42
 const LOOK_DOWN := -0.95
 const RECENTER_AFTER := 1.3
@@ -29,6 +32,7 @@ var _slope := 0.0
 var _pivot := Vector3.ZERO
 var _arm := 5.0
 var _boost := 0.0
+var _hunt := 0.0                     # 0 a 1: em perseguição
 var _blend := 0.0                    # chegando ao carro: 0 = de onde a câmera estava, 1 = no lugar
 var _from := Transform3D.IDENTITY
 var _back := 0.0
@@ -92,11 +96,11 @@ func _on_crash(strength: float, _p: Vector3, _o: Node) -> void:
 
 
 func _distance() -> float:
-	return vehicle.dims.z * 0.5 + float(DISTANCE[mini(view, 1)]) + _boost * 1.3
+	return vehicle.dims.z * 0.5 + float(DISTANCE[mini(view, 1)]) + _boost * 1.3 + _hunt * CHASE_ARM
 
 
 func _pivot_of(xf: Transform3D) -> Vector3:
-	return xf.origin + Vector3(0, maxf(float(HEIGHT[mini(view, 1)]), vehicle.dims.y * 0.92), 0)
+	return xf.origin + Vector3(0, maxf(float(HEIGHT[mini(view, 1)]), vehicle.dims.y * 0.92) + _hunt * CHASE_UP, 0)
 
 
 func update(rig: CameraRig, delta: float) -> void:
@@ -104,6 +108,7 @@ func update(rig: CameraRig, delta: float) -> void:
 	_idle += delta
 	_jolt = move_toward(_jolt, 0.0, delta * 1.8)
 	_blend = move_toward(_blend, 1.0, delta / 0.75)
+	_hunt = Util.damp(_hunt, 1.0 if rig.chase else 0.0, 1.8, delta)
 	var xf := vehicle.get_global_transform_interpolated() if vehicle.is_inside_tree() else vehicle.global_transform
 	if xf.origin.distance_squared_to(vehicle.global_position) > 9.0:
 		xf = vehicle.global_transform
@@ -155,7 +160,7 @@ func _chase(rig: CameraRig, xf: Transform3D, speed: float, delta: float) -> Tran
 		_pivot = target
 	_pivot = Vector3(target.x, Util.damp(_pivot.y, target.y, 9.0, delta), target.z)
 	var yaw := _heading + _look.y + PI * _back
-	var basis := Basis.from_euler(Vector3(float(PITCH[mini(view, 1)]) + _look.x + _slope * 0.7 * cos(_look.y) * (1.0 - 2.0 * _back), yaw, 0.0))
+	var basis := Basis.from_euler(Vector3(float(PITCH[mini(view, 1)]) + _hunt * CHASE_PITCH + _look.x + _slope * 0.7 * cos(_look.y) * (1.0 - 2.0 * _back), yaw, 0.0))
 	var arm := _distance()
 	var space := rig.get_world_3d().direct_space_state
 	var free := maxf(1.2, arm * rig._sweep(space, _pivot, basis.z * arm) - 0.1)

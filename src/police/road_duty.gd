@@ -46,16 +46,26 @@ func reset() -> void:
 	_crashes.clear()
 
 
+## A perseguição de carro em andamento, se houver.
+func chase() -> CarChase:
+	return stop.chase if stop != null else null
+
+
 # ------------------------------------------------------------------ mandar encostar
 
 ## O que o botão de ordem faz agora, ao volante ("" = nada).
 func verb() -> String:
+	if chase() != null:
+		return stop.chase.verb()
 	if stop != null:
 		return "Repetir a ordem" if stop.can_insist() else ""
 	return "Mandar encostar" if watch.target != null and director.is_idle() else ""
 
 
 func give_order() -> void:
+	if chase() != null:
+		stop.chase.order()
+		return
 	match verb():
 		"Repetir a ordem":
 			stop.order()
@@ -81,21 +91,27 @@ func _on_stop_resolved(_outcome: String) -> void:
 
 # ------------------------------------------------------------------ gente
 
-## A viatura pegou alguém. Só conta o que Ventura provocou: dirigindo ou jogando outro carro em cima.
+## Um carro solto pegou alguém: a viatura, um que Ventura jogou em cima da pessoa ou o que foge dele.
 func _on_struck(n: NPC, car: Vehicle, velocity: Vector3) -> void:
 	if not director.active or (car.driver != null and car.driver != director.player):
 		return
+	var cause := Accident.Cause.PATROL if car == director.player.ride else Accident.Cause.PUSHED
+	if chase() != null and stop.other.body.awake == car and not stop.chase.is_reeling():
+		cause = Accident.Cause.FUGITIVE
+		stop.hurt = true
 	if accident == null:
 		accident = Accident.new()
 		add_child(accident)
-		accident.begin(director, car)
+		accident.begin(director, cause)
 		accident.resolved.connect(_on_accident_resolved)
-	accident.add(n, velocity)
+	accident.add(n, car, velocity)
 
 
-func _on_accident_resolved(_outcome: String) -> void:
+func _on_accident_resolved(outcome: String) -> void:
 	var a := accident
 	accident = null
+	if outcome != "":
+		director.last_outcome = outcome
 	a.queue_free()
 
 
@@ -128,6 +144,10 @@ func on_car_struck(other: TrafficCar, by: Vehicle, strength: float) -> void:
 		return
 	if crash != null and crash.other == other:
 		crash.add(strength)
+		return
+	if stop != null and stop.other == other:
+		if stop.chase != null:
+			stop.chase.hit(strength)
 		return
 	var support := other.trip as ServiceTrip
 	if support != null and support.rammed:

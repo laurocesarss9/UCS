@@ -13,6 +13,7 @@ extends Node
 ##
 ## Um chamado (CallScene) participa pelo motivo que dá para a abordagem, person.reason:
 ##   opening, answer   primeira fala de Ventura e a resposta da pessoa (em vez das de costume)
+##   why               por que correu, na voz dela, se fugiu antes da conversa
 ##   weak              dá para perguntar, mas não é motivo para revistar
 ##   scene             objeto com, se quiser:
 ##     encounter_choices(enc) -> Array[Dictionary]   escolhas a mais ({text, act})
@@ -271,7 +272,11 @@ func _ask_why_ran() -> void:
 		_say("abertura", "ventura", PoliceText.line("disputa/depois", person), "porque_correu", {"poses": {"pessoa": "tired"}})
 		_say("porque_correu", "pessoa", PoliceText.line("disputa/explica", person), "hub", {"poses": {"pessoa": "tired"}})
 		return
-	_say("abertura", "ventura", PoliceText.line("ventura/abertura/fuga", person), "porque_correu", {"poses": {"pessoa": "tired"}})
+	_say("abertura", "ventura", String(person.reason.get("opening", PoliceText.line("ventura/abertura/fuga", person))), "porque_correu",
+		{"poses": {"pessoa": "tired"}})
+	if person.reason.has("why"):
+		_say("porque_correu", "pessoa", String(person.reason.why), "hub", {"poses": {"pessoa": "tired"}})
+		return
 	if person.issue.is_empty():
 		_say("porque_correu", "pessoa", PoliceText.line("resposta/fuga_inocente", person), "hub", {"poses": {"pessoa": "tired"}})
 		return

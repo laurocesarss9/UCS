@@ -48,7 +48,7 @@ func set_condition(k: float) -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	if _car == null or _car.is_parked():
+	if _car == null or _car.is_parked() and (not _car.led or _car.slip < 0.05 and _marks[0] == Vector3.INF):
 		_stop()
 		return
 	var soft := _car.surface in ["terra", "areia"]

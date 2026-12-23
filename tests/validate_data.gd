@@ -706,14 +706,15 @@ func _check_confronts() -> void:
 func _check_driving() -> void:
 	for path: String in ["quase", "esbarrao", "queda", "plateia", "ventura/socorro", "ventura/radio", "central/socorro", "central/fuga",
 			"vitima", "vitima_f", "plateia_batida", "ventura/batida_chamado", "central/batida_chamado", "central/batida_fuga",
-			"apoio/viatura", "apoio/ambulancia"]:
+			"apoio/viatura", "apoio/ambulancia", "fuga/plateia", "fuga/ventura/socorro", "fuga/ventura/radio", "fuga/central/socorro",
+			"fuga/central/fuga"]:
 		_check_lines(PoliceText.node("direcao/" + path), "direcao.json: %s" % path)
 	for key: String in ["desce", "desce_parado", "desce_sirene", "tonto", "fala", "fala_parado", "fala_sirene", "gesto", "perguntar",
 			"tonto_responde", "assumir", "registrar", "empurrar", "empurrar_sirene", "guincho"]:
 		_check_lines(PoliceText.node("direcao/batida/" + key), "direcao.json: batida/%s" % key)
 	for key: String in ["perguntar", "assumir", "registrar", "empurrar", "empurrar_sirene"]:
 		_check_lines(PoliceText.node("direcao/ventura/batida_" + key), "direcao.json: ventura/batida_%s" % key)
-	for key: String in ["perigosa", "socorreu", "socorreu_grave", "fugiu", "batida_assumiu", "batida_registrou", "batida_empurrou",
+	for key: String in ["perigosa", "socorreu", "socorreu_grave", "fugiu", "socorreu_fuga", "seguiu_fuga", "batida_assumiu", "batida_registrou", "batida_empurrou",
 			"batida_chamado", "batida_fugiu", "imprudente", "bateu_viatura", "bateu_ambulancia"]:
 		var c: Variant = PoliceText.node("direcao/consequencias/" + key)
 		if _expect(c is Dictionary, "direcao.json: sem consequência '%s'" % key):
@@ -747,6 +748,35 @@ func _check_stops() -> void:
 		var c: Variant = PoliceText.node("transito/consequencias/" + outcome)
 		if _expect(c is Dictionary, "transito.json: sem consequência '%s'" % outcome):
 			_check_outcome(c, "transito.json: consequência '%s'" % outcome)
+	_check_chases()
+
+
+## A fuga de carro (transito.json/fuga): cada motivo tem chance, jeito de correr a pé e o que a pessoa conta depois.
+func _check_chases() -> void:
+	var here := "transito/fuga/"
+	var chances: Dictionary = PoliceText.node(here + "chances")
+	var whys: Array = chances.keys()
+	for path: String in ["a_pe", "motivos"]:
+		var d: Dictionary = PoliceText.node(here + path)
+		_expect(d.keys().size() == whys.size() and d.has_all(whys), "transito.json: fuga/%s não tem os mesmos motivos que as chances" % path)
+	for why: String in whys:
+		_expect(float(chances[why]) > 0.0 and float(chances[why]) < 1.0, "transito.json: chance de fugir por '%s'" % why)
+		_expect(float(PoliceText.node(here + "a_pe/" + why)) >= 0.0 and float(PoliceText.node(here + "a_pe/" + why)) < 1.0, "transito.json: fuga/a_pe/%s" % why)
+		_check_lines(PoliceText.node(here + "motivos/" + why), "transito.json: fuga/motivos/%s" % why)
+	for why: String in StopTalk.COMFORT:
+		_expect(whys.has(why), "StopTalk.COMFORT: motivo '%s' não existe" % why)
+		_check_lines(PoliceText.node(here + "ventura/acolher_" + why), "transito.json: fuga/ventura/acolher_%s" % why)
+		_check_lines(PoliceText.node(here + "resposta/acolher_" + why), "transito.json: fuga/resposta/acolher_%s" % why)
+	for key: String in ["ordem", "povo", "abertura", "abertura_bateu", "abertura_atropelou", "atropelou", "ventura/atropelou", "ventura/orientar", "rendeu", "cercado", "bateu", "achado", "central_dica"]:
+		_check_lines(PoliceText.node(here + key), "transito.json: fuga/%s" % key)
+	for key: String in ["inicio", "rumo", "perdeu", "de_novo", "vazio", "escapou", "desistiu", "fim", "a_pe"]:
+		for who: String in ["radio", "central"]:
+			_check_lines(PoliceText.node(here + "%s_%s" % [who, key]), "transito.json: fuga/%s_%s" % [who, key])
+	for outcome: String in ["alcancou", "alcancou_batendo", "carro_escapou", "carro_vazio", "desistiu", "desistiu_risco"] \
+			+ StopTalk.COMFORT.keys().map(func(w: String) -> String: return "acolheu_" + w):
+		var c: Variant = PoliceText.node("transito/consequencias/fuga_" + outcome)
+		if _expect(c is Dictionary, "transito.json: sem consequência 'fuga_%s'" % outcome):
+			_check_outcome(c, "transito.json: consequência 'fuga_%s'" % outcome)
 
 
 ## Linhas de ônibus (data/world/onibus.json): cada uma achou caminho e pontos na malha, e os letreiros

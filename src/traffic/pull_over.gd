@@ -23,6 +23,7 @@ var phase := Phase.GOING
 var notice := 1.0                      # segundos até entender que é com ele
 var skip := 0                          # quantas ruas ainda passa antes de parar (tem quem demore)
 var anywhere := false                  # já mandaram duas vezes: serve qualquer lugar junto ao meio-fio
+var quiet := false                     # quer sumir de vista: sem seta nem pisca-alerta
 
 var _spot: Curb = null
 var _t := 0.0                          # segundos procurando; na saída, quanto ainda espera uma brecha
@@ -36,6 +37,7 @@ func _init() -> void:
 
 func enter_street(c: TrafficCar) -> void:
 	super(c)
+	signals = not quiet
 	c.pace = minf(c.pace, SLOW)
 	c.alarm = 0.0
 
