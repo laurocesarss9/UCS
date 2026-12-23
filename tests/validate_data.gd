@@ -16,6 +16,7 @@ const CIVIL_POSES := ["idle", "arms_crossed", "phone", "radio", "talk", "sit", "
 const CINEMATIC_DIR := "res://data/cinematics"
 const AUDIO_DIR := "res://assets/audio"
 const MAX_LINE := 240                     # acima disso a fala pode não caber na caixa
+const NO_COMMENT := ["derrota", "silencio"]      # desfechos em que o parceiro se cala
 const MAX_NOTE_TITLE := 32      # duas linhas da ficha no mural
 
 var errors: PackedStringArray = []
@@ -54,6 +55,7 @@ func _ready() -> void:
 	_check_confronts()
 	_check_driving()
 	_check_stops()
+	_check_partner(world.layout)
 	_check_operations(world.layout)
 	_check_buses(world.layout)
 	for w in warnings:
@@ -449,7 +451,7 @@ func _check_calls() -> void:
 	var data: Dictionary = CallBook.data()
 	if not _expect(data.has("radio") and data.has("tipos"), "chamados.json ausente ou inválido"):
 		return
-	for key: String in ["aceite", "resposta_recusa", "sem_resposta", "pedir", "nada", "encerrar", "encerrado", "expirou", "desistir"]:
+	for key: String in ["aceite", "aceite_a_pe", "resposta_recusa", "sem_resposta", "pedir", "nada", "encerrar", "encerrado", "expirou", "desistir"]:
 		_expect(not (data.radio.get(key, []) as Array).is_empty(), "chamados.json: rádio sem '%s'" % key)
 	for kind: String in (data.tipos as Dictionary):
 		var t: Dictionary = data.tipos[kind]
@@ -781,6 +783,48 @@ func _check_chases() -> void:
 
 ## Linhas de ônibus (data/world/onibus.json): cada uma achou caminho e pontos na malha, e os letreiros
 ## desenhados são os de agora.
+## O parceiro: todas as falas dentro do tamanho, uma opinião para cada desfecho, um conselho para cada chamado e conversas
+## que dá para começar.
+func _check_partner(layout: CityLayout) -> void:
+	var p: Variant = PoliceText.node("parceiro")
+	if not _expect(p is Dictionary, "parceiro.json ausente ou inválido"):
+		return
+	for part: String in ["menu", "carro", "pe", "direcao", "lugar", "clima", "chamado", "perseguicao", "dica"]:
+		for key: String in (p[part] as Dictionary):
+			_check_lines(p[part][key], "parceiro.json: %s/%s" % [part, key])
+	_check_lines(p.corta, "parceiro.json: corta")
+	_check_lines(p.retoma, "parceiro.json: retoma")
+	for what: String in RideWatch.HOLD.keys() + ["batida", "batida_forte", "sinal", "susto"]:
+		_expect((p.direcao as Dictionary).has(what), "parceiro.json: nada a dizer sobre '%s' ao volante" % what)
+	var districts := {}
+	for d: Dictionary in layout.districts:
+		districts[String(d.id)] = true
+	for id: String in (p.lugar as Dictionary):
+		_expect(districts.has(id), "parceiro.json: bairro desconhecido '%s'" % id)
+	for file: String in ["", "transito/", "direcao/", "confronto/"]:
+		var all: Dictionary = PoliceText.node(file + "consequencias")
+		for key: String in all:
+			if all[key] is Dictionary and not key in NO_COMMENT:
+				_check_lines(p.desfecho.get(key), "parceiro.json: opinião sobre '%s%s'" % [file, key])
+	var kinds: Dictionary = CallBook.data().tipos
+	for kind: String in kinds:
+		_expect((p.dica as Dictionary).has(kind), "parceiro.json: sem conselho para o chamado '%s'" % kind)
+		for outcome: String in (kinds[kind].desfechos as Dictionary):
+			_check_lines((p.desfecho.chamados.get(kind, {}) as Dictionary).get(outcome), "parceiro.json: opinião sobre o chamado '%s', '%s'" % [kind, outcome])
+	var ids := {}
+	for t: Dictionary in p.conversas:
+		var where := "parceiro.json: conversa '%s'" % t.id
+		_expect(not ids.has(t.id), "%s repetida" % where)
+		_expect(not t.has("depois") or ids.has(t.depois), "%s vem depois de uma que não existe antes dela" % where)
+		_expect(not t.has("onde") or districts.has(t.onde), "%s num bairro desconhecido" % where)
+		_expect(String(t.get("quando", "noite")) in ["noite", "chuva"], "%s com hora desconhecida" % where)
+		_expect((t.falas as Array).size() >= 4, "%s curta demais" % where)
+		for l: Array in t.falas:
+			_expect(l.size() == 2 and DialogueManager.characters.has(String(l[0])), "%s: quem é '%s'?" % [where, l[0]])
+			_check_lines([l[1]], where)
+		ids[t.id] = true
+
+
 func _check_buses(layout: CityLayout) -> void:
 	var d: Dictionary = Util.load_json(BusNetwork.DATA)
 	var defs: Array = d.get("linhas", [])

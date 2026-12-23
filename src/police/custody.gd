@@ -8,7 +8,8 @@ signal ended(outcome: String)
 
 const ESCORT_SPEED := 2.7
 const WAIT_RANGE := 9.0            # além disso a pessoa para e espera
-const LOST_RANGE := 38.0
+const LOST_RANGE := 38.0           # sozinha, some...
+const GUARD_RANGE := 160.0         # ... e com o parceiro junto dela, espera até esta distância
 const DIALOGUE := "custodia"
 const HANDOVER := "entrega"
 const RADIO := "apoio"
@@ -92,10 +93,13 @@ func _physics_process(delta: float) -> void:
 	follower.tick(delta)
 	if d > WAIT_RANGE and not _warned:
 		_warned = true
-		EventBus.notify("%s ficou para trás. Volte para buscar." % person.first_name, "info")
+		if director.partner.is_around():
+			EventBus.notify("%s fica com %s até você voltar." % [director.partner.first_name, person.first_name], "info")
+		else:
+			EventBus.notify("%s ficou para trás. Volte para buscar." % person.first_name, "info")
 	elif d < WAIT_RANGE - 2.0:
 		_warned = false
-	if d > LOST_RANGE:
+	if d > (GUARD_RANGE if director.partner.covers(npc) else LOST_RANGE):
 		_end("fuga_custodia")
 		return
 	_talk -= delta

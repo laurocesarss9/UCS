@@ -47,7 +47,7 @@ func _people(m: RoadMover, reach: float) -> Array[NPC]:
 	var out := crowd.people_near(m.pos, reach)
 	for id: String in WorldRegistry.entities:
 		var n := WorldRegistry.entities[id] as NPC
-		if n != null and n.visible and n.global_position.distance_to(m.pos) < reach:
+		if n != null and n.visible and n.seating == null and n.global_position.distance_to(m.pos) < reach:
 			out.append(n)
 	return out
 

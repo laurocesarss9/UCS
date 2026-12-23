@@ -12,6 +12,7 @@ var world: World
 var session: GameSession
 var police: PoliceDirector
 var player: Player
+var partnered := false        # patrulha com o parceiro (partner_test); os outros testes são só de Ventura
 
 
 ## Mundo montado e plantão livre em andamento, com o relógio parado e sem sorteio de chamados. Falso
@@ -33,6 +34,8 @@ func _start_shift(hour: float = -1.0) -> bool:
 	session.setup(world, ui)
 	police = session.police
 	player = session.player
+	if not partnered:
+		session.partner_id = ""
 	session.new_shift()
 	police.calls.enabled = false
 	if hour >= 0.0:

@@ -658,11 +658,13 @@ func _door_local(i: int) -> Vector3:
 	return Vector3((-1.0 if s.x <= 0.0 else 1.0) * (dims.x * 0.5 + 0.48), 0.0, s.z - 0.12)
 
 
-## Onde quem desce pode ficar em pé: do lado da porta, do outro lado, atrás ou na frente.
-func exit_spot() -> Vector3:
+## Onde quem desce do banco `i` (0 ou 1) pode ficar em pé: do lado da porta, do outro lado, atrás ou na frente.
+func exit_spot(i: int = 0) -> Vector3:
 	var half := dims * 0.5
 	var spots := [_door_local(0), _door_local(1), Vector3(-half.x - 0.5, 0, half.z * 0.6), Vector3(half.x + 0.5, 0, half.z * 0.6),
 		Vector3(0, 0, half.z + 0.6), Vector3(0, 0, -half.z - 0.6)]
+	if i == 1:                                  # o carona deixa a porta do motorista para o fim: é por lá que ele desce
+		spots = [spots[1], spots[3], spots[4], spots[5], spots[2], spots[0]]
 	var body := CapsuleShape3D.new()
 	body.radius = 0.28
 	body.height = 1.5

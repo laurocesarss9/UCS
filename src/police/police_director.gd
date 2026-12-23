@@ -6,7 +6,9 @@ extends Node
 ##
 ## Comando: a ação "order" é um verbo só, conforme a situação. "aim" aproxima a câmera para
 ## observar alguém de longe (roupa, o que está fazendo). Os chamados da Central ficam no
-## CallDirector, que recebe daqui o fim de cada abordagem e custódia.
+## CallDirector, que recebe daqui o fim de cada abordagem e custódia. Quem patrulha junto é o Partner.
+
+signal judged(outcome: String)    # um desfecho teve consequências ("conversa_gentil", "transito/multou")
 
 const LOOK_RANGE := 26.0          # alcance do olhar de perto (botão de observar)
 const ORDER_RANGE := 20.0         # até onde uma ordem é ouvida
@@ -34,6 +36,7 @@ var pursuit: Pursuit
 var gunplay: Gunplay
 var confrontation: Confrontation
 var road: RoadDuty                # o que Ventura causa ao volante
+var partner: Partner              # quem patrulha com ele (join), se houver alguém
 var struggle: Struggle            # alguém resistindo à algema agora
 var active := false               # partida em andamento
 var target: NPC                   # quem está na mira do olhar
@@ -75,6 +78,10 @@ func setup(w: World, p: Player, cam: CameraRig, c: Crowd) -> void:
 	road = RoadDuty.new()
 	add_child(road)
 	road.setup(self)
+	partner = Partner.new()
+	add_child(partner)
+	partner.setup(self)
+	radio_net.partner = partner
 	WorldRegistry.world_clock = hour
 	EventBus.player_teleported.connect(func(_p: Vector3) -> void: reset())
 	EventBus.cinematic_started.connect(func(_id: String) -> void: reset())
@@ -110,6 +117,7 @@ func reset() -> void:
 		(u as SupportUnit).remove_now()
 	witnesses.release()
 	radio_net.clear()
+	partner.regroup()
 
 
 func hour() -> float:
@@ -600,6 +608,7 @@ func apply_outcome(outcome: String, person: PersonFile, note: String = "") -> vo
 	var c: Variant = PoliceText.node(part + "consequencias/" + outcome.trim_prefix(part))
 	if c is Dictionary:
 		apply(c, person, note)
+		judged.emit(outcome)
 	else:
 		push_warning("[PoliceDirector] desfecho sem consequência: %s" % outcome)
 

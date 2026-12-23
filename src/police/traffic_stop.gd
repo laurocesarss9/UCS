@@ -522,11 +522,16 @@ func _step_out() -> void:
 	director.open_talk(npc, true)
 
 
+## De que lado do carro fica a calçada: 1 direita, −1 esquerda (rua de mão única).
+func curb_side() -> float:
+	return -1.0 if not other.loose and other.side < -0.2 and other.lane.count == 1 and other.lane.road.has("oneway") else 1.0
+
+
 ## Na calçada, ao lado do carro.
 func _sidewalk() -> Vector3:
 	if other.loose:
 		return _ground(Vector3(car.dims.x * 0.5 + 1.1, 0.0, 0.0))
-	var left := other.side < -0.2 and other.lane.count == 1 and other.lane.road.has("oneway")
+	var left := curb_side() < 0.0
 	return Curb.sidewalk(director.layout, other.lane if left else LanePath.curbside(other.lane), other.s, left)
 
 

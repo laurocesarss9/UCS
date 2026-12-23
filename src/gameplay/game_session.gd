@@ -34,6 +34,7 @@ var driving: Driving
 var ambience: Ambience
 var next_chapter: StoryOffer
 var guide: RouteGuide
+var partner_id := "npc_pacheco"       # com quem Ventura patrulha no plantão livre ("" = sozinho)
 var playing := false
 
 var _district := ""
@@ -188,6 +189,7 @@ func take_offer(mission_id: String) -> void:
 	if not playing or MissionManager.is_active():
 		return
 	_assume(mission_id)
+	police.partner.leave()
 	police.begin_duty()
 	MissionManager.start_mission(mission_id)
 
@@ -214,6 +216,8 @@ func new_shift() -> void:
 	player.teleport(start, PI)
 	_begin()
 	police.calls.begin_shift()
+	if partner_id != "":
+		police.partner.join(entities.npc(partner_id))
 	EventBus.player_spawned.emit()
 	EventBus.notify("Plantão livre: %s. A viatura está no meio-fio, à sua frente." % GameState.rank_name(), "objective")
 
@@ -244,6 +248,7 @@ func _prepare() -> void:
 	driving.abandon()
 	mission_director.reset()
 	police.reset()
+	police.partner.leave()
 	traffic.restart()
 	world.fleet.reset()
 	crowd.clear()
@@ -279,6 +284,7 @@ func end_session() -> void:
 	driving.abandon()
 	mission_director.reset()
 	police.reset()
+	police.partner.leave()
 	police.active = false
 	ambience.listener = null
 	GameState.counting_time = false

@@ -8,6 +8,9 @@ extends Node
 ##   CAPTURA → alcançada, encurralada, sem fôlego ou convencida a parar; a conversa vem depois
 ##             (Encounter.begin_held, aberta pelo PoliceDirector)
 ##
+## O parceiro, se houver, corta o caminho: quem foge desvia dele, e fica encurralado se ele fechar a passagem. São também
+## mais dois olhos: enquanto ele vir a pessoa, ela não some.
+##
 ## O botão de ordem é um só: de perto segura, de longe manda parar. Correr não prova nada: quem
 ## corre pode estar só com medo.
 
@@ -47,7 +50,8 @@ var search_time := 0.0
 var forced_answer := -1                  # testes: 1 sempre para quando ouve a ordem, 0 nunca
 
 var _look_t := 0.0
-var _seen := true
+var _seen := true                        # por Ventura ou pelo parceiro...
+var _mine := true                        # ... e só por Ventura
 var _spent := 0.0
 var _shout_cd := 1.5
 var _saw: Dictionary = {}                # id da instância → já respondeu
@@ -97,7 +101,8 @@ func _physics_process(delta: float) -> void:
 	_look_t -= delta
 	if _look_t <= 0.0:
 		_look_t = 0.15
-		_seen = _sees()
+		_mine = _sees()
+		_seen = _mine or director.partner.sees(npc)
 	unseen = 0.0 if _seen else unseen + delta
 	if _seen:
 		last_seen = npc.global_position
@@ -113,18 +118,19 @@ func _physics_process(delta: float) -> void:
 # ------------------------------------------------------------------ corrida
 
 func _run(delta: float) -> void:
-	runner.tick(delta, player.global_position)
+	runner.tick(delta, player.global_position, director.partner.blocks_at())
 	parter.tick(delta, [[npc, runner.direction * npc.current_speed()], [player, player.velocity]])
 	_remember_witnesses()
 	_mark_runner()
 	var d := distance()
+	var either := minf(d, npc.global_position.distance_to(director.partner.blocks_at()))
 	if _within(TOUCH) and player.velocity.length() > 1.0 and player.ride == null:
 		_catch("segurada")
-	elif runner.cornered and d < 8.0 and time > LEAP:
+	elif runner.cornered and either < 8.0 and time > LEAP:
 		_catch("encurralada")
 	elif runner.is_spent():
 		_spent += delta
-		if _spent > 4.0 and _seen and d < 15.0:
+		if _spent > 4.0 and _seen and either < 15.0:
 			_catch("cansou")
 	if phase == Phase.RUN and ((unseen > LOSE_TIME and d > LOSE_NEAR) or d > LOSE_DIST):
 		_lose_sight()
@@ -132,6 +138,11 @@ func _run(delta: float) -> void:
 
 func distance() -> float:
 	return player.global_position.distance_to(npc.global_position)
+
+
+## Só o parceiro está vendo a pessoa?
+func is_his_to_tell() -> bool:
+	return phase == Phase.RUN and _seen and not _mine
 
 
 ## Ao alcance da mão, passado o arranque? Sem ele, quem se solta da algema seria segurado antes do primeiro passo.
@@ -270,11 +281,39 @@ func npc_interacted(n: NPC, _by: Node) -> void:
 	n.notice(npc.global_position, 2.6)
 	n.rig.pose = "point"
 	n.comment(PoliceText.line("perseguicao/viu"))
-	_center = npc.global_position + Vector3(_rng.randf_range(-9.0, 9.0), 0.0, _rng.randf_range(-9.0, 9.0))
-	search_time = maxf(0.0, search_time - 22.0)
+	_narrow_down()
 	await get_tree().create_timer(2.2, false).timeout
 	if is_instance_valid(n) and n.busy_by == null and n.rig.pose == "point":
 		n.rig.pose = "idle"
+
+
+## A área da busca passa para perto de onde a pessoa está, e o tempo rende.
+func _narrow_down() -> void:
+	_center = npc.global_position + Vector3(_rng.randf_range(-9.0, 9.0), 0.0, _rng.randf_range(-9.0, 9.0))
+	search_time = maxf(0.0, search_time - 22.0)
+
+
+# ------------------------------------------------------------------ o parceiro
+
+## Ele chegou na frente: acabou a rua.
+func cut_off() -> bool:
+	if phase != Phase.RUN or time < LEAP:
+		return false
+	_catch("encurralada")
+	return true
+
+
+## Onde ele procura: do outro lado da área em que Ventura está.
+func search_point() -> Vector3:
+	var out := (_center - player.global_position) * Vector3(1, 0, 1)
+	var p := _center + (out.normalized() if out.length() > 1.0 else Vector3.RIGHT) * _radius * 0.45
+	return Vector3(p.x, director.layout.surface_height(p.x, p.z), p.z)
+
+
+## Ele reconheceu a pessoa e avisa onde ela está.
+func point_out() -> void:
+	if phase == Phase.SEARCH:
+		_narrow_down()
 
 
 # ------------------------------------------------------------------ ordem de Ventura

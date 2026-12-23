@@ -4,8 +4,8 @@ extends RefCounted
 ## esquinas quando dá para passar, dá um arranque quando quase é alcançado, cansa e tropeça no meio
 ## do povo. Só move a pessoa: quem decide quando acaba é a perseguição (Pursuit).
 ##
-## O caminho é avaliado pelo tempo: um trecho em que o perseguidor chegaria antes conta como perigo;
-## esquinas contam a favor, porque tiram da vista. Bairro nenhum pesa na escolha.
+## O caminho é avaliado pelo tempo: um trecho em que o perseguidor (ou quem vem cortar o caminho, se estiver à vista)
+## chegaria antes conta como perigo; esquinas contam a favor, porque tiram da vista. Bairro nenhum pesa na escolha.
 
 const FAST := 6.2                        # m/s com fôlego
 const SLOW := 4.1                        # m/s sem fôlego
@@ -20,6 +20,8 @@ const SIDESTEP := 2.4                    # desvia de uma árvore ou de um abrigo
 const CANDIDATES := 15                   # destinos comparados em cada decisão...
 const PER_TICK := 3                      # ...alguns por tique, para não pesar num quadro só
 const BURSTS := 2
+const HELPER_SEEN := 26.0                # repara em quem corta o caminho até esta distância (m), se der para ver
+const HELPER_LOOK := 0.25                # olha em volta a cada tanto (s)
 
 var npc: NPC
 var layout: CityLayout
@@ -48,6 +50,8 @@ var _burst := 1.0                        # sai em disparada
 var _bursts := 0
 var _stumble := 0.0
 var _jog := 0.0                          # segundos de trote antes de passar a andar
+var _helper := Vector3.INF               # o segundo policial, enquanto o vê
+var _look_t := 0.0
 
 
 func _init(p_npc: NPC, p_layout: CityLayout, person: PersonFile) -> void:
@@ -85,7 +89,9 @@ func run_again() -> void:
 	_path = PackedVector3Array()
 
 
-func tick(delta: float, chaser: Vector3) -> void:
+## `helper`: onde está quem vem cortar o caminho (INF: ninguém).
+func tick(delta: float, chaser: Vector3, helper: Vector3 = Vector3.INF) -> void:
+	_look_out(delta, helper)
 	if direction == Vector3.ZERO:
 		direction = _away(chaser)        # o primeiro caminho já começa para o lado contrário
 	_think(delta, chaser)
@@ -102,6 +108,19 @@ func tick(delta: float, chaser: Vector3) -> void:
 	if flat > 0.001:
 		direction = Vector3(moved.x, 0.0, moved.z).normalized()
 		_climb = lerpf(_climb, clampf(moved.y / flat, -0.8, 0.8), 1.0 - exp(-4.0 * delta))
+
+
+## Quem vem cortar o caminho só conta quando aparece: na esquina, é surpresa.
+func _look_out(delta: float, helper: Vector3) -> void:
+	_look_t -= delta
+	if _look_t > 0.0:
+		return
+	_look_t = HELPER_LOOK
+	_helper = Vector3.INF
+	if npc.global_position.distance_to(helper) < HELPER_SEEN:
+		var q := PhysicsRayQueryParameters3D.create(npc.global_position + Vector3(0, 1.6, 0), helper + Vector3(0, 1.5, 0), 1)
+		if npc.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
+			_helper = helper
 
 
 # ------------------------------------------------------------------ passo e fôlego
@@ -182,7 +201,7 @@ func _commit(chaser: Vector3) -> void:
 			_path = PackedVector3Array([_graph.position(_from)])
 			_i = 0
 		return
-	cornered = _best_danger > 45.0 and npc.global_position.distance_to(chaser) < 9.0
+	cornered = _best_danger > 45.0 and minf(npc.global_position.distance_to(chaser), npc.global_position.distance_to(_helper)) < 9.0
 	_hill = _graph.kinds[_from] == PedGraph.Kind.HILL
 	_path = _best if _hill else PedGraph.offset_path(_best, _rng.randf_range(-0.7, 0.7))
 	_i = 0
@@ -199,7 +218,7 @@ func _danger(path: PackedVector3Array, chaser: Vector3) -> float:
 		prev = p
 		if walked > 70.0:
 			break
-		var margin := chaser.distance_to(p) - walked * 0.85
+		var margin := minf(chaser.distance_to(p), _helper.distance_to(p)) - walked * 0.85
 		if margin < 2.0:
 			out += (2.0 - margin) * (2.5 if walked < 25.0 else 1.0)
 	return out
@@ -221,6 +240,18 @@ func _corners(path: PackedVector3Array) -> float:
 			n += 1.0
 		last = seg
 	return n
+
+
+## Onde vai estar depois de correr mais `metres`, pelo caminho que escolheu.
+func ahead(metres: float) -> Vector3:
+	var at := npc.global_position
+	for k in range(_i, _path.size()):
+		var d := at.distance_to(_path[k])
+		if d >= metres:
+			return at.lerp(_path[k], metres / d)
+		metres -= d
+		at = _path[k]
+	return at
 
 
 ## Metros de caminho pela frente.

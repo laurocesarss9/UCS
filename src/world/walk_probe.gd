@@ -56,3 +56,28 @@ static func clear(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3) -> b
 			return false
 		last = float(y)
 	return true
+
+
+## Como ir a pé de `a` a `b`, aqui perto: reto ou com um desvio só, contornando o que estiver no meio (um carro parado, uma
+## árvore, a quina de um muro). Vazio se nem assim dá: aí o caminho é o das calçadas (PedGraph).
+static func way(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3) -> PackedVector3Array:
+	if clear(space, a, b):
+		return PackedVector3Array([b])
+	var along := b - a
+	var side := Vector3(-along.z, 0.0, along.x).normalized()
+	var best := PackedVector3Array()
+	var least := INF
+	for t: float in [0.5, 0.25, 0.75]:
+		for off: float in [1.4, -1.4, 2.8, -2.8, 5.0, -5.0, 8.0, -8.0]:
+			var mid := a + along * t + side * off
+			var length := a.distance_to(mid) + mid.distance_to(b)
+			if length >= least or length > a.distance_to(b) * 1.6 + 2.0:
+				continue
+			var y: Variant = ground_y(space, mid)
+			if y == null:
+				continue
+			mid.y = float(y)
+			if clear(space, a, mid) and clear(space, mid, b):
+				least = length
+				best = PackedVector3Array([mid, b])
+	return best

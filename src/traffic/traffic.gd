@@ -757,7 +757,7 @@ func _look() -> void:
 		_note(n)
 	for id: String in WorldRegistry.entities:
 		var n := WorldRegistry.entities[id] as NPC
-		if n != null and n.visible:
+		if n != null and n.visible and n.seating == null:
 			_note(n)
 	var p := WorldRegistry.player as Player
 	if p != null and p.ride == null:

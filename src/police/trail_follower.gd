@@ -5,21 +5,28 @@ extends RefCounted
 ## sob custódia, por quem é acompanhado até algum lugar e por policiais aliados.
 ##
 ## Onde há espaço, anda meio passo ao lado do rastro (`side`), para não tapar a câmera; em beco
-## estreito volta para trás do líder.
+## estreito volta para trás do líder. Quem acompanha de igual para igual (`abreast`) anda no passo
+## do líder, sem ficar para trás, e troca de lado quando o seu não dá.
 
 const CRUMB := 0.35              # um ponto do rastro a cada tanto
 const MAX_CRUMBS := 400
+const ROOM := 1.5                # quem estava ao lado e vai para trás deixa o líder abrir esta distância
 
 var leader: Node3D
 var npc: NPC
 var gap := 1.25                  # distância que mantém do líder, pelo rastro
 var side := -0.55                # deslocamento lateral (negativo = esquerda de quem anda)
+var tight_gap := 0.0             # onde não cabe ao lado, fica a esta distância atrás (0 = a mesma)
 var max_speed := 4.5
+var abreast := false             # lado a lado: no passo do líder e de qualquer lado
 var stopped := false             # espera onde está
 
 var _trail := PackedVector3Array()
 var _side_now := 0.0
 var _side_timer := 0.0
+var _doubt := 0                  # vezes seguidas em que o lado pareceu ter mudado (livre ou não)
+var _lead := Vector3.INF         # onde o líder estava...
+var _pace := 0.0                 # ... e a que velocidade anda
 
 
 func _init(p_npc: NPC, p_leader: Node3D) -> void:
@@ -41,8 +48,22 @@ func trail_length() -> float:
 	return s + prev.distance_to(leader.global_position)
 
 
+## O mesmo para quem anda ao lado: conta no rumo do rastro, sem o afastamento para o lado.
+func _lag() -> float:
+	var s := 0.0
+	for i in _trail.size():
+		s += _trail[i].distance_to(_trail[i + 1] if i + 1 < _trail.size() else leader.global_position)
+	var out := _lateral(_trail[0])
+	var d := _trail[0] - npc.global_position
+	var across := absf(d.dot(out))
+	return s + maxf(0.0, d.dot(Vector3(out.z, 0.0, -out.x))) + maxf(0.0, across - absf(_side_now) - 0.3)
+
+
 func tick(delta: float) -> void:
 	var lp := leader.global_position
+	if abreast and _lead.is_finite():
+		_pace = lerpf(_pace, minf(lp.distance_to(_lead) / delta, max_speed), minf(1.0, delta * 8.0))
+	_lead = lp
 	var last := _trail[_trail.size() - 1] if not _trail.is_empty() else npc.global_position
 	if last.distance_to(lp) > CRUMB:
 		_trail.append(lp)
@@ -50,14 +71,15 @@ func tick(delta: float) -> void:
 			_trail.remove_at(0)
 	if stopped or _trail.is_empty():
 		return
-	var left := trail_length()
-	if left <= gap:
-		return
 	_side_timer -= delta
 	if _side_timer <= 0.0:
 		_side_timer = 0.2
-		_side_now = side if absf(side) > 0.01 and _side_free() else 0.0
-	var speed := clampf((left - gap) * 2.2, 0.35, max_speed)
+		_choose_side()
+	var left := _lag() if abreast and _side_now != 0.0 else trail_length()
+	var want := tight_gap if _side_now == 0.0 and tight_gap > 0.0 else gap
+	if left <= (want if _pace < 0.5 else CRUMB) or _side_now == 0.0 and tight_gap > 0.0 and left < ROOM:
+		return
+	var speed := clampf((_pace if _pace >= 0.5 else 0.0) + (left - want) * 2.2, 0.35, max_speed)
 	var budget := speed * delta
 	# avança pelos pontos do rastro; o último trecho vai com o deslocamento lateral
 	while not _trail.is_empty() and budget >= 0.0:
@@ -66,6 +88,24 @@ func tick(delta: float) -> void:
 			return
 		_trail.remove_at(0)
 		budget = -1.0
+
+
+## Ao lado ou atrás. Quem muda também de distância só troca quando tem certeza: um poste não é um beco.
+func _choose_side() -> void:
+	var now := 0.0
+	if absf(side) > 0.01:
+		if _side_free(side):
+			now = side
+		elif abreast and _side_free(-side):
+			now = -side
+	if now == _side_now:
+		_doubt = 0
+		return
+	_doubt += 1
+	var sure := 3 if now == 0.0 or _side_now == 0.0 or not _side_free(_side_now) else 8       # se este lado serve, sem pressa
+	if tight_gap <= 0.0 or _doubt >= sure:
+		_doubt = 0
+		_side_now = now
 
 
 func _lateral(at: Vector3) -> Vector3:
@@ -79,9 +119,9 @@ func _lateral(at: Vector3) -> Vector3:
 	return Vector3(-d.z, 0.0, d.x)
 
 
-func _side_free() -> bool:
+func _side_free(which: float) -> bool:
 	var at := _trail[0]
-	var off := _lateral(at) * (side + signf(side) * 0.3)
+	var off := _lateral(at) * (which + signf(which) * 0.3)
 	var q := PhysicsRayQueryParameters3D.create(at + Vector3(0, 0.7, 0), at + Vector3(0, 0.7, 0) + off, 1 | 8 | 32)
 	if not npc.get_world_3d().direct_space_state.intersect_ray(q).is_empty():
 		return false

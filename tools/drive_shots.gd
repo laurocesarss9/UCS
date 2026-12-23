@@ -114,6 +114,70 @@ func _dentro() -> void:
 	session.camera_rig.release_shot()
 
 
+## O parceiro: ao lado de Ventura, embarcando, no banco do carona (olhando a rua, falando e com o rádio) e descendo.
+## Na calçada do carona, alguns metros atrás do carro.
+func _curb_beside(c: Vehicle) -> Vector3:
+	var b := c.global_transform.basis
+	var at := c.door_point(1) + b.z * 9.0
+	for i in 30:
+		if not session.world.layout.is_carriageway(at.x, at.z):
+			break
+		at += b.x * 0.2
+	return at + b.x * 2.0 + Vector3(0, 0.2, 0)
+
+
+func _parceiro() -> void:
+	var partner := police.partner
+	player.teleport(_curb_beside(car), car.rotation.y)
+	await _seconds(0.6)
+	player.use_input_override = true
+	player.input_override = Vector2(0, -1)
+	player.walking = true
+	await _seconds(1.8)
+	await _shot("parceiro_1_a_pe")
+	player.walking = false
+	await _seconds(1.6)
+	await _shot("parceiro_1_correndo")
+	player.input_override = Vector2.ZERO
+	await _seconds(1.6)
+	await _shot("parceiro_1_parado")
+	player.use_input_override = false
+	await _seconds(1.0)
+	driving.enter(car)
+	await _until(func() -> bool: return partner.is_sitting_down(), 6.0)
+	await _seconds(0.12)
+	await _shot("parceiro_2_porta")
+	await _until(func() -> bool: return partner.is_riding() and driving.is_driving(), 6.0)
+	_drive(0.0, 0.0, true)
+	await _seconds(1.6)
+	var i := 0
+	var xf := car.global_transform
+	for v: Array in [[Vector3(0.2, 1.7, -4.0), Vector3(0.05, 1.05, 0.0), 30.0], [Vector3(2.6, 1.5, -1.8), Vector3(0.3, 1.1, 0.0), 34.0], [Vector3(-0.05, 1.42, 1.25), Vector3(0.3, 1.1, -0.9), 66.0]]:
+		i += 1
+		session.camera_rig.set_shot(xf * (v[0] as Vector3), xf * (v[1] as Vector3), 0.0, true, v[2])
+		await _seconds(0.25)
+		await _shot("parceiro_3_dentro_%d" % i)
+	partner.hold_radio(6.0)
+	await _seconds(0.8)
+	await _shot("parceiro_4_radio_1")
+	session.camera_rig.set_shot(xf * Vector3(0.2, 1.7, -4.0), xf * Vector3(0.05, 1.05, 0.0), 0.0, true, 30.0)
+	await _seconds(0.25)
+	await _shot("parceiro_4_radio_2")
+	session.camera_rig.release_shot()
+	_view(DriveCamera.View.CABIN)
+	await _seconds(0.6)
+	await _shot("parceiro_5_cabine")
+	_view(DriveCamera.View.NEAR)
+	driving.autopilot = {}
+	driving.leave()
+	await _until(func() -> bool: return partner.state == Partner.State.ALIGHT, 5.0)
+	await _seconds(0.45)
+	await _shot("parceiro_6_descendo")
+	await _until(func() -> bool: return partner.state == Partner.State.WALK, 6.0)
+	await _seconds(2.2)
+	await _shot("parceiro_7_ao_lado")
+
+
 func _descer() -> void:
 	await _board()
 	driving.autopilot = {}

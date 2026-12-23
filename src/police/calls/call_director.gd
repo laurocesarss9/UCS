@@ -200,7 +200,7 @@ func accept() -> void:
 	hold = -1.0          # o mesmo toque que atende não pode já ir desistindo
 	police.witnesses.begin()
 	police.radio_net.clear()
-	police.radio("aceite", [["ventura", CallBook.radio("aceite")]])
+	police.radio("aceite", [["ventura", CallBook.radio("aceite" if police.player.ride != null else "aceite_a_pe")]])
 	scene.accept()
 
 

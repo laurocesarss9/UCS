@@ -8,7 +8,8 @@ extends Node
 ## solta.
 ##
 ## Quem resiste sai da ficha da pessoa (orgulho, medo, calma) e da prisão ter motivo ou não — sem
-## motivo, muito mais gente resiste —, nunca da aparência. É um jogo de ritmo, não uma técnica.
+## motivo, muito mais gente resiste —, nunca da aparência. Com o parceiro por perto, menos gente tenta, e segurar é mais
+## fácil. É um jogo de ritmo, não uma técnica.
 
 signal touched(hit: bool)
 signal ended(held: bool)
@@ -21,6 +22,9 @@ const WIDTH := 0.2
 const WIDTH_MAX := 0.42
 const SPEED := 0.62                # idas e voltas por segundo
 const SPEED_MIN := 0.3
+const HELPED := 0.55               # vezes isto a chance de resistir, com o parceiro ao lado...
+const HELP_WIDTH := 1.4            # ... e a faixa e o marcador, se resistir mesmo assim
+const HELP_SPEED := 0.78
 const STAGGER := 1.1               # segundos que Ventura leva para se reequilibrar quando a pessoa se solta
 
 static var forced := -1            # testes: 0 = ninguém resiste, 1 = todo mundo resiste
@@ -46,8 +50,8 @@ var _idle := 0.0
 var _rng := RandomNumberGenerator.new()
 
 
-## Chance de alguém resistir à algema, de 0 a 1.
-static func chance(p: PersonFile, justified: bool, mood: String = "") -> float:
+## Chance de alguém resistir à algema, de 0 a 1. `helped`: o parceiro está junto.
+static func chance(p: PersonFile, justified: bool, mood: String = "", helped: bool = false) -> float:
 	if p.broke_free or mood == "congela":
 		return 0.0                 # já tentou, ou está paralisado de medo
 	var c := 0.04 + p.pride * 0.24 + (1.0 - p.calm) * 0.1 - p.fear * 0.08
@@ -57,13 +61,13 @@ static func chance(p: PersonFile, justified: bool, mood: String = "") -> float:
 		c += 0.08
 	if p.fled:
 		c -= 0.08                  # está sem fôlego
-	return clampf(c, 0.0, 0.6)
+	return clampf(c, 0.0, 0.6) * (HELPED if helped else 1.0)
 
 
-static func resists(p: PersonFile, justified: bool, mood: String = "") -> bool:
+static func resists(p: PersonFile, justified: bool, mood: String = "", helped: bool = false) -> bool:
 	if forced >= 0:
 		return forced == 1 and not p.broke_free
-	return randf() < chance(p, justified, mood)
+	return randf() < chance(p, justified, mood, helped)
 
 
 func begin(p_director: PoliceDirector, p_npc: NPC, p_person: PersonFile) -> void:
@@ -74,6 +78,9 @@ func begin(p_director: PoliceDirector, p_npc: NPC, p_person: PersonFile) -> void
 	player = director.player
 	_rng.randomize()
 	zone = _rng.randf_range(0.35, 0.65)
+	if director.partner.covers(npc):
+		width *= HELP_WIDTH
+		speed *= HELP_SPEED
 	npc.rig.look_target = null
 	npc.rig.pose = "resist"
 	player.rig.pose = "cuffing"

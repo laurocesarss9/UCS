@@ -28,7 +28,8 @@ enum Phase { ORDERED, IGNORED, HELD, TALKING, OVER }
 
 const DIALOGUE := "abordagem"
 const BY_SCENE := "cena"                 # desfecho decidido pelo chamado: as consequências são dele
-const LEAVE_RANGE := 17.0                # Ventura foi embora: a pessoa também vai
+const LEAVE_RANGE := 17.0                # Ventura foi embora: a pessoa também vai...
+const GUARD_RANGE := 90.0                # ... a não ser que o parceiro tenha ficado com ela
 const PATIENCE := {"coopera": 24.0, "duvida": 7.0, "reclama": 15.0, "congela": 28.0}
 ## Expressão do rosto por reação (FaceRig). Mostra o que a pessoa sente, nunca se ela deve algo.
 const FACES := {"coopera": "serio", "duvida": "surpresa", "reclama": "irritado", "congela": "medo", "ignora": "irritado", "foge": "medo"}
@@ -228,7 +229,7 @@ func _physics_process(delta: float) -> void:
 			# quem está sendo atendido não cansa enquanto Ventura vem chegando
 			if d < 4.0 and mood != "duvida":
 				_timer = maxf(_timer, 5.0)
-			if _timer <= 0.0 or d > LEAVE_RANGE:
+			if d > GUARD_RANGE or (_timer <= 0.0 or d > LEAVE_RANGE) and not director.partner.covers(npc):
 				npc.comment(PoliceText.line("reacao/cansou", person))
 				_finish("abandono" if orders > 0 and mood != "duvida" else "")
 		Phase.TALKING:
@@ -489,7 +490,7 @@ func _start_cuffs() -> void:
 	_say("resposta", "ventura", PoliceText.line("ventura/algemar/" + ("motivo" if just else ""), person,
 		{"motivo_conducao": ground_text()}), "r2")
 	_say("r2", "pessoa", PoliceText.line("resposta/conduzir_justo" if just else "resposta/conduzir_abuso", person), "r3")
-	_will_resist = Struggle.resists(person, just, mood)
+	_will_resist = Struggle.resists(person, just, mood, director.partner.covers(npc))
 	# numa disputa, quem decide quando a cena acaba é ela
 	_say("r3", "", "", "end", {"hold": 600.0 if _will_resist else CUFF_TIME, "shot": "wide", "stage": "algemas"})
 	_to_custody = true

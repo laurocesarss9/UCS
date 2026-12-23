@@ -72,6 +72,8 @@ func _stage(where: Vector3, id: Dictionary, habit: Motorist.Habit = Motorist.Hab
 	await _seconds(0.4)
 	session.driving.enter(car)
 	await _until(func() -> bool: return session.driving.phase == Driving.Phase.DRIVING, 5.0)
+	if police.partner.npc != null:
+		await _until(police.partner.is_riding, 8.0)
 	var l: RoadNetwork.Lane = traffic.net.nearest(where).lane
 	var at := clampf(RoadNetwork.project(l, where), 4.0, l.length - 60.0) if l.length > 64.0 else 4.0
 	car.place(l.at(at) + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir(l.dir))

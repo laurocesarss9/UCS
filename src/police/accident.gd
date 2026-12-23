@@ -190,8 +190,40 @@ func _step_help(delta: float) -> void:
 	var gender := Appearance.gender_of((d.npc as NPC).rig.appearance, (d.npc as NPC).person_seed)
 	_speak(d, "direcao/vitima_f" if gender == "f" else "direcao/vitima")
 	GameState.service_count("socorros")
-	if not is_open():
+	_wrap_up()
+
+
+## Todos atendidos: acabou.
+func _wrap_up() -> void:
+	if not is_open() and _help.is_empty():
 		_finish("socorreu" + ("_fuga" if is_fugitive() else ("_grave" if grave else "")))
+
+
+## Com mais de uma pessoa no chão, a que Ventura não está socorrendo (`current`: a que o parceiro já escolheu). Nulo: a que
+## sobrou é com Ventura.
+func spare_victim(current: NPC = null) -> NPC:
+	var open := victims.filter(func(d: Dictionary) -> bool: return not d.helped and float(d.t) >= 1.0)
+	var mine: Variant = _help.get("victim")
+	if current != null and (mine == null or mine.npc != current) and open.any(func(d: Dictionary) -> bool: return d.npc == current):
+		return current
+	if open.size() < 2 and mine == null:
+		return null
+	open.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return player.global_position.distance_to((a.npc as NPC).global_position) > player.global_position.distance_to((b.npc as NPC).global_position))
+	for d: Dictionary in open:
+		if mine == null or d.npc != mine.npc:
+			return d.npc
+	return null
+
+
+## O parceiro cuidou desta pessoa.
+func helped_by_partner(n: NPC) -> void:
+	for d in victims:
+		if d.npc == n and not d.helped:
+			d.helped = true
+			GameState.service_count("socorros")
+			_wrap_up()
+			return
 
 
 # ------------------------------------------------------------------ fim

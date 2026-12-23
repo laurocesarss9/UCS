@@ -1,7 +1,8 @@
 {
   "_doc": "Chamados da Central (src/police/calls). Cada tipo tem título, horário em que faz sentido, falas do rádio, diálogos e desfechos. Nos diálogos, o orador é a chave de uma pessoa da cena; os marcadores {chave.nome}, {chave.o}, {chave.ele}, {chave.Ele}, {chave.dele}, {chave.senhor}, {chave.os}, {chave.um} saem da ficha dela. Escolhas: 'se' exige uma marca da cena ('!marca' = que ela não exista), 'uma_vez' some depois de usada, 'act' é tratado pela cena: 'fim:x' encerra com o desfecho x, 'marca:x' guarda a marca x.",
   "radio": {
-    "aceite": ["Carcará 14, copiado. Tô a pé, chego já.", "Central, Carcará 14 a caminho.", "Copiado. Carcará 14 assume essa."],
+    "aceite": ["Central, Carcará 14 a caminho.", "Copiado. Carcará 14 assume essa."],
+    "aceite_a_pe": ["Carcará 14, copiado. Tô a pé, chego já.", "Central, Carcará 14 a caminho.", "Copiado. Carcará 14 assume essa."],
     "resposta_recusa": ["Copiado, Carcará 14. Vou passar pra outra equipe."],
     "sem_resposta": ["Sem resposta de quem tá perto. Outra equipe assume."],
     "pedir": ["Central, Carcará 14 na escuta. Tem alguma coisa aqui por perto?"],

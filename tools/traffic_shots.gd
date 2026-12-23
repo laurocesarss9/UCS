@@ -128,6 +128,11 @@ func _parada() -> void:
 	await _until(func() -> bool: return stop.phase == TrafficStop.Phase.TALKING, 5.0)
 	await _seconds(1.4)
 	await _shot("parada_5_abertura")
+	if police.partner.npc != null:
+		var side := stop.curb_side()
+		session.camera_rig.set_shot(stop.car.to_global(Vector3(side * 4.2, 1.9, 5.6)), stop.car.to_global(Vector3(-side * 0.4, 1.0, -0.4)), 0.0, true, 52.0)
+		await _seconds(0.3)
+		await _shot("parada_5b_parceiro")
 	await _line_by("driver", "parada_6_motorista")
 	await _until_choice()
 	await _seconds(0.9)
@@ -141,6 +146,12 @@ func _parada() -> void:
 	await _until(func() -> bool: return stop.phase == TrafficStop.Phase.ON_FOOT, 20.0)
 	await _seconds(0.4)
 	await _shot("parada_9_calcada")
+	if police.partner.npc != null:
+		await _seconds(2.5)
+		session.camera_rig.set_shot(stop.npc.global_position + Vector3(3.6, 1.9, 4.4), stop.npc.global_position + Vector3(0.0, 1.1, 0.0), 0.0, true, 52.0)
+		await _seconds(0.3)
+		await _shot("parada_9b_parceiro")
+		session.camera_rig.release_shot()
 
 
 ## Quem não para: a arrancada, a viatura colada nele, um tranco, a busca e o carro escondido. MOTIVO (medo, furto,

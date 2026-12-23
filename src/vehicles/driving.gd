@@ -85,6 +85,7 @@ func enter(v: Vehicle) -> void:
 	police.gunplay.holster(true)
 	_door = car.visual.door_of(0)
 	player.glide_to(car.door_point(0), 2.4)
+	police.partner.board(car)
 
 
 func _sit() -> void:
@@ -128,6 +129,7 @@ func _get_out() -> void:
 	AudioManager.play_sfx_3d("carro_porta_abre", car.door_point(0), -4.0)
 	player.set_control(false)
 	camera_rig.follow_vehicle(null)
+	police.partner.alight()
 
 
 ## Solta os comandos e o motor. As luzes da sirene ficam; o som, não.
@@ -178,6 +180,7 @@ func abandon() -> void:
 		player.step_out(v.exit_spot(), v.rotation.y)
 	_finish()
 	v.linear_velocity = Vector3.ZERO
+	police.partner.regroup()
 	left.emit(v)
 
 
@@ -232,6 +235,10 @@ func _drive(delta: float) -> void:
 	hint_t = maxf(0.0, hint_t - delta)
 	var inside := camera_rig.drive.is_cabin() and camera_rig.mode == "follow"
 	_show_driver(not inside, not (inside and camera_rig.drive.is_facing_back()))
+	if police.partner.is_sitting_down() and absf(car.speed) < 3.0:
+		car.accel = 0.0                    # ele está com a porta aberta: não arranca agora
+		car.handbrake = true
+		return
 	if not autopilot.is_empty():
 		car.accel = float(autopilot.get("accel", 0.0))
 		car.steer_input = float(autopilot.get("steer", 0.0))

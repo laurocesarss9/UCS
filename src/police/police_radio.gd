@@ -1,13 +1,15 @@
 class_name PoliceRadio
 extends Node
 ## Rádio do Grupamento: falas curtas em sequência, na legenda, com chiado. Não prende o jogador
-## (ao contrário de um diálogo); se uma conversa começa no meio, a fila espera ela acabar.
+## (ao contrário de um diálogo); se uma conversa começa no meio, a fila espera ela acabar. Com Ventura ao volante,
+## quem fala pela viatura é o parceiro, se houver um no banco do carona.
 
 signal finished(id: String)
 
 const GAP := 0.35
 
 var player: Player
+var partner: Partner
 var _queue: Array[Dictionary] = []      # {id, who, text, last}
 var _timer := 0.0
 
@@ -47,11 +49,15 @@ func _process(delta: float) -> void:
 		return
 	var l: Dictionary = _queue.pop_front()
 	var t := DialogueManager.reading_time(l.text)
-	DialogueManager.bark(l.who, l.text)
 	_timer = t + GAP
-	if l.who == "ventura":
-		player.gesture("radio", t)
-	else:
+	if l.who != "ventura":
+		DialogueManager.bark(l.who, l.text)
 		AudioManager.play_sfx("radio_chiado", -9.0)
+	elif partner != null and partner.is_riding():
+		DialogueManager.bark(partner.npc.character_key, l.text)
+		partner.hold_radio(t)
+	else:
+		DialogueManager.bark("ventura", l.text)
+		player.gesture("radio", t)
 	if l.last:
 		finished.emit(l.id)

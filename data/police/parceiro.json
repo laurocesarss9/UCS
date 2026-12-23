@@ -1,0 +1,494 @@
+{
+  "_doc": "O que o parceiro de patrulha diz (PartnerTalk). \"dica\": o conselho quando Ventura pergunta, conforme a situação. \"desfecho\": a opinião depois de cada ocorrência, pela chave das consequências (\"chamados\": tipo e desfecho). \"conversas\": diálogos de viatura, um por vez, sem repetir até acabarem; \"onde\" (bairro) e \"quando\" (noite, chuva) são condições, e \"depois\" é a conversa que precisa ter vindo antes. \"_a_pe\": a versão da fala para quando os dois estão a pé. {na_rua}: \"na Rua X\".",
+  "menu": {
+    "abertura": [
+      "Fala, novato.",
+      "Diz.",
+      "Tô ouvindo. O ouvido direito é o melhor."
+    ],
+    "espera": [
+      "Espero. Mas não demora, que meu joelho conta as horas.",
+      "Fico aqui. De olho em você e na viatura."
+    ],
+    "vem": [
+      "Já não era sem tempo.",
+      "Vamos."
+    ],
+    "base": [
+      "Tá bom, soldado. Vou pra base. Se precisar, tem rádio. Se não precisar, também.",
+      "Sozinho? Tá. Mas volta inteiro, que eu não quero treinar outro."
+    ],
+    "chama": [
+      "Deixa eu só terminar este café. ...Pronto. Vamos.",
+      "Achei que não ia chamar. Bora."
+    ]
+  },
+  "carro": {
+    "entrou": [
+      "Cinto, novato.",
+      "Bora. E olha a rua, não o rádio.",
+      "Banco do carona. O melhor lugar da polícia."
+    ],
+    "esqueceu": [
+      "Ô! Ventura! Falta gente nesse carro!",
+      "Ei! Novato! ...Não acredito."
+    ],
+    "esquecido": [
+      "Carcará 14 na escuta? Aqui é o resto do Carcará 14, parado {na_rua}.",
+      "Ventura, você esqueceu uma coisa {na_rua}. Usa bigode."
+    ],
+    "ventura": [
+      "Já volto, sargento.",
+      "Desculpa, sargento. Tô voltando."
+    ],
+    "voltou": [
+      "Achei que ia terminar o plantão a pé.",
+      "Conta as cabeças antes de arrancar. São duas. Não é difícil."
+    ],
+    "carona": [
+      "Peguei carona com outra viatura. O motorista também não olha pra trás. Deve ser a geração.",
+      "Cheguei. Da próxima vez, espera eu fechar a porta."
+    ]
+  },
+  "pe": {
+    "correndo": [
+      "Devagar! Eu já corri tudo que tinha pra correr.",
+      "Vai indo, vai indo... eu chego."
+    ],
+    "quase": [
+      "Ô! Eu ainda não me aposentei!",
+      "Ventura! Sou eu! Do seu lado!"
+    ],
+    "plateia": [
+      "Pessoal, um passo pra trás, por favor. Dá espaço.",
+      "Tá tudo sob controle, gente. Só preciso de um pouco de calçada."
+    ],
+    "resiste": [
+      "Eu seguro deste lado. Fala com calma.",
+      "Tô aqui também. Ninguém precisa se machucar."
+    ],
+    "ferido": [
+      "Eu fico com esta pessoa. Cuida da outra.",
+      "Deixa comigo este aqui."
+    ]
+  },
+  "direcao": {
+    "batida": [
+      "Ô! O carro é do Estado, mas o pescoço é meu.",
+      "Pronto. Mais um papel pra preencher.",
+      "Tinha rua dos dois lados, novato."
+    ],
+    "batida_forte": [
+      "Meu Deus do céu! Tá inteiro? ...Eu também. Acho.",
+      "Para. Para um segundo. Todo mundo vivo?"
+    ],
+    "susto": [
+      "Olha a pessoa! A rua é deles também!",
+      "Devagar, Ventura! Isso é gente, não é cone."
+    ],
+    "sinal": [
+      "Esse sinal tava vermelho, viu? Sem sirene, ele vale pra gente também.",
+      "Vermelho. A gente multa os outros por isso."
+    ],
+    "rapido": [
+      "Tem alguém fugindo que eu não vi? Então tira o pé.",
+      "A pressa é de quem? Minha não é."
+    ],
+    "contramao": [
+      "Contramão, novato. A gente tá do lado errado da rua.",
+      "Tá vindo todo mundo de frente. O errado somos nós."
+    ],
+    "calcada": [
+      "Calçada é de quem anda a pé. Volta pra rua.",
+      "Aqui não passa carro. Passa avó com sacola."
+    ],
+    "capotou": [
+      "Tá tudo de cabeça pra baixo. Igual ao meu plantão.",
+      "...Sai devagar. E não conta isso pra ninguém."
+    ],
+    "sirene": [
+      "Vai pra onde com essa sirene? Desliga, que tem gente querendo conversar.",
+      "Sirene à toa vira barulho. Depois, quando precisa, ninguém sai da frente."
+    ],
+    "amassada": [
+      "Essa viatura tá pedindo arrego. Leva na oficina da base.",
+      "Tem alguma coisa batendo embaixo do meu pé. Passa na base."
+    ]
+  },
+  "lugar": {
+    "praia": [
+      "Olha essa orla. Vinte e três anos de farda e eu ainda reduzo pra olhar.",
+      "Praia em dia de sol é a maior ocorrência da cidade: celular sumido, criança perdida e casal brigando."
+    ],
+    "princesa": ["A Princesa acorda antes da gente e dorme depois. Aqui já me viram de bigode preto."],
+    "centro": ["Centro Velho. De dia, não cabe. De noite, sobra."],
+    "arcos": ["Nos Arcos, metade veio dançar e a outra metade veio vender cerveja. A gente veio pra ninguém atrapalhar nenhuma das duas."],
+    "sabia": ["O seu morro. Aqui você fala, e eu fico quieto. Aproveita."]
+  },
+  "clima": {
+    "chuva": [
+      "Chuva. Rua lavada escorrega: freia antes.",
+      "Agora ninguém enxerga ninguém. Farol aceso e paciência."
+    ],
+    "noite": ["Acendeu a cidade. Daqui pra frente todo mundo é silhueta: olha duas vezes antes de achar alguma coisa."]
+  },
+  "chamado": {
+    "aceitou": [
+      "Bora. Ninguém liga pra gente quando tá tudo bem.",
+      "Eu anoto o endereço, você dirige."
+    ],
+    "aceitou_a_pe": [
+      "Bora. Ninguém liga pra gente quando tá tudo bem.",
+      "Vamos de viatura, que o meu joelho agradece."
+    ],
+    "chegou": ["É aqui. Encosta sem pressa e desce olhando."],
+    "chegou_a_pe": ["Chegamos. Você fala, eu olho em volta."]
+  },
+  "perseguicao": {
+    "perto": [
+      "Tá com ele. Não precisa encostar, só não deixa respirar.",
+      "Isso, assim. Ele cansa antes da gente."
+    ],
+    "busca": [
+      "Perdemos. Desliga a sirene: quem se esconde tá ouvindo a gente.",
+      "Sumiu. Vai devagar e sem barulho. Olha a placa, não o carro."
+    ],
+    "risco": [
+      "Tem gente na rua, Ventura! A placa a gente já tem. Pensa nisso.",
+      "Alguém vai se machucar! Vale a pena?"
+    ],
+    "tranco": [
+      "Calma! Isso aqui não é parque de diversão!",
+      "Na pancada, não! Tem gente dentro daquele carro!"
+    ],
+    "parou": [
+      "Parou. Agora respira: os dois lados tão assustados.",
+      "Acabou. Desce devagar e fala baixo."
+    ],
+    "a_pe": [
+      "Vai, vai! Eu corto por fora!",
+      "Corre você, que é novo! Eu dou a volta!"
+    ],
+    "cercou": [
+      "Acabou a rua. Respira. Ninguém vai te machucar.",
+      "Chega. Olha pra mim. Já acabou."
+    ],
+    "perdeu": [
+      "Sumiu. Olha a roupa, não a cara: a cara todo mundo esconde.",
+      "Alguém viu passar. Pergunta com educação que contam."
+    ],
+    "dobrou": [
+      "Dobrou {na_rua}! Tô vendo!",
+      "É {na_rua}, Ventura! Não perdi de vista!"
+    ],
+    "achou": [
+      "Ventura! Ali! Já vi quem é!",
+      "Tá ali, ó. Andando como quem não quer nada."
+    ],
+    "pegou": [
+      "Eu tô... só um... minuto. Fala você.",
+      "Vinte anos atrás eu chegava primeiro. Vinte e cinco, vai."
+    ]
+  },
+  "dica": {
+    "livre": [
+      "Quem corre pode estar só com medo. Alcança primeiro, julga depois.",
+      "Parou alguém sem motivo? Pede desculpa e explica. A rua guarda quem explica.",
+      "A placa fala antes do motorista. Pergunta pra Central e escuta a resposta inteira.",
+      "Sirene abre caminho, mas também assusta. Se não tem pressa, desliga o som.",
+      "Rádio quieto? Chama a Central. Às vezes ela tá segurando coisa pequena pra quem perguntar.",
+      "Prometeu voltar, volta. Gente daqui conta promessa como quem conta troco.",
+      "Passa na base quando puder. Lá tem curativo, e a oficina faz milagre com essa viatura."
+    ],
+    "som_alto": ["Ouve quem ligou e ouve quem tá na festa. Quase sempre dá pra todo mundo dormir e cantar parabéns."],
+    "discussao": ["Separa os dois e ouve um de cada vez. Quem fala primeiro não é quem tem razão."],
+    "furto": ["Olha o que levaram antes de olhar quem levou. Comida e remédio contam outra história."],
+    "perdida": ["Anda no passo da pessoa. Ela já tá perdida, não precisa ficar com pressa também."],
+    "mal_subito": ["Fica junto, fala com calma e abre espaço. Quem entende do assunto tá vindo na ambulância."],
+    "ronda": ["Ronda é pra ver e pra ser visto. Dá bom-dia. Quem te conhece te avisa."],
+    "denuncia": ["Denúncia anônima é bilhete sem assinatura. Olha de longe primeiro. Às vezes a pessoa só tá esperando o ônibus."],
+    "assalto": ["Olha bem pra mão antes de qualquer coisa. E conversa. Arma com quem tá com medo é a pior que existe."],
+    "parada": ["Educação e paciência. A maioria só esqueceu de pagar alguma coisa."],
+    "parada_queixa": ["Carro com queixa não quer dizer ladrão no volante. Pergunta de quem é antes de pensar em algema."],
+    "parada_fugiu": ["Fugiu, mas parou. Pergunta por quê. Tem mais gente com medo de blitz do que você imagina."],
+    "abordagem": ["Explica por que parou. Escuta. Só depois decide."],
+    "fuga_a_pe": ["A roupa e o rumo. É isso que as pessoas lembram. Pergunta pra quem viu passar."],
+    "custodia": ["Já tá com algema, já acabou. Daqui pra frente é só respeito."],
+    "acidente": ["Primeiro a pessoa no chão. Depois o resto do mundo."],
+    "batida": ["Conversa e assume o que for nosso. Bater, qualquer um bate. Sumir é que é feio."],
+    "confronto": ["Ninguém precisa sair daqui numa maca. Fala com quem manda."]
+  },
+  "desfecho": {
+    "conversa_gentil": ["Viu? Trinta segundos de educação e ninguém perdeu o dia."],
+    "conversa_seca": ["Podia ter explicado por que parou. Não custa nada, e fica."],
+    "conversa_motivo": ["Tinha por que perguntar, perguntou e liberou. Redondo."],
+    "revista_gentil": ["Pediu desculpa. Já é mais do que eu fazia na sua idade."],
+    "revista_seca": ["Revista sem motivo não acha nada e perde muito, novato."],
+    "revista_motivo_gentil": ["Explicou o que tava fazendo enquanto fazia. Isso não tá no manual, e devia."],
+    "revista_motivo_seca": ["Motivo você tinha. Faltou só dizer qual."],
+    "apreensao": ["Levou o problema e deixou a pessoa. Tem dia que é isso."],
+    "pendencia_ignorada": ["Eu ouvi o que a Central falou, Ventura. Vou fingir que o rádio falhou. Uma vez."],
+    "conducao_justa": ["Tinha motivo e teve respeito. É assim que se assina um papel."],
+    "conducao_achado_fraco": ["Achou sem ter por que procurar. Qualquer defensor desfaz isso antes do almoço."],
+    "conducao_abusiva": ["E o motivo? Eu fiquei procurando o tempo todo. Vão perguntar isso pra você."],
+    "soltura": ["Algema não é pergunta. Só se põe quando já se tem a resposta."],
+    "abandono": ["Deixou a pessoa ali plantada. Ela também tinha pra onde ir."],
+    "fuga_custodia": ["Foi embora quem tava na sua guarda. Disso a Major não esquece."],
+    "fuga_conversa_gentil": ["Correu de medo e saiu conversando. Não vai pra estatística nenhuma, mas conta."],
+    "fuga_conversa_seca": ["Soltou, tá certo. Só faltou perguntar de onde vinha tanto medo."],
+    "fuga_escapou": ["Foi embora. Acontece. Eu já perdi gente mais lenta."],
+    "promessa_cumprida": ["Voltou. Sabe quantos voltam? ...Pois é."],
+    "promessa_quebrada": ["Você disse que passava lá. Alguém ficou olhando pra esquina hoje."],
+    "resistencia": ["Passou. Da próxima vez, fala mais e segura menos."],
+    "perigosa": ["Tá todo mundo pulando da nossa frente. Isso não é respeito, é susto."],
+    "socorreu": ["Você parou. Eu já andei com gente que não parava. ...Amanhã a gente fala de velocidade."],
+    "socorreu_grave": ["Fez o que dava pra fazer depois. O que eu preciso que você aprenda é o antes."],
+    "fugiu": ["Eu não vou escrever que não vi, Ventura. Não me pede isso."],
+    "socorreu_fuga": ["O outro fugiu e você ficou. Escolheu certo."],
+    "seguiu_fuga": ["Ficou uma pessoa no chão lá atrás. Nenhuma placa vale isso."],
+    "batida_assumiu": ["Assumiu na frente de todo mundo. Dói no bolso e faz bem pro nome."],
+    "batida_registrou": ["Registrou direitinho. Papel chato é o que protege todo mundo, até a gente."],
+    "batida_empurrou": ["A culpa era nossa, e quem tava no outro carro sabe."],
+    "batida_chamado": ["Avisou a Central e seguiu. Depois a gente volta lá e assina."],
+    "batida_fugiu": ["A gente bateu e foi embora. Se fosse outro, você ia atrás."],
+    "imprudente": ["Daqui a pouco a oficina vai pôr o seu nome na porta."],
+    "bateu_viatura": ["Bateu justo nos nossos. Isso vai virar história na base."],
+    "bateu_ambulancia": ["Era uma ambulância, novato. Uma ambulância."],
+    "orientou": ["Orientou em vez de multar. Esse aí vai regularizar, aposto um café."],
+    "multou": ["Multa certa não precisa de cara feia. Foi bem."],
+    "multou_sem_motivo": ["Multou por quê? Se eu não sei, a pessoa também não sabe."],
+    "liberou": ["Parou, conferiu, liberou. Nem todo carro tem história."],
+    "deixou_passar": ["Viu e não disse nada. Nem bronca, nem conselho. Pra que parou?"],
+    "reteve": ["O carro não podia rodar. Amanhã vão agradecer. Hoje, não."],
+    "reteve_furto": ["Tem alguém que vai receber uma ligação boa hoje."],
+    "suborno_recusou": ["Recusou sem fazer teatro. Gostei."],
+    "suborno_registrou": ["Botou no papel. Vai ter gente te olhando torto por isso. Deixa olhar."],
+    "suborno_aceitou": ["Eu vi, Ventura. Tô velho demais pra não ver. Do meu lado, não faz mais isso."],
+    "largou": ["Mandou parar e foi embora. A pessoa tá lá até agora, achando que fez alguma coisa."],
+    "nao_parou": ["Perdemos esse de vista. Tem mais carro no mundo."],
+    "fuga_alcancou": ["Alcançou sem machucar ninguém. É mais difícil do que parece."],
+    "fuga_alcancou_batendo": ["Parou na pancada. Podia ter parado em cima de alguém."],
+    "fuga_carro_escapou": ["Escapou o carro. A placa, não."],
+    "fuga_desistiu": ["Largou? Tá. A placa dorme no sistema. Quem fugiu não dorme hoje."],
+    "fuga_desistiu_risco": ["Fez certo em largar. Carro se acha depois. Gente, não."],
+    "fuga_carro_vazio": ["Carro vazio também é resposta. Só falta a pergunta."],
+    "fuga_acolheu_medo": ["Fugiu de farda porque já viu farda falsa. Não dá pra culpar."],
+    "fuga_acolheu_propina": ["Anotou com o seu nome? ...Tem coragem que não sai no jornal."],
+    "conversa": ["Ninguém atirou. Guarda este dia, novato. Eu vou guardar."],
+    "rendicao": ["Todo mundo de mão pra cima e ninguém no chão. É assim que se volta pra casa."],
+    "feridos": ["Tem gente machucada, mas viva. Respira. Você também."],
+    "fugiram": ["Foram embora. Melhor longe do que no chão."],
+    "brinquedo": ["Arma de brinquedo. E a gente quase não esperou pra descobrir."],
+    "grave": ["Demoramos pra socorrer. Isso fica com a gente."],
+    "engano": ["Era de brinquedo. ...Senta um pouco, Ventura."],
+    "arma_em_punho": ["Guarda isso. Não tem ninguém aqui que mereça ver isso."],
+    "disparo_sem_motivo": ["O que foi isso?! Guarda essa arma. Agora."],
+    "chamados": {
+      "som_alto": {
+        "acordo": ["Vizinho falando com vizinho. Isso dura mais que multa."],
+        "combinado": ["Combinado com hora marcada. É o que segura uma rua."],
+        "ordem": ["Acabou a festa. Vão lembrar da gente no próximo aniversário."],
+        "apreensao": ["Levou a caixa de som. No papel, perfeito. Na rua, sei não."]
+      },
+      "discussao": {
+        "justo": ["Ouviu os dois até o fim. Metade das brigas acaba aí."],
+        "torto": ["Acabou, mas não resolveu. Amanhã a gente volta aqui."],
+        "separados": ["Cada um pro seu canto. Às vezes é o que dá pra hoje."],
+        "conduzidos": ["Os dois na delegacia por causa disso? O delegado vai adorar."],
+        "sozinhos": ["Deixamos os dois se entenderem sozinhos. Não se entenderam."]
+      },
+      "furto": {
+        "conduzido": ["Coisa devolvida, papel assinado. Esse foi redondo."],
+        "conduzido_fome": ["Levou preso quem pegou comida. Tá na lei. Eu é que vou jantar mal hoje."],
+        "devolvido": ["Voltou pro dono e ninguém dormiu preso. Tem dia que a conta fecha."],
+        "pago": ["Você pagou do seu bolso. ...Não conta pra Major. Eu rachava com você."],
+        "sumiu": ["Sumiu no meio do povo. Acontece com os melhores. Comigo, muito."],
+        "vista_grossa": ["Você achou quem pegou. Eu vi que você achou. Pelo menos me diz por quê."]
+      },
+      "perdida": {
+        "entregue": ["Olha a cara da família. É por isso que eu ainda não pedi baixa."],
+        "sozinha": ["A pessoa continuou perdida, Ventura. Só que agora por nossa conta."]
+      },
+      "mal_subito": {
+        "bom": ["Ficou junto até chegar gente. É isso."],
+        "medio": ["Entregou pra quem sabe. Tá bom."],
+        "ruim": ["Com calma, novato. Quem tá passando mal copia a cara de quem chega."],
+        "tarde": ["Chegamos depois. Nem sempre dá."]
+      },
+      "ronda": {
+        "feita": ["Três bons-dias e um café oferecido. Ronda boa é isso."],
+        "parcial": ["Meia ronda. A outra metade da rua ficou esperando."]
+      },
+      "denuncia": {
+        "observada": ["Olhou, viu que não era nada e seguiu. Ninguém nem soube que foi suspeito."],
+        "esclarecida": ["Conversou, esclareceu, liberou. E ninguém passou vergonha."],
+        "seca": ["Não era nada. Um pedido de desculpa cabia."],
+        "excesso": ["Um telefonema sem nome virou aquilo tudo? Pesa antes, novato."]
+      },
+      "assalto": {
+        "relatorio_inteiro": ["Contou a história inteira. Dá mais trabalho e faz mais justiça."],
+        "relatorio_seco": ["Relatório curto. Tudo verdade, e falta um monte."],
+        "ronda_prometida": ["Prometeu voltar no fim da tarde. Eu te lembro."],
+        "registrado": ["Registrado, e todo mundo de pé. Vamos."],
+        "pista_cobranca": ["Porto Novo de novo. Esse nome tá aparecendo demais."],
+        "calou": ["Ficou com medo de falar. Não insiste: medo também tem memória."],
+        "com_feridos": ["Todo mundo vivo. Hoje isso tem que bastar."],
+        "fugiram": ["Foram embora com o dinheiro. Pelo menos foram embora."]
+      }
+    }
+  },
+  "corta": [
+    "Depois eu conto.",
+    "Segura essa história."
+  ],
+  "retoma": [
+    "Onde é que a gente tava? Ah.",
+    "Voltando ao assunto."
+  ],
+  "conversas": [
+    {
+      "id": "cafe",
+      "falas": [
+        ["pacheco", "Vinte e três anos de polícia. Sabe o que mais mudou, novato?"],
+        ["ventura", "As viaturas?"],
+        ["pacheco", "O café. Antes a padaria dava. Depois passou a cobrar. Agora quer dar de novo, e eu pago do mesmo jeito."],
+        ["ventura", "Por quê?"],
+        ["pacheco", "Porque café de graça é a dívida mais cara que existe."]
+      ]
+    },
+    {
+      "id": "joelho",
+      "falas": [
+        ["pacheco", "Esse joelho aqui ficou na Ladeira do Sabiá, atrás de um rapaz que levou um rádio de pilha."],
+        ["ventura", "Pegou?"],
+        ["pacheco", "O rádio, peguei. O rapaz hoje tem uma oficina. Conserta o meu carro e me cobra o dobro."],
+        ["ventura", "E o senhor paga?"],
+        ["pacheco", "Pago. Ele também pagou."]
+      ]
+    },
+    {
+      "id": "curso",
+      "falas": [
+        ["pacheco", "Primeiro da turma, hein? O que ensinam hoje em dia?"],
+        ["ventura", "Direito, primeiros socorros, abordagem, trânsito..."],
+        ["pacheco", "E conversa? Quantas aulas de conversa?"],
+        ["ventura", "Uma."],
+        ["pacheco", "Uma. ...Então presta atenção no resto do curso, que é aqui."]
+      ]
+    },
+    {
+      "id": "mae",
+      "falas": [
+        ["pacheco", "Sua mãe ainda mora no Sabiá?"],
+        ["ventura", "Na mesma casa. Já ofereci alugar uma coisa aqui embaixo. Ela não desce."],
+        ["pacheco", "E deve dizer que quem tem que subir é você."],
+        ["ventura", "Com essas palavras."],
+        ["pacheco", "Então sobe. De folga, de dia e sem essa farda."]
+      ]
+    },
+    {
+      "id": "caio",
+      "depois": "mae",
+      "falas": [
+        ["pacheco", "E o seu irmão? Caio, não é? Ainda joga bola?"],
+        ["ventura", "Faz tempo que não."],
+        ["pacheco", "Hum. Pergunta errada."],
+        ["ventura", "Não. Só... outro dia, sargento."],
+        ["pacheco", "Outro dia."]
+      ]
+    },
+    {
+      "id": "major",
+      "falas": [
+        ["ventura", "A Major sempre foi assim?"],
+        ["pacheco", "Assim como? De perguntar duas vezes?"],
+        ["ventura", "É."],
+        ["pacheco", "Já foi pior: perguntava três. A Helena entrou depois de mim e chegou na frente. Ela estudou. Eu fiquei na rua."],
+        ["ventura", "Se arrepende?"],
+        ["pacheco", "Da rua? Nunca. De não ter estudado, toda prova da minha filha."]
+      ]
+    },
+    {
+      "id": "turista",
+      "onde": "praia",
+      "falas": [
+        ["pacheco", "Uma vez um turista me pediu pra segurar a mochila dele. Ali, no calçadão."],
+        ["ventura", "E o senhor segurou?"],
+        ["pacheco", "Segurei. Ele entrou no mar. Quarenta minutos de farda, no sol, com uma mochila de girafa na mão."],
+        ["ventura", "Ele voltou?"],
+        ["pacheco", "Voltou e me deu um chaveiro. Tá na minha chave até hoje."]
+      ]
+    },
+    {
+      "id": "medo",
+      "falas": [
+        ["ventura", "O senhor ainda sente medo?"],
+        ["pacheco", "Toda vez que abro a porta da viatura."],
+        ["ventura", "Depois de vinte e três anos?"],
+        ["pacheco", "É por causa dele que foram vinte e três. Quem perde o medo começa a achar que todo mundo é inimigo."]
+      ]
+    },
+    {
+      "id": "filha",
+      "falas": [
+        ["pacheco", "Minha filha passou pra enfermagem. Universidade pública."],
+        ["ventura", "Parabéns, sargento!"],
+        ["pacheco", "Ela diz que escolheu cuidar de quem eu trago. Passei uma semana pensando se aquilo era elogio."],
+        ["ventura", "E era?"],
+        ["pacheco", "Perguntei. Ela riu. Acho que era."]
+      ]
+    },
+    {
+      "id": "quem_trabalha",
+      "quando": "noite",
+      "falas": [
+        ["pacheco", "De noite a cidade mostra quem trabalha. Porteiro, padeiro, motorista, enfermeira."],
+        ["ventura", "E a gente."],
+        ["pacheco", "E a gente. Só que todo mundo torce pra não precisar ver a gente."],
+        ["ventura", "Minha mãe diz isso do pronto-socorro."],
+        ["pacheco", "Então ela entende o serviço melhor que muito oficial."]
+      ]
+    },
+    {
+      "id": "encosta",
+      "quando": "chuva",
+      "falas": [
+        ["ventura", "Quando chove assim, lá no morro ninguém dorme direito."],
+        ["pacheco", "A encosta."],
+        ["ventura", "Minha mãe deixa a bolsa com os documentos do lado da porta. Desde que eu me entendo por gente."],
+        ["pacheco", "...Depois do turno a gente passa lá. Só pra olhar."],
+        ["ventura", "Não precisa, sargento."],
+        ["pacheco", "Eu não perguntei se precisava."]
+      ]
+    },
+    {
+      "id": "parar",
+      "falas": [
+        ["ventura", "Já pensou em parar?"],
+        ["pacheco", "Todo mês. No dia do pagamento eu faço a conta, vejo que dá, e no dia seguinte tô aqui."],
+        ["ventura", "Por quê?"],
+        ["pacheco", "Porque em casa ninguém me chama de sargento. Me chamam pra trocar lâmpada."]
+      ]
+    },
+    {
+      "id": "porto",
+      "falas": [
+        ["pacheco", "Você já andou no Porto Novo, novato?"],
+        ["ventura", "De passagem. Galpão, caminhão e muro alto."],
+        ["pacheco", "Muro alto serve pra gente não ver, ou pra alguém não sair. Naquele bairro eu nunca descobri qual."],
+        ["ventura", "O senhor conhece alguém lá?"],
+        ["pacheco", "Conheço gente que me deve uma resposta."]
+      ]
+    },
+    {
+      "id": "carcara",
+      "falas": [
+        ["pacheco", "Sabe por que o grupamento chama Carcará?"],
+        ["ventura", "Por causa do gavião?"],
+        ["pacheco", "Carcará não é bem gavião. Come de tudo, aguenta seca e anda no chão quando todo mundo acha que ele devia estar voando."],
+        ["ventura", "Combina."],
+        ["pacheco", "Quem escolheu o nome foi um coronel que nunca andou no chão. Acertou sem querer."]
+      ]
+    }
+  ]
+}
