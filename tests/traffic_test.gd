@@ -6,7 +6,7 @@ extends "res://tests/game_test.gd"
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/traffic_test.tscn [-- _fluxo minutos=3 carros=54 ...]
 
 const CASES := ["_sinais", "_fluxo", "_madrugada", "_travessia", "_na_frente", "_quase", "_batida", "_fuga", "_a_caminho",
-	"_imprudente", "_sirene", "_cruzamento", "_fila", "_tiro", "_atropelado"]
+	"_imprudente", "_sirene", "_estreita", "_cruzamento", "_fila", "_tiro", "_atropelado"]
 const STEP := 1.0 / 60.0
 
 var traffic: Traffic
@@ -230,7 +230,8 @@ func _na_frente() -> void:
 # ------------------------------------------------------------------ reações
 
 const AVENUE := Vector3(-60, 0, -152)      # quarteirões compridos, longe de cruzamento
-const STREET := Vector3(-175, 0, 26)
+const STREET := Vector3(-175, 0, 26)        # uma faixa, 9 m: encostando, sobra lugar para a viatura
+const NARROW := Vector3(-290, 0, -200)      # uma faixa, 8 m: encostando, não sobra
 
 ## Rua vazia, com a viatura já dirigida por Ventura, `gap` metros atrás de onde vai surgir um carro.
 func _stage_drive(gap: float, speed: float, where: Vector3 = AVENUE) -> Dictionary:
@@ -413,30 +414,129 @@ func _imprudente() -> void:
 	_end_drive()
 
 
-## Sirene chegando por trás: o carro encosta, deixa passar e volta para o meio da faixa.
+## Sirene chegando por trás: o carro encosta, deixa passar e volta para o meio da faixa. Entre carros estacionados, onde
+## parar prenderia a viatura, ele se apressa e segue na frente dela.
 func _sirene() -> void:
-	for avenue: bool in [true, false]:
-		var st := await _stage_drive(22.0, 0.0, AVENUE if avenue else STREET)
+	for where: Vector3 in [AVENUE, STREET, NARROW]:
+		var st := await _stage_drive(22.0, 0.0, where)
 		var car: Vehicle = st.car
 		var o: TrafficCar = st.other
-		if not _check(o != null, "não surgiu carro (avenida %s)" % avenue):
+		if not _check(o != null, "não surgiu carro em %s" % where):
 			_end_drive()
 			continue
 		car.set_siren_mode(Vehicle.Siren.SOUND)
 		var most := 0.0
+		var top := 0.0
+		var slow := INF
+		var street: RoadNetwork.Lane = st.lane
+		var rushed := false
 		var t := 0.0
-		while t < 4.5:
+		while t < (4.0 if where == NARROW else 6.0):
 			await get_tree().physics_frame
 			t += STEP
 			_follow(car, o, 9.0)
 			if o.also == null:
 				most = maxf(most, absf(o.side))
-		_check(most > 0.45 and o.v < 0.5, "não abriu caminho para a sirene (avenida %s, %.2f m, %.1f m/s, %s)" % [avenue, most, o.v, o.why])
+			top = maxf(top, o.v)
+			rushed = rushed or o.hurry
+			if t > 1.5:
+				slow = minf(slow, o.v)
+		if where == NARROW:
+			_check(rushed and top > street.speed and slow > 2.5, "prendeu a viatura na rua estreita (de %.1f a %.1f m/s, %s)" % [slow, top, o.why])
+		else:
+			_check(most > 0.45 and o.v < 0.5, "não abriu caminho para a sirene em %s (%.2f m, %.1f m/s, %s)" % [where, most, o.v, o.why])
+			var past := await _get_past(car, o)
+			_check(past < 9.0 and o.hit <= 0.0 and car.condition > 99.5, "a viatura não passou por quem encostou em %s (%.1f s, batida %.1f)" % [where, past, o.hit])
 		car.set_siren_mode(Vehicle.Siren.OFF)
 		await _seconds(4.0)
-		_check(absf(o.side) < 0.3 and o.v > 3.0, "não retomou o meio da faixa depois da sirene (%.2f m, %.1f m/s, %s)" % [o.side, o.v, o.why])
+		_check(not o.hurry and absf(o.side) < 0.3 and o.v > 3.0, "não voltou ao normal depois da sirene (%.2f m, %.1f m/s, %s)" % [o.side, o.v, o.why])
 		_end_drive()
 		await _seconds(0.3)
+
+
+## Em quanto tempo a viatura, dirigida, deixa `o` para trás (s); INF se não consegue.
+func _get_past(car: Vehicle, o: TrafficCar) -> float:
+	var bot := DriveBot.new(session.driving)
+	bot.careful = true
+	bot.go(world.layout.streets, o.position() + o.forward() * 24.0)
+	var t := 0.0
+	while t < 9.0:
+		await get_tree().physics_frame
+		t += STEP
+		bot.tick(STEP)
+		if o.mover.local(car.global_position).y > o.half.y + car.dims.z * 0.5:
+			bot.stop()
+			return t
+	bot.stop()
+	return INF
+
+
+## Rua estreita com o sinal fechado: sem sirene, a fila espera; com ela atrás, sem lugar para encostar, cada um olha e
+## avança, e quem vem pela avenida, no verde, o deixa sair.
+func _estreita() -> void:
+	var l: RoadNetwork.Lane = null
+	for o: RoadNetwork.Lane in traffic.net.lanes:
+		if o.open and o.junction == null and o.count == 1 and o.length > 60.0 and o.edge == 0 and o.next.size() > 1 and o.to != null and o.to.lights \
+				and traffic.room_of(o).x < 2.0 and (l == null or o.pts[0].distance_to(NARROW) < l.pts[0].distance_to(NARROW)):
+			l = o
+	if not _check(l != null, "nenhuma rua estreita acaba num sinal"):
+		return
+	var st := await _stage_drive(0.0, 0.0, l.at(l.length * 0.5))
+	var car: Vehicle = st.car
+	if st.other != null:
+		traffic.drop(st.other)
+	var red_at := _red_for(l, 24.0)
+	if not _check(red_at >= 0.0, "a faixa %d não fecha por 24 s" % l.id):
+		_end_drive()
+		return
+	traffic.plan.time = red_at
+	var row: Array[TrafficCar] = []
+	for k in 2:
+		var c := traffic.spawn("sedan", l, l.length - 3.0 - k * 24.0)
+		if c != null:
+			c.v = 0.0
+			c.s = l.length - 2.8 - k * 6.6
+			c.settle()
+			row.append(c)
+	if not _check(row.size() == 2, "só %d carros na fila" % row.size()):
+		_end_drive()
+		return
+	await _seconds(0.1)
+	car.place(l.at(l.length - 27.0) + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir(l.dir))
+	car.release()
+	var watch := Watch.new()
+	watch.traffic = traffic
+	watch.layout = world.layout
+	var steps := 0
+	for i in int(4.0 / STEP):
+		await get_tree().physics_frame
+		steps += 1
+		watch.look(steps)
+	_check(row[0].lane == l and row[1].lane == l, "sem sirene, alguém furou o vermelho")
+	for o in l.to.into:
+		if o.group != l.group and o.length > 52.0:
+			var c := traffic.spawn("hatch", o, o.length - 46.0)
+			if c != null:
+				c.v = 9.0
+	car.set_siren_mode(Vehicle.Siren.SOUND)
+	var out := [INF, INF]
+	var t := 0.0
+	while t < 18.0 and (out[0] == INF or out[1] == INF):
+		await get_tree().physics_frame
+		t += STEP
+		steps += 1
+		watch.look(steps)
+		_follow(car, row[0] if out[0] == INF else row[1], 8.0 if out[0] < INF else 14.0)
+		for k in 2:
+			if out[k] == INF and row[k].lane != l:
+				out[k] = t
+				_check(traffic.plan.aspect(l.to, l.group) == SignalPlan.Aspect.RED or k == 1, "o sinal abriu antes de o teste valer")
+	print("  no vermelho, com a sirene atrás: saíram aos %.1f s e %.1f s" % [out[0], out[1]])
+	_check(out[0] < 9.0 and out[1] < 15.0, "a fila prendeu a viatura (%.1f s, %.1f s; %s, %s)" % [out[0], out[1], row[0].why, row[1].why])
+	_check(watch.hits.is_empty(), "bateram: %s" % str(watch.hits))
+	_check(not row[0].loose and not row[1].loose, "alguém da fila levou uma batida")
+	car.set_siren_mode(Vehicle.Siren.OFF)
+	_end_drive()
 
 
 ## Sirene furando o vermelho num cruzamento: quem vem pela outra rua, no verde, espera ela passar.

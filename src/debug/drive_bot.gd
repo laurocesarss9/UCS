@@ -1,7 +1,17 @@
 class_name DriveBot
 extends RefCounted
 ## Robô ao volante, para testes e fotos: segue a malha das ruas (RoadNetwork) até um lugar, com os mesmos
-## comandos de quem joga (Driving.autopilot). Não olha sinal nem trânsito, a não ser que `wait` mande parar.
+## comandos de quem joga (Driving.autopilot). Não olha sinal, a não ser que `wait` mande parar; o trânsito, só com
+## `careful`: anda atrás de quem se move e passa ao lado de quem está parado.
+
+const LOOK_EVERY := 0.1                 # de quanto em quanto tempo olha a rua (s)
+const SIDE_STEP := 0.35                  # desvios que tenta: de tanto em tanto, para os dois lados (m)
+const SIDE_MOST := 4.55
+const ROOM := 0.22                      # folga de cada lado (m)
+const PASS := 14.0                      # quanto o desvio tem de estar livre à frente (m)
+const PASSING := 4.5                    # a que velocidade passa ao lado de quem está parado (m/s)
+const GIVE_UP := 2.5                    # encostado em alguma coisa por mais que isto (s): dá ré
+const BACK := 1.7                       # por quanto tempo (s)
 
 var driving: Driving
 var cruise := 13.0                      # m/s
@@ -9,8 +19,16 @@ var wait: Callable                      # () -> bool: verdadeiro = pare
 var path := PackedVector3Array()
 var done := true
 var stuck := 0.0                        # segundos tentando andar sem sair do lugar
+var careful := false
 
 var _i := 0
+var _shift := 0.0                       # quanto sai do caminho para a direita, contornando alguém (m)
+var _shift_to := 0.0
+var _free := INF                        # e até que velocidade a rua à frente deixa ir (m/s)
+var _look_t := 0.0
+var _held := 0.0                        # segundos parado querendo andar
+var _back := 0.0
+var _probe := PhysicsShapeQueryParameters3D.new()
 
 
 func _init(d: Driving) -> void:
@@ -52,6 +70,9 @@ func follow(points: PackedVector3Array) -> void:
 	done = path.size() < 2
 	_i = 0
 	stuck = 0.0
+	_shift = 0.0
+	_shift_to = 0.0
+	_free = INF
 
 
 func tick(delta: float) -> void:
@@ -64,7 +85,7 @@ func tick(delta: float) -> void:
 		_i += 1
 	var v := car.speed
 	# ponto de mira à frente, e a menor velocidade que as curvas até lá pedem
-	var aim := _ahead(3.4 + maxf(v, 0.0) * 0.42)
+	var aim := _ahead(2.4 + maxf(v, 0.0) * 0.5)
 	var limit := cruise
 	var prev := (path[mini(_i + 1, path.size() - 1)] - path[_i]).normalized()
 	var run := 0.0
@@ -81,6 +102,13 @@ func tick(delta: float) -> void:
 	limit = minf(limit, sqrt(maxf(left - 2.0, 0.0) * 5.0) + 0.6)
 	if wait.is_valid() and wait.call():
 		limit = 0.0
+	if careful:
+		_look_t -= delta
+		if _look_t <= 0.0:
+			_look_t = LOOK_EVERY
+			_look(car)
+		_shift = move_toward(_shift, _shift_to, clampf(v * 0.35, 0.4, 2.4) * delta)
+		limit = minf(limit, _free)
 	if _i >= path.size() - 2 and left < 3.5:
 		done = true
 	var to := car.global_transform.affine_inverse() * aim
@@ -88,8 +116,24 @@ func tick(delta: float) -> void:
 	var accel := clampf((limit - v) * 0.45, -1.0, 1.0)
 	if limit < 0.3 and v < 0.4:
 		accel = 0.0
-	stuck = stuck + delta if v < 0.5 and accel > 0.2 else 0.0
+	stuck = stuck + delta if absf(v) < 0.5 and (accel > 0.2 or _back > 0.0) else 0.0
+	if careful and _backs_off(car, accel, delta):
+		driving.autopilot = {"accel": -0.6, "steer": -signf(steer) * 0.7, "handbrake": false}
+		return
 	driving.autopilot = {"accel": accel, "steer": steer, "handbrake": limit < 0.3 and v < 0.6}
+
+
+## Encostou em alguma coisa parada: um pouco de ré, virando para o outro lado, e tenta de novo.
+func _backs_off(car: Vehicle, accel: float, delta: float) -> bool:
+	if _back > 0.0:
+		_back -= delta
+		return true
+	var touching := not _hits(car, car.global_position - car.global_transform.basis.z * 0.5, -car.global_transform.basis.z).is_empty()
+	_held = _held + delta if absf(car.speed) < 0.4 and (accel > 0.2 or touching) else 0.0
+	if _held > GIVE_UP and _hits(car, car.global_position + car.global_transform.basis.z * 1.6, -car.global_transform.basis.z).is_empty():
+		_held = 0.0
+		_back = BACK
+	return _back > 0.0
 
 
 func stop() -> void:
@@ -102,8 +146,96 @@ func _ahead(dist: float) -> Vector3:
 	for k in range(_i, path.size() - 1):
 		run += path[k].distance_to(path[k + 1])
 		if run >= dist:
-			return path[k + 1]
-	return path[path.size() - 1]
+			return path[k + 1] + _right(k + 1) * _shift
+	return path[path.size() - 1] + _right(path.size() - 1) * _shift
+
+
+func _right(k: int) -> Vector3:
+	var a := mini(k, path.size() - 2)
+	var d := (path[a + 1] - path[a]).normalized()
+	return Vector3(-d.z, 0.0, d.x)
+
+
+## Quem está no caminho: atrás de quem anda, acompanha; de quem está parado, procura por onde passar.
+func _look(car: Vehicle) -> void:
+	var near := RoadMover.near(car.global_position, 34.0)
+	near.erase(car.mover)
+	var far := 9.0 + car.speed * 1.6 + car.speed * car.speed / 9.0
+	var hit := _first(near, car, _shift_to, far)
+	if hit.is_empty() and _shift_to != 0.0 and _first(near, car, 0.0, PASS, true).is_empty():
+		_shift_to = 0.0
+	if hit.is_empty():
+		_free = PASSING if _shift_to != 0.0 else INF
+		_slip(near, car, far)
+		return
+	var top := INF
+	if hit.who == null or absf((hit.who as RoadMover).speed) < 1.0:
+		# por onde dá para ir mais longe, com o menor desvio
+		var reach := maxf(PASS, float(hit.at) + 7.0)
+		for i in int(SIDE_MOST / SIDE_STEP) * 2 + 1:
+			var side := SIDE_STEP * ceilf(i * 0.5) * (1.0 if i % 2 == 0 else -1.0)
+			var way := _first(near, car, side, reach)
+			if way.is_empty():
+				_shift_to = side
+				_free = PASSING
+				_slip(near, car, far)
+				return
+			if float(way.at) > float(hit.at) + 4.0:
+				_shift_to = side
+				hit = way
+				top = PASSING
+	var m: RoadMover = hit.who
+	var along := maxf(m.velocity().dot(-car.global_transform.basis.z), 0.0) if m != null else 0.0
+	_free = minf(along + sqrt(maxf(float(hit.at) - 2.6, 0.0) * 5.0), maxf(top, along))
+
+
+## Ainda não chegou ao lado por onde vai passar: devagar o bastante para chegar antes do obstáculo.
+func _slip(near: Array[RoadMover], car: Vehicle, far: float) -> void:
+	if absf(_shift_to - _shift) < 0.25:
+		return
+	var hit := _first(near, car, _shift, far)
+	if not hit.is_empty():
+		_free = minf(_free, maxf(1.4, (float(hit.at) - 1.0) * 0.7))
+
+
+## O primeiro obstáculo do caminho, desviado `side` metros, até `far` metros à frente do para-choque: {who, at}, com
+## `who` nulo para o que não anda (estacionado, poste, fora do asfalto). Vazio: livre.
+func _first(near: Array[RoadMover], car: Vehicle, side: float, far: float, beside: bool = false) -> Dictionary:
+	var layout: CityLayout = WorldRegistry.layout
+	var body := car.mover.half.x + ROOM
+	var run := -car.mover.half.y
+	# `beside`: também o que ainda está ao lado da traseira
+	for k in range(maxi(_i - 3, 0) if beside else _i, path.size() - 1):
+		var d := path[k + 1] - path[k]
+		run += d.length() if k >= _i else 0.0
+		if run > far:
+			break
+		var p := path[k + 1] + _right(k + 1) * side
+		var when := maxf(run, 0.0) / maxf(car.speed, 4.0)
+		for m in near:
+			# quem cruza o caminho: onde vai estar quando a viatura chegar lá
+			var ahead := m.velocity() * when if absf(m.speed) > 1.5 and absf(m.fwd.dot(d.normalized())) < 0.6 else Vector3.ZERO
+			if m.covers(p - ahead, body):
+				return {"who": m, "at": maxf(run, 0.0)}
+		if side == 0.0:
+			continue
+		if not layout.is_carriageway(p.x, p.z):
+			return {"who": null, "at": maxf(run, 0.0)}
+		if k % 2 == 0 and d.length() > 0.1 and not _hits(car, p, d.normalized()).is_empty():
+			return {"who": null, "at": run + car.mover.half.y}        # aqui `p` é o meio da viatura, não o para-choque
+	return {}
+
+
+## Em que a viatura encostaria se estivesse em `p`, virada para `dir`.
+func _hits(car: Vehicle, p: Vector3, dir: Vector3) -> Array[Dictionary]:
+	if _probe.shape == null:
+		var box := BoxShape3D.new()
+		box.size = Vector3(car.dims.x + ROOM * 2.0, 0.7, car.dims.z)
+		_probe.shape = box
+		_probe.collision_mask = Vehicle.MASK
+		_probe.exclude = [car.get_rid()]
+	_probe.transform = Transform3D(Basis(Vector3.UP, CityLayout.yaw_from_dir(dir)), Vector3(p.x, 0.85, p.z))
+	return car.get_world_3d().direct_space_state.intersect_shape(_probe, 1)
 
 
 static func _flat(v: Vector3) -> float:

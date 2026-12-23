@@ -1,4 +1,4 @@
-# UCS: Rio Underworld — Arquitetura (versão 0.3.0, com a Fase 4 em andamento)
+# UCS: Rio Underworld — Arquitetura (versão 0.4.0-dev, Fase 4 em andamento)
 
 Este documento descreve o que **está implementado** e como as peças conversam. O planejamento original
 está em [`00_ANALISE_TECNICA.md`](00_ANALISE_TECNICA.md).
@@ -440,8 +440,11 @@ de retenção, antes da faixa de pedestres. São 233 faixas (16,7 km), 359 conve
 - **A vez no cruzamento é reservada** (`Traffic.claim`), e só por quem não cruza o caminho de outra reserva. Com
   sinal, no verde; sem sinal, passa quem chegou antes. Ninguém entra no cruzamento sem espaço para sair dele.
 - **Mudar de faixa** leva tempo, e durante ela o carro conta nas duas, da frente ao para-choque de trás.
-- **O que os tira do sossego**: sirene (encostam, e no vermelho avançam um pouco para abrir caminho), tiro por perto,
-  gente na pista, carro atravessado (contornam ou mudam de rua) e batida (param com o alerta ligado).
+- **O que os tira do sossego**: sirene, tiro por perto, gente na pista, carro atravessado (contornam ou mudam de rua) e
+  batida (param com o alerta ligado).
+- **Sirene atrás**: com lugar para encostar, encostam até a traseira alinhar e param; na fila do vermelho, avançam um
+  pouco e abrem um corredor. Numa rua de uma faixa só, entre carros estacionados, parar prenderia a viatura: ali eles se
+  apressam e saem na primeira esquina, e no vermelho olham e avançam (`TrafficCar.hurry`).
 - `Traffic` completa a lotação da hora (`data/world/transito.json`) até o limite do perfil: 18, 34, 56 ou 80 carros.
   Eles surgem e somem fora da vista ou muito longe, e se guiam por `RoadMover.all`, a mesma lista que os pedestres
   olham.
@@ -722,11 +725,12 @@ Ver as seções "Testes" e "Ferramentas" do [`README.md`](../README.md). Tudo ro
 | `bus_test` | as quatro linhas inteiras, parando em cada ponto; embarque, moradores que vêm de ônibus, batida com passageiros |
 | `evidence_test` | exame, anotação e ligação, por mouse, teclado, controle e toque |
 | `ui_test` | menus, HUD e botões de toque em cada formato de tela: nada cortado, nada sobreposto, tudo responde |
-| `--bot` | o Prólogo e o Capítulo 1 jogados do menu ao fim, com escolhas diferentes, e um jogo salvo na 0.1.0 |
+| `--bot` | o Prólogo e o Capítulo 1 jogados do menu ao fim, com escolhas diferentes, um jogo salvo na 0.1.0 e um pedaço do plantão ao volante |
 
 - `tests/game_test.gd` é a base dos testes que jogam de verdade: monta o mundo, começa um plantão e traz os
   gestos de quem testa. Os robôs dividem o mesmo jeito de andar (`BotStick`): empurram a direção como um
-  jogador e desviam quando empacam. `ErrorCounter` reprova qualquer erro de script ou da engine.
+  jogador e desviam quando empacam. Ao volante é o `DriveBot`: segue a malha das ruas, anda atrás de quem se move e
+  passa ao lado de quem está parado. `ErrorCounter` reprova qualquer erro de script ou da engine.
 - As ferramentas de foto (`tools/*_shots`, base comum em `shot_stage`) montam a cena pedida e gravam imagens
   para conferência. Entre uma foto e outra o 3D fica desligado (`Photo`), o que as deixa rápidas mesmo sem
   placa de vídeo. O robô usa o mesmo recurso.

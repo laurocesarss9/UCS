@@ -21,6 +21,10 @@ const SAMPLES := [0.0, 0.5, 1.0, 1.6, 2.3]  # instantes em que prevê onde os ou
 const ROOM_BESIDE := 0.32                # folga ao passar rente a alguma coisa
 const CREEP := 2.6                       # quanto passa da linha, no vermelho, para abrir caminho à sirene
 const FED_UP := 14.0                     # sirene parada atrás por mais que isto (s): volta a cuidar da vida
+const PASSAGE := 2.4                     # largura de rua de que uma viatura precisa para passar por ele (m)
+const BOXED := 1.5                       # preso na fila sem conseguir abrir essa largura por tanto tempo (s): avança
+const HURRY := 1.3                       # sem essa largura, vai a tanto do limite até a próxima esquina
+const LOOK_FIRST := 1.0                  # e, no vermelho, para este tempo antes de avançar com cuidado (s)
 const LONG_TURN := 0.78                  # quanto da velocidade de um carro o ônibus faz nas conversões
 const INSIDE := 2.1                      # meia largura + desvio para o lado até aqui: não invade a faixa vizinha (m)
 
@@ -61,6 +65,8 @@ var why := ""                            # o que está segurando o carro (testes
 var held_by: Object = null               # quem está na frente e não é do trânsito
 var blinker := 0
 var siren_t := 0.0                       # há quanto tempo abre caminho para uma sirene
+var hurry := false                       # sirene atrás numa rua estreita: parado, só atrapalharia; vai em frente
+var boxed_t := 0.0                       # há quanto tempo está parado atrapalhando a sirene
 var alarm := 0.0                         # assustado: foge ou para, por tantos segundos
 var alarm_at := Vector3.ZERO
 
@@ -175,6 +181,11 @@ func can_stop(dist: float, how: float = 3.2) -> bool:
 	return v * v / (2.0 * maxf(dist, 0.1)) < how
 
 
+## Parado no vermelho com a sirene atrás e sem ter para onde encostar: já olhou e vai avançar.
+func is_pushed() -> bool:
+	return hurry and line_t > LOOK_FIRST
+
+
 # ------------------------------------------------------------------ olhar em volta
 
 func think(dt: float) -> void:
@@ -185,6 +196,9 @@ func think(dt: float) -> void:
 	_change_t = maxf(0.0, _change_t - dt)
 	side_to = 0.0
 	_aside = _hear_siren(dt) if trip == null or not trip.is_docked() else 0
+	if _aside == 0:
+		hurry = false
+		boxed_t = 0.0
 	var top := _top_speed()
 	var press := 0.0                       # quanto os obstáculos mandam frear (m/s²)
 	press = maxf(press, _mind_leader())
@@ -193,7 +207,7 @@ func think(dt: float) -> void:
 	press = maxf(press, _mind_stop())
 	press = maxf(press, _mind_others())
 	press = maxf(press, _mind_people())
-	if _aside != 0:
+	if _aside != 0 and not hurry:
 		top = _mind_siren(top)
 	if alarm > 0.0:
 		top = _mind_alarm(top)
@@ -228,7 +242,7 @@ func _top_speed() -> float:
 ## Até quanto ele anda em `l`. Nas conversões a pressa conta pouco, e o ônibus vai mais devagar.
 func _limit(l: Lane) -> float:
 	if l.junction == null:
-		return l.speed * pace
+		return l.speed * (maxf(pace, HURRY) if hurry else pace)
 	return l.speed * minf(pace, 1.05) * (LONG_TURN if long and l.turn != Turn.STRAIGHT else 1.0)
 
 
@@ -466,7 +480,9 @@ func _mind_people() -> float:
 
 
 ## Vem uma sirene por trás, ou de frente na mesma rua? Para que lado encostar (-1, 1), ou 0. Quem está na faixa
-## da esquerda encosta à esquerda e o da direita, à direita: abre-se um corredor no meio.
+## da esquerda encosta à esquerda e o da direita, à direita: abre-se um corredor no meio. Numa rua de uma faixa só,
+## entre carros estacionados, não sobra largura: em vez de parar na frente da viatura, ele se apressa (`hurry`) e
+## sai do caminho na primeira esquina.
 func _hear_siren(dt: float) -> int:
 	for m in traffic.sirens:
 		var l := m.local(_xf.origin)
@@ -478,9 +494,28 @@ func _hear_siren(dt: float) -> int:
 		siren_t = siren_t + dt if absf(m.speed) < 1.0 else 0.0
 		if siren_t > FED_UP:
 			continue
+		if lane.junction == null:
+			var behind := same > 0.0 and l.y > 0.0 and lane.count == 1
+			boxed_t = boxed_t + dt if behind and v < 0.3 and _way_left() < PASSAGE else 0.0
+			if not behind:
+				hurry = false
+			elif not hurry and (not _leaves_way() or boxed_t > BOXED):
+				hurry = true
+				traffic.turn_off(self)
 		return -1 if same > 0.0 and lane.left == null and lane.right != null else 1
 	siren_t = maxf(0.0, siren_t - dt)
 	return 0
+
+
+## Nesta rua de uma faixa só, encostado o mais que dá, sobra largura para uma viatura passar?
+func _leaves_way() -> bool:
+	var room := traffic.room_of(lane)
+	return room.x + room.y - half.x * 2.0 - 0.15 > PASSAGE
+
+
+## E agora, como está: quantos metros sobram à esquerda dele.
+func _way_left() -> float:
+	return traffic.room_of(lane).x + sway().x - half.x
 
 
 func _mind_siren(top: float) -> float:
@@ -489,8 +524,8 @@ func _mind_siren(top: float) -> float:
 	if lane.junction != null:
 		return minf(top, 5.0)                # não para no meio do cruzamento
 	why = "sirene"
-	var left := absf(side_to - side)
-	return minf(top, clampf(left * 2.4, 1.2, 4.5) if left > 0.25 else 0.0)
+	var left := maxf(absf(side_to - side), absf(side_to - tail))        # rola até a traseira encostar também
+	return minf(top, clampf(left * 2.4, 1.8, 4.5) if left > 0.15 else 0.0)
 
 
 ## Tiro ou batida feia perto: para longe do que está à frente, foge do que ficou para trás.

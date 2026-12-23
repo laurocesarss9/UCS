@@ -5,7 +5,8 @@ extends Node3D
 ## viaturas, sirenes, carros batidos). Cada motorista é um TrafficCar; quem desenha é a Fleet.
 ##
 ## Cruzamento: a conversão é reservada antes da linha de retenção (`claim`) e só por quem não cruza o caminho
-## de outra reserva. Com sinal, só no verde; sem sinal, passa quem chegou antes.
+## de outra reserva. Com sinal, só no verde; sem sinal, passa quem chegou antes. A exceção é quem tem uma sirene
+## atrás e nenhum lugar para encostar: para, olha e avança, e quem vem pela outra rua o deixa sair.
 
 signal struck(car: TrafficCar, by: Vehicle, strength: float)
 
@@ -439,6 +440,14 @@ func extend(c: TrafficCar) -> void:
 		last = t
 
 
+## Sirene atrás, sem lugar para encostar: refaz o caminho para sair da frente na próxima esquina.
+func turn_off(c: TrafficCar) -> void:
+	if c.has_right() or c.trip != null:
+		return
+	c.route.clear()
+	extend(c)
+
+
 func _pick_turn(l: Lane, c: TrafficCar) -> Lane:
 	if c.trip != null and c.trip.line.turns.has(l.id):
 		var way: Lane = c.trip.line.turns[l.id]
@@ -450,6 +459,8 @@ func _pick_turn(l: Lane, c: TrafficCar) -> Lane:
 		if not _may_take(t, c):
 			continue
 		var w: float = [1.0, 3.0, 1.1, 0.25][t.turn + 1]
+		if c.hurry:
+			w = (0.6 if t.turn == Turn.STRAIGHT else 1.0) * (3.0 if t.next[0].count > 1 else 1.0)
 		if float(_blocked.get(t.next[0].id, 0.0)) > now:
 			w *= 0.02
 		if not leads_on(t.next[0], c) and t.next[0].left == null and t.next[0].right == null:
@@ -471,7 +482,7 @@ func claim(c: TrafficCar, t: Lane, d: float) -> bool:
 	# uma sirene vem pela outra rua: quem ainda pode parar, para, mesmo no verde e já com a vez
 	var yields := d > 0.2 and not sirens.is_empty() and _siren_due(c, j) and c.can_stop(d, 4.5)
 	if c.claims.has(t):
-		if not yields and (not signed or plan.aspect(j, t.group) == SignalPlan.Aspect.GREEN or d < 0.2 or not c.can_stop(d, 3.0)):
+		if not yields and (not signed or c.hurry or plan.aspect(j, t.group) == SignalPlan.Aspect.GREEN or d < 0.2 or not c.can_stop(d, 3.0)):
 			return true
 		_unclaim(c, t)                        # ou demorou demais e o sinal fechou
 	if yields:
@@ -479,7 +490,8 @@ func claim(c: TrafficCar, t: Lane, d: float) -> bool:
 	if signed:
 		match plan.aspect(j, t.group):
 			SignalPlan.Aspect.RED:
-				return false
+				if not c.is_pushed():
+					return false
 			SignalPlan.Aspect.YELLOW:
 				if c.can_stop(d):
 					return false
@@ -499,10 +511,11 @@ func claim(c: TrafficCar, t: Lane, d: float) -> bool:
 		if o == c:
 			break
 		var way := o.next_turn()
-		if way == null or way.junction != j or signed and plan.aspect(j, way.group) != SignalPlan.Aspect.GREEN:
+		var pushed := o.is_pushed() and c.can_stop(d, 4.0)
+		if way == null or way.junction != j or signed and not pushed and plan.aspect(j, way.group) != SignalPlan.Aspect.GREEN:
 			continue                          # o sinal fechou para ele: não segura quem está no verde
-		if o.line_t > (10.0 if signed else 0.3) and _clash(c, t, o, way) and _room_beyond(o, way, box):
-			return false                      # chegou antes
+		if (pushed or o.line_t > (10.0 if signed else 0.3)) and _clash(c, t, o, way) and _room_beyond(o, way, box):
+			return false                      # chegou antes, ou tem uma sirene atrás
 	box.queue.erase(c)
 	box.claims[c] = t
 	c.claims.append(t)

@@ -27,6 +27,7 @@
 #   4. joga o Prólogo inteiro com o bot, nos três desfechos, investigando ou não, e termina um que
 #      foi salvo na 0.1.0
 #   5. joga o Capítulo 1 inteiro com o bot, com planos diferentes, investigando ou não
+#   6. no plantão, o bot assume a viatura e atravessa a cidade
 #
 # Uso: tests/run_all.sh
 #   JOBS=3                    quantos testes ao mesmo tempo (padrão: núcleos menos um, até 4; JOBS=1, um por vez)
@@ -84,7 +85,7 @@ teste chamados_ajuda         calls mal_subito ronda promessa
 teste veiculos_passeio       vehicle _malha _passeio
 teste veiculos_uso           vehicle _entrar _descer _batida _estacionados _empurrao _interrompido _salvar
 teste veiculos_gente         vehicle _desvio _contorno _socorro _fuga _assalto _rota
-teste transito_reacao        traffic _quase _batida _fuga _a_caminho _imprudente _sirene _cruzamento _fila _tiro _atropelado
+teste transito_reacao        traffic _quase _batida _fuga _a_caminho _imprudente _sirene _estreita _cruzamento _fila _tiro _atropelado
 teste transito_fluxo         traffic _sinais _fluxo _madrugada _travessia _na_frente
 teste onibus_linhas          bus _mapa _volta _contorno _agenda
 teste onibus_paradas         bus _parada _regresso _escala _acidente
@@ -112,6 +113,7 @@ teste telas                  ui
 robo  bot_algemado_direta    --desfecho=algemado --carona=nao --conceicao=nao --abordagem=direta --analise=nao
 robo  bot_liberado           --desfecho=liberado --carona=sim --conceicao=nao
 robo  bot_salvo_antigo       --salvo=res://tests/saves/0.1.0.json#04
+robo  bot_plantao            --missao=plantao
 robo  bot_cap1_cerco         --missao=m01_boa_mare --plano=cerco
 robo  bot_cap1_silencio      --missao=m01_boa_mare --plano=silencio --carimbo=major --cida=nao --analise=nao
 robo  bot_cap1_frente        --missao=m01_boa_mare --plano=frente --carimbo=guardado

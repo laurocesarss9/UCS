@@ -8,11 +8,11 @@ O jogador é **Davi Ventura**, soldado recém-chegado ao Grupamento Tático Carc
 Morro do Sabiá. A história é original, com tom dramático, decisões que mudam o desfecho e confrontos
 resolvidos com abordagem, rendição e prisão, sem conteúdo operacional real.
 
-> **Estado atual: versão 0.3.0, fim da Fase 3 (Gameplay policial).** Dá para jogar o Prólogo,
-> *Primeiro Plantão*, e a primeira parte do Capítulo 1, *Ferro-Velho*, do começo ao fim, e também o plantão
-> livre: abordar, atender chamados da Central, perseguir a pé, investigar, negociar e, quando não há
-> outro jeito, enfrentar. A **Fase 4 (Mundo aberto)** está em andamento: a viatura já pode ser dirigida, numa
-> cidade com trânsito, sinais e ônibus. Detalhes em [`docs/PROGRESSO.md`](docs/PROGRESSO.md).
+> **Estado atual: Fase 4 (Mundo aberto) em andamento, versão 0.4.0-dev.** A última versão fechada é a 0.3.0.
+> Dá para jogar o Prólogo, *Primeiro Plantão*, e a primeira parte do Capítulo 1, *Ferro-Velho*, do começo ao
+> fim, e também o plantão livre: abordar, atender chamados da Central, perseguir a pé, investigar, negociar e,
+> quando não há outro jeito, enfrentar. Da Fase 4, a viatura já pode ser dirigida, numa cidade com trânsito,
+> sinais e ônibus. Detalhes em [`docs/PROGRESSO.md`](docs/PROGRESSO.md).
 
 ## Capturas
 
@@ -246,8 +246,9 @@ projeto e compila todos os scripts; depois:
 | `chapter_test` | Capítulo 1: os três planos, queda com nova tentativa, desistência, jogo salvo, capítulo rejogado |
 
 Por fim, um bot joga o Prólogo três vezes (uma para cada desfecho) e o Capítulo 1 outras três (um plano em
-cada), com escolhas diferentes no caminho, e termina uma partida salva na 0.1.0. Ele testa também movimento,
-menus, caderno, resumo da missão e salvar/continuar. Qualquer erro de engine ou de script durante a partida reprova o teste.
+cada), com escolhas diferentes no caminho, e termina uma partida salva na 0.1.0. No plantão, assume a viatura e
+atravessa o trânsito até o Centro (`--bot --missao=plantao`). Ele testa também movimento, menus, caderno, resumo da
+missão e salvar/continuar. Qualquer erro de engine ou de script durante a partida reprova o teste.
 
 Um teste também roda sozinho; os de chamados, perseguição, confronto e capítulo aceitam o nome de um caso:
 

@@ -3,7 +3,7 @@
 ## Fase 4 (Mundo aberto): em andamento
 
 Meta da fase: *expansão do mapa, novos bairros, novos veículos, mais NPCs, atividades secundárias, economia e
-estabelecimentos.* O número da versão continua 0.3.0 até a fase fechar; o trabalho está no ramo `fase-4`.
+estabelecimentos.* O trabalho está no ramo `fase-4`, e o jogo se identifica como 0.4.0-dev até a fase fechar.
 
 | Etapa | Situação |
 |---|---|
@@ -33,7 +33,8 @@ estabelecimentos.* O número da versão continua 0.3.0 até a fase fechar; o tra
 - Motoristas que respeitam mão, sinal, distância e faixa de pedestres, mudam de faixa e contornam o que está na
   pista. O movimento muda com a hora, e o limite, com o perfil de qualidade.
 - 27 cruzamentos com sinal e onda verde nas avenidas; de madrugada, amarelo piscando.
-- Reações: abrem caminho para a sirene, fogem de tiro, param e discutem quando a viatura bate neles.
+- Reações: abrem caminho para a sirene (ou saem na primeira esquina, onde a rua é estreita demais para encostar),
+  fogem de tiro, param e discutem quando a viatura bate neles.
 - Quatro linhas de ônibus, com 23 pontos, letreiro, portas que abrem e gente que sobe e desce.
 - Rota até o ponto marcado, o chamado ou a missão, no mapa, no minimapa e no painel.
 - Luz dos postes e dos faróis refeita, igual nos três renderizadores, inclusive no perfil para celular.
@@ -71,27 +72,28 @@ Pista de testes (`tools/vehicle_bench.tscn`), pé no fundo e freada em linha ret
 
 | Teste | Resultado |
 |---|---|
-| Compilação dos 259 scripts | 0 erros |
-| Validação de dados (`validate_data`) | 5.075 verificações, 0 falhas |
-| Viatura: física, entrar e descer, batidas, atropelamento, socorro e rota (`vehicle_test`) | 41.748 verificações, 0 falhas |
-| Trânsito: fluxo de um dia, sinais, travessias e reações (`traffic_test`) | 5.416 verificações, 0 falhas |
+| Compilação dos 260 scripts | 0 erros |
+| Validação de dados (`validate_data`) | 5.076 verificações, 0 falhas |
+| Viatura: física, entrar e descer, batidas, atropelamento, socorro e rota (`vehicle_test`) | 41.774 verificações, 0 falhas |
+| Trânsito: fluxo de um dia, sinais, travessias e reações (`traffic_test`) | 5.483 verificações, 0 falhas |
 | Ônibus: linhas inteiras, pontos e embarque (`bus_test`) | 964 verificações, 0 falhas |
 | Partidas da 0.1.0, da 0.2.0 e da 0.3.0, arquivo cortado (`save_test`) | 1.289 verificações, 0 falhas |
 | Telas, HUD e toque em seis tamanhos (`ui_test`) | 7.443 verificações, 0 falhas |
 | Trabalho policial (`police_test`) | 83 verificações, 0 falhas |
-| Chamados, por todos os caminhos (`calls_test`) | 879 verificações, 0 falhas |
+| Chamados, por todos os caminhos (`calls_test`) | 875 verificações, 0 falhas |
 | Perseguição a pé (`pursuit_test`) | 200 verificações, 0 falhas |
-| Confronto (`combat_test`) | 387 verificações, 0 falhas |
+| Confronto (`combat_test`) | 388 verificações, 0 falhas |
 | Capítulo 1 (`chapter_test`) | 260 verificações, 0 falhas |
 | Evidências (`evidence_test`) | 386 verificações, 0 falhas |
 | Rostos vivos (`faces_test`) | 145 verificações, 0 falhas |
 | Gerador de personagens (`characters_test`) | 856 verificações, 0 falhas |
 | Comércio, rotina, multidão e mapa por células (`shops_test`, `routine_test`, `crowd_test`, `streaming_test`) | 605 verificações, 0 falhas |
 | Fechar com trabalho em segundo plano (`exit_test`) | o programa encerra |
-| Bot: Prólogo nos três desfechos, partida da 0.1.0 continuada e Capítulo 1 nos três planos | sucesso em 7 de 7, 0 erros de engine |
+| Bot: Prólogo nos três desfechos, partida da 0.1.0 continuada, Capítulo 1 nos três planos e plantão com a viatura | sucesso em 8 de 8, 0 erros de engine |
 
-Tudo roda com `tests/run_all.sh`: 41 etapas em cerca de 8 minutos, sem janela. O robô também dirige: no `vehicle_test`,
-leva a viatura da base ao Centro Velho e de lá à orla, pelas ruas. As cenas foram conferidas em imagens feitas com
+Tudo roda com `tests/run_all.sh`: 42 etapas em cerca de 8 minutos, sem janela. O robô também dirige: no `vehicle_test`,
+leva a viatura da base ao Centro Velho e de lá à orla com as ruas vazias, e no plantão atravessa o trânsito da tarde de
+sirene ligada. As cenas foram conferidas em imagens feitas com
 `tools/drive_shots` e `tools/traffic_shots`.
 
 ### Problemas encontrados e corrigidos
@@ -104,6 +106,9 @@ leva a viatura da base ao Centro Velho e de lá à orla, pelas ruas. As cenas fo
   carros distantes mudava a cada quadro.
 - A luz dos postes sumia perto da câmera e, no perfil Baixo, cobria a rua com um véu claro.
 - De dentro da viatura, a coluna dianteira tapava quase um quarto da tela.
+- Numa rua de uma faixa só, o carro da frente parava para a sirene sem deixar largura, e a viatura ficava presa atrás
+  dele. Quem achou foi o robô, ao atravessar a cidade no meio do trânsito. Quem encostava também parava atravessado, com
+  a traseira tomando 40 cm do corredor.
 - Num chamado de som alto, uma vez em milhares, um convidado aparecia dentro do prédio vizinho (já acontecia na 0.3.0).
 
 ### Limitações conhecidas desta etapa
