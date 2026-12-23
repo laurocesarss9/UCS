@@ -11,8 +11,9 @@ resolvidos com abordagem, rendição e prisão, sem conteúdo operacional real.
 > **Estado atual: Fase 4 (Mundo aberto) em andamento, versão 0.4.0-dev.** A última versão fechada é a 0.3.0.
 > Dá para jogar o Prólogo, *Primeiro Plantão*, e a primeira parte do Capítulo 1, *Ferro-Velho*, do começo ao
 > fim, e também o plantão livre: abordar, atender chamados da Central, perseguir a pé, investigar, negociar e,
-> quando não há outro jeito, enfrentar. Da Fase 4, a viatura já pode ser dirigida, numa cidade com trânsito,
-> sinais e ônibus. Detalhes em [`docs/PROGRESSO.md`](docs/PROGRESSO.md).
+> quando não há outro jeito, enfrentar. Da Fase 4, já dá para patrulhar de viatura, com um parceiro ao lado, numa cidade
+> com trânsito, sinais e ônibus: mandar um carro encostar, perseguir quem não para, atender chamados mais longe e levar o
+> detido até a delegacia. Detalhes em [`docs/PROGRESSO.md`](docs/PROGRESSO.md).
 
 ## Capturas
 
@@ -31,6 +32,14 @@ resolvidos com abordagem, rendição e prisão, sem conteúdo operacional real.
 |---|---|
 | ![Abordagem: perguntar, pedir documento ou liberar, com aviso do que não tem motivo](docs/capturas/14_abordagem.jpg) | ![Perseguição a pé pela orla, com gente filmando](docs/capturas/15_perseguicao.jpg) |
 | ![Chamado de discussão na rua: ouvir os dois lados](docs/capturas/16_chamado_discussao.jpg) | ![Confronto: Ventura coberto atrás de um furgão](docs/capturas/19_confronto_cobertura.jpg) |
+
+**Trabalho policial de viatura** (Fase 4, em andamento)
+
+| | |
+|---|---|
+| ![Mandar encostar: a conversa com a motorista, pela janela](docs/capturas/28_encostar_janela.jpg) | ![Perseguição de carro na orla, com o sol baixo](docs/capturas/29_perseguicao_carro.jpg) |
+| ![Batida entre dois carros: procurar as pistas antes de dizer quem errou](docs/capturas/30_batida_transito.jpg) | ![O detido entra no banco de trás, com a mão de Ventura protegendo a cabeça](docs/capturas/31_banco_de_tras.jpg) |
+| ![A caminho da delegacia: Pacheco ao lado e o detido atrás](docs/capturas/32_viagem_parceiro.jpg) | ![No balcão da Delegacia Distrital, com a escrivã Telma](docs/capturas/33_delegacia.jpg) |
 
 **Viatura e trânsito** (Fase 4, em andamento)
 
@@ -60,11 +69,13 @@ Capturas feitas com renderização por software (sem placa de vídeo), no perfil
 - **Abordagem**: pedir para alguém parar, conversar, revistar, liberar ou conduzir. Cada pessoa reage do
   seu jeito e responde com a própria rotina; bairro, roupa e cor da pele nunca contam. Quem está na rua
   olha, comenta e filma, e a reputação muda com o que foi feito.
-- **Algemas e custódia**: condução a pé até a viatura de apoio; quem resiste vira uma disputa de ritmo e
-  de calma, com a opção de acalmar pela conversa.
-- **Rádio e chamados**: a Central oferece oito tipos de ocorrência (som alto, discussão, furto, pessoa
-  perdida, mal súbito, ronda a pé, denúncia vaga e assalto), cada um com mais de um fim. Chamado perdido
-  fica na folha de serviço, e o que Ventura promete a um comerciante ele precisa cumprir.
+- **Algemas e custódia**: quem é detido vai no banco de trás da viatura até o balcão da Delegacia Distrital ou, sem
+  viatura por perto, com o apoio que vem buscar; quem resiste vira uma disputa de ritmo e de calma, com a opção de
+  acalmar pela conversa. Na delegacia, a escrivã pergunta, e dizer a verdade é uma escolha.
+- **Rádio e chamados**: a Central oferece dez tipos de ocorrência (som alto, discussão, furto, pessoa
+  perdida, mal súbito, ronda a pé, denúncia vaga, assalto, carro com queixa de furto e batida entre dois carros), cada um
+  com mais de um fim. Chamado perdido fica na folha de serviço, e o que Ventura promete a um comerciante ele precisa
+  cumprir.
 - **Perseguição a pé**: quem foge usa calçadas, becos e escadarias e cansa; a multidão abre caminho; fora
   da vista, valem a descrição da roupa e quem viu passar. Correr não prova culpa.
 - **Confronto**: chegar sem ser visto e render em silêncio, conversar com armas apontadas lendo os gestos
@@ -86,6 +97,13 @@ Capturas feitas com renderização por software (sem placa de vídeo), no perfil
 
 - **Viatura dirigível** no plantão livre: entrar e descer, câmera de perto, de longe e de dentro, sirene, farol,
   buzina, freio de mão, avarias que aparecem na lataria e pesam no motor, e oficina na base.
+- **Parceiro de patrulha**: o Sgt. Pacheco anda ao lado, senta no banco do carona, toma posição em cada ocorrência, corta
+  caminho numa perseguição e tem o que dizer sobre a rua, o chamado e o jeito de Ventura dirigir.
+- **Mandar encostar**: escolher um carro no trânsito, dar a ordem, falar pela janela, conferir papéis e placa na Central
+  e decidir: orientar, multar, reter o carro ou deixar ir. Quem errou de verdade está à vista; quem dirige, onde mora e
+  que carro tem nunca contam.
+- **Perseguição de carro**: quem não para foge pela malha das ruas, ultrapassa, se esconde de luzes apagadas e pode largar
+  o carro e correr. Dá para cercar, procurar sem sirene ou desistir, quando seguir é pior para quem está na rua.
 - **Trânsito**: carros, táxis, furgões, picapes, SUVs e ônibus que respeitam a mão, o sinal e a faixa de pedestres,
   mudam de faixa, desviam do que está na pista e abrem caminho para a sirene. São 18 carros na rua no perfil Baixo e
   até 80 no Ultra, com mais movimento nas horas de pico.
@@ -99,12 +117,13 @@ Capturas feitas com renderização por software (sem placa de vídeo), no perfil
 
 - Primeiro trecho do mapa (cerca de 1,2 km × 1 km) gerado a partir de `data/world/rio_fase1.json`:
   Princesa (Zona Sul), Praia da Princesa com calçadão de ondas e postos de salva-vidas, Centro Velho
-  colonial, Arcos, o Pátio da Boa Maré e o Morro do Sabiá, com 914 casas, escadarias, becos e fiação.
+  colonial com a Delegacia Distrital, Arcos, o Pátio da Boa Maré e o Morro do Sabiá, com 912 casas, escadarias, becos e
+  fiação.
 - Ciclo de 24 horas, clima tropical (céu limpo, nublado, garoa, chuva, tempestade com raios, neblina),
   chão molhado e ambiente sonoro que muda com o lugar, a hora e a chuva.
 - 85 lojas com interior (padaria, botequim, farmácia) que abrem e fecham no horário; cerca de 1.080
   moradores com casa, trabalho e agenda diária; multidão com nível de detalhe (até 220 figurantes no
-  perfil Alto e 50 no Baixo), que se assusta, abre caminho e para para olhar.
+  perfil Alto e 50 no Baixo), que desvia de quem vem, se assusta, abre caminho e para para olhar.
 
 **Jogador, interface e plataformas**
 
@@ -207,6 +226,7 @@ Ao volante (entrar e descer é o mesmo botão de interagir):
 | Frear e dar ré | S / ↓ | LT | botão FREIO |
 | Virar | A D / ← → | analógico esquerdo | joystick virtual |
 | Freio de mão | Espaço | A | botão FREIO DE MÃO |
+| Mandar encostar o carro da frente; numa perseguição, desistir é desligar a sirene | Q | RB | botão ENCOSTAR |
 | Sirene (só luzes, com som, desligada) | G | direcional ← | botão SIRENE |
 | Buzina | H | L3 | botão BUZINA |
 | Farol | L | direcional ↓ | — |
@@ -220,35 +240,43 @@ tests/run_all.sh
 ```
 
 A bateria roda sem janela (serve para servidor de integração contínua), com alguns testes ao mesmo tempo
-(`JOBS=1` roda um de cada vez), e leva uns 6 minutos num computador de 4 núcleos. Primeiro importa o
+(`JOBS=1` roda um de cada vez), e leva uns 15 minutos num computador de 4 núcleos. Primeiro importa o
 projeto e compila todos os scripts; depois:
 
 | Teste | O que confere |
 |---|---|
-| `validate_data` | integridade dos dados: cerca de 4.800 verificações entre missões, diálogos, cinemáticas, itens, exames, chamados, operações, sons, expressões e o mapa montado; toda fala é alcançável e todo alvo existe |
+| `validate_data` | integridade dos dados: cerca de 7.300 verificações entre missões, diálogos, cinemáticas, itens, exames, chamados, operações, sons, expressões e o mapa montado; toda fala é alcançável e todo alvo existe |
 | `save_test` | partidas salvas na 0.1.0, na 0.2.0 e na 0.3.0 abrem nesta versão; arquivo cortado no meio não perde o progresso |
 | `exit_test` | fechar o jogo com trabalho em segundo plano não deixa o programa preso |
 | `streaming_test` | mapa por células: montagem igual em qualquer ordem e em segundo plano, teleporte, descarga |
 | `shops_test` | lojas com interior: salas dentro dos lotes, horários, passagem livre com a porta aberta |
 | `routine_test` | rotina da cidade: rede de pedestres, agendas sem furo, chuva e operação esvaziando a rua |
 | `crowd_test` | multidão: troca sem emenda entre figurante e NPC, perfis, guarda-chuvas, madrugada |
+| `paths_test` | a malha inteira a pé: chão na altura certa no morro, nada no meio do caminho, Ventura nas escadarias |
+| `manners_test` | quem se cruza na calçada desvia, sem passar por dentro do outro, entrar em parede ou descer do meio-fio |
 | `characters_test` | gerador de personagens: malha válida, orçamento de vértices, rosto no lugar, barba e cabelo |
 | `faces_test` | rostos vivos: leitura labial das falas, piscada, olhar, expressões e custo por quadro |
 | `ui_test` | menus, HUD e botões de toque em monitor, 4:3 e celular (com recorte de câmera): nada cortado, nada sobreposto |
 | `evidence_test` | evidências: exame em cada formato de tela, anotar, ligar, caderno por todos os controles |
 | `police_test` | abordagem, revista, algema, custódia e viatura de apoio; a mesma pessoa em outro bairro e com outra aparência reage igual |
 | `support_test` | viatura de apoio e ambulância pelo trânsito: fila, sinal vermelho, rua sem saída, rua bloqueada, batida, pedido cancelado |
+| `custody_test` | levar o detido: porta de trás, viagem, balcão da delegacia, batida com ele dentro, abandono, soltura e a notícia do caso |
+| `partner_test` | o parceiro a pé, no banco do carona, esquecido na rua e em cada ocorrência; o que diz e o que repara |
+| `stop_test` | mandar encostar: quem Ventura vê errar, onde o carro para, a conversa e cada desfecho; bairro e aparência não mudam nada |
+| `chase_test` | perseguição de carro: cerco, trancos, esconderijo, desistência, carro largado, corrida a pé |
 | `calls_test` | cada tipo de chamado, por todos os caminhos, até o desfecho, sem deixar ninguém preso nem objeto para trás |
+| `road_calls_test` | os chamados de viatura, caso por caso: procurar o carro pela placa; ouvir, achar as pistas e julgar uma batida |
 | `pursuit_test` | perseguição na rua, na praia, no centro e no morro; rendição, esconderijo e fuga |
 | `combat_test` | confronto: equipamento, cobertura, entrada silenciosa, impasse conversado, tiroteio com um robô, socorro |
-| `vehicle_test` | viatura: entrar e descer, robô ao volante, batida, carros parados que acordam, salvar e voltar, atropelamento, rota no mapa |
+| `vehicle_test` | viatura: entrar e descer, gente de todo tamanho em cada banco de cada modelo, robô ao volante, batida, carros parados que acordam, salvar e voltar, atropelamento, rota no mapa |
 | `traffic_test` | trânsito: ninguém bate, fura o vermelho nem fica preso; pedestre espera a vez; reação a sirene, tiro, batida e rua fechada |
 | `bus_test` | ônibus: as quatro linhas inteiras, parando em cada ponto; quem sobe e desce; batida com passageiros |
 | `chapter_test` | Capítulo 1: os três planos, queda com nova tentativa, desistência, jogo salvo, capítulo rejogado |
 
 Por fim, um bot joga o Prólogo três vezes (uma para cada desfecho) e o Capítulo 1 outras três (um plano em
-cada), com escolhas diferentes no caminho, e termina uma partida salva na 0.1.0. No plantão, assume a viatura e
-atravessa o trânsito até o Centro (`--bot --missao=plantao`). Ele testa também movimento, menus, caderno, resumo da
+cada), com escolhas diferentes no caminho, e termina uma partida salva na 0.1.0. No plantão, assume a viatura,
+atravessa o trânsito até o Centro, para um carro furtado, conversa, detém quem dirigia, leva no banco de trás e entrega na
+delegacia (`--bot --missao=plantao`). Ele testa também movimento, menus, caderno, resumo da
 missão e salvar/continuar. Qualquer erro de engine ou de script durante a partida reprova o teste.
 
 Um teste também roda sozinho; os de chamados, perseguição, confronto e capítulo aceitam o nome de um caso:
@@ -288,7 +316,8 @@ Capturas de conferência, cada uma com o uso explicado no começo do arquivo `.g
 | `tools/talk_shots.tscn` | as falas de qualquer diálogo, enquadradas como no jogo |
 | `tools/police_shots.tscn`, `tools/call_shots.tscn`, `tools/chase_shots.tscn` | abordagem, disputa da algema, chamados e perseguição |
 | `tools/vehicle_shots.tscn` | cada modelo de veículo, em cada nível de detalhe, por fora e por dentro |
-| `tools/drive_shots.tscn`, `tools/traffic_shots.tscn` | dirigindo (câmeras, rota, fumaça, socorro) e o trânsito (sinal, travessia, ônibus, batida) |
+| `tools/drive_shots.tscn`, `tools/traffic_shots.tscn` | dirigindo (câmeras, rota, fumaça, socorro, parceiro) e o trânsito (sinal, travessia, ônibus, batida, parada, fuga, carro furtado) |
+| `tools/custody_shots.tscn` | o detido entrando na viatura, a viagem e o balcão da delegacia |
 | `tools/combat_shots.tscn` | confronto: cobertura, impasse, tiroteio e socorro |
 | `tools/evidence_shots.tscn` | o exame de cada evidência e o mural de ligações |
 | `tools/ui_shots.tscn` | todas as telas, em cada proporção de janela, com ou sem botões de toque |

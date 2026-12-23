@@ -9,8 +9,8 @@ estabelecimentos.* O trabalho está no ramo `fase-4`, e o jogo se identifica com
 |---|---|
 | F4.1 Viatura dirigível | **pronta** |
 | F4.2 Trânsito com IA | **pronta** |
-| F4.3 Trabalho policial de viatura: parceiro ao lado, levar o detido até a base, mandar encostar, perseguição de carro | a seguir |
-| F4.4 Porto Novo: ruas e prédios também carregados por células, túnel, galpões, hospital e base | não iniciada |
+| F4.3 Trabalho policial de viatura: parceiro ao lado, mandar encostar, perseguição de carro, levar o detido até a delegacia, chamados de viatura | **pronta** |
+| F4.4 Porto Novo: ruas e prédios também carregados por células, túnel, galpões, hospital e base | a seguir |
 | F4.5 Capítulo 1, parte 2: o desmanche do Galego | não iniciada (depende do Porto Novo) |
 | F4.6 Motos, garagem e escolha de veículos, atividades secundárias, economia e estabelecimentos | não iniciada |
 | F4.7 Fechamento: medição, builds e versão 0.4.0 | não iniciada |
@@ -39,6 +39,32 @@ estabelecimentos.* O trabalho está no ramo `fase-4`, e o jogo se identifica com
 - Rota até o ponto marcado, o chamado ou a missão, no mapa, no minimapa e no painel.
 - Luz dos postes e dos faróis refeita, igual nos três renderizadores, inclusive no perfil para celular.
 
+### F4.3 Trabalho policial de viatura
+
+- **Parceiro**: o Sgt. Pacheco patrulha com Ventura no plantão livre. Anda ao lado, senta no banco do carona, toma
+  posição em cada ocorrência, corta caminho numa perseguição e ajuda num confronto. Esquecido na rua, espera e depois
+  arranja carona. Tem perto de 400 falas, com 14 conversas de viatura; nenhuma se repete antes de todas serem ouvidas.
+- **Mandar encostar**: ao volante, o carro da frente ganha um contorno com modelo, cor e placa. Quem recebe a ordem
+  procura vaga, para, e a conversa é pela janela: documentos, consulta à Central, multa, orientação, reter o carro, uma
+  oferta de dinheiro que alguém pode fazer. Cada carro tem ficha própria, e a irregularidade sai só da identidade dele.
+- **Perseguição de carro**: há quem não pare. Ficar perto aperta o cerco; sumindo de vista, a pessoa se esconde com
+  tudo apagado, e a sirene a espanta. O fim pode ser ela encostar, largar o carro e correr, ou sumir. Fugir não prova
+  culpa: o motivo só aparece na conversa. Desligar a sirene, com gente na rua, pode ser a decisão certa.
+- **Da rua à Delegacia Distrital**: o detido entra pela porta de trás, viaja e é entregue no balcão, numa delegacia com
+  interior. Telma, a escrivã, pergunta, e a resposta vale: dá para dizer a verdade sobre uma revista sem motivo. Dias
+  depois, ela conta no que deu. Sem viatura por perto, o apoio vem buscar.
+- **Chamados de viatura**: dois tipos novos, e todos mais longe para quem está de carro.
+  - *Carro com queixa de furto*: achar pela placa, no meio do trânsito, um carro igual a outros. Quem dirige pode ter
+    levado, comprado sem saber, pegado emprestado ou ser quem deu a queixa.
+  - *Batida entre dois carros*: cada motorista tem a sua versão, e os carros têm a deles. Ouvir, procurar as pistas e
+    dizer quem errou, ou deixar para a perícia; notar que alguém se machucou. O trânsito dá a volta enquanto isso.
+- **Viatura de apoio e ambulância** atravessam o trânsito de verdade até o lugar, em vez de surgirem na esquina.
+- **A cidade a pé**: as escadarias do Sabiá estavam quase todas enterradas no relevo desde a 0.1.0, em até 2,5 m, e
+  agora aparecem; calçadas dão a volta em bancas, pilares e filas; quem se cruza a pé desvia um do outro.
+
+O pedido original fala em levar o detido *até a base*. No jogo ele vai para a Delegacia Distrital, porque é nela que uma
+prisão é registrada e é o destino que todas as falas da história já citavam. As duas ficam na mesma avenida.
+
 ### Desempenho
 
 Custo de scripts e física por quadro, medido com `tools/traffic_bench`, sem janela, numa CPU de 4 núcleos. O desenho
@@ -46,13 +72,15 @@ não entra: o ambiente não tem placa de vídeo. A 60 quadros por segundo, cada 
 
 | Perfil (carros na rua) | Sem trânsito | Hora do pico | Patrulha de viatura, de dia | Seis carros soltos de uma vez |
 |---|---|---|---|---|
-| Baixo (18) | 1,5 ms | 2,1 ms | 2,6 ms | 2,8 ms |
-| Médio (34) | 1,7 ms | 2,6 ms | 3,3 ms | 3,1 ms |
-| Alto (56) | 2,7 ms | 3,7 ms | 4,2 ms | 4,0 ms |
-| Ultra (80) | 3,0 ms | 4,4 ms | 4,6 ms | 4,0 ms |
+| Baixo (18) | 2,3 ms | 3,3 ms | 3,6 ms | 3,9 ms |
+| Médio (34) | 2,8 ms | 4,0 ms | 4,9 ms | 4,8 ms |
+| Alto (56) | 4,0 ms | 6,3 ms | 7,9 ms | 6,8 ms |
+| Ultra (80) | 3,8 ms | 7,5 ms | 9,0 ms | 7,8 ms |
 
-Na hora do pico, cada carro do trânsito custa de 0,02 a 0,03 ms. O pior quadro isolado foi de 24 ms, quando seis carros
-acordaram para a física no mesmo instante.
+A máquina de medição é virtual e mudou de ritmo: a prévia 1, que antes marcava 3,7 ms na hora do pico em Alto, marcou
+5,4 ms nela no mesmo dia desta tabela. Lado a lado, o trabalho policial de viatura e as calçadas em que as pessoas desviam
+umas das outras custam perto de 1 ms a mais. Cada carro do trânsito pesa uns 0,05 ms. O pior quadro isolado foi de 43 ms,
+quando seis carros acordaram para a física no mesmo instante; com um ou dois, o normal numa batida, são uns 7 ms por carro.
 
 Pista de testes (`tools/vehicle_bench.tscn`), pé no fundo e freada em linha reta no seco:
 
@@ -93,10 +121,11 @@ Pista de testes (`tools/vehicle_bench.tscn`), pé no fundo e freada em linha ret
 | Prévia exportada para Linux: Prólogo, Capítulo 1 e plantão com a viatura, jogados pelo bot | sucesso nos três; o plantão também com a tela desenhada |
 | Prévia exportada para Windows: Prólogo e plantão jogados pelo bot no Wine 9.0, sem janela | sucesso nos dois; a cópia de teste recebeu o mesmo ajuste da 0.1.0 que contorna uma falha do Wine, o arquivo entregue é o original |
 
-Tudo roda com `tests/run_all.sh`: 42 etapas em cerca de 8 minutos, sem janela. O robô também dirige: no `vehicle_test`,
-leva a viatura da base ao Centro Velho e de lá à orla com as ruas vazias, e no plantão atravessa o trânsito da tarde de
-sirene ligada. As cenas foram conferidas em imagens feitas com
-`tools/drive_shots` e `tools/traffic_shots`.
+Tudo roda com `tests/run_all.sh`: 61 etapas em cerca de 15 minutos, sem janela. O robô também dirige: no `vehicle_test`,
+leva a viatura da base ao Centro Velho e de lá à orla com as ruas vazias. No plantão, faz uma ocorrência inteira:
+atravessa o trânsito da tarde de sirene ligada, acha um carro com queixa de furto, manda encostar, conversa, detém, leva
+no banco de trás e entrega na delegacia, só com os comandos de quem joga. As cenas foram conferidas em imagens feitas com
+`tools/drive_shots`, `tools/traffic_shots`, `tools/call_shots` e `tools/custody_shots`.
 
 ### Problemas encontrados e corrigidos
 
@@ -112,10 +141,30 @@ sirene ligada. As cenas foram conferidas em imagens feitas com
   dele. Quem achou foi o robô, ao atravessar a cidade no meio do trânsito. Quem encostava também parava atravessado, com
   a traseira tomando 40 cm do corredor.
 - Num chamado de som alto, uma vez em milhares, um convidado aparecia dentro do prédio vizinho (já acontecia na 0.3.0).
+- O relevo do morro cobria as escadarias (desde a 0.1.0): quem subia pisava em degraus que não se viam. O terreno agora é
+  cavado por baixo delas, com patamares onde os becos se cruzam.
+- Pessoas passavam por dentro umas das outras na calçada. No Centro cheio, isso tomava 5,5% do tempo de caminhada; agora,
+  menos de 0,4%.
+- Quem é alto atravessava o teto do carro com a cabeça. A folga agora é medida na lataria de cada modelo, e os mais
+  altos escorregam um pouco no banco.
+- Num confronto, quem começava fora da malha de caminhada ficava parado, e a cena não acabava.
+- Quem fugia a pé atravessava abrigo de ônibus, banco e árvore. Um carro que se soltava depois de uma batida podia ficar
+  preso atrás da viatura encostada nele.
+- Quem parava em cima de uma batida de trânsito não tinha como sair dali e prendia a fila por até um minuto. Agora recua,
+  com a luz de ré acesa, vira tudo e sai; se a outra faixa está cheia, alguém o deixa entrar.
+- O cabelo comprido dos moradores era uma tábua solta atrás da orelha, e escapava pelo capuz. Agora tem volume, nasce
+  junto do crânio e cai em mechas.
+- Com uma pessoa ferida junto da parede, o parceiro escolhia um lugar dentro do prédio para socorrê-la e dava a volta na
+  quadra para chegar lá.
+- O céu de tempestade tinha buracos azuis, e o amanhecer era laranja em todas as direções. Agora a nuvem fecha o céu, e a
+  cor quente fica do lado do sol. O asfalto, que de perto parecia quadriculado, ganhou grão de brita.
+- À noite, o vermelho das lanternas riscava a roda do carro de trás.
+- O nome "Arcos", no mapa da cidade, ficava em cima da pedra, longe do bairro.
 
 ### Limitações conhecidas desta etapa
 
-- A viatura só está nas ruas no plantão livre; na campanha, ela ainda não aparece.
+- A viatura e o parceiro só estão nas ruas no plantão livre; na campanha, ainda não aparecem.
+- Uma placa ou uma copa de árvore ainda pode ficar entre a câmera e quem fala.
 - Não há motos nem garagem, e Ventura ainda não anda de ônibus.
 - Continua sem medição em placa de vídeo e em celular reais, sem APK gerado e sem teste em Windows de verdade.
 
@@ -473,17 +522,15 @@ Tudo roda com `tests/run_all.sh` (cerca de 3 minutos, sem janela).
 | F1 Fundação | personagem, câmera, mapa inicial, interação, missão demonstrativa, UI base | **concluída** |
 | F2 Primeiro bairro | carregamento do mapa por células (streaming), interiores extras, rotinas de NPC (trabalho, casa, comércio), trânsito de pedestres mais denso, arte final dos personagens principais | **concluída** (versão 0.2.0) |
 | F3 Gameplay policial | abordagem e rendição, algemas e condução, rádio e chamados aleatórios, perseguição a pé, combate cinematográfico não operacional, ferimentos e socorro, evidências com análise | **concluída** (versão 0.3.0) |
-| F4 Mundo aberto | veículos dirigíveis, viatura, trânsito com IA, túneis e avenidas, Porto Novo, Zona Oeste, mata, hospitais e bases, atividades secundárias, economia | **em andamento**: viatura e trânsito prontos |
+| F4 Mundo aberto | veículos dirigíveis, viatura, trânsito com IA, túneis e avenidas, Porto Novo, Zona Oeste, mata, hospitais e bases, atividades secundárias, economia | **em andamento**: viatura, trânsito e trabalho policial de viatura prontos |
 | F5 Modo história | Capítulos 1 a 4, cinemáticas, escolhas com efeito entre capítulos, imprensa, dublagem | Prólogo e primeira parte do Capítulo 1 prontos; o resto só como sinopse |
 | F6 Polimento | otimização medida em aparelhos, acessibilidade, localização, arte e áudio finais, lojas | não iniciada |
 
 ## Próximos passos (Fase 4 — Mundo aberto)
 
-1. **Trabalho policial de viatura** (F4.3): parceiro no banco ao lado, chamados mais longe, levar o detido até a base,
-   mandar encostar e **perseguição de carro**, com a mesma regra da perseguição a pé: fugir não prova culpa. A viatura
-   de apoio já vem pelas ruas, no meio do trânsito.
-2. **Porto Novo** (F4.4 e F4.5), o bairro do ferro-velho do Galego, com túnel, hospital e base, e a parte 2 do
-   Capítulo 1 lá.
+1. **Porto Novo** (F4.4): o bairro do ferro-velho do Galego, com túnel, galpões, hospital e base. Para o mapa crescer
+   sem estourar a memória do celular, ruas e prédios também passam a ser carregados por células.
+2. **Capítulo 1, parte 2** (F4.5), lá.
 3. **Motos, garagem, atividades secundárias e economia** (F4.6).
 4. **Medir desempenho em hardware real** (PC médio e um Android intermediário) com o painel F3 e ajustar os
    perfis de qualidade, agora também com trânsito.

@@ -21,9 +21,9 @@ partir dele de forma determinística (mesma semente, mesma cidade). Como o arqui
 |---|---|---|---|
 | **Princesa** | Zona Sul | bairros residenciais da orla | grade de ruas com prédios de 3 a 13 andares (10 a 16 de frente para o mar), amendoeiras, comércio no térreo, UPA 24h |
 | **Praia da Princesa** | Orla · Zona Sul | a grande praia urbana | Avenida Oceânica com canteiro central, calçadão de ondas em pedra portuguesa, postos 4, 5 e 6, quiosques, coqueiros, guarda-sóis |
-| **Centro Velho** | Centro Histórico | o centro colonial | sobrados de 2 a 4 andares, muitos com telhado de barro, algumas torres de escritório, Largo do Rosário com igreja e chafariz, Delegacia Distrital, base do Grupamento Carcará |
+| **Centro Velho** | Centro Histórico | o centro colonial | sobrados de 2 a 4 andares, muitos com telhado de barro, algumas torres de escritório, Largo do Rosário com igreja e chafariz, Delegacia Distrital (com interior), base do Grupamento Carcará |
 | **Arcos** | Lapa Velha | a boemia em volta do aqueduto | aqueduto caiado em dois níveis (17,5 m de altura), ruas de casario, ladeira para o morro |
-| **Morro do Sabiá** | Comunidade | as comunidades nas encostas da Zona Sul | 914 casas pela encosta, escadarias, becos, lajes, fiação, comércio local, Associação de Moradores, mirante |
+| **Morro do Sabiá** | Comunidade | as comunidades nas encostas da Zona Sul | 912 casas pela encosta, escadarias com patamares, becos, lajes, fiação, comércio local, Associação de Moradores, mirante |
 
 ### Ruas
 
@@ -37,6 +37,13 @@ partir dele de forma determinística (mesma semente, mesma cidade). Como o arqui
 - Orla: Avenida Oceânica.
 - Morro do Sabiá: Escadaria do Sabiá (principal), Escadaria do Valão, Escadaria da Laje, Beco da Pipa,
   Beco do Varal e cinco ramais.
+
+### Escadarias e calçadas
+
+- Becos e escadarias são cavados no relevo, com um patamar onde dois se cruzam. Até a 0.3.0, o morro cobria quase todos os
+  degraus: dava para subir, mas não para vê-los.
+- As calçadas dão a volta em bancas, quiosques, postos de salva-vidas, pilares dos Arcos e filas de ônibus, e nenhum
+  poste, tronco ou lixeira fica na linha de quem anda. O `paths_test` percorre tudo a pé e reprova o que atrapalhar.
 
 ### Mão, sinais e ônibus
 
@@ -73,7 +80,7 @@ A Viação Três Morros, também inventada, tem quatro linhas e 23 abrigos:
 | Casa de porta azul | Morro do Sabiá | casa do Diego, com interior |
 | Mirante do Sabiá | Morro do Sabiá | vista da orla (exploração livre) |
 | UPA 24h Princesa | Princesa | onde Ventura acorda se cair ou se machucar demais |
-| Delegacia Distrital | Centro Velho | destino citado nos desfechos |
+| Delegacia Distrital | Centro Velho | para onde vai quem é detido: vaga de viatura na porta, sala de espera, balcão, mesas e o corredor da custódia |
 | Largo do Rosário | Centro Velho | praça com igreja |
 | Posto 5 | Praia | marco da orla |
 | Arcos | Arcos | marco histórico |

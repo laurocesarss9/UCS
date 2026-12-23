@@ -174,7 +174,9 @@ data/world/rio_fase1.json
                    com distância de visibilidade) + StaticColliders (colisão sem milhares de nós)
 ```
 
-- `TerrainField` é a fonte única de altura: terreno, casas do morro, escadarias, NPCs e câmera usam a mesma função.
+- `TerrainField` é a fonte única de altura: terreno, casas do morro, escadarias, NPCs e câmera usam a mesma função. O
+  relevo é cavado por baixo de cada beco e de cada escadaria (`add_carve`), com um patamar onde dois caminhos se cruzam:
+  o que se vê é sempre o que se pisa.
 - Materiais compartilhados (`Materials`) e shaders próprios (`shaders/`): fachada com janelas acesas à
   noite, chão molhado, vegetação ao vento, água, céu, terreno e personagens. Três parâmetros globais
   ligam tudo ao tempo e ao clima: `night_factor`, `wetness` e `wind_strength`. Semente que entra em sorteio
@@ -183,8 +185,8 @@ data/world/rio_fase1.json
 - `MapRenderer` desenha o minimapa e o mapa da cidade a partir do mesmo layout.
 - `CityLayout.roads` são as ruas da malha; a avenida da orla fica em `avenue`, como duas pistas de mão
   única. `is_carriageway(x, z)` diz se um ponto é asfalto de qualquer uma delas.
-- Números da versão atual: 221 ruas, 80 quadras, 1140 lotes, 1139 prédios, 914 casas na comunidade,
-  3042 degraus, 866 postes, 684 árvores, 1008 carros estacionados.
+- Números da versão atual: 221 ruas, 80 quadras, 1140 lotes, 1139 prédios, 912 casas na comunidade,
+  2994 degraus, 875 postes, 684 árvores, 1008 carros estacionados.
 
 ### Streaming por células
 
@@ -275,8 +277,8 @@ câmera e chão que molha e seca aos poucos.
   aparências da multidão de passagem, que ficam guardados. Morador e gente de chamado são pedidos um
   pouco antes de entrar em cena (`HumanoidMesh.request`), e só as 64 malhas mais recentes ficam na memória.
 - `HumanoidRig` anima por código: parado, andar para qualquer lado, correr, agachar, cabeça que acompanha
-  um alvo, gesto de fala, 30 poses (rádio, algemado, mãos à vista, sentado, ferido, enfaixando) e as camadas
-  de quem está armado. Só as poses em uso entram na conta de cada quadro. Usa a mesma API de ossos de um modelo importado, então trocar por arte final não muda o controle.
+  um alvo, gesto de fala, 34 poses (rádio, algemado, mãos à vista, ao volante, debruçado na janela de um carro, ferido,
+  enfaixando) e as camadas de quem está armado. `reach` leva a mão a um ponto exato: volante, maçaneta, peitoril. Só as poses em uso entram na conta de cada quadro. Usa a mesma API de ossos de um modelo importado, então trocar por arte final não muda o controle.
 - `Player`: movimento relativo à câmera, com aceleração, degraus de até 0,42 m, pulo, agachar, fôlego,
   vida e queda. Ao "morrer", a tela escurece e Ventura acorda na UPA.
 - `CameraRig`: câmera sobre o ombro sem SpringArm; a cada quadro faz duas varreduras de esfera (pivô →
@@ -286,6 +288,18 @@ câmera e chão que molha e seca aos poucos.
   (`Crowd`): segue um circuito de calçada ou um trajeto até um lugar, onde chega e assume a pose dele
   (sentado, em pé no balcão, braços cruzados), abre guarda-chuva quando chove e para para olhar uma
   sirene ligada por perto.
+
+### Andar sem esbarrar
+
+- **O que fica parado**: `WalkLines` ajeita as calçadas quando o mapa já está montado. Elas correm entre as árvores e os
+  prédios e dão a volta no que é grande (bancas, quiosques, pilares dos Arcos) e nas filas de ônibus. `PedGraph` liga
+  cada porta à rede sem atravessar nada. O `paths_test` percorre a malha inteira a pé, com o corpo de uma pessoa.
+- **Quem vem**: `SidewalkSense` faz quem se cruza chegar para o lado. Cada pessoa olha 3 m adiante e combina o lado com a
+  outra por uma conta que as duas fazem igual, sem conversar; passa e volta à linha em que andava. Não entra em parede,
+  não desce do meio-fio e, numa escadaria, fica no mesmo degrau. Sem espaço, anda mais devagar. Custa de 0,02 ms (Baixo)
+  a 0,15 ms (Ultra) por passo de física.
+- **Os carros**: `RoadSense` tira a pessoa da frente de um carro que vem para cima dela (ver "Gente e carros").
+- **Quem segue alguém** (`TrailFollower`): pisa no mesmo rastro, ou anda lado a lado, e desvia de árvore e poste.
 
 ### Rotina da cidade
 
@@ -302,11 +316,11 @@ Crowd (tique de 0,5 s; lotação = perfil de qualidade × hora × clima)
 ```
 
 - `PedGraph`: calçadas em volta das quadras, faixas de pedestre, calçadão e os becos e escadarias da
-  comunidade num `AStar3D` (cerca de 5,9 mil nós, todos ligados). Becos vizinhos do morro sem casa no
+  comunidade num `AStar3D` (cerca de 6,6 mil nós, todos ligados). Becos vizinhos do morro sem casa no
   meio ganham passagens laterais, e cada nó do morro guarda a distância pela rede até o asfalto para
   estimar viagens sem rodar o A*. Portas, bancos e pontos de ônibus entram como nós de entrada.
 - `Citizens`: cerca de 1.080 pessoas. São 172 funcionários das lojas (em turnos), os donos das
-  10 biroscas e 900 moradores com perfil: trabalhador, estudante, aposentado, em casa, ambulante e
+  8 biroscas e 900 moradores com perfil: trabalhador, estudante, aposentado, em casa, ambulante e
   noturno. A agenda cobre 24 h em trechos *parado no lugar* e *a caminho*. As distâncias são medidas
   a pé pela rede, não em linha reta. A agenda inclui padaria antes do trabalho, almoço no botequim,
   praça, praia, ônibus para outro bairro e bar à noite.
@@ -378,13 +392,18 @@ troca                  sempre NPC │ vira NPC se houver vaga  │ NPC andando v
 ```
 VehicleCatalog ── modelos (dados), malhas por nível de detalhe, materiais
   ├─ Vehicle        o carro solto na física: 4 WheelSim, Drivetrain, VehicleVisual, VehicleAudio, VehicleFx
-  │    └─ Driving   Ventura ao volante: entrar, comandos, sirene, câmera (DriveCamera), descer
+  │    ├─ Driving   Ventura ao volante: entrar, comandos, sirene, câmera (DriveCamera), descer
+  │    └─ Seating   qualquer pessoa num banco: entra, acompanha o carro e desce
   └─ Fleet          todos os outros carros, parados ou no trânsito, em MultiMesh
        └─ Traffic   quem está na rua: lotação, faixas, vez nos cruzamentos      (TrafficCar, um por motorista)
             ├─ SignalPlan · TrafficLights · Crosswalks     sinais e faixas de pedestres
             ├─ RoadTrip                                    quem tem destino: por onde segue e onde encosta
             │    ├─ BusTrip       ônibus de linha                          (BusService, BusBoarding)
-            │    └─ ServiceTrip   viatura e ambulância em serviço, com pressa          (Weaver)
+            │    ├─ ServiceTrip   viatura e ambulância em serviço, com pressa          (Weaver)
+            │    ├─ PullOver      a polícia mandou encostar                              (Curb)
+            │    ├─ Roam          roda pelo bairro: o carro que alguém procura
+            │    │    └─ Getaway  foge da viatura                                     (Wheelman)
+            │    └─ Stranded      bateu e espera no meio da rua, com o trânsito dando a volta (TightSpot)
             └─ TrafficSound · FleetLights                  som e luz dos carros da rua
 RoadNetwork ── faixas, conversões e cruzamentos, saídos do mapa          BusNetwork ── linhas e pontos
 RoadMover ── o veículo visto de fora: é nesta lista que pedestres e motoristas olham para se desviar
@@ -421,6 +440,17 @@ passageiros do ônibus fazem parte da malha (`CarPeople`): o sombreador decide, 
 - Batida amassa a lataria no lugar do choque (`vehicle_dents.gdshaderinc`) e baixa o estado do carro: ele perde
   força, solta vapor e, por fim, não anda. Nada explode, e a oficina da base conserta.
 
+### Gente nos bancos
+
+- `Seating` serve a qualquer corpo com `HumanoidRig`: Ventura, o parceiro, o motorista que a polícia parou, quem vai
+  detido no banco de trás. Leva a pessoa pela porta (a de trás abre para o lado contrário e é mais funda), senta-a e a
+  mantém no lugar enquanto o carro anda.
+- **Todo mundo cabe**: a folga entre o banco e o forro sai da própria lataria (`Vehicle.headroom`). Quem passa dela
+  escorrega um pouco no banco (`HumanoidRig.slouch`). O `vehicle_test` senta gente de três alturas, com cabelo alto e de
+  boné, em cada banco de cada modelo.
+- `Motorist` diz quem dirige cada carro da rua. Tudo sai do modelo, da cor e da placa: o mesmo carro tem sempre a mesma
+  pessoa, com a mesma cara, os mesmos papéis e os mesmos costumes.
+
 ### A frota
 
 - Carro parado ou do trânsito não tem nó: é uma linha da `Fleet`, desenhada numa MultiMesh por modelo e por nível de
@@ -444,6 +474,9 @@ de retenção, antes da faixa de pedestres. São 233 faixas (16,7 km), 359 conve
 - **Mudar de faixa** leva tempo, e durante ela o carro conta nas duas, da frente ao para-choque de trás.
 - **O que os tira do sossego**: sirene, tiro por perto, gente na pista, carro atravessado (contornam ou mudam de rua) e
   batida (param com o alerta ligado).
+- **Atrás de quem bateu e não vai sair dali** (`TightSpot`), o motorista troca de faixa. Se parou perto demais, vira o
+  volante até o batente ou recua, com a luz de ré acesa e nunca em cima de alguém; quem está atrás recua junto. Com a
+  outra faixa cheia, ele pede passagem, e um deixa um entrar (`TrafficCar._let_in`).
 - **Sirene atrás**: com lugar para encostar, encostam até a traseira alinhar e param; na fila do vermelho, avançam um
   pouco e abrem um corredor. Numa rua de uma faixa só, entre carros estacionados, parar prenderia a viatura: ali eles se
   apressam e saem na primeira esquina, e no vermelho olham e avançam (`TrafficCar.hurry`).
@@ -486,6 +519,7 @@ parte dos motoristas para e dá a vez a quem espera.
 
 - Pedestre pula para fora do caminho de um carro que vem na direção dele e reclama. Atropelado, cai, consciente
   (`Accident`): Ventura pode parar, descer e ficar com a pessoa até o socorro vir, ou ir embora, e a conta chega.
+- Quem a polícia parou e desceu volta ao carro contornando a lataria (`BackToCar`) e segue viagem.
 - Bater num carro do trânsito faz o motorista descer (`CarCrash`): assumir, mandar para a perícia, empurrar a culpa
   ou ir embora mudam a reputação. Três batidas em 45 s contam como direção imprudente. A caminho de um chamado, com
   a sirene ligada, basta avisar a Central.
@@ -510,12 +544,18 @@ Princípios que valem para o módulo inteiro, cobrados pelos testes:
 PoliceDirector ── quem está na mira do olhar, a ordem de parada, uma ocorrência por vez, folha de serviço
   ├─ Encounter     abordagem: ORDEM → PARADA → CONVERSA → FIM     (PoliceReaction, PersonFile)
   │    └─ Struggle   disputa de ritmo quando alguém resiste à algema
-  ├─ Pursuit       perseguição: CORRIDA ⇄ BUSCA → CAPTURA         (Runner, CrowdParter)
-  ├─ Custody       condução a pé, viatura de apoio e entrega       (TrailFollower, SupportUnit)
+  ├─ Pursuit       perseguição a pé: CORRIDA ⇄ BUSCA → CAPTURA    (Runner, CrowdParter)
+  ├─ Custody       alguém algemado sob a guarda de Ventura         (TrailFollower, CustodyRide, CustodyTalk)
+  │    ├─ StationDesk   o balcão da delegacia, onde a condução acaba
+  │    └─ SupportUnit   a viatura de apoio, quando não há outra
+  ├─ Partner       quem patrulha com Ventura                       (PartnerPost, PartnerChase, PartnerTalk)
   ├─ Witnesses     a plateia: para, comenta, filma; muda a reputação do que foi feito
   ├─ CallDirector  chamados da Central                             (CallScene e um tipo por arquivo)
   ├─ Promises      o que Ventura prometeu a comerciantes, com hora marcada
-  ├─ RoadDuty      o que ele causa ao volante: atropelamento, batida, susto      (Accident, CarCrash)
+  ├─ RoadDuty      o trabalho ao volante
+  │    ├─ TrafficStop   um carro mandado encostar, da ordem ao fim          (RoadWatch, StopTalk, CarFile)
+  │    │    └─ CarChase     quem não para                                    (Getaway, Wheelman)
+  │    └─ Accident · CarCrash   gente atropelada, batida com um carro da rua
   ├─ Gunplay       o equipamento na mão de Ventura                 (Firearm, Ballistics, CombatFx)
   └─ Confrontation um confronto armado (chamado de assalto ou operação de missão)
 ```
@@ -525,8 +565,8 @@ PoliceDirector ── quem está na mira do olhar, a ordem de parada, uma ocorr�
 - **Quem é a pessoa** (`PersonFile`, `data/police/pessoas.json`): nome, idade, ocupação, de onde vem e para
   onde vai. Para o morador com agenda, as respostas saem da agenda dele de verdade.
 - **A conversa** é um diálogo ao vivo (`DialogueManager.start_inline`): as opções são refeitas conforme o
-  que já foi feito e o que apareceu. Os textos ficam em `data/police/abordagem.json`, `chamados.json` e
-  `confronto.json`, com marcadores de gênero e de nome (`{o}`, `{ele}`, `{nome_curto}`).
+  que já foi feito e o que apareceu. Os textos ficam em `data/police`, um arquivo por assunto (`abordagem`, `transito`,
+  `distrital`, `parceiro`, `chamados`, `confronto`), com marcadores de gênero e de nome (`{o}`, `{ele}`, `{nome_curto}`).
 - **Fugitivo** (`Runner`): compara destinos da rede de pedestres pelo tempo (um trecho em que o
   perseguidor chegaria antes conta como perigo), corta esquinas, dá arranques e cansa. Sem fôlego, perde o
   passo aos poucos. Fora da vista, diminui e se mistura: aí valem a descrição da roupa e as testemunhas.
@@ -540,13 +580,63 @@ PoliceDirector ── quem está na mira do olhar, a ordem de parada, uma ocorr�
   buscar a pessoa. A mesma classe faz a ambulância. Se Ventura bate nela, a corporação cobra; motorista civil nenhum
   desce.
 
+### Mandar encostar
+
+- `RoadWatch` são os olhos de Ventura ao volante: qual carro está na frente dele, pronto para a ordem, e quem anda fora
+  da regra (farol apagado, lanterna queimada, pressa, sinal, celular). Uma infração só conta depois de um tempo à vista.
+- `CarFile` é tudo o que há para saber de um carro: papéis, queixa de furto e o que há por trás dela, quem dirige, se
+  fugiria e por quê. Sai da identidade do carro, então parar o mesmo duas vezes dá a mesma história. Bairro, modelo e
+  aparência não entram na conta (`stop_test` confere).
+- Quem recebe a ordem troca a sua viagem por um `PullOver`: leva um instante para entender, dá a seta e procura vaga
+  (`Curb`) nesta rua ou na próxima. Ventura desce, vai à janela, e a conversa (`StopTalk`) tem as escolhas de papéis,
+  Central, multa e destino do carro. Se a pessoa desce, vira uma abordagem comum, na calçada.
+
+### Perseguição de carro
+
+- `CarChase` tem duas fases. Na FUGA, ficar perto aperta o cerco até a pessoa desistir; rua fechada, batida forte ou
+  carro quebrado também acabam com ela. Na BUSCA, o carro sumiu de vista e está encostado, com tudo apagado: quem
+  chega de sirene ligada o espanta, quem chega quieto o encontra.
+- `Getaway` escolhe a rua que o afasta da viatura e das filas, sem sair do mapa, e freia para quem está na pista.
+  Depois de um tranco o carro está solto na física, e é `Wheelman` quem briga com o volante até voltar à faixa.
+- O fim é a mesma conversa de uma parada, que agora sabe da fuga, ou uma corrida a pé (`Pursuit`), ou um carro vazio.
+  O motivo (furto, mandado, carteira vencida, medo de falsa blitz ou de cobrança) só aparece aí.
+
+### O parceiro
+
+`Partner` cuida da presença e do movimento, e serve a qualquer personagem (`join(npc)`). Ele nunca conduz uma ocorrência:
+isso é sempre do `PoliceDirector`.
+
+- `PartnerPost` escolhe onde ele fica em cada situação: fora do quadro da conversa e nunca na pista.
+- `PartnerChase` corta caminho para aparecer na frente de quem foge, avisa o que só ele vê e perde o fôlego.
+- `PartnerTalk` fala só quando o rádio e os outros estão calados. Uma conversa cortada por um acontecimento volta depois,
+  de onde parou, e nenhuma se repete antes de todas terem sido ouvidas. O que já foi dito fica guardado com a carreira.
+- `RideWatch` é o que ele repara em como Ventura dirige.
+
+### Da rua à delegacia
+
+- `Custody` guarda como a condução começou (com motivo, com um achado de uma revista sem motivo, abusiva) e o que
+  aconteceu no caminho: deixar a pessoa sozinha, bater com ela dentro, soltar.
+- `CustodyRide` é o movimento: ir até a porta de trás, sentar com a mão de Ventura na cabeça, viajar, descer.
+  `CustodyTalk`, as conversas: vinte na viagem, conforme a hora, a chuva e o motivo.
+- `StationDesk` recebe no balcão. A escrivã pergunta, e dizer a verdade é uma escolha com consequência própria
+  (`distrital.json`, `consequencias`). O inspetor leva a pessoa pela porta da custódia. Dias depois há notícia do caso.
+- A sala é do `InteriorBuilder`, e a mobília e os lugares de cada um, do `StationBuilder`.
+
 ### Chamados da Central
 
-`CallDirector` oferece, de tempos em tempos, um tipo que faça sentido na hora e a alguns quarteirões. Cada
-tipo herda de `CallScene` (`prepare` → `accept` → `enter` → `step` → `finish`) e diz o que acontece em cena:
-som alto, discussão, furto, pessoa perdida, mal súbito, ronda a pé, denúncia vaga e assalto. As pessoas
-são da multidão (`Crowd.borrow`) e voltam para ela no fim. Para criar um tipo novo: um arquivo em
-`src/police/calls/`, os textos em `chamados.json` e o caso em `tests/calls_test`.
+`CallDirector` oferece, de tempos em tempos, um tipo que faça sentido na hora: a alguns quarteirões, para quem está a pé,
+ou a até 480 m, para quem tem a viatura à mão. Cada tipo herda de `CallScene` (`prepare` → `accept` → `enter` → `step`
+→ `finish`) e diz o que acontece em cena: som alto, discussão, furto, pessoa perdida, mal súbito, ronda a pé, denúncia
+vaga, assalto, carro com queixa de furto e batida entre dois carros. As pessoas são da multidão (`Crowd.borrow`) e
+voltam para ela no fim. Para criar um tipo novo: um arquivo em `src/police/calls/`, os textos em `chamados.json` e o
+caso em `tests/calls_test` ou, se for de carro, em `tests/road_calls_test`.
+
+- **Um chamado pode ser dono de um carro da rua.** `CallStolenCar` põe no trânsito um carro com a placa procurada
+  (`Roam`) e espera a parada acabar (`wants_car`, `on_stop_ended`). A área de busca anda com ele, porque quem o vê passar
+  liga para a Central. Há outros iguais na rua: vale a placa.
+- **Ou de dois.** `CallCrash` para dois carros de verdade numa avenida movimentada (`Stranded`), com os amassados no lugar
+  certo, e o trânsito dá a volta. Cada caso escrito diz quem errou e que pistas ficaram dentro, por fora e no asfalto; a decisão
+  é julgada pelo que Ventura viu, e não só por acertar. O bate-boca é o `Quarrel`, o mesmo da discussão de rua.
 
 ### Confronto
 
@@ -634,12 +724,13 @@ vira **anotação** e duas anotações que se respondem viram **conclusão**. Tu
   caderno de ocorrências, resumo da missão, créditos, confirmação, carregamento e painel de desempenho (F3).
 - **HUD de direção** (`DriveHud`): velocidade, giro, marcha, sirene, farol, estado do carro e a próxima conversão da
   rota; nas primeiras vezes, também os comandos. No toque, os botões de andar dão lugar aos pedais.
-- **HUD do trabalho policial**: três painéis que só leem o `PoliceDirector` e não decidem nada. `PoliceHud`
-  mostra o chamado da Central, quem está sendo observado, a perseguição, a plateia e a custódia; `CombatHud`,
+- **HUD do trabalho policial**: quatro painéis que só leem o `PoliceDirector` e não decidem nada. `PoliceHud`
+  mostra o chamado da Central, quem está sendo observado, a perseguição, a plateia e a custódia; `RoadHud`, o carro
+  na mira de uma ordem de encostar, com modelo, cor e placa, e quem Ventura viu errar; `CombatHud`,
   a mira, a munição, de onde veio o tiro, a tensão do impasse e a desconfiança de cada vigia; `StruggleHud`,
   a disputa da algema. A tensão e a disputa continuam na tela durante a conversa.
 - Controles de toque: joystick virtual à esquerda, arrastar à direita para a câmera e botões que aparecem
-  quando servem: AGIR, PULAR, AGACHAR, CORRER, ABORDAR (o rótulo muda com a situação), OLHAR, pausa, MAPA,
+  quando servem: AGIR, PULAR, AGACHAR, CORRER, ABORDAR (o rótulo muda com a situação; ao volante, é ENCOSTAR), OLHAR, pausa, MAPA,
   CADERNO e RÁDIO; no confronto, ARMA, FOGO, RECARGA, TROCAR e KIT, com a munição escrita neles. O toque
   também funciona como clique nos menus e nas falas, dois dedos (`Pinch`) aproximam o mapa e as provas, e o
   gesto de "voltar" do Android fecha a tela aberta ou pausa a partida.
@@ -660,7 +751,8 @@ vira **anotação** e duas anotações que se respondem viram **conclusão**. Tu
 
 ```
 version · saved_at · game_state (flags, reputação, inventário, evidências, anotações, conclusões, XP, tempo,
-                                 folha de serviço, promessas e o marco do fim de cada missão)
+                                 folha de serviço, promessas, casos entregues na delegacia, conversas com o parceiro
+                                 e o marco do fim de cada missão)
 mission (missão ativa, objetivo, coletas, missões concluídas)
 player (posição, direção, vida) · world (hora, clima, chão molhado) · entities (NPCs, portas, viaturas)
 ```
@@ -735,19 +827,25 @@ Ver as seções "Testes" e "Ferramentas" do [`README.md`](../README.md). Tudo ro
 | `save_test` | salvamentos da 0.1.0, da 0.2.0 e da 0.3.0 (campanha e plantão) abrem; arquivo cortado ou de versão mais nova não se perde |
 | `streaming_test`, `shops_test`, `routine_test`, `crowd_test` | mapa por células, comércio, agenda dos moradores, multidão com nível de detalhe |
 | `characters_test`, `faces_test` | malhas válidas e no orçamento; boca, olhar, piscada e expressões |
+| `paths_test`, `manners_test` | a malha inteira a pé, sem chão enterrado nem coisa no caminho; quem se cruza desvia, sem passar por dentro do outro |
 | `police_test`, `calls_test`, `pursuit_test` | abordagem até a entrega na viatura, cada tipo de chamado por todos os caminhos, perseguição em cada bairro |
+| `stop_test`, `chase_test`, `road_calls_test` | mandar encostar e cada desfecho; fuga de carro, cerco, esconderijo e corrida a pé; carro furtado e batida, caso por caso |
+| `partner_test`, `custody_test`, `support_test` | o parceiro em cada situação; o detido do banco de trás ao balcão; apoio e ambulância pelo trânsito |
 | `combat_test`, `chapter_test` | cobertura, impasse, tiroteio e socorro; a operação do Capítulo 1 nos três planos |
 | `vehicle_test` | malha das ruas, entrar e descer, robô ao volante, batida, carros parados que acordam, salvar e voltar, atropelamento, caminho no mapa |
-| `traffic_test` | ninguém bate, fura o vermelho nem fica preso; pedestre espera a vez; sirene, tiro, batida e rua fechada |
+| `traffic_test` | ninguém bate, fura o vermelho nem fica preso, nem atrás de uma batida com a outra faixa cheia; pedestre espera a vez; sirene, tiro e rua fechada |
 | `bus_test` | as quatro linhas inteiras, parando em cada ponto; embarque, moradores que vêm de ônibus, batida com passageiros |
 | `evidence_test` | exame, anotação e ligação, por mouse, teclado, controle e toque |
 | `ui_test` | menus, HUD e botões de toque em cada formato de tela: nada cortado, nada sobreposto, tudo responde |
-| `--bot` | o Prólogo e o Capítulo 1 jogados do menu ao fim, com escolhas diferentes, um jogo salvo na 0.1.0 e um pedaço do plantão ao volante |
+| `--bot` | o Prólogo e o Capítulo 1 jogados do menu ao fim, com escolhas diferentes, um jogo salvo na 0.1.0 e, no plantão, uma ocorrência de viatura do começo ao fim |
 
 - `tests/game_test.gd` é a base dos testes que jogam de verdade: monta o mundo, começa um plantão e traz os
   gestos de quem testa. Os robôs dividem o mesmo jeito de andar (`BotStick`): empurram a direção como um
   jogador e desviam quando empacam. Ao volante é o `DriveBot`: segue a malha das ruas, anda atrás de quem se move e
-  passa ao lado de quem está parado. `ErrorCounter` reprova qualquer erro de script ou da engine.
+  passa ao lado de quem está parado. No plantão, o `ShiftBot` leva a viatura até o Centro e o `DutyBot` alcança um carro com
+  queixa de furto, manda encostar, conversa, detém, leva e entrega na delegacia, só com os comandos de quem joga
+  (`BotHands`: apertar, andar, usar, ouvir, escolher, dirigir; `BotPath`: a volta em torno de carros e gente). Como esses
+  robôs vão no jogo exportado, os pacotes prontos também são conferidos assim. `road_test` é a base dos que mandam um carro encostar. `ErrorCounter` reprova qualquer erro de script ou da engine.
 - As ferramentas de foto (`tools/*_shots`, base comum em `shot_stage`) montam a cena pedida e gravam imagens
   para conferência. Entre uma foto e outra o 3D fica desligado (`Photo`), o que as deixa rápidas mesmo sem
   placa de vídeo. O robô usa o mesmo recurso.

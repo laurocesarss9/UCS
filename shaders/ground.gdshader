@@ -44,7 +44,10 @@ void fragment() {
 		col = vec3(0.28, 0.279, 0.275) * (0.82 + 0.4 * n);
 		float patch = smoothstep(0.62, 0.66, vnoise(p * 0.035 + 7.0));
 		col = mix(col, vec3(0.2, 0.201, 0.203), patch * 0.8);
-		col *= 0.92 + 0.16 * hash12(floor(p * 18.0));
+		// a brita aparece de perto e se dissolve na distância, sem cintilar
+		vec2 g = p * 62.0;
+		float near = 1.0 - smoothstep(0.35, 1.1, max(fwidth(g.x), fwidth(g.y)));
+		col *= 0.86 + 0.14 * vnoise(p * 5.0) + 0.3 * mix(0.5, vnoise(g), near * 0.8);
 		rough = 0.9;
 		puddle_ok = 1.0;
 	} else if (kind == 1) {

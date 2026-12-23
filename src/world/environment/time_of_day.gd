@@ -34,13 +34,13 @@ var _cloud_offset := 0.0
 
 # Chaves de cor por elevação solar (cores sRGB; os uniforms têm source_color)
 const SKY_KEYS := [
-	# elevação, zênite, horizonte, brilho do sol, chão
-	[-0.30, Color(0.012, 0.018, 0.045), Color(0.07, 0.065, 0.09), Color(0.1, 0.06, 0.04), Color(0.02, 0.02, 0.03)],
-	[-0.10, Color(0.03, 0.05, 0.13), Color(0.22, 0.14, 0.16), Color(0.5, 0.2, 0.1), Color(0.04, 0.04, 0.05)],
-	[0.00, Color(0.12, 0.17, 0.36), Color(0.92, 0.5, 0.28), Color(1.0, 0.45, 0.18), Color(0.12, 0.1, 0.1)],
-	[0.12, Color(0.2, 0.36, 0.66), Color(0.96, 0.78, 0.58), Color(1.0, 0.62, 0.32), Color(0.24, 0.24, 0.24)],
-	[0.35, Color(0.15, 0.36, 0.75), Color(0.62, 0.76, 0.9), Color(1.0, 0.8, 0.6), Color(0.3, 0.32, 0.34)],
-	[1.00, Color(0.12, 0.32, 0.72), Color(0.58, 0.74, 0.9), Color(1.0, 0.85, 0.7), Color(0.3, 0.32, 0.34)],
+	# elevação, zênite, horizonte do lado do sol, brilho do sol, chão, horizonte do lado oposto
+	[-0.30, Color(0.012, 0.018, 0.045), Color(0.07, 0.065, 0.09), Color(0.1, 0.06, 0.04), Color(0.02, 0.02, 0.03), Color(0.07, 0.065, 0.09)],
+	[-0.10, Color(0.03, 0.05, 0.13), Color(0.22, 0.14, 0.16), Color(0.5, 0.2, 0.1), Color(0.04, 0.04, 0.05), Color(0.11, 0.1, 0.17)],
+	[0.00, Color(0.12, 0.17, 0.36), Color(0.92, 0.5, 0.28), Color(1.0, 0.45, 0.18), Color(0.12, 0.1, 0.1), Color(0.5, 0.42, 0.52)],
+	[0.12, Color(0.2, 0.36, 0.66), Color(0.96, 0.78, 0.58), Color(1.0, 0.62, 0.32), Color(0.24, 0.24, 0.24), Color(0.68, 0.7, 0.77)],
+	[0.35, Color(0.15, 0.36, 0.75), Color(0.62, 0.76, 0.9), Color(1.0, 0.8, 0.6), Color(0.3, 0.32, 0.34), Color(0.62, 0.76, 0.9)],
+	[1.00, Color(0.12, 0.32, 0.72), Color(0.58, 0.74, 0.9), Color(1.0, 0.85, 0.7), Color(0.3, 0.32, 0.34), Color(0.58, 0.74, 0.9)],
 ]
 
 
@@ -117,14 +117,17 @@ func _apply(update_sky: bool) -> void:
 
 	if env != null:
 		var cols := _sky_colors(e)
-		var horizon: Color = cols[1].lerp(Color(0.5, 0.52, 0.55) * (1.0 - night_factor * 0.85), w_dark * 0.7)
+		var overcast := Color(0.5, 0.52, 0.55) * (1.0 - night_factor * 0.85)
+		var horizon: Color = cols[1].lerp(overcast, w_dark * 0.7)
+		var horizon_far: Color = cols[4].lerp(overcast, w_dark * 0.7)
 		env.ambient_light_color = Color(0.52, 0.515, 0.52).lerp(Color(0.2, 0.205, 0.265), night_factor)
 		env.ambient_light_sky_contribution = lerpf(0.65, 0.45, night_factor)
 		# com o sol baixo, o olho se acostuma: a sombra clareia antes de a noite chegar
 		var low_sun := (1.0 - smoothstep(0.12, 0.6, e)) * (1.0 - night_factor)
 		env.ambient_light_energy = lerpf(DAY_SHADE, NIGHT_SHADE, night_factor) * lerpf(1.0, LOW_SUN_SHADE, low_sun) * lerpf(1.0, 0.8, w_dark) + w_flash
 		env.tonemap_exposure = lerpf(1.0, 1.55, night_factor) * lerpf(1.0, LOW_SUN_EXPOSURE, low_sun) * lerpf(1.0, 1.12, w_dark)
-		env.fog_light_color = horizon.lerp(Color(0.62, 0.64, 0.66), w_fog * 0.6)
+		env.fog_light_color = horizon.lerp(horizon_far, 0.6).lerp(Color(0.62, 0.64, 0.66) * lerpf(1.0, 0.2, night_factor), w_fog * 0.6)
+		env.fog_sun_scatter = 0.3 * low_sun * w_sun
 		env.fog_density = 0.00016 + w_fog * 0.0045 + w_dark * 0.0006
 		env.fog_sky_affect = 0.12 + w_fog * 0.8
 		env.fog_height_density = w_fog * 0.08
@@ -133,6 +136,7 @@ func _apply(update_sky: bool) -> void:
 			_cloud_offset += 0.006 * (1.0 + (weather.wind if weather != null else 0.3) * 3.0)
 			sky_material.set_shader_parameter("zenith_color", (cols[0] as Color).lerp(Color(0.32, 0.34, 0.38) * (1.0 - night_factor * 0.9), w_dark * 0.8))
 			sky_material.set_shader_parameter("horizon_color", horizon)
+			sky_material.set_shader_parameter("horizon_far", horizon_far)
 			sky_material.set_shader_parameter("sun_glow_color", cols[2])
 			sky_material.set_shader_parameter("ground_color", cols[3])
 			sky_material.set_shader_parameter("sun_dir", sun_direction)
@@ -152,9 +156,9 @@ func _sky_colors(e: float) -> Array:
 			var k0: Array = SKY_KEYS[i - 1]
 			var t := clampf((e - float(k0[0])) / (float(k1[0]) - float(k0[0])), 0.0, 1.0)
 			return [(k0[1] as Color).lerp(k1[1], t), (k0[2] as Color).lerp(k1[2], t),
-				(k0[3] as Color).lerp(k1[3], t), (k0[4] as Color).lerp(k1[4], t)]
+				(k0[3] as Color).lerp(k1[3], t), (k0[4] as Color).lerp(k1[4], t), (k0[5] as Color).lerp(k1[5], t)]
 	var last: Array = SKY_KEYS[0] if e < float(SKY_KEYS[0][0]) else SKY_KEYS[SKY_KEYS.size() - 1]
-	return [last[1], last[2], last[3], last[4]]
+	return [last[1], last[2], last[3], last[4], last[5]]
 
 
 func clock_text() -> String:

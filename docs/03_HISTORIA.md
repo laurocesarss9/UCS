@@ -18,7 +18,7 @@ Sgt. Pacheco é *"Tático é quem resolve sem precisar dar um tiro."*
 | Personagem | Quem é |
 |---|---|
 | **Davi Ventura** | protagonista, soldado recém-chegado ao Carcará; cria do Morro do Sabiá |
-| **Sgt. Pacheco** | veterano, parceiro e mentor informal; cético, irônico, decente |
+| **Sgt. Pacheco** | veterano, parceiro e mentor informal; cético, irônico, decente. Vinte e três anos de rua, um joelho ruim e uma filha que passou para enfermagem |
 | **Major Helena Duarte** | comandante do Grupamento; cobra resultado e procedimento, e guarda para si o que ainda não entende |
 | **Dona Rosa** | dona da loja Conecta Cell há 22 anos, na Rua das Amendoeiras |
 | **Seu Nonato** | jornaleiro da Rua das Amendoeiras há 38 anos; conhece todo mundo |
@@ -30,6 +30,8 @@ Sgt. Pacheco é *"Tático é quem resolve sem precisar dar um tiro."*
 | **Wesley** | diarista da Boa Maré, estuda à noite e tem prova no dia da operação |
 | **Jô** | diarista da Boa Maré; viu os caminhões e lembra de tudo |
 | **Dona Cida** | vende café na esquina do pátio há onze anos; sabe quem entra, quem sai e por quê |
+| **Telma** | escrivã da Delegacia Distrital, dezenove anos de balcão; escreve o que ouve, e pergunta quando não acredita |
+| **Cássio** | inspetor da delegacia; recebe quem fica sob custódia e lembra do nome de cada um |
 | **Central** | a voz do rádio que despacha as ocorrências |
 
 ## 3. Sistemas narrativos
@@ -156,7 +158,31 @@ O que cada um faz depois do fim (preso, ferido, fugiu) fica gravado por pessoa (
 | Para onde ia a carga? | o giz "22H" + a última linha do caderno | Ventura conta à Major antes que ela conte a ele |
 | O que essas respostas têm em comum? | duas conclusões entre si | quem mostrou o carimbo diz em voz alta: é gente nossa. E a Major explica por que não escreveu nada (`major_sabe_dentro`) |
 
-## 6. Capítulos planejados
+## 6. O plantão com Pacheco
+
+No plantão livre não há missão, mas há história: quem patrulha com Ventura é o Sgt. Pacheco, e a conversa vai se fazendo
+no caminho.
+
+- **Catorze conversas de viatura**, cada uma com um pedaço de quem os dois são: o café de graça, "a dívida mais cara que
+  existe"; o joelho que ficou na Ladeira do Sabiá atrás de um rapaz que hoje conserta o carro dele; a filha na
+  enfermagem; a mãe de Ventura, que "não desce". Quando a conversa chega a Caio, Ventura muda de assunto, e Pacheco
+  deixa. Em uma delas, o Porto Novo aparece pela primeira vez pela voz de quem tem uma pergunta sem resposta lá.
+- **Opinião, não placar**: depois de cada ocorrência, Pacheco diz o que achou, e às vezes discorda do que rendeu ponto.
+- **Quem vai no banco de trás também é gente**: na viagem até a delegacia, a pessoa detida fala de quem está
+  esperando em casa, da rua inteira que viu, da roupa que ficou no varal. São vinte conversas, e elas mudam com o motivo
+  da prisão: quem foi levado sem razão pergunta qual é a acusação, e Ventura não tem o que dizer.
+
+### Casos escritos na rua
+
+| Chamado | O que parece | O que pode ser |
+|---|---|---|
+| Carro com queixa de furto | alguém dirigindo um carro que não é seu | furto; comprou de boa-fé e perdeu o dinheiro; alguém da família que pegou sem avisar; o próprio dono, com uma queixa antiga que ninguém baixou |
+| Batida entre dois carros | dois motoristas, cada um com a razão | quem olhava o celular, quem deu ré, quem saiu da vaga sem olhar, quem rodava de farol apagado; ou os dois. E alguém que se machucou e não disse |
+| Carro que não para | culpa | pressa de quem furtou; medo de falsa blitz; medo de quem cobra propina; uma carteira vencida e o emprego que depende dela |
+
+A regra de escrita é a mesma do Prólogo: a primeira impressão nunca basta, e o jogo não diz qual decisão era a certa.
+
+## 7. Capítulos planejados
 
 | Capítulo | Título | Resumo |
 |---|---|---|
@@ -168,7 +194,7 @@ O que cada um faz depois do fim (preso, ferido, fugiu) fica gravado por pessoa (
 As decisões continuam valendo de um capítulo para o outro: quem liberou Diego chega à Major com um
 segredo, e o destino do carimbo decide quem está do lado de Ventura na parte 2.
 
-## 7. Regras de escrita
+## 8. Regras de escrita
 
 1. **Original sempre.** Nada de personagens, falas, bordões, cenas ou símbolos de obras existentes, nem
    de pessoas, facções, milícias ou unidades reais.
