@@ -5,7 +5,7 @@
 #   3. testa cada sistema, cada um num processo próprio:
 #      dados        integridade de missões, diálogos, cinemáticas, itens, sons e mapa
 #      sair         fechar com trabalho em segundo plano não deixa o programa preso
-#      salvar       salvamentos da 0.1.0 e da 0.2.0 abrem nesta versão; arquivo cortado não se perde
+#      salvar       salvamentos das versões anteriores abrem nesta; arquivo cortado não se perde
 #      streaming    carregamento do mapa por células
 #      lojas        comércio com interior (salas, portas de enrolar, horários)
 #      rotina       moradores com agenda, rede de pedestres, chuva, operação policial

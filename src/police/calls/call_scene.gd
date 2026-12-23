@@ -409,8 +409,17 @@ func along_path(from: Vector3, dir: Vector3, dist: float) -> Vector3:
 	return pos
 
 
-## Ponto livre (sem parede, carro ou objeto) mais perto de `p`, já na altura do chão.
+## Ponto livre (sem parede, carro ou objeto) mais perto de `p`, já na altura do chão. Se `p` cai num canto sem espaço
+## (o prédio do lado avança mais), procura na direção do meio da cena, que fica na calçada.
 func free_near(p: Vector3, reach: float = 2.4, on_road: bool = false) -> Vector3:
+	for k: float in ([0.0, 0.35, 0.7, 1.0] if p.distance_to(place) < 30.0 else [0.0]):
+		var q := _free_around(p.lerp(place, k), reach if k == 0.0 else maxf(reach, 1.8), on_road)
+		if q.is_finite():
+			return q
+	return ground(p)
+
+
+func _free_around(p: Vector3, reach: float, on_road: bool) -> Vector3:
 	var r := 0.0
 	while r <= reach:
 		var n := 1 if r == 0.0 else 8
@@ -420,7 +429,7 @@ func free_near(p: Vector3, reach: float = 2.4, on_road: bool = false) -> Vector3
 			if absf(q.y - p.y) < 0.6 and (on_road or not layout.is_carriageway(q.x, q.z)) and _fits(q):
 				return q
 		r += 0.6
-	return ground(p)
+	return Vector3.INF
 
 
 func ground(p: Vector3) -> Vector3:

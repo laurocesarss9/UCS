@@ -175,6 +175,9 @@ func _noise_deal() -> void:
 	var s: CallNoise = await _go("som_alto")
 	if s == null:
 		return
+	for back: float in [2.5, 4.0, 5.5]:
+		var q := s.free_near(s.place - s.curb * back, 0.6)
+		_check(not world.layout.is_inside_building(q.x, q.z), "lugar livre dentro de um prédio, a %.1f m da calçada de %s" % [back, s.place])
 	var rep := int(GameState.reputation.comunidade)
 	_check(s._music.playing or s._music.stream == null, "a música não está tocando")
 	_check(s.people.size() >= 5, "festa com %d pessoas" % s.people.size())

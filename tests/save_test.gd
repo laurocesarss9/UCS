@@ -3,12 +3,13 @@ extends "res://tests/game_test.gd"
 ##   1. os de versões anteriores (tests/saves/<versão>.json, gravados por elas jogando o prólogo) abrem
 ##      nesta: mesma missão, objetivo e lugar, mesmas escolhas, provas e carreira; salvar e abrir de novo
 ##      não muda nada;
-##   2. com o prólogo concluído numa versão antiga, o Capítulo 1 é oferecido e parte daquelas escolhas;
+##   2. com o prólogo concluído numa versão antiga, o Capítulo 1 é oferecido e parte daquelas escolhas; o
+##      próprio Capítulo 1, salvo pela 0.3.0, abre em qualquer objetivo, e a carreira do plantão continua;
 ##   3. um arquivo cortado ou de uma versão mais nova não derruba o jogo nem se perde.
 ##
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/save_test.tscn
 
-const VERSIONS := ["0.1.0", "0.2.0"]
+const VERSIONS := ["0.1.0", "0.2.0", "0.3.0"]
 const CHAPTER := "m01_boa_mare"
 
 var _errors := ErrorCounter.new()
@@ -25,6 +26,10 @@ func _ready() -> void:
 		for k: String in saves:
 			await _opens("%s nº %s" % [v, k], saves[k])
 		await _next_chapter(v, saves[saves.keys()[-2]])
+	var chapter: Dictionary = Util.load_json("res://tests/saves/0.3.0_capitulo1.json")
+	for k: String in chapter:
+		await _opens("0.3.0, Capítulo 1 nº %s" % k, chapter[k])
+	await _shifts()
 	_renumbered()
 	_broken()
 	OS.remove_logger(_errors)
@@ -54,7 +59,16 @@ func _opens(what: String, d: Dictionary) -> void:
 	_put(SaveSystem.slot_path(SaveSystem.CAMPAIGN), JSON.stringify(d))
 	_check(session.continue_game(), what + ": abre")
 	await _seconds(0.6)
-	_same(what, d, _objective_of(d.mission))
+	var at := _objective_of(d.mission)
+	var objs: Array = MissionManager.missions.get(d.mission.active_id, {}).get("objectives", [])
+	if d.mission.active_id != "" and at >= objs.size():
+		_check(MissionManager.active_id == "" and MissionManager.completed_missions.has(d.mission.active_id), what + ": só faltava a cena final, e a missão conclui")
+		return
+	if not objs.is_empty() and objs[at].type == "confront":
+		_check(_objective() == String(objs[at].retry), what + ": operação interrompida recomeça em '%s'" % _objective())
+		_check(GameState.xp == int(d.game_state.xp) and player.control_enabled, what + ": e com a mesma carreira")
+		return
+	_same(what, d, at)
 	_check(SaveSystem.save_game(), what + ": salva por cima")
 	var now := SaveSystem.read_save()
 	_check(session.continue_game(), what + ": abre outra vez")
@@ -95,6 +109,23 @@ func _next_chapter(v: String, d: Dictionary) -> void:
 	session.cinematics.skip()
 	await _seconds(0.8)
 	_check(player.control_enabled and _objective() == "briefing", v + ": e segue depois da abertura (%s)" % _objective())
+
+
+## O plantão guarda a carreira, não o lugar: cada um começa na calçada, com a viatura no meio-fio.
+func _shifts() -> void:
+	var saves: Dictionary = Util.load_json("res://tests/saves/0.3.0_plantao.json")
+	_check(saves.size() >= 3, "0.3.0: há plantões salvos")
+	for k: String in saves:
+		var g: Dictionary = saves[k].game_state
+		_put(SaveSystem.slot_path(SaveSystem.SHIFT), JSON.stringify(saves[k]))
+		session.new_shift()
+		await _seconds(0.5)
+		_check(GameState.xp == int(g.xp), "0.3.0, plantão %s: experiência %d" % [k, GameState.xp])
+		_check(GameState.service_total("chamados") == int(g.service.contadores.chamados), "0.3.0, plantão %s: folha de serviço" % k)
+		for r: String in g.reputation:
+			_check(int(GameState.reputation[r]) == int(g.reputation[r]), "0.3.0, plantão %s: reputação %s" % [k, r])
+		_check(session.entities.vehicle(GameSession.SHIFT_CAR).visible, "0.3.0, plantão %s: a viatura espera na rua" % k)
+	SaveSystem.delete_save(SaveSystem.SHIFT)
 
 
 ## Uma versão nova pôs um objetivo no meio da missão: o número salvo aponta para outro, o nome não.
