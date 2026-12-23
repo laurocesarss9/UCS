@@ -217,9 +217,13 @@ func _esquerda() -> void:
 		if not await _call(at) or not await _set_out():
 			continue
 		_check(signf(unit._pull) == side, "vai encostar do outro lado da rua (%.1f)" % unit._pull)
-		await _ride()
+		var t := await _ride()
 		if _check(unit.phase == SupportUnit.Phase.ON_SCENE, "não chegou ao lado %.0f" % side):
-			_check(_car().side * side > 0.3, "parou no meio da rua (%.1f m para o lado)" % _car().side)
+			# com o lugar tomado por quem encostou para a sirene, para ao lado dele
+			var c := _car()
+			var taken := traffic.cars.any(func(o: TrafficCar) -> bool: return o != c and o.position().distance_to(unit.stop_point) < o.half.y + c.half.y)
+			_check(c.side * side > 0.3 or taken, "lado %.0f: parou no meio da rua (%.1f m para o lado, em %.0f s, a %.1f m do lugar)" % [side, c.side, t,
+				c.position().distance_to(unit.stop_point)])
 			_check((unit.meeting_point() - l.at(l.length * 0.5)).dot(right) * side > 3.0, "o policial espera do outro lado")
 			_clean_ride("a viatura")
 		await _clean()

@@ -78,6 +78,8 @@ var waiting := 0.0                       # segundos parado
 var line_t := 0.0                        # segundos parado na linha de um cruzamento
 var why := ""                            # o que está segurando o carro (testes, depuração)
 var held_by: Object = null               # quem está na frente e não é do trânsito
+var asks: Lane = null                    # preso atrás de quem bateu, pede para entrar nesta faixa (Traffic.asking)
+var cramped := false                     # e perto demais dele: precisa que lhe deem espaço atrás (TightSpot)
 var blinker := 0
 var siren_t := 0.0                       # há quanto tempo abre caminho para uma sirene
 var hurry := false                       # sirene atrás numa rua estreita: parado, só atrapalharia; vai em frente
@@ -104,6 +106,9 @@ var _lead: TrafficCar
 var _lead_gap := INF
 var _change_t := 0.0
 var _slow_t := 0.0                       # há quanto tempo o da frente atrapalha
+var _tight := false                      # saindo de trás de quem bateu: volante no batente (TightSpot)...
+var _backs := false                      # ... e de ré, se ainda não cabe
+var _lets := -1                          # número de quem está deixando entrar na frente
 var _aside := 0                          # sirene por perto: encosta à esquerda (-1) ou à direita (1)
 var _siren_gap := 0.0                    # metros entre ela e a traseira deste carro
 var _shut_in := false                    # ela parou bem atrás dele, sem ter por onde sair
@@ -253,6 +258,11 @@ func is_urgent() -> bool:
 	return trip != null and trip.urgent
 
 
+## Parado de vez no meio da rua: quem vem atrás tem de dar a volta.
+func is_blocking() -> bool:
+	return trip != null and trip.blocks
+
+
 ## Com a sirene tocando: os outros abrem caminho.
 func is_loud() -> bool:
 	return real and body.awake != null and body.awake.siren == Vehicle.Siren.SOUND
@@ -263,6 +273,7 @@ func is_loud() -> bool:
 func think(dt: float) -> void:
 	why = ""
 	held_by = null
+	asks = null
 	alarm = maxf(0.0, alarm - dt)
 	_horn_t = maxf(0.0, _horn_t - dt)
 	_change_t = maxf(0.0, _change_t - dt)
@@ -277,6 +288,7 @@ func think(dt: float) -> void:
 	var top := _top_speed()
 	var press := 0.0                       # quanto os obstáculos mandam frear (m/s²)
 	press = maxf(press, _mind_queue() if urgent else _mind_leader())
+	press = maxf(press, _let_in() if not urgent else 0.0)
 	press = maxf(press, _mind_junctions(dt))
 	press = maxf(press, _mind_crossings(dt) if not urgent else 0.0)
 	press = maxf(press, _mind_stop())
@@ -342,6 +354,9 @@ func press_for(gap: float, closing: float, room: float = GAP, time: float = -1.0
 func _mind_leader() -> float:
 	_lead = null
 	_lead_gap = INF
+	_tight = false
+	_backs = false
+	cramped = false
 	var look := 12.0 + v * 3.0 + v * v / (2.0 * BRAKE)
 	var out := 0.0
 	for l: Lane in [lane, also]:
@@ -349,7 +364,7 @@ func _mind_leader() -> float:
 			continue
 		var list: Array = traffic.on_lane(l)
 		var i := traffic.place_in(l, self) + 1
-		while i > 0 and i < list.size() and (_is_beside(list[i], l) or l == also and _way_out(list[i]) < _gap_to(list[i])):
+		while i > 0 and i < list.size() and (_is_beside(list[i], l) or l == also and _slips_by(list[i])):
 			i += 1
 		if i > 0 and i < list.size():
 			var c: TrafficCar = list[i]
@@ -375,13 +390,32 @@ func _mind_leader() -> float:
 			d += l.length
 	if _lead != null and _lead_gap < look:
 		var room := GAP
-		if faces_blocker():
+		if faces_blocker() or lane.junction != null and _lead.is_blocking() and _lead.lane.left != null:
 			room = DETOUR
 		elif also != null and _lead.lane == also:
 			room = maxf(GAP, _way_out(_lead))        # para antes de não ter mais como sair de trás dele
 		out = press_for(_lead_gap, v - _lead.v, room)
 		if out > accel * 0.8:
 			why = "carro"
+			if faces_blocker() or also != null and _lead.is_blocking() or _lead.cramped:
+				_backs = TightSpot.backs(self, _lead, _lead_gap, _way_out(_lead))
+	return out
+
+
+## Alguém na faixa ao lado está preso atrás de uma batida e pede para entrar nesta: quem ainda pode parar com calma abre
+## espaço, e o espera um pouco. Depois é a vez do seguinte: um de cada lado, como um zíper.
+func _let_in() -> float:
+	var c: TrafficCar = traffic.asking.get(lane.id)
+	if c == null or c.asks != lane or also != null or waiting > TightSpot.ENOUGH:
+		_lets = -1
+		return 0.0
+	var gap := _gap_to(c)
+	if _lets != c.number and (gap < TightSpot.OPENING or not can_stop(gap - TightSpot.OPENING, BRAKE)):
+		return 0.0
+	_lets = c.number
+	var out := press_for(gap, v, TightSpot.OPENING, 0.6)
+	if out > accel * 0.8:
+		why = "gentileza"
 	return out
 
 
@@ -390,18 +424,31 @@ func _gap_to(c: TrafficCar) -> float:
 	return c.s - s - c.half.y - half.y
 
 
-## Trocando de faixa, com `c` parado na que está deixando: quantos metros precisa andar até ter saído de trás dele.
+## Com `c` parado à frente: quantos metros precisa andar até ter saído de trás dele, para a faixa que está tomando ou, se
+## ainda não escolheu, para o lado mais curto.
 func _way_out(c: TrafficCar) -> float:
 	if c.v >= 0.5:
 		return INF
 	var at := c.sway() + Vector2.ONE * across(lane, c.lane)
-	var over := (side - at.x if across(lane, also) > 0.0 else at.y - side) + c.half.x + half.x + ROOM_BESIDE
-	return over * maxf(1.0 / STEER, v / nimble) + 0.5 if over > 0.0 else 0.0
+	var over := INF
+	if lane.left != null if also == null else across(lane, also) > 0.0:
+		over = side - at.x
+	if lane.right != null if also == null else across(lane, also) < 0.0:
+		over = minf(over, at.y - side)
+	over += c.half.x + half.x + ROOM_BESIDE
+	return over * maxf(1.0 / (TightSpot.STEER if c.is_blocking() else STEER), v / nimble) + 0.5 if over > 0.0 else 0.0
+
+
+## `c` está parado na faixa que ele deixa, mas dá para sair de trás dele antes de chegar.
+func _slips_by(c: TrafficCar) -> bool:
+	var by := _way_out(c) < _gap_to(c)
+	_tight = _tight or by and c.is_blocking()
+	return by
 
 
 ## O da frente bateu e não sai dali, e há outra faixa por onde passar.
 func faces_blocker() -> bool:
-	return _lead != null and _lead.trip != null and _lead.trip.blocks and also == null and lane.junction == null and (lane.left != null or lane.right != null)
+	return _lead != null and _lead.is_blocking() and also == null and lane.junction == null and (lane.left != null or lane.right != null)
 
 
 ## Com pressa: só segura quem fecha a passagem.
@@ -700,7 +747,7 @@ func locate(p: Vector3, reach: float) -> bool:
 # ------------------------------------------------------------------ mudar de faixa
 
 func _consider_lanes(dt: float) -> void:
-	if lane.junction != null or lane.left == null and lane.right == null or trip != null and trip.blocks:
+	if lane.junction != null or lane.left == null and lane.right == null or is_blocking():
 		return                               # no cruzamento, numa faixa só, ou parado de vez onde bateu
 	var left_m := lane.length - s
 	var goal := trip.lane_wanted() if trip != null else null
@@ -716,16 +763,21 @@ func _consider_lanes(dt: float) -> void:
 	var shut := faces_blocker()
 	var slow := _lead != null and _lead_gap < 9.0 + v * 1.8 and _lead.v < lane.speed * pace - 3.5 and _lead.why != "vez" and _lead.lane == lane
 	_slow_t = _slow_t + dt if slow or shut or held_by is Vehicle or alarm > 0.0 else 0.0
-	if _change_t > 0.0 or v < 1.2 and not shut or left_m < half.y + 12.0 + v * 2.2 or s < half.y or has_right():
+	if _change_t > 0.0 or v < 1.2 and not shut or left_m < half.y + 12.0 + v * 2.2 or s < half.y and not shut or has_right():
 		return
 	if not must and _slow_t < (0.8 if shut or held_by is Vehicle else 1.6 + patience * 0.2 + (6.0 if goal != null else 0.0)):
 		return
+	# para dar a volta, serve até uma faixa que não leva aonde ele vai, se depois dá tempo de voltar
+	var round_it := shut and lane.length - _lead.s > TightSpot.RETURN
 	for to: Lane in [lane.left, lane.right]:
-		if to == null or not to.open or not traffic.leads_on(to, self) or must and goal != null and signi(to.index - lane.index) != signi(goal.index - lane.index):
+		if to == null or not to.open or s < half.y and traffic.is_coming_into(to) or not round_it and not traffic.leads_on(to, self) or must and goal != null and signi(to.index - lane.index) != signi(goal.index - lane.index):
 			continue
 		if _fits(to, must or shut):
 			_move_to(to)
 			return
+		if shut and waiting > TightSpot.ASK:
+			asks = to
+			traffic.asking[to.id] = self
 
 
 ## Cabe na faixa ao lado sem fechar ninguém, e vale a pena?
@@ -809,7 +861,9 @@ func _signal() -> void:
 		on |= Vehicle.Light.HEAD
 	if habit == Motorist.Habit.DEAD_LAMP:
 		on |= FleetCar.DEAD_LAMP
-	if a < -0.7 or v < 0.15:
+	if _backs:
+		on |= Vehicle.Light.REVERSE
+	elif a < -0.7 or v < 0.15:
 		on |= Vehicle.Light.STOP
 	if blinker in [-1, 2]:
 		on |= Vehicle.Light.LEFT
@@ -828,7 +882,7 @@ func _signal() -> void:
 
 func step(delta: float) -> void:
 	v = maxf(v + a * delta, 0.0)
-	var go := v * delta
+	var go := v * delta if not _backs or v > 0.0 else -TightSpot.BACK * delta
 	s += go
 	while s > lane.length:
 		if route.is_empty():
@@ -843,7 +897,7 @@ func step(delta: float) -> void:
 ## Vai para o lado que quer, tão mais devagar quanto menor a velocidade.
 func _slide(delta: float) -> void:
 	var gap := side_to - side
-	var most := minf(nimble, v * (STEER if weaver == null else Weaver.STEER))
+	var most := minf(nimble, v * (Weaver.STEER if weaver != null else TightSpot.STEER if _tight else STEER))
 	var want := clampf(gap * 1.5, -most, most)
 	side_v = move_toward(side_v, want, delta * 3.2)
 	if v < 0.05:
@@ -869,7 +923,7 @@ func _put(go: float, delta: float) -> void:
 	var right := Vector3(-dir.z, 0.0, dir.x)
 	var at := (front + back) * 0.5 + right * (side + tail) * 0.5
 	var yaw := atan2(-dir.x, -dir.z) - atan2(side - tail, base)
-	yaw_off *= exp(-go / 2.2)
+	yaw_off *= exp(-absf(go) / 2.2)
 	yaw += yaw_off
 	var before := _xf
 	_xf = Transform3D(Basis(Vector3.UP, yaw), Vector3(at.x, 0.0, at.z))
@@ -884,7 +938,7 @@ func _put(go: float, delta: float) -> void:
 	else:
 		traffic.fleet.carry(body, _xf)
 		traffic.fleet.set_solid(body, waiting > 1.2)
-	mover.put(_xf, v, curve)
+	mover.put(_xf, v if go >= 0.0 else -TightSpot.BACK, curve)
 	mover.loud = is_loud()
 
 

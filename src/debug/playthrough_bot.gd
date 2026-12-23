@@ -11,7 +11,7 @@ extends Node
 ##               [--abordagem=associacao|direta]
 ##   Capítulo 1: --missao=m01_boa_mare [--plano=cerco|silencio|frente] [--carimbo=relatorio|major|guardado]
 ##               [--cida=sim|nao]
-##   Plantão:    --missao=plantao assume a viatura e atravessa a cidade (ShiftBot)
+##   Plantão:    --missao=plantao assume a viatura, atravessa a cidade e atende uma ocorrência inteira (ShiftBot)
 ##   Capítulos:  [--analise=sim|nao] examina as provas no caderno e liga as anotações, clicando nos detalhes
 ##   Jogo salvo: --salvo=<arquivo.json>#<chave> abre um dos salvamentos do arquivo (tests/saves) pelo menu
 ##               e joga o resto da missão
@@ -146,12 +146,12 @@ func _place_save(which: String) -> bool:
 	return true
 
 
-## O plantão livre: assumir a viatura, atravessar a cidade e descer.
+## O plantão livre: assumir a viatura, atravessar a cidade, parar um carro furtado e entregar quem dirigia na delegacia.
 func _shift() -> void:
 	var b := ShiftBot.new(session)
 	b.moment.connect(func(id: String) -> void: await _shot(id))
 	await b.play()
-	for f in b.failures:
+	for f in b.hands.failures:
 		_fail(f)
 	notes.append_array(Array(b.notes))
 

@@ -63,6 +63,7 @@ var cars: Array[TrafficCar] = []
 var others: Array[RoadMover] = []        # veículos de fora do trânsito, por perto
 var sirens: Array[RoadMover] = []
 var walkers: Array[Walker] = []
+var asking: Dictionary = {}              # id da faixa → quem, preso na do lado, pede para entrar nela (TrafficCar.asks)
 var rng := RandomNumberGenerator.new()
 var now := 0.0
 var dark := false                        # hora de acender os faróis
@@ -127,6 +128,7 @@ func restart() -> void:
 		drop(cars[i])
 	_known.clear()
 	walkers.clear()
+	asking.clear()
 	_blocked.clear()
 	_warm = WARM
 	_lanes_at = Vector3.INF
@@ -457,6 +459,11 @@ func leads_on(l: Lane, c: TrafficCar) -> bool:
 		if _may_take(t, c):
 			return true
 	return false
+
+
+## Alguém no cruzamento vai sair por `l`?
+func is_coming_into(l: Lane) -> bool:
+	return l.prev.any(func(t: Lane) -> bool: return not on_lane(t).is_empty())
 
 
 func is_closed(l: Lane) -> bool:
@@ -998,6 +1005,7 @@ func _off_lanes(c: TrafficCar) -> void:
 		b.claims.erase(c)
 		b.queue.erase(c)
 	c.claims.clear()
+	c.asks = null
 
 
 func drop(c: TrafficCar) -> void:

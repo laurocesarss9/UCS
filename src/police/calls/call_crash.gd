@@ -6,7 +6,7 @@ extends CallScene
 ## e só fala disso se perguntarem.
 
 const LEAST := 60.0                   # trecho de rua em que cabem os dois carros e o desvio dos outros (m)
-const ENDS := Vector2(16.0, 24.0)     # folga até o começo e até o fim da faixa
+const ENDS := Vector2(32.0, 24.0)     # folga até o começo (cabe quem chega e vai dar a volta) e até o fim da faixa
 const APART := 30.0                   # o segundo carro surge a esta distância do primeiro, e só depois encosta nele
 const CLEAR := 26.0                   # nenhum outro carro tão perto quando eles surgem
 const FAR := 120.0                    # daqui em diante, na falta de um momento fora da vista, surgem assim mesmo...
@@ -54,11 +54,12 @@ func choose_place(center: Vector3) -> bool:
 
 
 ## Faixa do meio-fio de uma avenida (os outros passam pela de dentro), longe de esquina, travessia, ponto de ônibus e
-## carro estacionado, e onde os dois possam surgir sem ninguém ver.
+## carro estacionado, e onde os dois possam surgir sem ninguém ver. Na que entra pela borda do mapa não passa quase ninguém.
 func _find_lane(center: Vector3) -> bool:
 	var traffic := Traffic.current
 	var lanes := traffic.net.lanes_near(center, reach.y).filter(func(l: RoadNetwork.Lane) -> bool:
-		return l.junction == null and l.count > 1 and l.right == null and l.open and l.length > LEAST and not traffic.is_closed(l))
+		return l.junction == null and l.count > 1 and l.right == null and l.open and l.length > LEAST and not l.prev.is_empty() \
+			and not traffic.is_closed(l))
 	for i in 40:
 		if lanes.is_empty():
 			return false

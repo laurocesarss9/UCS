@@ -1,0 +1,205 @@
+class_name BotHands
+extends RefCounted
+## Os gestos dos robôs que jogam o plantão, com os comandos de quem joga: apertar um botão, andar até um lugar, usar o que
+## está ao alcance, ouvir uma conversa, escolher, dirigir. O que dá errado vai para `failures`, e o gesto devolve falso.
+
+const CLOSE := 0.4                     # chegou, andando (m)
+
+var session: GameSession
+var player: Player
+var wheel: DriveBot
+var failures: Array[String] = []
+
+
+func _init(s: GameSession) -> void:
+	session = s
+	player = s.player
+	wheel = DriveBot.new(s.driving)
+	wheel.careful = true
+
+
+func fail(what: String) -> bool:
+	failures.append(what)
+	return false
+
+
+# ------------------------------------------------------------------ tempo
+
+func step() -> float:
+	await session.get_tree().physics_frame
+	return session.get_physics_process_delta_time()
+
+
+func seconds(s: float) -> void:
+	await session.get_tree().create_timer(s, false, true).timeout
+
+
+func until(cond: Callable, limit: float) -> bool:
+	var t := 0.0
+	while not cond.call():
+		t += await step()
+		if t > limit:
+			return false
+	return true
+
+
+# ------------------------------------------------------------------ botões
+
+func press(action: String) -> void:
+	_send(action, true)
+	await seconds(0.1)
+	_send(action, false)
+	await seconds(0.1)
+
+
+## Aperta e solta de uma vez, sem esperar: para quem está com as mãos no volante.
+func tap(action: String) -> void:
+	_send(action, true)
+	_send(action, false)
+
+
+func _send(action: String, down: bool) -> void:
+	var e := InputEventAction.new()
+	e.action = action
+	e.pressed = down
+	Input.parse_input_event(e)
+
+
+## Usa o que está ao alcance, se o aviso na tela começa com `verb`. Espera um pouco por ele.
+func use(verb: String, wait: float = 2.0) -> bool:
+	var hand := player.interactor
+	var said := {"": ""}
+	var ready := func() -> bool:
+		hand.refresh()
+		said[""] = hand.current.get_prompt() if hand.current != null else ""
+		return said[""] != "" and String(said[""]).begins_with(verb)
+	if not await until(ready, wait):
+		return fail("queria '%s', e o aviso na tela é '%s'" % [verb, said[""]])
+	await press("interact")
+	return true
+
+
+# ------------------------------------------------------------------ a pé
+
+## Vai andando até `near` metros de `to`, aqui perto, contornando o que estiver no meio.
+func walk(to: Vector3, near: float = CLOSE, limit: float = 30.0) -> bool:
+	var stick := BotStick.new(player)
+	var way := BotPath.find(player, to, near)
+	var i := 0
+	var t := 0.0
+	while t < limit and (to - player.global_position).slide(Vector3.UP).length() > near:
+		if i >= way.size() or stick.swerved():
+			way = BotPath.find(player, to, near)      # alguém parou no caminho, ou ele acabou antes
+			i = 0
+		var next := way[i] if i < way.size() else to
+		var d := (next - player.global_position).slide(Vector3.UP)
+		if d.length() < 0.3:
+			i += 1
+			continue
+		player.camera_rig.yaw = CityLayout.yaw_from_dir(d.normalized())
+		stick.push(d, session.get_physics_process_delta_time())
+		t += await step()
+	stick.drop()
+	return t < limit or fail("a pé, Ventura não chegou a %s (parou em %s)" % [to, player.global_position])
+
+
+## Fica em `at`, de frente para `what`.
+func stand(at: Vector3, what: Vector3) -> void:
+	player.global_position = at
+	player.velocity = Vector3.ZERO
+	player.reset_physics_interpolation()
+	player.rotation.y = CityLayout.yaw_from_dir((what - at).slide(Vector3.UP).normalized())
+	player.face_towards(what)            # senão ele volta a olhar para onde a última cena o deixou olhando
+	player.camera_rig.snap_behind(player.rotation.y)
+	await seconds(0.4)
+
+
+# ------------------------------------------------------------------ conversas
+
+func acts() -> Array:
+	return (DialogueManager.current_line.get("choices", []) as Array).map(func(c: Dictionary) -> String: return String(c.get("act", "")))
+
+
+## Ouve até a próxima escolha (verdadeiro) ou até a conversa acabar.
+func listen(limit: float = 25.0) -> bool:
+	var t := 0.0
+	while DialogueManager.is_active() and not DialogueManager.is_awaiting_choice():
+		DialogueManager.advance()
+		t += await step()
+		if t > limit:
+			return fail("a conversa '%s' não avança" % DialogueManager.active_id)
+	return DialogueManager.is_active()
+
+
+func choose(act: String) -> bool:
+	if not await listen():
+		return fail("a conversa acabou antes de '%s'" % act)
+	var i := acts().find(act)
+	if i < 0:
+		return fail("'%s' não está entre as escolhas %s" % [act, acts()])
+	DialogueManager.choose(i)
+	await step()
+	return true
+
+
+# ------------------------------------------------------------------ na viatura
+
+## Onde se fica para usar a porta `part`.
+func beside(car: Vehicle, part: int) -> Vector3:
+	var door := car.door_point(part)
+	var at := door + _outward(car, part) * 0.65
+	at.y = session.world.layout.surface_height(at.x, at.z) + 0.05
+	return at
+
+
+## Ventura ao lado dela, de frente para o carro.
+func at_door(car: Vehicle, part: int) -> void:
+	var at := beside(car, part)
+	await stand(at, at - _outward(car, part))
+
+
+func _outward(car: Vehicle, part: int) -> Vector3:
+	return (car.door_point(part) - car.global_position).project(car.global_transform.basis.x).slide(Vector3.UP).normalized()
+
+
+func take_wheel(car: Vehicle) -> bool:
+	await at_door(car, 0)
+	if not await use("", 4.0):
+		return fail("ao lado da porta, nada para apertar (%s)" % session.driving.why_not(car))
+	if not await until(session.driving.is_driving, 8.0):
+		return fail("Ventura não chegou ao volante")
+	return true
+
+
+func step_out() -> bool:
+	var car := player.ride
+	session.driving.leave()
+	if not await until(func() -> bool: return session.driving.phase == Driving.Phase.ON_FOOT, 9.0):
+		return fail("Ventura não desceu")
+	await seconds(0.5)
+	if player.ride != null or not player.control_enabled or car.mover.covers(player.global_position, 0.0):
+		return fail("desceu, mas ficou em %s, com a viatura em %s" % [player.global_position, car.global_position])
+	return true
+
+
+## Atravessa a cidade até a rua mais perto de `to`. Devolve o que se viu no caminho: metros, segundos, pico (m/s), carros na rua.
+func drive_to(to: Vector3, limit: float, patience: float = 8.0) -> Dictionary:
+	var car := player.ride
+	var trip := {"m": 0.0, "s": 0.0, "top": 0.0, "met": 0}
+	if not wheel.go(session.world.layout.streets, to):
+		fail("sem caminho até %s" % to)
+		return trip
+	var last := car.global_position
+	while not wheel.done and trip.s < limit and wheel.stuck < patience:
+		var dt := session.get_physics_process_delta_time()
+		wheel.tick(dt)
+		await step()
+		trip.s += dt
+		trip.m += car.global_position.distance_to(last)
+		last = car.global_position
+		trip.top = maxf(trip.top, car.speed)
+		trip.met = maxi(trip.met, session.traffic.cars.size())
+	if not wheel.done:
+		fail("a viatura parou no caminho, em %s" % car.global_position)
+	wheel.stop()
+	return trip

@@ -462,6 +462,8 @@ func _interrompe() -> void:
 			if moment == 3:
 				await _until(func() -> bool: return police.pursuit != null, 8.0)
 				await _seconds(1.0)
+		if session.player.ride != null:          # no embalo, ela bateria no carro que parou: outra cena, e com razão
+			car.place(car.global_position + car.global_transform.basis.z * 16.0 + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir(-car.global_transform.basis.z))
 		police.reset()
 		await _seconds(0.5)
 		_check(police.is_idle() and police.road.stop == null and police.pursuit == null, "momento %d: a perseguição continua" % moment)

@@ -209,10 +209,11 @@ func _look(car: Vehicle) -> void:
 	_free = minf(along + sqrt(maxf(float(hit.at) - 2.6, 0.0) * 5.0), maxf(top, along))
 
 
-## Parado na frente dele, no mesmo rumo, mas só até o sinal abrir ou a fila andar?
+## Parado na frente dele, no mesmo rumo, mas só até o sinal abrir ou a fila andar? Quem encostou para a sirene, não: abriu
+## caminho para ele passar.
 func _is_waiting(m: RoadMover, car: Vehicle) -> bool:
 	var c := m.owner as TrafficCar
-	return c != null and (c.trip == null or not c.trip.blocks and not c.trip.is_docked()) and m.fwd.dot(-car.global_transform.basis.z) > 0.5
+	return c != null and c.why != "sirene" and (c.trip == null or not c.trip.blocks and not c.trip.is_docked()) and m.fwd.dot(-car.global_transform.basis.z) > 0.5
 
 
 ## Ainda não chegou ao lado por onde vai passar: devagar o bastante para chegar antes do obstáculo.

@@ -19,12 +19,18 @@ func _run_cases(cases: Array) -> void:
 	var only: Array = args.filter(func(a: String) -> bool: return a.begins_with("_"))
 	verbose = "detalhes" in args
 	var times := 1
+	var from := -1                      # semente=N: outro sorteio, sempre o mesmo para o mesmo número
 	for a: String in args:
 		if a.begins_with("vezes="):
 			times = int(a.get_slice("=", 1))
+		elif a.begins_with("semente="):
+			from = int(a.get_slice("=", 1)) * 7919
 	if not await _start_shift(17.5):
 		return
 	traffic = session.traffic
+	if from >= 0:
+		seed(from)
+		traffic.rng.seed = from
 	car = session.entities.vehicle(GameSession.SHIFT_CAR)
 	bot = DriveBot.new(session.driving)
 	for test: String in cases:

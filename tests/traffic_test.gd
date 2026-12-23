@@ -6,7 +6,7 @@ extends "res://tests/game_test.gd"
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/traffic_test.tscn [-- _fluxo minutos=3 carros=54 vezes=5 semente=100 ...]
 
 const CASES := ["_sinais", "_fluxo", "_madrugada", "_travessia", "_na_frente", "_quase", "_batida", "_fuga", "_a_caminho",
-	"_imprudente", "_sirene", "_estreita", "_cruzamento", "_fila", "_tiro", "_atropelado"]
+	"_imprudente", "_sirene", "_estreita", "_cruzamento", "_fila", "_apertado", "_ziper", "_tiro", "_atropelado"]
 const STEP := 1.0 / 60.0
 
 var traffic: Traffic
@@ -468,8 +468,10 @@ func _sirene() -> void:
 			var past := await _get_past(car, o)
 			_check(past < 9.0 and o.hit <= 0.0 and car.condition > 99.5, "a viatura não passou por quem encostou em %s (%.1f s, batida %.1f)" % [where, past, o.hit])
 		car.set_siren_mode(Vehicle.Siren.OFF)
-		await _seconds(4.0)
-		_check(not o.hurry and absf(o.side) < 0.3 and o.v > 3.0, "não voltou ao normal depois da sirene (%.2f m, %.1f m/s, %s)" % [o.side, o.v, o.why])
+		car.place(o.position() - o.forward() * 45.0 + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir(o.forward()))      # e sai do caminho dele
+		var back := func() -> bool: return not o.hurry and absf(o.side) < 0.3 and o.v > 3.0
+		await _until(back, 12.0)
+		_check(back.call(), "não voltou ao normal depois da sirene (%.2f m, %.1f m/s, %s)" % [o.side, o.v, o.why])
 		_end_drive()
 		await _seconds(0.3)
 
@@ -684,6 +686,116 @@ func _fila() -> void:
 	_check(free > car.dims.x + 0.25, "corredor de só %.2f m (%s)" % [free, str(gaps)])
 	print("  corredor de %.2f m; lados %s" % [free, str(gaps)])
 	car.set_siren_mode(Vehicle.Siren.OFF)
+	_end_drive()
+
+
+## Um carro batido na faixa do meio-fio da avenida, com a rua vazia e Ventura na calçada: {stay, lane, wreck}.
+func _stage_wreck() -> Dictionary:
+	traffic.enabled = false
+	traffic.restart()
+	var l: RoadNetwork.Lane = traffic.net.nearest(AVENUE).lane
+	var curb := l if l.right == null else l.right
+	var at := curb.length - 42.0
+	var aside := Curb.sidewalk(world.layout, curb, at, false)
+	player.teleport(aside + Vector3(0, 0.1, 0), 0.0)
+	await _seconds(0.3)
+	traffic.restart()
+	var wreck := traffic.spawn("hatch", curb, at, Stranded.new({"kind": "hatch", "paint": 1, "plate": 5}))
+	if _check(wreck != null, "não surgiu o carro batido"):
+		wreck.stand(at, -0.2, 0.0, 0.0)
+	return {"curb": curb, "wreck": wreck, "aside": aside}
+
+
+## Um carro parado `gap` metros atrás de `ahead`, na mesma faixa.
+func _stop_behind(ahead: TrafficCar, gap: float, kind: String = "sedan") -> TrafficCar:
+	var c := traffic.spawn(kind, ahead.lane, ahead.s - 42.0)
+	if _check(c != null, "não surgiu o carro de trás"):
+		c.habit = Motorist.Habit.NONE
+		c.v = 0.0
+		traffic.shift(c, ahead.s - ahead.half.y - c.half.y - gap)
+		c.settle()
+	return c
+
+
+## Parou em cima de uma batida: vira tudo, dá ré se precisa e sai pela outra faixa, sem encostar em ninguém e sem dar ré
+## em cima de quem está a pé.
+func _apertado() -> void:
+	for gap: float in [3.4, 1.2, 0.5]:
+		for company: String in ["", "carro", "gente"]:
+			var st := await _stage_wreck()
+			var wreck: TrafficCar = st.wreck
+			var c := _stop_behind(wreck, gap)
+			var next: TrafficCar = _stop_behind(c, 2.0, "hatch") if company == "carro" else null
+			if company == "gente":
+				player.global_position = c.position() - c.forward() * (c.half.y + 1.4) + Vector3(0, 0.05, 0)
+				player.reset_physics_interpolation()
+			var from := c.s
+			var least := c.s
+			var reversed := false
+			var touched := ""
+			var passed := -1.0
+			var t := 0.0
+			while t < 30.0 and passed < 0.0:
+				await get_tree().physics_frame
+				t += STEP
+				if company == "gente" and t < 5.0:
+					_check(c.s > from - 0.05, "deu ré %.2f m com gente atrás" % (from - c.s))
+				elif company == "gente" and player.global_position.distance_to(st.aside) > 1.0:
+					player.global_position = st.aside + Vector3(0, 0.1, 0)
+					player.reset_physics_interpolation()
+				least = minf(least, c.s)
+				reversed = reversed or c.body.lights & Vehicle.Light.REVERSE != 0
+				for o: TrafficCar in [wreck, next]:
+					if o != null and touched == "" and Fleet.touching(c.transform(), c.body.half, o.transform(), o.body.half, -0.05):
+						touched = "encostou no %s aos %.1f s (s %.1f, lado %.1f)" % ["batido" if o == wreck else "de trás", t, c.s, c.side]
+				if c.lane.junction != null or c.s > wreck.s + wreck.half.y + c.half.y:
+					passed = t
+			var what := "a %.1f m, atrás: %s" % [gap, company if company != "" else "ninguém"]
+			print("  %s: passou em %.1f s, recuou %.1f m" % [what, passed, from - least])
+			_check(passed > 0.0, "%s: ficou preso (%s, s %.1f, lado %.1f, faixa %d)" % [what, c.why, c.s, c.side, c.lane.index])
+			_check(touched == "", "%s: %s" % [what, touched])
+			_check(reversed == (from - least > 0.02), "%s: recuou %.2f m e luz de ré %s" % [what, from - least, reversed])
+			_check(from - least < 6.0, "%s: recuou %.1f m" % [what, from - least])
+	_end_drive()
+
+
+## Preso atrás da batida, com fila andando devagar na outra faixa: ele pede, e alguém deixa entrar.
+func _ziper() -> void:
+	var st := await _stage_wreck()
+	var wreck: TrafficCar = st.wreck
+	var c := _stop_behind(wreck, TrafficCar.DETOUR)
+	var line: Array[TrafficCar] = []
+	for i in 7:
+		var o := traffic.spawn("hatch", c.lane.left, c.lane.left.length - 3.0)
+		if not _check(o != null, "não surgiu o carro %d da fila" % i):
+			return
+		o.habit = Motorist.Habit.NONE
+		o.pace = 0.32
+		o.headway = 0.8
+		traffic.shift(o, c.s + 8.0 - i * 8.6)
+		o.v = 3.6
+		o.settle()
+		line.append(o)
+	var t := 0.0
+	var kind := false
+	var touched := ""
+	var all := [wreck, c] + line
+	while t < 40.0 and (c.lane == st.curb or not c.is_inside()):
+		await get_tree().physics_frame
+		t += STEP
+		for o in line:
+			kind = kind or o.why == "gentileza"
+		for i in all.size():
+			for k in range(i + 1, all.size()):
+				var a: TrafficCar = all[i]
+				var b: TrafficCar = all[k]
+				if touched == "" and Fleet.touching(a.transform(), a.body.half, b.transform(), b.body.half, -0.05):
+					touched = "%d e %d aos %.1f s" % [i, k, t]
+	var after := line.filter(func(o: TrafficCar) -> bool: return traffic.cars.has(o) and o.lane == c.lane and o.s < c.s).size()
+	print("  entrou em %.1f s, com %d da fila atrás" % [t, after])
+	_check(kind, "ninguém abriu espaço")
+	_check(after > 0, "só entrou quando a fila acabou (%.1f s)" % t)
+	_check(touched == "", "encostaram: %s" % touched)
 	_end_drive()
 
 
