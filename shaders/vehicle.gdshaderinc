@@ -6,8 +6,8 @@
 //   UV2.x = canal de luz (CarShell.Lamp) | UV2.y = o que se mexe (CarShell.Moves; ver move_part)
 //   UV = posição no impresso ou, no que se mexe, o que move_part precisa saber
 #include "res://shaders/common.gdshaderinc"
+#include "res://shaders/lamps.gdshaderinc"
 
-global uniform float night_factor;
 global uniform float wetness;
 
 // Adesivos (faixas, letras, brasão): as duas laterais, o capô, o teto e a traseira num atlas (tools/vehicles).

@@ -28,7 +28,7 @@ void fragment() {
 	vec3 forest = mix(vec3(0.1, 0.19, 0.08), vec3(0.22, 0.32, 0.12), fbm3(v_wpos.xz * 0.02));
 	vec3 col = mix(rock, forest, veg);
 
-	ALBEDO = to_linear(col);
+	ALBEDO = paint_out(col);
 	ROUGHNESS = mix(0.75, 0.95, veg);
 	SPECULAR = 0.2;
 }

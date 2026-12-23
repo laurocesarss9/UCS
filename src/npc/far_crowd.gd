@@ -18,7 +18,7 @@ const MAX := 320
 const TICK := 0.5
 const STRIDE := 1.35        # metros por ciclo de passo andando (HumanoidRig)
 const TURN := 7.0
-const STRIDE_FLOATS := 16   # transformação (12) + dados (4) por instância
+const STRIDE_FLOATS := 20   # transformação (12) + cor (4, sempre branca: ver FleetCar.write) + dados (4)
 
 var crowd: Crowd
 var mm: MultiMesh
@@ -76,9 +76,10 @@ func setup(c: Crowd) -> void:
 	_umb.resize(MAX)
 	_district.resize(MAX)
 	_buf.resize(MAX * STRIDE_FLOATS)
+	_buf.fill(1.0)
 	mm = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
-	mm.use_colors = false
+	mm.use_colors = true
 	mm.use_custom_data = true
 	mm.mesh = FarFigure.mesh()
 	mm.instance_count = MAX
@@ -409,8 +410,8 @@ func _write_static(k: int) -> void:
 	_buf[o + 5] = _scale[k].y
 	_buf[o + 6] = 0.0
 	_buf[o + 9] = 0.0
-	_buf[o + 12] = float(_row[k])
-	_buf[o + 15] = float(_umb[k])
+	_buf[o + 16] = float(_row[k])
+	_buf[o + 19] = float(_umb[k])
 
 
 ## Posição, direção e passo (a cada quadro). Linhas da matriz 3×4: rotação em y × escala.
@@ -427,8 +428,8 @@ func _write(k: int) -> void:
 	_buf[o + 8] = -s
 	_buf[o + 10] = c
 	_buf[o + 11] = p.z
-	_buf[o + 13] = _phase[k]
-	_buf[o + 14] = _walk[k]
+	_buf[o + 17] = _phase[k]
+	_buf[o + 18] = _walk[k]
 
 
 ## Figurante fixo num ponto, com a fase do passo dada (ferramentas de captura e testes; desligue o

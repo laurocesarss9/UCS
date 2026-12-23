@@ -9,7 +9,6 @@ const C_METAL_DARK := Color(0.16, 0.17, 0.18, 0.6)
 const C_METAL := Color(0.55, 0.56, 0.57, 0.6)
 const C_WARM := Color(1.0, 0.88, 0.7, 1.0)
 const C_WHITE_LIGHT := Color(0.92, 0.95, 1.0, 1.0)
-const GLOW_LIFT := 0.2                   # manchas de luz: acima da pista, para passar também por cima da calçada
 
 static var _arrays_cache: Dictionary = {}
 
@@ -95,7 +94,7 @@ static func small_sphere_arrays() -> Array:
 static func build_items(layout: CityLayout, batcher: CellBatcher, idx: Dictionary) -> Dictionary:
 	var stats := {"lamps": 0, "trees": 0, "props": 0}
 	for i: int in idx.get("lamps", []):
-		_lamp(layout, batcher, layout.lamps[i])
+		_lamp(batcher, layout.lamps[i])
 		stats.lamps += 1
 	for i: int in idx.get("trees", []):
 		var tr: Dictionary = layout.trees[i]
@@ -114,13 +113,11 @@ static func _xf(pos: Vector3, yaw: float) -> Transform3D:
 
 # --- Iluminação pública ----------------------------------------------------------------------
 
-static func _lamp(layout: CityLayout, batcher: CellBatcher, lamp: Dictionary) -> void:
+static func _lamp(batcher: CellBatcher, lamp: Dictionary) -> void:
 	var pos: Vector3 = lamp.pos
 	var xf := _xf(pos, float(lamp.yaw))
 	var p := P.new(batcher.mb("prop", pos), xf)
 	var glow := Vector2(7.0, 0.0)
-	var pool_r := 11.5
-	var pool_k := 0.42
 	match lamp.type:
 		"street":
 			p.cyl(Vector3.ZERO, 0.11, 0.07, 7.2, 8, C_METAL)
@@ -136,8 +133,6 @@ static func _lamp(layout: CityLayout, batcher: CellBatcher, lamp: Dictionary) ->
 			p.box(Vector3(0, 9.55, -3.1), Vector3(0.38, 0.15, 0.8), C_METAL_DARK)
 			p.box(Vector3(0, 9.47, -3.1), Vector3(0.3, 0.03, 0.64), C_WARM, glow)
 			batcher.cylinder_shape(pos, 0.15, 9.0)
-			pool_r = 15.0
-			pool_k = 0.62
 		"colonial":
 			p.box(Vector3(0, 0.25, 0), Vector3(0.34, 0.5, 0.34), Color(0.08, 0.08, 0.09, 0.6))
 			p.cyl(Vector3(0, 0.5, 0), 0.08, 0.06, 3.1, 8, Color(0.08, 0.08, 0.09, 0.6))
@@ -145,15 +140,12 @@ static func _lamp(layout: CityLayout, batcher: CellBatcher, lamp: Dictionary) ->
 			p.box(Vector3(0, 3.92, 0), Vector3(0.26, 0.56, 0.26), Color(1.0, 0.84, 0.55, 1.0), Vector2(5.0, 0.0))
 			p.cyl(Vector3(0, 4.2, 0), 0.24, 0.02, 0.32, 4, Color(0.08, 0.08, 0.09, 0.6))
 			batcher.cylinder_shape(pos, 0.14, 3.6)
-			pool_r = 8.0
 		"beach":
 			p.cyl(Vector3.ZERO, 0.12, 0.08, 8.2, 8, Color(0.85, 0.86, 0.86, 0.6))
 			p.tube(Vector3(0, 8.1, 0), Vector3(0, 8.2, -1.6), 0.06, 0.05, 6, Color(0.85, 0.86, 0.86, 0.6))
 			p.box(Vector3(0, 8.1, -1.7), Vector3(0.4, 0.16, 0.8), C_METAL)
 			p.box(Vector3(0, 8.02, -1.7), Vector3(0.3, 0.03, 0.62), C_WHITE_LIGHT, glow)
 			batcher.cylinder_shape(pos, 0.13, 8.0)
-			pool_r = 12.5
-			pool_k = 0.46
 		"avenue":
 			p.cyl(Vector3.ZERO, 0.14, 0.09, 9.6, 8, C_METAL)
 			for s: float in [-1.0, 1.0]:
@@ -161,37 +153,15 @@ static func _lamp(layout: CityLayout, batcher: CellBatcher, lamp: Dictionary) ->
 				p.box(Vector3(0, 9.6, -2.45 * s), Vector3(0.38, 0.15, 0.8), C_METAL_DARK)
 				p.box(Vector3(0, 9.52, -2.45 * s), Vector3(0.3, 0.03, 0.64), C_WARM, glow)
 			batcher.cylinder_shape(pos, 0.15, 9.4)
-			pool_r = 15.0
-			pool_k = 0.62
 		"yard":
 			p.box(Vector3(0, 0.3, 0), Vector3(0.42, 0.6, 0.42), Color(0.62, 0.6, 0.55, 0.0))
 			p.cyl(Vector3(0, 0.6, 0), 0.09, 0.06, 6.4, 8, C_METAL_DARK)
 			p.box_r(Vector3(0, 7.0, -0.42), Vector3(0.62, 0.16, 0.42), Basis(Vector3.RIGHT, 0.45), C_METAL_DARK)
 			p.box_r(Vector3(0, 6.91, -0.46), Vector3(0.54, 0.03, 0.34), Basis(Vector3.RIGHT, 0.45), C_WHITE_LIGHT, glow)
 			batcher.cylinder_shape(pos, 0.24, 6.0)
-			pool_r = 9.5
 		"favela_wall":
 			p.tube(Vector3(0, 0, 0), Vector3(0, -0.05, -0.42), 0.02, 0.02, 4, C_METAL_DARK)
 			p.box(Vector3(0, -0.12, -0.45), Vector3(0.12, 0.12, 0.12), Color(1.0, 0.86, 0.6, 1.0), Vector2(6.0, 0.0))
-			pool_r = 4.4
-			pool_k = 0.6
-	var pool_c: Color = StreetLights.TYPE_LIGHT[lamp.type].color * pool_k
-	for key: String in ["head", "head2"]:
-		if not lamp.has(key):
-			continue
-		var head: Vector3 = lamp[key]
-		var gy := layout.surface_height(head.x, head.z)
-		if head.y - gy > 14.0:
-			continue
-		var segs := clampi(ceili(pool_r * 2.0 / 2.5), 3, 6) if gy > 0.3 else 1
-		batcher.mb("light_pool", head).add_height_grid(head.x, head.z, pool_r, segs, pool_height(layout), pool_c)
-
-
-## Altura das manchas de luz: nas ruas planas, uma folha só, rente à calçada; nas ladeiras, acompanha o chão.
-static func pool_height(layout: CityLayout) -> Callable:
-	return func(x: float, z: float) -> float:
-		var y := layout.surface_height(x, z)
-		return GLOW_LIFT if absf(y) < 0.3 else y + 0.06
 
 
 # --- Vegetação -----------------------------------------------------------------------------------

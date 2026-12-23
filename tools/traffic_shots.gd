@@ -96,6 +96,52 @@ func _travessia() -> void:
 	await _shot("travessia_2_vai")
 
 
+## Batida da viatura num carro do trânsito: o motorista desce, olha o estrago e espera Ventura.
+func _batida() -> void:
+	traffic.enabled = false
+	traffic.restart()
+	var car := session.entities.vehicle(GameSession.SHIFT_CAR)
+	car.set_present(true)
+	player.teleport(car.door_point(0) + Vector3(0, 0.05, -0.6), PI)
+	await _seconds(0.4)
+	session.driving.enter(car)
+	await _until(func() -> bool: return session.driving.phase == Driving.Phase.DRIVING, 6.0)
+	var l: RoadNetwork.Lane = traffic.net.nearest(Vector3(-60, 0, -152)).lane
+	car.place(l.at(4.0) + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir(l.dir))
+	car.release()
+	car.start_moving(l.dir * 12.0)
+	var o := traffic.spawn("sedan", l, 28.0)
+	o.v = 0.0
+	o.alarm = 60.0
+	o.alarm_at = o.position() + o.forward() * 5.0
+	session.driving.autopilot = {"accel": 0.6, "steer": 0.0, "handbrake": false}
+	await _until(func() -> bool: return o.hit > 0.0, 6.0)
+	session.driving.autopilot = {"accel": 0.0, "steer": 0.0, "handbrake": true}
+	await _seconds(0.5)
+	await _shot("batida_1_volante")
+	await _until(func() -> bool: return police.crash != null and police.crash.phase == CarCrash.Phase.WAITING, 15.0)
+	if police.crash == null:
+		push_error("fotos] sem batida")
+		return
+	session.driving.autopilot = {}
+	session.driving.leave()
+	await _until(func() -> bool: return session.driving.phase == Driving.Phase.ON_FOOT, 8.0)
+	var n := police.crash.npc
+	var right := Vector3(-l.dir.z, 0, l.dir.x)
+	session.camera_rig.set_shot(n.global_position + right * 5.0 - l.dir * 5.5 + Vector3(0, 1.9, 0), o.position() + Vector3(0, 0.6, 0), 0.0, true, 56.0)
+	await _seconds(0.5)
+	await _shot("batida_2_motorista")
+	session.camera_rig.release_shot()
+	player.global_position = n.global_position - l.dir * 1.7 + Vector3(0, 0.05, 0)
+	player.velocity = Vector3.ZERO
+	await _seconds(0.4)
+	n._on_interacted(player)
+	await _seconds(1.6)
+	await _shot("batida_3_conversa")
+	await _to_choice()
+	await _shot("batida_4_escolha")
+
+
 ## Uma parada de ônibus: chegando, com as portas abertas e gente subindo e descendo, e saindo. PONTO escolhe qual.
 func _ponto() -> void:
 	var net := world.layout.bus

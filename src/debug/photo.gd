@@ -19,6 +19,9 @@ static func rest(view: Viewport) -> void:
 static func take(view: Viewport, path: String) -> bool:
 	RenderingServer.render_loop_enabled = true
 	view.disable_3d = false
+	var env := view.find_world_3d().environment
+	if env != null and env.sky != null:          # a luz do céu se refaz aos poucos: aqui, de uma vez
+		env.sky.process_mode = Sky.PROCESS_MODE_QUALITY
 	for i in 3:
 		await RenderingServer.frame_post_draw
 	var img := view.get_texture().get_image()

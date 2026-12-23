@@ -33,5 +33,5 @@ void fragment() {
 		k *= smoothstep(0.0, 0.16, v_at.y) * pow(max(1.0 - v_at.y, 0.0), 1.45);
 		k *= smoothstep(1.0, 0.72, abs(v_at.x));
 	}
-	ALBEDO = to_linear(v_glow.rgb) * k * (0.62 + wetness * 0.5);
+	ALBEDO = added_out(to_linear(v_glow.rgb) * k * (0.62 + wetness * 0.5));
 }

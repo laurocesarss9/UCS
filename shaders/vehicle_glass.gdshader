@@ -24,7 +24,7 @@ void fragment() {
 	// trinca: linhas claras em teia onde a batida pegou
 	float web = min(abs(vnoise(v_at.zy * 21.0 + v_at.x * 15.0) - 0.5), abs(vnoise(v_at.zy * 47.0 - v_at.x * 31.0) - 0.5));
 	float crack = smoothstep(0.035, 0.0, web) * smoothstep(0.08, 0.3, v_crack);
-	ALBEDO = mix(vec3(0.012, 0.016, 0.017), vec3(0.75), crack);
+	ALBEDO = light_out(mix(vec3(0.012, 0.016, 0.017), vec3(0.75), crack));
 	ROUGHNESS = mix(mix(0.03, 0.12, wetness), 0.7, crack);
 	SPECULAR = 0.8;
 	ALPHA = max(mix(tint, 0.92, edge), crack * 0.85);

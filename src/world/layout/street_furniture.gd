@@ -319,6 +319,18 @@ static func _base_block(layout: CityLayout, blk: Dictionary) -> void:
 		layout.props.append({"type": "flagpole", "pos": Vector3(bld.get_center().x - 16.0 + k * 32.0, y, bld.end.y + 4.0),
 			"yaw": 0.0, "color": [Color(0.13, 0.45, 0.25), Color(0.96, 0.72, 0.04)][k]})
 	layout.props.append({"type": "bench", "pos": Vector3(x1 - 4.0, y, z0 + 22.0), "yaw": -PI * 0.5})
+	# Refletores junto ao muro e ao prédio, virados para o pátio
+	for spot: Array in [[Vector2(x0 + 11.0, bld.end.y + 0.7), Vector2(0, 1)], [Vector2(gate_c, bld.end.y + 0.7), Vector2(0, 1)],
+			[Vector2(x1 - 11.0, bld.end.y + 0.7), Vector2(0, 1)],
+			[Vector2(x0 + 0.9, z0 + 36.0), Vector2(1, 0)], [Vector2(x0 + 0.9, z0 + 58.0), Vector2(1, 0)],
+			[Vector2(x1 - 0.9, z0 + 34.0), Vector2(-1, 0)], [Vector2(x1 - 0.9, z0 + 56.0), Vector2(-1, 0)],
+			[Vector2(gate_c - 15.0, z1 - 0.9), Vector2(0, -1)], [Vector2(gate_c + 15.0, z1 - 0.9), Vector2(0, -1)]]:
+		layout.lamps.append(yard_lamp(Vector3(spot[0].x, y, spot[0].y), Vector3(spot[1].x, 0.0, spot[1].y)))
+
+
+## Refletor de pátio em `at`, com a lâmpada para o lado de `to` (para dentro).
+static func yard_lamp(at: Vector3, to: Vector3) -> Dictionary:
+	return {"pos": at, "yaw": CityLayout.yaw_from_dir(to), "type": "yard", "head": at + to * 0.9 + Vector3(0.0, 6.9, 0.0)}
 
 
 static func _praca_block(layout: CityLayout, blk: Dictionary) -> void:

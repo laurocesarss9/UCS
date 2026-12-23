@@ -9,7 +9,7 @@ global uniform float night_factor;
 
 void fragment() {
 	float energy = mix(UV2.y, UV2.x, night_factor);
-	ALBEDO = to_linear(COLOR.rgb) * 0.6;
-	EMISSION = to_linear(COLOR.rgb) * energy;
+	ALBEDO = light_out(to_linear(COLOR.rgb) * 0.6);
+	EMISSION = light_out(to_linear(COLOR.rgb) * energy);
 	ROUGHNESS = 0.3;
 }

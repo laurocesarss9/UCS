@@ -13,7 +13,6 @@ const SHADERS := {
 	"foliage": "res://shaders/foliage.gdshader",
 	"character": "res://shaders/character.gdshader",
 	"lamp": "res://shaders/lamp.gdshader",
-	"light_pool": "res://shaders/light_pool.gdshader",
 	"sky": "res://shaders/sky.gdshader",
 	"prop": "res://shaders/prop.gdshader",
 	"interior": "res://shaders/prop.gdshader",

@@ -128,8 +128,7 @@ func _lamps(layout: CityLayout) -> void:
 	for l: Dictionary in plan.get("lamps", []):
 		var yaw := deg_to_rad(float(l.yaw))
 		var p := to_world(float(l.at[0]), float(l.at[1]))
-		layout.lamps.append({"pos": p, "yaw": yaw, "type": "yard",
-			"head": p + Vector3(-sin(yaw), 0.0, -cos(yaw)) * 0.9 + Vector3(0.0, 6.9, 0.0)})
+		layout.lamps.append(StreetFurniture.yard_lamp(p, Vector3(-sin(yaw), 0.0, -cos(yaw))))
 
 
 ## Tira da calçada o que ficaria na frente das entradas (carros, árvores, lixeiras, postes).

@@ -24,8 +24,8 @@ void fragment() {
 	float r = length(UV);
 	vec2 g = abs(fract(UV * 5.5) - 0.5);
 	float dots = mix(0.72, 1.0, smoothstep(0.42, 0.2, length(g)));
-	ALBEDO = mix(v_color * 0.05 + 0.01, v_color * 0.3, v_on);
-	EMISSION = v_color * v_on * dots * smoothstep(1.05, 0.7, r) * mix(1.9, 2.4, night_factor);
+	ALBEDO = light_out(mix(v_color * 0.05 + 0.01, v_color * 0.3, v_on));
+	EMISSION = light_out(v_color * v_on * dots * smoothstep(1.05, 0.7, r) * mix(1.9, 2.4, night_factor));
 	ROUGHNESS = 0.25;
 	SPECULAR = 0.5;
 }

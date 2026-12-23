@@ -6,7 +6,9 @@ extends Node
 
 signal hour_changed(hour: float)
 
-const LOW_SUN_SHADE := 1.5        # quanto a luz do céu na sombra sobe com o sol baixo
+const DAY_SHADE := 1.7            # luz na sombra de dia: a do céu mais a que a rua ensolarada devolve
+const NIGHT_SHADE := 2.2          # e à noite: o clarão da cidade no céu
+const LOW_SUN_SHADE := 1.12       # quanto ela sobe com o sol baixo
 const LOW_SUN_EXPOSURE := 1.16
 
 ## Minutos de jogo por segundo real (24 h em 48 min por padrão).
@@ -116,11 +118,11 @@ func _apply(update_sky: bool) -> void:
 	if env != null:
 		var cols := _sky_colors(e)
 		var horizon: Color = cols[1].lerp(Color(0.5, 0.52, 0.55) * (1.0 - night_factor * 0.85), w_dark * 0.7)
-		env.ambient_light_color = Color(0.32, 0.36, 0.48).lerp(Color(0.16, 0.18, 0.26), night_factor)
-		env.ambient_light_sky_contribution = lerpf(0.85, 0.45, night_factor)
+		env.ambient_light_color = Color(0.52, 0.515, 0.52).lerp(Color(0.2, 0.205, 0.265), night_factor)
+		env.ambient_light_sky_contribution = lerpf(0.65, 0.45, night_factor)
 		# com o sol baixo, o olho se acostuma: a sombra clareia antes de a noite chegar
 		var low_sun := (1.0 - smoothstep(0.12, 0.6, e)) * (1.0 - night_factor)
-		env.ambient_light_energy = lerpf(1.0, 1.75, night_factor) * lerpf(1.0, LOW_SUN_SHADE, low_sun) * lerpf(1.0, 0.8, w_dark) + w_flash
+		env.ambient_light_energy = lerpf(DAY_SHADE, NIGHT_SHADE, night_factor) * lerpf(1.0, LOW_SUN_SHADE, low_sun) * lerpf(1.0, 0.8, w_dark) + w_flash
 		env.tonemap_exposure = lerpf(1.0, 1.55, night_factor) * lerpf(1.0, LOW_SUN_EXPOSURE, low_sun) * lerpf(1.0, 1.12, w_dark)
 		env.fog_light_color = horizon.lerp(Color(0.62, 0.64, 0.66), w_fog * 0.6)
 		env.fog_density = 0.00016 + w_fog * 0.0045 + w_dark * 0.0006

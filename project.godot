@@ -102,3 +102,15 @@ wind_strength={
 "type": "float",
 "value": 0.5
 }
+lamp_map={
+"type": "sampler2D",
+"value": ""
+}
+lamp_rect={
+"type": "vec4",
+"value": Vector4(0, 0, 0, 0)
+}
+lamp_near={
+"type": "float",
+"value": 1.0
+}

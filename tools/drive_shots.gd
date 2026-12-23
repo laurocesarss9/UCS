@@ -1,7 +1,10 @@
 extends "res://tools/shot_stage.gd"
-## Fotos de quem dirige (validação visual): entrar na viatura, as três câmeras, sirene, batida e descer.
-##   xvfb-run godot --fixed-fps 20 --path . res://tools/drive_shots.tscn -- <pasta> entrar cameras batida ...
+## Fotos de quem dirige (validação visual): entrar na viatura, as três câmeras, sirene, rota, gente que sai da
+## frente, atropelamento e descer.
+##   xvfb-run godot --fixed-fps 20 --path . res://tools/drive_shots.tscn -- <pasta> entrar cameras desvio fumaca socorro ...
 ## HORA e CLIMA (variáveis de ambiente) mudam a cena.
+
+const LANE := Vector3(-200.0, 0.0, 26.0)
 
 var driving: Driving
 var car: Vehicle
@@ -150,6 +153,88 @@ func _rota() -> void:
 	await _seconds(0.3)
 	await _shot("rota_4_mapa_perto")
 	ui.pop()
+
+
+func _on_the_road(v: float) -> void:
+	session.crowd.enabled = false
+	session.crowd.clear()
+	session.traffic.enabled = false
+	session.traffic.restart()
+	await _board()
+	car.place(LANE + Vector3(0, 0.1, 0), -PI * 0.5)
+	car.release()
+	await _seconds(0.4)
+	car.start_moving(Vector3(v, 0, 0))
+
+
+func _someone(row: int, at: Vector3) -> NPC:
+	var n := session.crowd.borrow(session.crowd.appearance_of_row(row), "princesa")
+	n.place(at, PI * 0.5)
+	n.set_pose("idle")
+	return n
+
+
+## A pé no meio da rua quando vem um carro: cada um sai para o lado que der.
+func _desvio() -> void:
+	await _on_the_road(9.0)
+	for k in 5:
+		_someone(3 + k * 13, LANE + Vector3(26.0 + k * 3.2, 0, [-0.6, 0.1, 0.5, -0.9, 0.9][k]))
+	session.camera_rig.set_shot(LANE + Vector3(39, 1.9, 3.4), LANE + Vector3(24, 0.7, -0.4), 0.0, true, 60.0)
+	_drive(0.25, 0.0)
+	await _until(func() -> bool: return car.global_position.x > LANE.x + 16.0, 6.0)
+	await _shot("desvio_1")
+	await _until(func() -> bool: return car.global_position.x > LANE.x + 23.0, 6.0)
+	await _shot("desvio_2")
+	_drive(0.0, 0.0, true)
+	await _seconds(2.0)
+
+
+## Fumaça de pneu numa freada de mão, e o motor fervendo depois de muita batida.
+func _fumaca() -> void:
+	await _on_the_road(15.0)
+	_drive(0.0, 0.7, true)
+	await _seconds(0.45)
+	await _shot("fumaca_1_atras")
+	session.camera_rig.set_shot(car.global_position + Vector3(3.5, 1.3, 5.0), car.global_position + Vector3(1.0, 0.5, 0), 0.0, true, 60.0)
+	await _seconds(0.25)
+	await _shot("fumaca_2_lado")
+	await _seconds(1.2)
+	car.place(LANE + Vector3(0, 0.1, 0), -PI * 0.5)
+	car.release()
+	car.visual.set_condition(0.2)
+	_drive(0.0, 0.0, true)
+	session.camera_rig.set_shot(car.global_position + Vector3(6.5, 1.6, 2.6), car.global_position + Vector3(0, 0.8, 0), 0.0, true, 50.0)
+	await _seconds(2.4)
+	await _shot("fumaca_3_motor")
+	car.visual.set_condition(0.03)
+	await _seconds(2.4)
+	await _shot("fumaca_4_motor_no_fim")
+
+
+## Atropelamento: a pessoa no chão, consciente, Ventura ao lado dela, e a ambulância que chega.
+func _socorro() -> void:
+	await _on_the_road(8.0)
+	var n := _someone(16, LANE + Vector3(3.9, 0, 0))
+	_drive(1.0, 0.0)
+	await _until(func() -> bool: return police.accident != null, 2.0)
+	_drive(0.0, 0.0, true)
+	await _seconds(2.0)
+	await _shot("socorro_1_volante")
+	driving.autopilot = {}
+	driving.leave()
+	await _until(func() -> bool: return driving.phase == Driving.Phase.ON_FOOT, 9.0)
+	player.global_position = n.global_position + Vector3(-0.9, 0.05, 1.3)
+	player.reset_physics_interpolation()
+	session.camera_rig.snap_behind(CityLayout.yaw_from_dir(n.global_position - player.global_position))
+	await _seconds(0.6)
+	await _shot("socorro_2_convite")
+	police.accident.npc_interacted(n, player)
+	await _seconds(2.5)
+	await _shot("socorro_3_ajuda")
+	await _until(func() -> bool: return police.accident == null, 12.0)
+	var van := func() -> bool: return get_tree().get_nodes_in_group("apoio").any(func(u: SupportUnit) -> bool: return u.officer != null and u.officer.global_position.distance_to(n.global_position) < 6.0)
+	await _until(van, 60.0)
+	await _shot("socorro_4_ambulancia")
 
 
 ## A rua com os carros parados, de perto e de longe.

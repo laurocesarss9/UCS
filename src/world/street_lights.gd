@@ -2,19 +2,21 @@ class_name StreetLights
 extends Node3D
 ## Iluminação pública real apenas onde importa: um pequeno conjunto de OmniLight3D (tamanho pelo
 ## perfil de qualidade) é redistribuído entre os postes mais próximos da câmera, com fade, à noite.
-## No resto da cidade a luz é simulada pelas manchas no chão (light_pool) e pelas lentes emissivas.
+## No resto da cidade, e no perfil que não tem nenhuma, a luz vem do LampMap e das lentes emissivas.
 
 ## Nas ruas e avenidas, LED de tom quente; no casario do Centro e no morro, a luz amarela de antes.
+## `energy` e `range`: a lâmpada de verdade; `height` (dá o tamanho da mancha) e `force`: o LampMap.
 const TYPE_LIGHT := {
-	"street": {"color": Color(1.0, 0.92, 0.8), "energy": 2.2, "range": 13.0},
-	"avenue": {"color": Color(1.0, 0.92, 0.8), "energy": 3.6, "range": 18.0},
-	"tall": {"color": Color(1.0, 0.92, 0.8), "energy": 3.6, "range": 18.0},
-	"beach": {"color": Color(0.86, 0.92, 1.0), "energy": 2.4, "range": 14.0},
-	"colonial": {"color": Color(1.0, 0.82, 0.56), "energy": 1.6, "range": 9.0},
-	"favela_wall": {"color": Color(1.0, 0.74, 0.45), "energy": 1.3, "range": 7.5},
-	"yard": {"color": Color(0.9, 0.94, 1.0), "energy": 2.4, "range": 14.0},
-	"shelter": {"color": Color(0.93, 0.97, 1.0), "energy": 1.5, "range": 5.5},
+	"street": {"color": Color(1.0, 0.94, 0.85), "energy": 5.5, "range": 15.0, "height": 7.5, "force": 0.5},
+	"avenue": {"color": Color(1.0, 0.94, 0.85), "energy": 7.0, "range": 21.0, "height": 9.5, "force": 0.5},
+	"tall": {"color": Color(1.0, 0.94, 0.85), "energy": 7.0, "range": 21.0, "height": 9.5, "force": 0.5},
+	"beach": {"color": Color(0.94, 0.96, 1.0), "energy": 8.0, "range": 25.0, "height": 9.5, "force": 0.55},
+	"colonial": {"color": Color(1.0, 0.82, 0.56), "energy": 2.0, "range": 9.0, "height": 4.2, "force": 0.4},
+	"favela_wall": {"color": Color(1.0, 0.74, 0.45), "energy": 1.5, "range": 7.5, "height": 3.2, "force": 0.4},
+	"yard": {"color": Color(0.9, 0.94, 1.0), "energy": 3.0, "range": 17.0, "height": 9.0, "force": 0.55},
+	"shelter": {"color": Color(0.93, 0.97, 1.0), "energy": 1.0, "range": 5.5, "height": 2.4, "force": 0.4},
 }
+const NEAR := 0.6                        # força do LampMap perto da câmera, onde há lâmpadas de verdade
 const UPDATE_EVERY := 0.25
 const MAX_DIST := 70.0
 
@@ -39,7 +41,10 @@ func setup(layout: CityLayout, count: int, tod: Node) -> void:
 		if pr.type == "bus_stop":
 			_heads.append(pr.pos + Basis(Vector3.UP, float(pr.yaw)) * BusShelter.LAMP)
 			_types.append("shelter")
-	(Materials.get_material("light_pool") as ShaderMaterial).set_shader_parameter("near_dim", 0.6 if count > 0 else 1.0)
+	var map := LampMap.new()
+	map.setup(layout, _heads, _types.map(func(t: String) -> Dictionary: return TYPE_LIGHT.get(t, TYPE_LIGHT.street)))
+	add_child(map)
+	RenderingServer.global_shader_parameter_set("lamp_near", NEAR if count > 0 else 1.0)
 	for i in count:
 		var l := OmniLight3D.new()
 		l.name = "Poste%d" % i

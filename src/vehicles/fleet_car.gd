@@ -23,14 +23,16 @@ var awake: Vehicle = null
 var owner: Object = null                # quem o leva (TrafficCar): a frota não o guarda sem avisar
 
 const DRIVER := 128                     # há alguém ao volante (figura dentro da malha)
+const ROW := 20                         # números por instância: transformação (12), cor (4) e dados (4)
 
 
-## Os 16 números de uma instância (ver vehicle_fleet.gdshader).
+## Os números de uma instância (ver vehicle_fleet.gdshader). A cor vai sempre branca: sem ela, o renderizador
+## de compatibilidade multiplica a cor da malha pelo que houver na memória.
 func write(to: PackedFloat32Array, xf: Transform3D) -> void:
 	var b := xf.basis
 	var o := xf.origin
-	to.append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z, paint + 64.0 * plate, spin,
-		10.0 + open if open > 0.0 else steer, lights])
+	to.append_array([b.x.x, b.y.x, b.z.x, o.x, b.x.y, b.y.y, b.z.y, o.y, b.x.z, b.y.z, b.z.z, o.z, 1.0, 1.0, 1.0, 1.0,
+		paint + 64.0 * plate, spin, 10.0 + open if open > 0.0 else steer, lights])
 
 
 ## Medidas do modelo, para colidir e para escolher o nível de detalhe.

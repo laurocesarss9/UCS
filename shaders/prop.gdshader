@@ -6,8 +6,8 @@ shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
 #include "res://shaders/common.gdshaderinc"
+#include "res://shaders/lamps.gdshaderinc"
 
-global uniform float night_factor;
 global uniform float wetness;
 // 1 no material "interior" (mobília e tetos de lojas e casas): não molha e a luz do céu entra fraca.
 uniform float indoor = 0.0;
@@ -55,10 +55,11 @@ void fragment() {
 	float wet = wetness * rain * step(k, 0.85) * (1.0 - indoor);
 	col *= 1.0 - wet * 0.18;
 	rough = mix(rough, rough * 0.45, wet);
-	ALBEDO = to_linear(col);
+	ALBEDO = paint_out(col);
 	ROUGHNESS = rough;
 	METALLIC = metal;
 	SPECULAR = spec;
-	EMISSION = to_linear(emit) + ALBEDO * INDOOR_FILL * indoor;
+	vec3 street = lamp_fill((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, length(VERTEX)) * (0.7 + 0.3 * dot(NORMAL, VIEW_MATRIX[1].xyz));
+	EMISSION = paint_out(emit) + ALBEDO * mix(street * rain, indoor_fill(), indoor);
 	AO = 1.0 - indoor * INDOOR_SHADE;
 }

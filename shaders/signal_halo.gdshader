@@ -4,6 +4,8 @@
 shader_type spatial;
 render_mode blend_add, unshaded, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
 
+#include "res://shaders/common.gdshaderinc"
+
 global uniform float night_factor;
 
 uniform float size = 0.17;
@@ -32,6 +34,6 @@ void vertex() {
 void fragment() {
 	float r = length(UV);
 	float core = pow(clamp(1.0 - r, 0.0, 1.0), 2.6);
-	ALBEDO = v_color * core * v_on * mix(0.5, 0.95, night_factor);
+	ALBEDO = light_out(v_color * core * v_on * mix(0.5, 0.95, night_factor));
 	ALPHA = 1.0;
 }

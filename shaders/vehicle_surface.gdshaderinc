@@ -26,7 +26,7 @@ void fragment() {
 		spec = 0.15;
 	} else if (k < 0.45) {
 		vec4 art = livery_at(v_pos, normalize(v_nor));
-		col *= mix(v_paint, art.rgb, art.a);
+		col *= mix(v_paint, linear_in(art.rgb), art.a);
 		rough = 0.34;
 		metal = flake * (1.0 - art.a);
 		spec = 0.55;
@@ -51,15 +51,15 @@ void fragment() {
 	} else if (k < 0.75) {
 		rough = 0.4;
 		if (UV.x < 1.5) {
-			col *= texture(plates, vec2(UV.x * 0.25 + 0.25 * mod(v_plate, 4.0), UV.y * 0.125 + 0.125 * floor(mod(v_plate, 32.0) / 4.0))).rgb;
+			col *= linear_in(texture(plates, vec2(UV.x * 0.25 + 0.25 * mod(v_plate, 4.0), UV.y * 0.125 + 0.125 * floor(mod(v_plate, 32.0) / 4.0))).rgb);
 		} else if (UV.x < 3.5) {
 			// letreiro de lâmpadas: 8 linhas, uma por fileira do atlas (tools/vehicles/gen_liveries.py)
-			vec3 led = texture(signs, vec2(UV.x - 2.0, (UV.y + mod(v_plate, 8.0)) * 0.1)).rgb;
+			vec3 led = linear_in(texture(signs, vec2(UV.x - 2.0, (UV.y + mod(v_plate, 8.0)) * 0.1)).rgb);
 			emit = led * mix(1.5, 2.6, night_factor);
 			col = vec3(0.012);
 			rough = 0.16;
 		} else {
-			col = texture(signs, vec2((UV.x - 4.0 + mod(v_plate, 4.0)) * 0.25, 0.8 + (UV.y + floor(mod(v_plate, 32.0) / 4.0)) * 0.025)).rgb;
+			col = linear_in(texture(signs, vec2((UV.x - 4.0 + mod(v_plate, 4.0)) * 0.25, 0.8 + (UV.y + floor(mod(v_plate, 32.0) / 4.0)) * 0.025)).rgb);
 		}
 	} else if (k < 0.85) {
 		emit = vec3(0.3, 0.33, 0.27) * v_glow;       // janela de ônibus vista de longe, com o salão aceso
@@ -89,7 +89,8 @@ void fragment() {
 	float wet = wetness * step(k, 0.75);
 	col *= 1.0 - wet * 0.15;
 	rough = mix(rough, rough * 0.5, wet);
-	ALBEDO = col;
+	emit += col * lamp_light((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, length(VERTEX)) * (0.65 + 0.35 * dot(NORMAL, VIEW_MATRIX[1].xyz));
+	ALBEDO = light_out(col);
 	ROUGHNESS = rough;
 	METALLIC = metal;
 	SPECULAR = spec;
@@ -97,5 +98,5 @@ void fragment() {
 	CLEARCOAT = coat;
 	CLEARCOAT_ROUGHNESS = 0.06;
 #endif
-	EMISSION = emit;
+	EMISSION = light_out(emit);
 }

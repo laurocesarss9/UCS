@@ -4,6 +4,7 @@ shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
 #include "res://shaders/common.gdshaderinc"
+#include "res://shaders/lamps.gdshaderinc"
 
 global uniform float wetness;
 uniform float water_level = -1.0;
@@ -61,7 +62,8 @@ void fragment() {
 	col *= 1.0 - wet * 0.3;
 	rough = mix(rough, rough * 0.55, wet);
 
-	ALBEDO = to_linear(col);
+	ALBEDO = paint_out(col);
+	EMISSION = ALBEDO * lamp_fill(v_wpos, length(VERTEX));
 	ROUGHNESS = rough;
 	SPECULAR = 0.25;
 }

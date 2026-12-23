@@ -101,25 +101,6 @@ func add_quad_colors(a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3,
 		indices.append_array([ia, ib, ic, ia, ic, id])
 
 
-## Grade horizontal que acompanha uma função de altura (manchas de luz sobre escadas e meios-fios).
-func add_height_grid(cx: float, cz: float, half: float, segments: int, height_fn: Callable, col: Color,
-		uv2: Vector2 = Vector2.ZERO) -> void:
-	var start := verts.size()
-	var n := segments + 1
-	for j in n:
-		for i in n:
-			var u := float(i) / segments
-			var v := float(j) / segments
-			var x := cx - half + u * half * 2.0
-			var z := cz - half + v * half * 2.0
-			_push(Vector3(x, float(height_fn.call(x, z)), z), Vector3.UP, col, Vector2(u, v), uv2)
-	for j in segments:
-		for i in segments:
-			var a := start + j * n + i
-			# vista de cima: a → a+1 → a+n+1 → a+n é horário com +x à direita e +z para baixo
-			indices.append_array([a, a + 1, a + n + 1, a, a + n + 1, a + n])
-
-
 ## Retângulo horizontal (piso) de x0..x1, z0..z1 na altura y. UV = mundo xz.
 func add_floor(x0: float, z0: float, x1: float, z1: float, y: float, col: Color, uv2: Vector2,
 		up: bool = true) -> void:

@@ -8,8 +8,8 @@ shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
 #include "res://shaders/common.gdshaderinc"
+#include "res://shaders/lamps.gdshaderinc"
 
-global uniform float night_factor;
 global uniform float wetness;
 global uniform float world_hour;
 
@@ -316,9 +316,11 @@ void fragment() {
 	rough = mix(rough, 0.14, glass);
 	spec = mix(spec, 0.62, glass);
 
-	ALBEDO = to_linear(col);
+	ALBEDO = paint_out(col);
 	ROUGHNESS = rough;
 	SPECULAR = spec;
-	EMISSION = to_linear(emit) + ALBEDO * INDOOR_FILL * indoor;
+	// os postes clareiam o térreo e um pouco do primeiro andar
+	vec3 street = lamp_fill(v_wpos, length(VERTEX)) * (0.6 - 0.6 * smoothstep(3.5, 12.0, uv.y));
+	EMISSION = paint_out(emit) + ALBEDO * mix(street, indoor_fill(), indoor);
 	AO = 1.0 - indoor * INDOOR_SHADE;
 }

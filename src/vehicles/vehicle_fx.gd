@@ -4,14 +4,15 @@ extends Node3D
 
 const SKID_FROM := 0.42              # deslize do pneu a partir do qual marca o asfalto
 const SMOKE_FROM := 0.62
+const SMOKE := Color(0.84, 0.84, 0.84, 0.3)
+const DUST := Color(0.72, 0.62, 0.45, 0.36)
 
 var _car: Vehicle
 var _tires: Array[CPUParticles3D] = []
 var _hood: CPUParticles3D
 var _marks: Array[Vector3] = [Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]   # última marca de cada roda
 var _enabled := true
-
-static var _puff: GradientTexture2D
+var _puffs := Puff.material()
 
 
 func setup(car: Vehicle) -> void:
@@ -19,16 +20,17 @@ func setup(car: Vehicle) -> void:
 	_car = car
 	_enabled = int(Settings.profile.get("rain_particles", 1000)) > 0
 	for i: int in [2, 3]:
-		var p := _emitter(26, 1.1, Color(0.82, 0.82, 0.82, 0.5))
+		var p := Puff.emitter(_puffs, 34, 1.4, SMOKE)
 		p.position = car.wheels[i].at + Vector3(0, -car.wheels[i].radius + 0.05, 0)
 		p.direction = Vector3(0, 0.6, 1)
 		p.spread = 28.0
 		p.initial_velocity_min = 0.5
 		p.initial_velocity_max = 1.6
-		p.scale_amount_min = 0.5
-		p.scale_amount_max = 1.0
+		p.scale_amount_min = 1.2
+		p.scale_amount_max = 2.1
+		add_child(p)
 		_tires.append(p)
-	_hood = _emitter(30, 2.2, Color(0.75, 0.75, 0.75, 0.42))
+	_hood = Puff.emitter(_puffs, 30, 2.2, Color(0.75, 0.75, 0.75, 0.42))
 	_hood.position = Vector3(0, 0.95, -car.dims.z * 0.5 + 0.5)
 	_hood.direction = Vector3.UP
 	_hood.spread = 14.0
@@ -36,56 +38,7 @@ func setup(car: Vehicle) -> void:
 	_hood.initial_velocity_max = 1.4
 	_hood.scale_amount_min = 0.35
 	_hood.scale_amount_max = 0.8
-
-
-func _emitter(amount: int, life: float, tint: Color) -> CPUParticles3D:
-	var p := CPUParticles3D.new()
-	p.emitting = false
-	p.amount = amount
-	p.lifetime = life
-	p.local_coords = false
-	p.gravity = Vector3(0, 0.7, 0)
-	p.damping_min = 0.6
-	p.damping_max = 1.2
-	p.color = tint
-	var grow := Curve.new()
-	grow.add_point(Vector2(0.0, 0.25))
-	grow.add_point(Vector2(1.0, 1.0))
-	p.scale_amount_curve = grow
-	var fade := Gradient.new()
-	fade.set_color(0, Color(1, 1, 1, 0.9))
-	fade.set_color(1, Color(1, 1, 1, 0.0))
-	p.color_ramp = fade
-	var quad := QuadMesh.new()
-	quad.size = Vector2(1.1, 1.1)
-	var m := StandardMaterial3D.new()
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
-	m.vertex_color_use_as_albedo = true
-	m.albedo_texture = _puff_texture()
-	m.roughness = 1.0
-	m.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	quad.material = m
-	p.mesh = quad
-	p.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	add_child(p)
-	return p
-
-
-static func _puff_texture() -> GradientTexture2D:
-	if _puff == null:
-		var g := Gradient.new()
-		g.set_color(0, Color(1, 1, 1, 0.75))
-		g.set_color(1, Color(1, 1, 1, 0.0))
-		g.add_point(0.45, Color(1, 1, 1, 0.4))
-		_puff = GradientTexture2D.new()
-		_puff.gradient = g
-		_puff.width = 64
-		_puff.height = 64
-		_puff.fill = GradientTexture2D.FILL_RADIAL
-		_puff.fill_from = Vector2(0.5, 0.5)
-		_puff.fill_to = Vector2(1.0, 0.5)
-	return _puff
+	add_child(_hood)
 
 
 ## Motor ferido: vapor claro e, no fim, fumaça escura.
@@ -99,11 +52,12 @@ func _physics_process(_delta: float) -> void:
 		_stop()
 		return
 	var soft := _car.surface in ["terra", "areia"]
+	_puffs.set_shader_parameter("ground", _car.global_position.y)
 	for k in 2:
 		var w := _car.wheels[2 + k]
 		var dust := soft and absf(_car.speed) > 4.0
 		_tires[k].emitting = _enabled and w.grounded and (dust or w.slip > SMOKE_FROM)
-		_tires[k].color = Color(0.72, 0.62, 0.45, 0.45) if soft else Color(0.84, 0.84, 0.84, 0.42)
+		_tires[k].color = DUST if soft else SMOKE
 	if soft:
 		return
 	for i in 4:

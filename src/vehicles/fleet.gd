@@ -25,6 +25,8 @@ const REST_FAR := 45.0
 
 ## Carros de um modelo num nível.
 class Batch:
+	const ROW := FleetCar.ROW
+
 	var mm := MultiMesh.new()
 	var node := MultiMeshInstance3D.new()
 	var buf := PackedFloat32Array()
@@ -32,6 +34,7 @@ class Batch:
 
 	func _init(mesh: Mesh, parent: Node3D, title: String, shadows: bool, reach: AABB) -> void:
 		mm.transform_format = MultiMesh.TRANSFORM_3D
+		mm.use_colors = true                 # sempre branca: ver FleetCar.write
 		mm.use_custom_data = true
 		mm.mesh = mesh
 		mm.custom_aabb = reach
@@ -44,7 +47,7 @@ class Batch:
 
 	func flush() -> void:
 		@warning_ignore("integer_division")
-		var n := buf.size() / 16
+		var n := buf.size() / ROW
 		node.visible = n > 0
 		if n == 0:
 			return
@@ -52,7 +55,7 @@ class Batch:
 			room = nearest_po2(n)
 			mm.instance_count = room
 		mm.visible_instance_count = n
-		buf.resize(room * 16)
+		buf.resize(room * ROW)
 		RenderingServer.multimesh_set_buffer(mm.get_rid(), buf)
 		buf.clear()
 

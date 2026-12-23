@@ -4,6 +4,7 @@ shader_type spatial;
 render_mode cull_disabled, diffuse_burley;
 
 #include "res://shaders/common.gdshaderinc"
+#include "res://shaders/lamps.gdshaderinc"
 
 global uniform float wind_strength;
 global uniform float wetness;
@@ -26,7 +27,8 @@ void fragment() {
 	float n = hash12(floor(UV * 7.0));
 	col *= 0.88 + 0.24 * n;
 	col *= 1.0 - wetness * 0.18;
-	ALBEDO = to_linear(col);
+	ALBEDO = paint_out(col);
+	EMISSION = ALBEDO * lamp_fill((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, length(VERTEX)) * 0.6;
 	ROUGHNESS = mix(0.85, 0.5, wetness);
 	SPECULAR = 0.25;
 	BACKLIGHT = vec3(0.18, 0.24, 0.08) * v_flex;

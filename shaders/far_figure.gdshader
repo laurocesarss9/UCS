@@ -3,12 +3,13 @@
 //   COLOR.r = região/15 (0..7 = coluna da paleta; 8..10 = guarda-chuva) · COLOR.g = membro/15
 //   INSTANCE_CUSTOM = (linha da paleta, fase do passo 0..1, quanto anda 0..1,
 //                      guarda-chuva: 0 sem, 1..N = coluna da cor na linha umbrella_row da paleta)
-// Sem cor por instância (a engine a multiplicaria na cor do vértice, que aqui guarda códigos).
+// A cor por instância é sempre branca (a engine a multiplica na cor do vértice, que aqui guarda códigos).
 // No renderizador de compatibilidade os dados da instância são meia precisão: só valores pequenos.
 shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
 #include "res://shaders/common.gdshaderinc"
+#include "res://shaders/lamps.gdshaderinc"
 
 global uniform float wetness;
 
@@ -101,7 +102,8 @@ void fragment() {
 		spec = 0.4;
 	}
 	col *= 1.0 - wetness * 0.12;
-	ALBEDO = to_linear(col);
+	ALBEDO = paint_out(col);
+	EMISSION = ALBEDO * lamp_fill((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, length(VERTEX)) * (0.65 + 0.35 * dot(NORMAL, VIEW_MATRIX[1].xyz));
 	ROUGHNESS = rough;
 	SPECULAR = spec;
 }

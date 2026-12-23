@@ -4,6 +4,7 @@ shader_type spatial;
 render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
 #include "res://shaders/common.gdshaderinc"
+#include "res://shaders/lamps.gdshaderinc"
 
 global uniform float wetness;
 
@@ -40,9 +41,9 @@ void fragment() {
 	if (kind == 0) {
 		// Asfalto com remendos e desgaste
 		float n = fbm3(p * 0.09);
-		col = vec3(0.155, 0.16, 0.165) * (0.82 + 0.4 * n);
+		col = vec3(0.28, 0.279, 0.275) * (0.82 + 0.4 * n);
 		float patch = smoothstep(0.62, 0.66, vnoise(p * 0.035 + 7.0));
-		col = mix(col, vec3(0.11, 0.115, 0.12), patch * 0.8);
+		col = mix(col, vec3(0.2, 0.201, 0.203), patch * 0.8);
 		col *= 0.92 + 0.16 * hash12(floor(p * 18.0));
 		rough = 0.9;
 		puddle_ok = 1.0;
@@ -147,9 +148,9 @@ void fragment() {
 	rough = mix(rough, 0.03, puddle);
 	spec = mix(spec, 0.6, max(wet * 0.5, puddle));
 
-	ALBEDO = to_linear(col);
+	ALBEDO = paint_out(col);
 	AO = 1.0 - indoor * INDOOR_SHADE;
-	EMISSION = ALBEDO * INDOOR_FILL * indoor;
+	EMISSION = ALBEDO * mix(lamp_fill(v_wpos, length(VERTEX)) * (1.0 + wet * 0.5), indoor_fill(), indoor);
 	ROUGHNESS = rough;
 	SPECULAR = spec;
 }

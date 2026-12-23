@@ -16,7 +16,7 @@ void vertex() {
 	move_part(VERTEX, NORMAL, COLOR, UV, UV2.y, INSTANCE_CUSTOM.y, INSTANCE_CUSTOM.z < 5.0 ? INSTANCE_CUSTOM.z : 0.0, open, on, v_plate);
 	v_pos = VERTEX;
 	v_nor = NORMAL;
-	v_paint = textureLod(palette, vec2((mod(look, 64.0) + 0.5) / float(textureSize(palette, 0).x), 0.5), 0.0).rgb;
+	v_paint = linear_in(textureLod(palette, vec2((mod(look, 64.0) + 0.5) / float(textureSize(palette, 0).x), 0.5), 0.0).rgb);
 	v_glow = lamp_glow(int(UV2.x + 0.5), on, TIME + v_plate * 0.37);
 }
 

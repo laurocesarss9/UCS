@@ -48,8 +48,6 @@ static func build(p: PropBuilder.P, batcher: CellBatcher, pr: Dictionary, layout
 	batcher.box_shape(xf * Vector3(-0.05, 1.25, BACK), Vector3(3.5, 2.5, 0.16), xf.basis)
 	batcher.box_shape(xf * Vector3(-0.16, 0.24, 0.32), Vector3(1.8, 0.48, 0.4), xf.basis)
 	batcher.cylinder_shape(xf * TOTEM, 0.09, 2.7)
-	var under := xf * LAMP
-	batcher.mb("light_pool", under).add_height_grid(under.x, under.z, 3.4, 1, PropBuilder.pool_height(layout), Color(0.9, 0.95, 1.0) * 0.6)
 
 
 ## Banco: o assento fica na altura em que as pessoas sentam nos outros bancos da cidade.

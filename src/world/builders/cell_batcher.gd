@@ -9,18 +9,18 @@ extends RefCounted
 
 const CELL := 128.0
 
-## Alcance de visibilidade (0 = sempre) e sombras por material. "fixed": alcance que não muda com
-## o perfil de qualidade. Um grupo "nome@id" usa a configuração de "nome" e vira uma malha própria
-## (ex.: "interior@padaria_12": a mobília de cada loja some sozinha a 60 m). "indoor": tetos e
-## mobília de interiores na camada base (material "interior", sem alcance).
+## Alcance de visibilidade (0 = sempre) e sombras por material. O alcance conta do meio da célula, que
+## pode estar a 90 m do que ela tem de mais perto. "fixed": alcance que não muda com o perfil de
+## qualidade. Um grupo "nome@id" usa a configuração de "nome" e vira uma malha própria (ex.:
+## "interior@padaria_12": a mobília de cada loja some sozinha a 60 m). "indoor": tetos e mobília de
+## interiores na camada base (material "interior", sem alcance).
 const MATERIAL_CFG := {
 	"facade": {"range": 0.0, "shadow": true},
 	"ground": {"range": 0.0, "shadow": false},
 	"prop": {"range": 300.0, "shadow": true},
 	"prop_big": {"range": 0.0, "shadow": true, "material": "prop"},
 	"foliage": {"range": 380.0, "shadow": true},
-	"light_pool": {"range": 150.0, "shadow": false},
-	"wires": {"range": 160.0, "shadow": false, "material": "prop"},
+	"wires": {"range": 200.0, "shadow": false, "material": "prop", "fixed": true},
 	"interior": {"range": 60.0, "shadow": false, "fixed": true},
 	"indoor": {"range": 0.0, "shadow": false, "material": "interior"},
 }
