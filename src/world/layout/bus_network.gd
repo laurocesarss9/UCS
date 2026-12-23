@@ -20,6 +20,7 @@ const CHANGE_ROOM := 26.0               # quem entra na avenida pela faixa de de
 const PULL_ROOM := 5.0                  # rua que o ônibus gasta para cada metro que vai para o lado
 const BAY := Vector2(16.0, 9.0)         # vagas livres atrás e na frente do ônibus parado, onde se estaciona
 const SEARCH := 1.5                     # passo da procura por um lugar livre
+const JUST_PASSED := 30.0               # até esta distância, um ponto que ficou para trás conta como passado (m)
 ## Onde se espera: [ao longo da calçada, para trás do abrigo, pose]. Banco e em pé.
 const SEATS := [[1.18, 0.12, "phone"], [-0.62, 0.32, "sit"], [0.3, 0.32, "sit"], [-1.32, 0.14, "arms_crossed"], [2.3, 0.25, "idle"], [-2.35, 0.2, "phone"]]
 ## Espaço de cada objeto da calçada, para não ficar na frente de uma porta (raio, m).
@@ -60,9 +61,10 @@ class Line:
 		var i := clampi(cum.bsearch(d, false) - 1, 0, path.size() - 1)
 		return [path[i], clampf(d - cum[i], 0.0, path[i].length)]
 
-	## Quanto falta de `a` até `b` andando para a frente (negativo: já passou).
+	## Quanto falta de `a` até `b` andando para a frente (negativo: acabou de passar). Na linha circular, o que ficou
+	## mais para trás que isso só chega na próxima volta.
 	func ahead(a: float, b: float) -> float:
-		return wrapf(b - a, -length * 0.5, length * 0.5) if loop else b - a
+		return wrapf(b - a, -JUST_PASSED, length - JUST_PASSED) if loop else b - a
 
 
 var lines: Array[Line] = []

@@ -86,7 +86,7 @@ teste veiculos_uso           vehicle _entrar _descer _batida _estacionados _empu
 teste veiculos_gente         vehicle _desvio _contorno _socorro _fuga _assalto _rota
 teste transito_reacao        traffic _quase _batida _fuga _a_caminho _imprudente _sirene _cruzamento _fila _tiro _atropelado
 teste transito_fluxo         traffic _sinais _fluxo _madrugada _travessia _na_frente
-teste onibus_linhas          bus _mapa _volta _agenda
+teste onibus_linhas          bus _mapa _volta _contorno _agenda
 teste onibus_paradas         bus _parada _regresso _escala _acidente
 teste chamados_som           calls som_alto discussao central
 teste chamados_furto         calls furto perdida

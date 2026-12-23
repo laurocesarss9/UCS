@@ -36,6 +36,7 @@ var served := 0                        # pontos atendidos (testes)
 var _next := -1                        # próximo ponto da linha
 var _stops := false                    # vai parar nele
 var _asked := false                    # já resolveu
+var _astray := false                   # saiu da linha para contornar alguma coisa
 var _t := 0.0
 var _stay := 0.0
 var _rest := 0.0
@@ -130,8 +131,12 @@ func stop() -> BusNetwork.Stop:
 func think() -> float:
 	blinker = 0
 	if car.limping or not line.start.has(car.lane.id):
+		_astray = true
 		return INF                              # amassado, ou contornando uma rua fechada
 	at = float(line.start[car.lane.id]) + car.s
+	if _astray:
+		_astray = false
+		_seek()                                 # de volta à linha, talvez alguns pontos adiante
 	if phase != Phase.ROAD:
 		car.side_to = stop().pull
 		blinker = 1 if phase != Phase.CLOSING else -1
@@ -150,9 +155,10 @@ func think() -> float:
 		return INF
 	var st := stop()
 	if car.lane != st.lane:
-		if left < GIVE_UP:
+		var coming := car.lane.junction != null and car.lane.next[0] == st.lane     # o ponto é logo depois da esquina
+		if left < GIVE_UP and not coming:
 			_stops = false
-		return left if car.route.has(st.lane) else INF
+		return left if coming or car.route.has(st.lane) else INF
 	var from := PULL_FROM + PULL_MORE * st.pull
 	car.side_to = st.pull * (1.0 - smoothstep(PULL_END, from, left))
 	if left < from + 10.0:

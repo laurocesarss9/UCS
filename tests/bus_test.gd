@@ -4,7 +4,7 @@ extends "res://tests/game_test.gd"
 ##
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/bus_test.tscn [-- _volta linha=112 _parada ...]
 
-const CASES := ["_mapa", "_volta", "_parada", "_agenda", "_regresso", "_escala", "_acidente"]
+const CASES := ["_mapa", "_volta", "_contorno", "_parada", "_agenda", "_regresso", "_escala", "_acidente"]
 const STEP := 1.0 / 60.0
 ## Raio do que pode estar no caminho de um ônibus que sobe na calçada: o tronco, o poste (m).
 const TRUNK := {"tree": 0.22, "lamp": 0.1, "traffic_light": 0.1, "bin": 0.25, "street_sign": 0.05, "orelhao": 0.4, "bench": 0.6, "bar_table": 0.6, "banca": 1.4}
@@ -63,8 +63,9 @@ func _mapa() -> void:
 				var b := l.path[(i + 1) % l.path.size()]
 				_check(a.next.has(b) or BusNetwork.abreast(b).any(func(x: RoadNetwork.Lane) -> bool: return a.next.has(x)),
 					"na linha %s não se vai da faixa %d para a %d" % [l.id, a.id, b.id])
-		for i in range(1, l.marks.size()):
-			_check(l.marks[i] - l.marks[i - 1] > 40.0, "linha %s: dois pontos a %.0f m um do outro" % [l.id, l.marks[i] - l.marks[i - 1]])
+		for i in l.marks.size() if l.loop else l.marks.size() - 1:
+			var gap := l.ahead(l.marks[i], l.marks[(i + 1) % l.marks.size()])
+			_check(gap > 40.0, "linha %s: do ponto %d ao seguinte são %.0f m" % [l.id, i, gap])
 	var shapes := net.half
 	for st in net.stops:
 		_check(not st.lines.is_empty(), "nenhuma linha para no ponto %d" % st.id)
@@ -112,6 +113,7 @@ func _things() -> Dictionary:
 	return out
 
 
+## A linha inteira, parando em todos os pontos: sem ninguém para subir ou descer, o motorista decidiria na sorte.
 func _drive_line(l: BusNetwork.Line, things: Dictionary) -> void:
 	session.crowd.enabled = false
 	session.crowd.clear()
@@ -132,9 +134,11 @@ func _drive_line(l: BusNetwork.Line, things: Dictionary) -> void:
 	var touched := {}
 	var over := {}
 	var docks := 0
+	var served := {}
 	var worst_dock := 0.0
 	var side_gap := Vector2(INF, 0.0)
 	var was := BusTrip.Phase.ROAD
+	var decided := false
 	var gone := 0.0
 	var before := car.position()
 	while t < 1500.0:
@@ -144,10 +148,14 @@ func _drive_line(l: BusNetwork.Line, things: Dictionary) -> void:
 		i += 1
 		if trip.car == null:
 			break
+		if trip._asked and not decided:
+			trip._stops = true
+		decided = trip._asked
 		gone += car.position().distance_to(before)
 		before = car.position()
 		if trip.phase == BusTrip.Phase.OPENING and was == BusTrip.Phase.ROAD:
 			docks += 1
+			served[trip._next] = true
 			var st := trip.stop()
 			var door := car.transform() * Vector3(net.half.x, 0.0, -net.front_door)
 			var off := absf(door.x * st.lane.dir.x + door.z * st.lane.dir.z - (st.lane.at(st.door) * st.lane.dir).dot(Vector3.ONE))
@@ -163,9 +171,10 @@ func _drive_line(l: BusNetwork.Line, things: Dictionary) -> void:
 			break
 	_check(car.why != "" or trip.car == null or l.loop, "linha %s parou no caminho" % l.id)
 	_check(gone > l.length * 0.97, "linha %s: andou %.0f de %.0f m em %.0f s (faixa %d, %s)" % [l.id, gone, l.length, t, car.lane.id, car.why])
-	_check(docks >= roundi(l.stops.size() * 0.25), "linha %s: parou em %d de %d pontos" % [l.id, docks, l.stops.size()])
+	_check(served.size() == l.stops.size(), "linha %s: parou em %d de %d pontos" % [l.id, served.size(), l.stops.size()])
+	_check(docks <= l.stops.size() + int(l.loop), "linha %s: %d paradas para %d pontos" % [l.id, docks, l.stops.size()])
 	_check(worst_dock < 0.7, "linha %s: a porta ficou a %.2f m do lugar" % [l.id, worst_dock])
-	_check(docks == 0 or side_gap.x > 0.1 and side_gap.y < 0.75, "linha %s: encostou entre %.2f e %.2f m do meio-fio" % [l.id, side_gap.x, side_gap.y])
+	_check(side_gap.x > 0.1 and side_gap.y < 0.75, "linha %s: encostou entre %.2f e %.2f m do meio-fio" % [l.id, side_gap.x, side_gap.y])
 	_check(touched.is_empty(), "linha %s encostou em %d coisas:\n      %s" % [l.id, touched.size(), "\n      ".join(touched.values().slice(0, 14 if verbose else 6))])
 	var deep := 0.0
 	for k: int in over:
@@ -181,6 +190,42 @@ func _drive_line(l: BusNetwork.Line, things: Dictionary) -> void:
 	traffic.buses.trips.erase(trip)
 	traffic.set_physics_process(true)
 	player.set_physics_process(true)
+
+
+## Quem saiu da linha para contornar uma rua fechada e voltou adiante segue para o ponto que vem, não para o que perdeu.
+func _contorno() -> void:
+	traffic.enabled = false
+	traffic.restart()
+	for l in net.lines:
+		var trip := BusTrip.new(traffic.buses, l, 0, 0.0)
+		var car := traffic.spawn(BusNetwork.MODEL, l.path[0], net.half.z, trip)
+		if not _check(car != null, "linha %s: o ônibus não surgiu" % l.id):
+			continue
+		trip.enter_street(car)
+		var home := [car.lane, car.s]
+		var away: RoadNetwork.Lane = null
+		for k in traffic.net.lanes:
+			if k.junction == null and not l.start.has(k.id):
+				away = k
+				break
+		for back in [0.3, 0.55, 0.8]:
+			car.lane = away
+			_check(trip.think() == INF, "linha %s: fora dela, quer parar" % l.id)
+			var spot := l.spot(l.length * float(back))
+			car.lane = spot[0]
+			car.s = float(spot[1])
+			trip.think()
+			var door := trip.at + net.front_door
+			var want := -1
+			for i in range(l.marks.size() - 1, -1, -1):
+				if l.marks[i] - door > 9.0:
+					want = i
+			if want < 0 and l.loop:
+				want = 0
+			_check(trip._next == want, "linha %s: de volta a %.0f m do começo, segue para o ponto %d, e não o %d" % [l.id, trip.at, trip._next, want])
+		car.lane = home[0]
+		car.s = home[1]
+		traffic.drop(car)
 
 
 ## Encosta em algum carro parado, poste ou árvore? E quanto as pontas passam por cima da calçada?
