@@ -11,7 +11,8 @@ resolvidos com abordagem, rendição e prisão, sem conteúdo operacional real.
 > **Estado atual: versão 0.3.0, fim da Fase 3 (Gameplay policial).** Dá para jogar o Prólogo,
 > *Primeiro Plantão*, e a primeira parte do Capítulo 1, *Ferro-Velho*, do começo ao fim, e também o plantão
 > livre: abordar, atender chamados da Central, perseguir a pé, investigar, negociar e, quando não há
-> outro jeito, enfrentar. Detalhes em [`docs/PROGRESSO.md`](docs/PROGRESSO.md).
+> outro jeito, enfrentar. A **Fase 4 (Mundo aberto)** está em andamento: a viatura já pode ser dirigida, numa
+> cidade com trânsito, sinais e ônibus. Detalhes em [`docs/PROGRESSO.md`](docs/PROGRESSO.md).
 
 ## Capturas
 
@@ -30,6 +31,14 @@ resolvidos com abordagem, rendição e prisão, sem conteúdo operacional real.
 |---|---|
 | ![Abordagem: perguntar, pedir documento ou liberar, com aviso do que não tem motivo](docs/capturas/14_abordagem.jpg) | ![Perseguição a pé pela orla, com gente filmando](docs/capturas/15_perseguicao.jpg) |
 | ![Chamado de discussão na rua: ouvir os dois lados](docs/capturas/16_chamado_discussao.jpg) | ![Confronto: Ventura coberto atrás de um furgão](docs/capturas/19_confronto_cobertura.jpg) |
+
+**Viatura e trânsito** (Fase 4, em andamento)
+
+| | |
+|---|---|
+| ![Dirigindo a viatura por uma rua da Princesa](docs/capturas/22_viatura.jpg) | ![De dentro da viatura: volante, mostradores e a rua](docs/capturas/23_viatura_por_dentro.jpg) |
+| ![Trânsito na Avenida Oceânica](docs/capturas/24_transito_orla.jpg) | ![Cruzamento com o sinal fechado](docs/capturas/25_sinal.jpg) |
+| ![Ônibus da linha 112 no ponto, à noite](docs/capturas/26_onibus_no_ponto.jpg) | ![Rota até o destino no mapa, respeitando a mão das ruas](docs/capturas/27_rota_no_mapa.jpg) |
 
 **A cidade**
 
@@ -73,6 +82,19 @@ Capturas feitas com renderização por software (sem placa de vídeo), no perfil
   fala; a câmera fecha no rosto nas falas que decidem a cena. Diálogos em PT-BR prontos para dublagem.
 - Dá para rejogar cada capítulo a partir do fim que se teve no anterior.
 
+**Viatura e trânsito** (Fase 4, em andamento)
+
+- **Viatura dirigível** no plantão livre: entrar e descer, câmera de perto, de longe e de dentro, sirene, farol,
+  buzina, freio de mão, avarias que aparecem na lataria e pesam no motor, e oficina na base.
+- **Trânsito**: carros, táxis, furgões, picapes, SUVs e ônibus que respeitam a mão, o sinal e a faixa de pedestres,
+  mudam de faixa, desviam do que está na pista e abrem caminho para a sirene. São 18 carros na rua no perfil Baixo e
+  até 80 no Ultra, com mais movimento nas horas de pico.
+- **Ônibus**: quatro linhas com pontos, letreiro e passageiros que sobem e descem. Moradores vão e voltam do
+  trabalho neles.
+- **Consequências**: quem está na frente pula para o lado. Atropelar ou bater pede uma decisão de Ventura: ficar e
+  resolver, ou ir embora e responder por isso. Ninguém morre, e carros não explodem.
+- **Caminho no mapa**: marque um destino e a rota aparece no minimapa, com a próxima conversão no painel.
+
 **A cidade**
 
 - Primeiro trecho do mapa (cerca de 1,2 km × 1 km) gerado a partir de `data/world/rio_fase1.json`:
@@ -91,8 +113,8 @@ Capturas feitas com renderização por software (sem placa de vídeo), no perfil
 - Menu principal sobre a cidade viva, capítulos, plantão livre, pausa, mapa interativo, minimapa, caderno
   de ocorrências, legendas, resumo da missão, configurações de vídeo/áudio/controles/jogo.
 - Teclado e mouse, controle e toque em tudo, inclusive no caderno e no confronto.
-- Salvamento automático por objetivo e manual na pausa, com cópia de segurança; partidas salvas na 0.1.0 e na
-  0.2.0 continuam nesta versão. A campanha e o plantão livre têm carreiras separadas.
+- Salvamento automático por objetivo e manual na pausa, com cópia de segurança; partidas salvas nas versões
+  anteriores continuam nesta. A campanha e o plantão livre têm carreiras separadas.
 - Perfis de qualidade (Baixo/celular, Médio, Alto, Ultra) com escala de renderização e limite de quadros.
 
 ## Como executar
@@ -169,12 +191,27 @@ uma chave de assinatura configurados no editor; ainda não foi gerado nem testad
 | Pular cinemática | segurar Esc / Espaço / Enter | segurar Start / A | segurar o dedo na tela |
 | Mapa | M | Back | botão MAPA |
 | Caderno de ocorrências | J / Tab | Y | botão CADERNO |
+| Marcar um destino, com o mapa aberto | clique | A | tocar no mapa |
 | Pausa | Esc / P | Start | botão II |
 | Zoom da câmera | roda do mouse | R3 | — |
 | Zoom do mapa e das provas | roda do mouse, + e − | gatilhos | movimento de pinça |
 | Fechar uma tela | Esc | B | botão VOLTAR ou gesto de voltar |
 | Painel de desempenho | F3 | — | — |
 | Esconder a interface | F1 | — | — |
+
+Ao volante (entrar e descer é o mesmo botão de interagir):
+
+| Ação | Teclado e mouse | Controle | Toque |
+|---|---|---|---|
+| Acelerar | W / ↑ | RT | botão ACELERAR |
+| Frear e dar ré | S / ↓ | LT | botão FREIO |
+| Virar | A D / ← → | analógico esquerdo | joystick virtual |
+| Freio de mão | Espaço | A | botão FREIO DE MÃO |
+| Sirene (só luzes, com som, desligada) | G | direcional ← | botão SIRENE |
+| Buzina | H | L3 | botão BUZINA |
+| Farol | L | direcional ↓ | — |
+| Trocar a câmera | V | direcional → | botão CÂMERA |
+| Olhar para trás | C | R3 | arrastar no lado direito |
 
 ## Testes
 
@@ -189,7 +226,7 @@ projeto e compila todos os scripts; depois:
 | Teste | O que confere |
 |---|---|
 | `validate_data` | integridade dos dados: cerca de 4.800 verificações entre missões, diálogos, cinemáticas, itens, exames, chamados, operações, sons, expressões e o mapa montado; toda fala é alcançável e todo alvo existe |
-| `save_test` | partidas salvas na 0.1.0 e na 0.2.0 abrem nesta versão; arquivo cortado no meio não perde o progresso |
+| `save_test` | partidas salvas na 0.1.0, na 0.2.0 e na 0.3.0 abrem nesta versão; arquivo cortado no meio não perde o progresso |
 | `exit_test` | fechar o jogo com trabalho em segundo plano não deixa o programa preso |
 | `streaming_test` | mapa por células: montagem igual em qualquer ordem e em segundo plano, teleporte, descarga |
 | `shops_test` | lojas com interior: salas dentro dos lotes, horários, passagem livre com a porta aberta |
@@ -203,6 +240,9 @@ projeto e compila todos os scripts; depois:
 | `calls_test` | cada tipo de chamado, por todos os caminhos, até o desfecho, sem deixar ninguém preso nem objeto para trás |
 | `pursuit_test` | perseguição na rua, na praia, no centro e no morro; rendição, esconderijo e fuga |
 | `combat_test` | confronto: equipamento, cobertura, entrada silenciosa, impasse conversado, tiroteio com um robô, socorro |
+| `vehicle_test` | viatura: entrar e descer, robô ao volante, batida, carros parados que acordam, salvar e voltar, atropelamento, rota no mapa |
+| `traffic_test` | trânsito: ninguém bate, fura o vermelho nem fica preso; pedestre espera a vez; reação a sirene, tiro, batida e rua fechada |
+| `bus_test` | ônibus: as quatro linhas inteiras, parando em cada ponto; quem sobe e desce; batida com passageiros |
 | `chapter_test` | Capítulo 1: os três planos, queda com nova tentativa, desistência, jogo salvo, capítulo rejogado |
 
 Por fim, um bot joga o Prólogo três vezes (uma para cada desfecho) e o Capítulo 1 outras três (um plano em
@@ -230,6 +270,8 @@ xvfb-run -a godot --path . -- --bot --capturas=/caminho/absoluto/da/pasta
 | `tools/build_world.tscn` | monta o mundo e imprime estatísticas (teste de fumaça do gerador) |
 | `tools/inspect_layout.tscn`, `tools/map_image.tscn` | dados e imagem de cima do layout do mapa |
 | `tools/crowd_bench.tscn` | mede sem janela o custo por quadro da multidão (NPCs completos × figurantes) |
+| `tools/traffic_bench.tscn` | mede sem janela o custo por quadro do trânsito, com e sem patrulha e com carros soltos |
+| `tools/vehicle_bench.tscn` | pista de provas: arrancada, velocidade máxima, frenagem, curva, meio-fio, ladeira e batida de cada modelo |
 | `tools/police_bench.tscn` | mede sem janela o custo por quadro de uma abordagem, uma conversa, uma perseguição e um tiroteio |
 | `tools/diag_player.tscn`, `tools/diag_mesh.tscn` | diagnóstico dos personagens procedurais |
 
@@ -243,6 +285,8 @@ Capturas de conferência, cada uma com o uso explicado no começo do arquivo `.g
 | `tools/face_shots.tscn` | rostos de perto: ângulos, formas da boca, expressões, olhar e gente da rua |
 | `tools/talk_shots.tscn` | as falas de qualquer diálogo, enquadradas como no jogo |
 | `tools/police_shots.tscn`, `tools/call_shots.tscn`, `tools/chase_shots.tscn` | abordagem, disputa da algema, chamados e perseguição |
+| `tools/vehicle_shots.tscn` | cada modelo de veículo, em cada nível de detalhe, por fora e por dentro |
+| `tools/drive_shots.tscn`, `tools/traffic_shots.tscn` | dirigindo (câmeras, rota, fumaça, socorro) e o trânsito (sinal, travessia, ônibus, batida) |
 | `tools/combat_shots.tscn` | confronto: cobertura, impasse, tiroteio e socorro |
 | `tools/evidence_shots.tscn` | o exame de cada evidência e o mural de ligações |
 | `tools/ui_shots.tscn` | todas as telas, em cada proporção de janela, com ou sem botões de toque |
@@ -259,7 +303,7 @@ assets/                fontes (Barlow, OFL) e áudio gerado
 data/                  conteúdo em JSON: mapa, missões, diálogos, cinemáticas, polícia, personagens, itens
 docs/                  análise técnica, arquitetura, mapa, história e progresso
 scenes/                cena principal
-shaders/               céu, água, terreno, fachadas, vegetação, personagens, luzes
+shaders/               céu, água, terreno, fachadas, vegetação, personagens, veículos, luzes
 src/                   código (GDScript), organizado por sistema
 tests/                 validação de dados e bateria de testes
 tools/                 ferramentas de geração, diagnóstico e captura

@@ -38,6 +38,29 @@ partir dele de forma determinística (mesma semente, mesma cidade). Como o arqui
 - Morro do Sabiá: Escadaria do Sabiá (principal), Escadaria do Valão, Escadaria da Laje, Beco da Pipa,
   Beco do Varal e cinco ramais.
 
+### Mão, sinais e ônibus
+
+As avenidas (Central, Oceânica e a Rua dos Arcos) têm duas faixas por sentido. As outras ruas têm uma faixa e mão
+única, com carros parados dos dois lados. A mão se alterna de uma para a seguinte:
+
+| Mão | Princesa | Centro Velho e Arcos |
+|---|---|---|
+| para o leste | Barata Mendes, Nossa Senhora do Mar | Senado Velho, Visconde do Rio |
+| para o oeste | Amendoeiras | Alfândega Nova, Comércio |
+| para o norte | do Ipê, Djanira, Guanabara, Tupinambás, Anita Prado | Rosário, Teatro, Aqueduto, Joaquim Nova, do Mirante |
+| para o sul | Ipaúna, Jequitibá, Bromélias, do Sabiá, Prudente Leal, do Leme Velho | Quitanda Velha, Ourives, Carioca Velha, Ladeira do Sabiá |
+
+Dos 91 cruzamentos, os 27 com avenida têm sinal. De madrugada (da meia-noite às 5h), eles piscam em amarelo.
+
+A Viação Três Morros, também inventada, tem quatro linhas e 23 abrigos:
+
+| Linha | Percurso | Pontos | Carros (dia / noite) |
+|---|---|---|---|
+| 112 Princesa × Centro Velho | circular: Avenida Central, Aqueduto, Arcos, Quitanda Velha | 7 | 3 / 1 |
+| 208 Orla × Princesa | Avenida Oceânica, Guanabara, Avenida Central, Ipaúna, Avenida Oceânica | 10 | 4 / 1 |
+| 331 Lapa Velha × Centro Velho | circular: Arcos, Joaquim Nova, Alfândega Nova, Quitanda Velha | 3 | 2 / 1 |
+| 409 Orla × Porto Novo | Avenida Oceânica, ida e volta; o Porto Novo ainda fica fora do mapa | 10 | 3 / 1 |
+
 ## 3. Pontos de interesse
 
 | Ponto | Bairro | Função na Fase 1 |
@@ -103,8 +126,8 @@ mapa, a população e a história:
 
 | Fase | Região | Ligação com a história |
 |---|---|---|
-| 2 | expansão do Sabiá (topo do morro, mata, trilha até a pedra) e túnel para o Porto Novo | Capítulo 1 — Ferro-Velho |
-| 3 | Porto Novo (galpões, pátio de contêineres, desmanche) | Capítulo 1 |
+| 4 | túnel e viaduto para o Porto Novo; Porto Novo (galpões, pátio de contêineres, desmanche, hospital e base) | Capítulo 1 — Ferro-Velho, parte 2 |
+| 4 | expansão do Sabiá (topo do morro, mata, trilha até a pedra) | exploração |
 | 4 | Zona Oeste (vias expressas, conjuntos, comércio de bairro) | Capítulo 2 — A Firma |
 | 4 | segunda comunidade na beira da baía, hospital, mais bases | Capítulos 3 e 4 |
 

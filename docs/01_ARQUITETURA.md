@@ -1,11 +1,11 @@
-# UCS: Rio Underworld — Arquitetura (versão 0.3.0)
+# UCS: Rio Underworld — Arquitetura (versão 0.3.0, com a Fase 4 em andamento)
 
 Este documento descreve o que **está implementado** e como as peças conversam. O planejamento original
 está em [`00_ANALISE_TECNICA.md`](00_ANALISE_TECNICA.md).
 
 - Engine: Godot 4.8 (Forward+ no PC, Mobile no celular, Compatibilidade como alternativa), física Jolt.
 - Linguagem: GDScript com tipagem estática. Identificadores em inglês, comentários e textos em português.
-- 167 scripts e cerca de 40 mil linhas no jogo, mais 41 scripts e 9,3 mil linhas de testes e ferramentas.
+- 210 scripts e cerca de 51,5 mil linhas no jogo, mais 49 scripts e 12 mil linhas de testes e ferramentas.
   Nenhum asset externo além da fonte Barlow: geometria, personagens, materiais e áudio são gerados por
   código.
 - **Conteúdo fora do código**: mapa, missões, diálogos, cinemáticas, personagens, itens e capítulos
@@ -23,13 +23,15 @@ Main (src/main.gd)            estados: CARREGANDO → MENU → JOGANDO ⇄ PAUSA
 │   ├── Estatico               malhas do cenário mescladas por célula de 128 m e por material
 │   ├── Colisao                colisão estática criada direto no PhysicsServer3D
 │   ├── Entidades              jogador, personagens da história, portas, evidências,
-│   │                          viaturas de missão e a multidão de pedestres (NPCs completos
-│   │                          perto; figuração de fundo numa MultiMesh só, longe)
+│   │                          viaturas, a multidão de pedestres (NPCs completos perto;
+│   │                          figuração de fundo numa MultiMesh só, longe) e o trânsito
+│   ├── Frota                  todos os carros que ninguém dirige, em MultiMesh
 │   ├── Oceano · IluminacaoPublica · Ambiente (WorldEnvironment) · Sol
 │   └── CicloDiaNoite · Clima
 └── GameSession                câmera (CameraRig), cinemáticas, diretores de missão, de diálogo e da
-                               polícia (abordagem, chamados, perseguição, confronto), oferta do próximo
-                               capítulo, ambiente sonoro e o ciclo de vida da partida
+                               polícia (abordagem, chamados, perseguição, confronto), direção da
+                               viatura, caminho no mapa, oferta do próximo capítulo, ambiente sonoro e o
+                               ciclo de vida da partida
 ```
 
 `Main` monta a UI, depois o mundo (com barra de progresso na tela de carregamento, cerca de 4,5 s) e
@@ -182,7 +184,7 @@ data/world/rio_fase1.json
 - `CityLayout.roads` são as ruas da malha; a avenida da orla fica em `avenue`, como duas pistas de mão
   única. `is_carriageway(x, z)` diz se um ponto é asfalto de qualquer uma delas.
 - Números da versão atual: 221 ruas, 80 quadras, 1140 lotes, 1139 prédios, 914 casas na comunidade,
-  3042 degraus, 850 postes, 690 árvores, 1006 carros estacionados.
+  3042 degraus, 866 postes, 684 árvores, 1008 carros estacionados.
 
 ### Streaming por células
 
@@ -207,6 +209,20 @@ monta a casca na camada base e a mobília na de detalhe. `ShopDirector` abre e f
 (`RollupDoor`) no horário sem trancar ninguém, acende a luz das lojas abertas mais próximas e avisa
 quando o jogador entra; com alerta de operação no bairro, as lojas de lá baixam as portas. As vitrines
 das fachadas seguem o mesmo horário (parâmetro global `world_hour`).
+
+### Luz da rua e cores por renderizador
+
+O jogo roda em três renderizadores (Forward+, Mobile e Compatibilidade), e as cores têm de sair iguais nos três.
+
+- As cores do projeto são escritas em sRGB. Nenhum sombreador grava `to_linear()` direto em `ALBEDO` ou `EMISSION`:
+  usa `paint_out`, `light_out`, `linear_in` e `added_out` (`shaders/common.gdshaderinc`), porque o de Compatibilidade
+  espera sRGB onde os outros esperam linear.
+- **Luz dos postes** (`LampMap`): uma imagem do mapa visto de cima, com a mancha de cada lâmpada, desenhada uma vez
+  ao montar o mundo. Os sombreadores somam essa luz ao que estiver embaixo: chão, gente, carros, térreo dos
+  prédios. O custo é o mesmo em qualquer aparelho, com quantos postes houver. Perto da câmera, onde o perfil permite,
+  `StreetLights` põe lâmpadas de verdade (nenhuma no Baixo, até 24 no Ultra), e a imagem cede lugar.
+- **Faróis** (`FleetLights`): manchas somadas ao chão numa MultiMesh só e, nos carros mais perto, um refletor de
+  verdade (nenhum no Baixo, até 9 no Ultra).
 
 ### Tempo e clima
 
@@ -357,7 +373,111 @@ troca                  sempre NPC │ vira NPC se houver vaga  │ NPC andando v
   em `docs/PROGRESSO.md`.
 - O painel de desempenho (F3) mostra também quantos figurantes estão na rua.
 
-## 8. Trabalho policial
+## 8. Veículos e trânsito
+
+```
+VehicleCatalog ── modelos (dados), malhas por nível de detalhe, materiais
+  ├─ Vehicle        o carro solto na física: 4 WheelSim, Drivetrain, VehicleVisual, VehicleAudio, VehicleFx
+  │    └─ Driving   Ventura ao volante: entrar, comandos, sirene, câmera (DriveCamera), descer
+  └─ Fleet          todos os outros carros, parados ou no trânsito, em MultiMesh
+       └─ Traffic   quem está na rua: lotação, faixas, vez nos cruzamentos      (TrafficCar, um por motorista)
+            ├─ SignalPlan · TrafficLights · Crosswalks     sinais e faixas de pedestres
+            ├─ BusService · BusTrip · BusBoarding          linhas, viagens e embarque
+            └─ TrafficSound · FleetLights                  som e luz dos carros da rua
+RoadNetwork ── faixas, conversões e cruzamentos, saídos do mapa          BusNetwork ── linhas e pontos
+RoadMover ── o veículo visto de fora: é nesta lista que pedestres e motoristas olham para se desviar
+```
+
+### Carrocerias
+
+Um modelo é um item de `data/vehicles/modelos.json`: medidas, poucas curvas (cintura, soleira, seção da lateral,
+planta, teto), janelas, portas, faróis e mecânica. `CarForm` transforma as curvas em superfícies contínuas, e cada
+nível de detalhe as amostra com a finura de que precisa. `CarBody` monta lataria, vidros, caixas de roda e portas;
+`CarTrim`, os acabamentos; `CarCabin`, o interior; `TallBody` e `BusCabin`, o ônibus. Os nove modelos são inventados.
+
+| Modelo | Triângulos: dirigível | frota perto | média | longe |
+|---|---|---|---|---|
+| viatura (Cerrado 4x4) | 26.104 | 12.554 | 2.164 | 640 |
+| hatch, sedã, táxi, SUV | 20,5 a 23,2 mil | 10 a 11,5 mil | 2 a 2,5 mil | cerca de 600 |
+| furgão, picape, ambulância | 18,7 a 21,3 mil | 9,6 a 10,6 mil | 2,1 a 2,6 mil | cerca de 600 |
+| ônibus | 40.868 | 22.518 | 4.294 | 636 |
+
+As malhas são esculpidas no `WorkerThreadPool` e guardadas. Pintura, placa, giro das rodas, esterço, portas e luzes
+da frota vão em quatro números por carro (`INSTANCE_CUSTOM`), lidos em `vehicle.gdshaderinc`. Quem dirige e os
+passageiros do ônibus fazem parte da malha (`CarPeople`): o sombreador decide, pela placa, quem está lá e como é.
+
+### O carro que se dirige
+
+- `Vehicle` é um corpo rígido com quatro rodas próprias: cada `WheelSim` procura o chão com um cilindro fino, que sobe
+  o meio-fio sem tranco, e soma mola, amortecedor e pneu. `Drivetrain` é o motor com câmbio automático. O piso muda
+  a aderência (asfalto, calçada, terra, areia). Quem dirige só mexe em `accel`, `steer_input` e `handbrake`.
+- `Driving` leva Ventura à porta, senta, dirige e desce num lugar livre. A cada plantão, a viatura espera no meio-fio;
+  lugar, estado e amassados entram no salvamento, para quando ela vier também na campanha. Capotada ou fora do mapa,
+  volta para o último lugar em que esteve de pé.
+- `DriveCamera` tem três vistas: perto, longe e de dentro, com painel, volante e retrovisor. De dentro, a coluna
+  dianteira é mais fina que a chapa de fora, e olhar para trás esconde o corpo de quem dirige.
+- Batida amassa a lataria no lugar do choque (`vehicle_dents.gdshaderinc`) e baixa o estado do carro: ele perde
+  força, solta vapor e, por fim, não anda. Nada explode, e a oficina da base conserta.
+
+### A frota
+
+- Carro parado ou do trânsito não tem nó: é uma linha da `Fleet`, desenhada numa MultiMesh por modelo e por nível de
+  detalhe, com a colisão feita direto no servidor de física.
+- Um carro prestes a ser atingido por um `Vehicle` solto **acorda**: vira ele também um `Vehicle`, com física e
+  amassados, seis no máximo. Parado e fora da vista, volta para a frota onde ficou.
+
+### A malha das ruas
+
+`RoadNetwork` sai do mapa. Rua estreita tem uma faixa e mão única (`flow`, nas grades do arquivo do mapa); avenida tem
+duas faixas por sentido, e dela não se vira à esquerda, a não ser que não haja outra saída. A faixa acaba na linha
+de retenção, antes da faixa de pedestres. São 233 faixas (16,7 km), 359 conversões e 91 cruzamentos, 27 com sinal.
+
+### Motoristas
+
+- Cada `TrafficCar` olha em volta dez vezes por segundo e decide quanto acelerar pelo modelo de motorista inteligente
+  (IDM): o espaço que quer do carro da frente cresce com a velocidade e com a pressa com que se aproxima. Linha de
+  retenção, gente, faixa de pedestres e carro parado entram na mesma conta, como se fossem um carro à frente.
+- **A vez no cruzamento é reservada** (`Traffic.claim`), e só por quem não cruza o caminho de outra reserva. Com
+  sinal, no verde; sem sinal, passa quem chegou antes. Ninguém entra no cruzamento sem espaço para sair dele.
+- **Mudar de faixa** leva tempo, e durante ela o carro conta nas duas, da frente ao para-choque de trás.
+- **O que os tira do sossego**: sirene (encostam, e no vermelho avançam um pouco para abrir caminho), tiro por perto,
+  gente na pista, carro atravessado (contornam ou mudam de rua) e batida (param com o alerta ligado).
+- `Traffic` completa a lotação da hora (`data/world/transito.json`) até o limite do perfil: 18, 34, 56 ou 80 carros.
+  Eles surgem e somem fora da vista ou muito longe, e se guiam por `RoadMover.all`, a mesma lista que os pedestres
+  olham.
+
+### Sinais e faixas de pedestres
+
+`SignalPlan` calcula de quem é a vez só pelo relógio: quem desenha as luzes, os motoristas e os pedestres fazem a
+mesma conta, sem estado para guardar. O ciclo tem 46,2 s, com onda verde nas avenidas. Da meia-noite às 5h os
+sinais piscam em amarelo. `Crosswalks` sabe quem espera em cada faixa. O pedestre só sai da calçada se o vermelho dos
+carros dura o bastante para ele chegar do outro lado ou, onde não há sinal, se nenhum carro chega antes disso. Boa
+parte dos motoristas para e dá a vez a quem espera.
+
+### Ônibus
+
+- `BusNetwork` monta quatro linhas a partir de `data/world/onibus.json`, que só diz por onde cada uma passa. Cada
+  abrigo vai para onde o ônibus consegue encostar: longe da esquina, sem árvore nem poste na frente das portas.
+- Um ônibus longe do jogador é só uma conta (`BusTrip.drift`); perto, vira um `TrafficCar` que consulta a viagem para
+  saber a faixa e o ponto. Ele para com a porta junto do totem, abre, espera quem sobe e quem desce, fecha e sai
+  quando há brecha.
+- Quem embarca e desembarca é gente da rotina: moradores que trabalham em outro bairro vão e voltam de ônibus.
+
+### Gente e carros
+
+- Pedestre pula para fora do caminho de um carro que vem na direção dele e reclama. Atropelado, cai, consciente
+  (`Accident`): Ventura pode parar, descer e ficar com a pessoa até o socorro vir, ou ir embora, e a conta chega.
+- Bater num carro do trânsito faz o motorista descer (`CarCrash`): assumir, mandar para a perícia, empurrar a culpa
+  ou ir embora mudam a reputação. Três batidas em 45 s contam como direção imprudente. A caminho de um chamado, com
+  a sirene ligada, basta avisar a Central.
+
+### O caminho no mapa
+
+`RouteGuide` desenha o caminho no minimapa e no mapa: pelas ruas e respeitando a mão, para quem dirige; por calçadas,
+becos e escadarias, para quem está a pé. O destino é o ponto marcado no mapa ou, sem ele, o chamado ou o objetivo.
+Dirigindo, o painel mostra a próxima conversão e o nome da rua.
+
+## 9. Trabalho policial
 
 Princípios que valem para o módulo inteiro, cobrados pelos testes:
 
@@ -444,7 +564,7 @@ jogador pode chegar por qualquer lado, qualquer que seja o plano. No fim, a oper
 (`patio_como`) e como cada pessoa saiu (`patio_como_<chave>`), e a missão segue. Se Ventura cair, a missão
 roda `on_retry`, volta a `retry_at` e ao objetivo `retry`.
 
-## 9. Investigação
+## 10. Investigação
 
 Recolher uma evidência é só o começo. No caderno, cada uma pode ser **examinada de perto**, o que se nota
 vira **anotação** e duas anotações que se respondem viram **conclusão**. Tudo vem de
@@ -472,7 +592,7 @@ vira **anotação** e duas anotações que se respondem viram **conclusão**. Tu
   investigou chega à conversa sabendo; quem não investigou ouve do outro personagem, e a missão segue do
   mesmo jeito. O objetivo com `"analise": true` lembra, no HUD, que há prova por analisar antes da conversa.
 
-## 10. Interação
+## 11. Interação
 
 - `Interactable` (Area3D na camada de interação) descreve o que pode ser feito: "Conversar com Dona
   Rosa", "Examinar o DVR", "Bater na porta".
@@ -481,7 +601,7 @@ vira **anotação** e duas anotações que se respondem viram **conclusão**. Tu
 - `Door` (porta articulada), `EvidencePickup` (evidência com cartão de "nova pista"), `ObjectiveMarker`
   (losango âmbar sobre o alvo atual).
 
-## 11. Interface
+## 12. Interface
 
 - `UIRoot` mantém uma pilha de menus e decide quando o HUD e os controles de toque aparecem.
 - `UITheme` centraliza paleta, fontes e o `anchor()`, que prende cada painel a um canto ou borda: a
@@ -492,6 +612,8 @@ vira **anotação** e duas anotações que se respondem viram **conclusão**. Tu
   espera a cena acabar.
 - Telas: menu principal, capítulos, configurações (vídeo, áudio, controles, jogo), pausa, mapa,
   caderno de ocorrências, resumo da missão, créditos, confirmação, carregamento e painel de desempenho (F3).
+- **HUD de direção** (`DriveHud`): velocidade, giro, marcha, sirene, farol, estado do carro e a próxima conversão da
+  rota; nas primeiras vezes, também os comandos. No toque, os botões de andar dão lugar aos pedais.
 - **HUD do trabalho policial**: três painéis que só leem o `PoliceDirector` e não decidem nada. `PoliceHud`
   mostra o chamado da Central, quem está sendo observado, a perseguição, a plateia e a custódia; `CombatHud`,
   a mira, a munição, de onde veio o tiro, a tensão do impasse e a desconfiança de cada vigia; `StruggleHud`,
@@ -502,16 +624,17 @@ vira **anotação** e duas anotações que se respondem viram **conclusão**. Tu
   também funciona como clique nos menus e nas falas, dois dedos (`Pinch`) aproximam o mapa e as provas, e o
   gesto de "voltar" do Android fecha a tela aberta ou pausa a partida.
 
-## 12. Configurações, qualidade e plataformas
+## 13. Configurações, qualidade e plataformas
 
 - Perfis `baixo` (celular), `medio`, `alto` e `ultra` em `QualityProfiles`: escala de renderização,
   sombras, distância de visão, densidade de pedestres, figuração de fundo (quantidade, alcance e
-  sombra), efeitos. Todo sistema caro lê o perfil ativo.
+  sombra), carros na rua, detalhe das carrocerias, lâmpadas e faróis de verdade, motores ouvidos ao mesmo tempo e
+  efeitos. Todo sistema caro lê o perfil ativo (`Settings.profile`).
 - Escolha de renderizador gravada em `user://override.cfg` (vale a partir do próximo início).
 - Escala da interface via `content_scale_factor` (só a camada 2D).
 - No celular: orientação paisagem, controles de toque automáticos, salvamento ao ir para segundo plano.
 
-## 13. Salvamento
+## 14. Salvamento
 
 `user://saves/slot_0.json` é a campanha; `slot_1.json`, a carreira do plantão livre.
 
@@ -528,20 +651,23 @@ player (posição, direção, vida) · world (hora, clima, chão molhado) · ent
   `slot_N.ilegivel.json` em vez de apagado.
 - **Versões anteriores abrem nesta.** O que não existia na época começa vazio. O objetivo é salvo pelo nome,
   além do número, para continuar certo se uma atualização puser outro no meio da missão. `tests/saves` tem
-  partidas gravadas pela 0.1.0 e pela 0.2.0, e o `save_test` abre todas.
+  partidas gravadas por cada versão publicada, e o `save_test` abre todas.
+- **O plantão guarda a carreira, não o lugar**: cada um começa na calçada, com a viatura no meio-fio.
 
 Os sistemas registram provedores (`SaveSystem.register_provider(chave, ler, aplicar)`), então um sistema
 novo entra no salvamento sem mexer no `SaveSystem`. Há salvamento automático ao concluir objetivos com
 `checkpoint`, salvamento manual na pausa e salvamento quando o app vai para segundo plano no celular.
 
-## 14. Áudio
+## 15. Áudio
 
 Barramentos `Music`, `SFX`, `Ambience`, `Voice` e `UI`, cada um com volume próprio nas configurações.
 `Ambience` mistura cinco camadas em loop (cidade, praia, morro, noite e chuva) conforme o lugar, a hora e
-o clima. Todos os sons foram sintetizados por `tools/audio/gen_audio.py` e podem ser trocados por
+o clima. O carro que se dirige tem motor em duas camadas (o tom acompanha o giro), pneus, sirene, buzina e batidas
+(`VehicleAudio`); no trânsito, só os mais próximos são ouvidos, com o tom que cai quando passam (`TrafficSound`).
+Todos os sons foram sintetizados por `tools/audio/gen_audio.py` e podem ser trocados por
 gravações com o mesmo nome de arquivo.
 
-## 15. Convenções
+## 16. Convenções
 
 - Unidade: metro. Eixos: **x para leste, z para o sul** (o mar fica ao sul), y para cima.
 - Frente de qualquer objeto é o **−Z local**; `yaw = atan2(−dir.x, −dir.z)`.
@@ -555,10 +681,11 @@ gravações com o mesmo nome de arquivo.
 | 4 | 8 | veículos |
 | 5 | 16 | áreas de interação |
 | 6 | 32 | objetos de cenário |
+| 7 | 64 | carros do trânsito em movimento: colidem, mas não empurram a câmera |
 
 - Interpolação de física ligada para corpos que se movem e desligada para o cenário estático.
 
-## 16. Como criar conteúdo
+## 17. Como criar conteúdo
 
 1. **Personagem**: acrescente em `data/narrative/characters.json` (nome, cor, aparência).
 2. **NPC no mapa**: em `data/world/rio_fase1.json` → `npcs` (`id`, `character`, `pos`, `face`, `pose`, `barks`).
@@ -570,10 +697,14 @@ gravações com o mesmo nome de arquivo.
    conversa sem precisar jogar a missão.
 5. **Missão**: um arquivo em `data/missions/` e, se for abrir um capítulo, a referência em
    `data/narrative/chapters.json`.
-6. Rode `tests/run_all.sh`: o validador acusa alvo inexistente, fala inalcançável, chave de dublagem
+6. **Veículo**: um item em `data/vehicles/modelos.json`; confira com `tools/vehicle_shots` e `tools/vehicle_bench`. Para
+   circular, ele entra em `mistura`, em `data/world/transito.json`.
+7. **Linha de ônibus**: em `data/world/onibus.json`, por onde ela passa (`via`) e quantos carros tem. A mão de uma rua
+   estreita está em `flow`, no arquivo do mapa.
+8. Rode `tests/run_all.sh`: o validador acusa alvo inexistente, fala inalcançável, chave de dublagem
    repetida, flag nunca definida, cinemática citando entidade que não existe e outros erros.
 
-## 17. Testes e ferramentas
+## 18. Testes e ferramentas
 
 Ver as seções "Testes" e "Ferramentas" do [`README.md`](../README.md). Tudo roda sem janela, com
 `tests/run_all.sh`, vários de cada vez.
@@ -581,11 +712,14 @@ Ver as seções "Testes" e "Ferramentas" do [`README.md`](../README.md). Tudo ro
 | Teste | O que cobra |
 |---|---|
 | `validate_data` | missões, diálogos, cinemáticas, casos, itens, sons e mapa coerentes entre si; e que nenhum teste ficou fora da bateria |
-| `save_test` | salvamentos da 0.1.0 e da 0.2.0 abrem; arquivo cortado ou de versão mais nova não se perde |
+| `save_test` | salvamentos da 0.1.0, da 0.2.0 e da 0.3.0 (campanha e plantão) abrem; arquivo cortado ou de versão mais nova não se perde |
 | `streaming_test`, `shops_test`, `routine_test`, `crowd_test` | mapa por células, comércio, agenda dos moradores, multidão com nível de detalhe |
 | `characters_test`, `faces_test` | malhas válidas e no orçamento; boca, olhar, piscada e expressões |
 | `police_test`, `calls_test`, `pursuit_test` | abordagem até a entrega na viatura, cada tipo de chamado por todos os caminhos, perseguição em cada bairro |
 | `combat_test`, `chapter_test` | cobertura, impasse, tiroteio e socorro; a operação do Capítulo 1 nos três planos |
+| `vehicle_test` | malha das ruas, entrar e descer, robô ao volante, batida, carros parados que acordam, salvar e voltar, atropelamento, caminho no mapa |
+| `traffic_test` | ninguém bate, fura o vermelho nem fica preso; pedestre espera a vez; sirene, tiro, batida e rua fechada |
+| `bus_test` | as quatro linhas inteiras, parando em cada ponto; embarque, moradores que vêm de ônibus, batida com passageiros |
 | `evidence_test` | exame, anotação e ligação, por mouse, teclado, controle e toque |
 | `ui_test` | menus, HUD e botões de toque em cada formato de tela: nada cortado, nada sobreposto, tudo responde |
 | `--bot` | o Prólogo e o Capítulo 1 jogados do menu ao fim, com escolhas diferentes, e um jogo salvo na 0.1.0 |
@@ -596,6 +730,6 @@ Ver as seções "Testes" e "Ferramentas" do [`README.md`](../README.md). Tudo ro
 - As ferramentas de foto (`tools/*_shots`, base comum em `shot_stage`) montam a cena pedida e gravam imagens
   para conferência. Entre uma foto e outra o 3D fica desligado (`Photo`), o que as deixa rápidas mesmo sem
   placa de vídeo. O robô usa o mesmo recurso.
-- Medição de desempenho: `tools/build_world` (montagem do mapa), `tools/crowd_bench` (multidão) e
-  `tools/police_bench` (abordagem, conversa, perseguição e tiroteio), com o tempo real de cada quadro
-  (`FrameCost`).
+- Medição de desempenho: `tools/build_world` (montagem do mapa), `tools/crowd_bench` (multidão),
+  `tools/traffic_bench` (trânsito, patrulha e carros soltos) e `tools/police_bench` (abordagem, conversa, perseguição e
+  tiroteio), com o tempo real de cada quadro (`FrameCost`). `tools/vehicle_bench` é a pista de provas de cada modelo.

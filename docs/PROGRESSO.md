@@ -1,5 +1,118 @@
 # UCS: Rio Underworld — Progresso
 
+## Fase 4 (Mundo aberto): em andamento
+
+Meta da fase: *expansão do mapa, novos bairros, novos veículos, mais NPCs, atividades secundárias, economia e
+estabelecimentos.* O número da versão continua 0.3.0 até a fase fechar; o trabalho está no ramo `fase-4`.
+
+| Etapa | Situação |
+|---|---|
+| F4.1 Viatura dirigível | **pronta** |
+| F4.2 Trânsito com IA | **pronta** |
+| F4.3 Trabalho policial de viatura: parceiro ao lado, levar o detido até a base, mandar encostar, perseguição de carro | a seguir |
+| F4.4 Porto Novo: ruas e prédios também carregados por células, túnel, galpões, hospital e base | não iniciada |
+| F4.5 Capítulo 1, parte 2: o desmanche do Galego | não iniciada (depende do Porto Novo) |
+| F4.6 Motos, garagem e escolha de veículos, atividades secundárias, economia e estabelecimentos | não iniciada |
+| F4.7 Fechamento: medição, builds e versão 0.4.0 | não iniciada |
+
+### F4.1 Viatura dirigível
+
+- Entrar pela porta, dirigir com teclado, controle ou toque, e descer num lugar livre. Três câmeras, uma delas de
+  dentro, com volante, mostradores e retrovisor.
+- Física própria: suspensão por roda, pneus que perdem aderência na terra, na areia e na chuva, câmbio automático,
+  freio de mão. O meio-fio se sobe sem tranco.
+- Sirene, farol, buzina e giroflex; motor em duas camadas de som; fumaça e marcas de pneu.
+- Batida amassa onde bateu e pesa no motor. A oficina da base conserta.
+- Quem está na frente pula para o lado. Atropelar derruba, nunca mata, e pede uma decisão: ficar até o socorro
+  estar a caminho ou ir embora e responder por isso.
+- Nove modelos de veículo, todos inventados, esculpidos por código em quatro níveis de detalhe. Os mil carros
+  estacionados da cidade usam os mesmos, e acordam para a física quando alguém bate neles.
+
+### F4.2 Trânsito com IA
+
+- Motoristas que respeitam mão, sinal, distância e faixa de pedestres, mudam de faixa e contornam o que está na
+  pista. O movimento muda com a hora, e o limite, com o perfil de qualidade.
+- 27 cruzamentos com sinal e onda verde nas avenidas; de madrugada, amarelo piscando.
+- Reações: abrem caminho para a sirene, fogem de tiro, param e discutem quando a viatura bate neles.
+- Quatro linhas de ônibus, com 23 pontos, letreiro, portas que abrem e gente que sobe e desce.
+- Rota até o ponto marcado, o chamado ou a missão, no mapa, no minimapa e no painel.
+- Luz dos postes e dos faróis refeita, igual nos três renderizadores, inclusive no perfil para celular.
+
+### Desempenho
+
+Custo de scripts e física por quadro, medido com `tools/traffic_bench`, sem janela, numa CPU de 4 núcleos. O desenho
+não entra: o ambiente não tem placa de vídeo. A 60 quadros por segundo, cada quadro tem 16,7 ms.
+
+| Perfil (carros na rua) | Sem trânsito | Hora do pico | Patrulha de viatura, de dia | Seis carros soltos de uma vez |
+|---|---|---|---|---|
+| Baixo (18) | 1,5 ms | 2,1 ms | 2,6 ms | 2,8 ms |
+| Médio (34) | 1,7 ms | 2,6 ms | 3,3 ms | 3,1 ms |
+| Alto (56) | 2,7 ms | 3,7 ms | 4,2 ms | 4,0 ms |
+| Ultra (80) | 3,0 ms | 4,4 ms | 4,6 ms | 4,0 ms |
+
+Na hora do pico, cada carro do trânsito custa de 0,02 a 0,03 ms. O pior quadro isolado foi de 24 ms, quando seis carros
+acordaram para a física no mesmo instante.
+
+Pista de testes (`tools/vehicle_bench.tscn`), pé no fundo e freada em linha reta no seco:
+
+| Veículo | Peso | 0 a 50 | 0 a 100 | Máxima | Freada de 50 |
+|---|---|---|---|---|---|
+| Viatura (Cerrado 4x4) | 1.680 kg | 2,9 s | 8,7 s | 167 km/h | 10,2 m |
+| Hatch (Tiê 1.0) | 1.040 kg | 4,3 s | 15,1 s | 122 km/h | 11,2 m |
+| Sedã (Marola 1.6) | 1.190 kg | 4,0 s | 12,4 s | 139 km/h | 11,0 m |
+| Táxi (Marola Táxi) | 1.210 kg | 4,0 s | 12,7 s | 138 km/h | 11,1 m |
+| Furgão (Carreto Furgão) | 1.900 kg | 3,9 s | 16,5 s | 126 km/h | 11,5 m |
+| Ambulância (Carreto Resgate) | 2.450 kg | 3,8 s | 14,9 s | 136 km/h | 11,3 m |
+| Picape (Boiadeiro CD) | 1.780 kg | 3,2 s | 10,2 s | 149 km/h | 10,7 m |
+| SUV (Jandaia 1.6) | 1.290 kg | 4,0 s | 11,8 s | 142 km/h | 11,0 m |
+| Ônibus (Três Morros 1722) | 11.800 kg | 9,0 s | não chega | 94 km/h | 13,0 m |
+
+### Testes desta etapa
+
+| Teste | Resultado |
+|---|---|
+| Compilação dos 259 scripts | 0 erros |
+| Validação de dados (`validate_data`) | 5.075 verificações, 0 falhas |
+| Viatura: física, entrar e descer, batidas, atropelamento, socorro e rota (`vehicle_test`) | 41.748 verificações, 0 falhas |
+| Trânsito: fluxo de um dia, sinais, travessias e reações (`traffic_test`) | 5.416 verificações, 0 falhas |
+| Ônibus: linhas inteiras, pontos e embarque (`bus_test`) | 964 verificações, 0 falhas |
+| Partidas da 0.1.0, da 0.2.0 e da 0.3.0, arquivo cortado (`save_test`) | 1.289 verificações, 0 falhas |
+| Telas, HUD e toque em seis tamanhos (`ui_test`) | 7.443 verificações, 0 falhas |
+| Trabalho policial (`police_test`) | 83 verificações, 0 falhas |
+| Chamados, por todos os caminhos (`calls_test`) | 879 verificações, 0 falhas |
+| Perseguição a pé (`pursuit_test`) | 200 verificações, 0 falhas |
+| Confronto (`combat_test`) | 387 verificações, 0 falhas |
+| Capítulo 1 (`chapter_test`) | 260 verificações, 0 falhas |
+| Evidências (`evidence_test`) | 386 verificações, 0 falhas |
+| Rostos vivos (`faces_test`) | 145 verificações, 0 falhas |
+| Gerador de personagens (`characters_test`) | 856 verificações, 0 falhas |
+| Comércio, rotina, multidão e mapa por células (`shops_test`, `routine_test`, `crowd_test`, `streaming_test`) | 605 verificações, 0 falhas |
+| Fechar com trabalho em segundo plano (`exit_test`) | o programa encerra |
+| Bot: Prólogo nos três desfechos, partida da 0.1.0 continuada e Capítulo 1 nos três planos | sucesso em 7 de 7, 0 erros de engine |
+
+Tudo roda com `tests/run_all.sh`: 41 etapas em cerca de 8 minutos, sem janela. O robô também dirige: no `vehicle_test`,
+leva a viatura da base ao Centro Velho e de lá à orla, pelas ruas. As cenas foram conferidas em imagens feitas com
+`tools/drive_shots` e `tools/traffic_shots`.
+
+### Problemas encontrados e corrigidos
+
+- Carro que mudava de faixa passava, uma vez a cada muitas horas simuladas, por dentro da ponta de outro.
+- Quem estava no vermelho podia segurar quem estava no verde do outro lado.
+- Ônibus de linha circular repetia a mesma parada quando o ponto seguinte ficava a mais de meia volta, e desistia
+  do ponto que vem logo depois da esquina.
+- No renderizador de Compatibilidade (celular sem Vulkan), as cores saíam escuras e saturadas demais, e a pintura dos
+  carros distantes mudava a cada quadro.
+- A luz dos postes sumia perto da câmera e, no perfil Baixo, cobria a rua com um véu claro.
+- De dentro da viatura, a coluna dianteira tapava quase um quarto da tela.
+- Num chamado de som alto, uma vez em milhares, um convidado aparecia dentro do prédio vizinho (já acontecia na 0.3.0).
+
+### Limitações conhecidas desta etapa
+
+- A viatura só está nas ruas no plantão livre; na campanha, ela ainda não aparece.
+- A viatura de apoio e a ambulância ainda andam em linha reta, sem usar a malha das ruas.
+- Não há motos nem garagem, e Ventura ainda não anda de ônibus.
+- Continua sem medição em placa de vídeo e em celular reais, sem APK gerado e sem teste em Windows de verdade.
+
 ## Versão 0.3.0 — Fase 3 (Gameplay policial): concluída
 
 Meta da fase: *abordagem e rendição, algemas e condução, rádio e chamados aleatórios, perseguição a pé,
@@ -354,16 +467,18 @@ Tudo roda com `tests/run_all.sh` (cerca de 3 minutos, sem janela).
 | F1 Fundação | personagem, câmera, mapa inicial, interação, missão demonstrativa, UI base | **concluída** |
 | F2 Primeiro bairro | carregamento do mapa por células (streaming), interiores extras, rotinas de NPC (trabalho, casa, comércio), trânsito de pedestres mais denso, arte final dos personagens principais | **concluída** (versão 0.2.0) |
 | F3 Gameplay policial | abordagem e rendição, algemas e condução, rádio e chamados aleatórios, perseguição a pé, combate cinematográfico não operacional, ferimentos e socorro, evidências com análise | **concluída** (versão 0.3.0) |
-| F4 Mundo aberto | veículos dirigíveis, viatura, trânsito com IA, túneis e avenidas, Porto Novo, Zona Oeste, mata, hospitais e bases | não iniciada |
+| F4 Mundo aberto | veículos dirigíveis, viatura, trânsito com IA, túneis e avenidas, Porto Novo, Zona Oeste, mata, hospitais e bases, atividades secundárias, economia | **em andamento**: viatura e trânsito prontos |
 | F5 Modo história | Capítulos 1 a 4, cinemáticas, escolhas com efeito entre capítulos, imprensa, dublagem | Prólogo e primeira parte do Capítulo 1 prontos; o resto só como sinopse |
 | F6 Polimento | otimização medida em aparelhos, acessibilidade, localização, arte e áudio finais, lojas | não iniciada |
 
 ## Próximos passos (Fase 4 — Mundo aberto)
 
-1. **Medir desempenho em hardware real** (PC médio e um Android intermediário) com o painel F3 e ajustar os
-   perfis de qualidade, agora com rostos animados, multidão e confrontos.
-2. **Gerar e testar o APK Android** e ajustar os controles de toque em aparelho.
-3. **Viatura dirigível**: entrar, dirigir, sirene, passageiro e levar quem foi detido até a base.
-4. **Trânsito com IA** nas avenidas e túneis, que para no sinal, abre para a sirene e foge do perigo.
-5. **Perseguição de carro**, com a mesma regra da perseguição a pé: fugir não prova culpa.
-6. **Porto Novo**, o bairro do ferro-velho do Galego, com base e hospital, e a parte 2 do Capítulo 1 lá.
+1. **Trabalho policial de viatura** (F4.3): parceiro no banco ao lado, chamados mais longe, levar o detido até a base,
+   viatura de apoio pelas ruas de verdade, mandar encostar e **perseguição de carro**, com a mesma regra da
+   perseguição a pé: fugir não prova culpa.
+2. **Porto Novo** (F4.4 e F4.5), o bairro do ferro-velho do Galego, com túnel, hospital e base, e a parte 2 do
+   Capítulo 1 lá.
+3. **Motos, garagem, atividades secundárias e economia** (F4.6).
+4. **Medir desempenho em hardware real** (PC médio e um Android intermediário) com o painel F3 e ajustar os
+   perfis de qualidade, agora também com trânsito.
+5. **Gerar e testar o APK Android** e ajustar os controles de toque em aparelho.
