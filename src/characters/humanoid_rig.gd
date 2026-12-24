@@ -12,7 +12,7 @@ signal footstep(left: bool)
 
 const BLEND_RATE := 9.0
 const UPPER_POSES := ["arms_crossed", "phone", "hands_up", "cuffed", "resist", "talk", "point", "radio", "umbrella",
-	"halt", "hands_head", "palms", "film", "search", "cuffing", "peek", "grab", "bandage", "carry", "carry_reach", "window"]
+	"halt", "hands_head", "palms", "film", "search", "cuffing", "peek", "grab", "bandage", "carry", "carry_reach", "window", "work"]
 const FULL_POSES := ["sit", "sit_floor", "kneel", "tend", "dance", "tired", "cower", "wounded", "sit_cuffed", "stunned",
 	"drive", "ride", "ride_cuffed"]
 const ARM_LAYERS := ["armed", "aim", "aim_one", "ready_high", "reload"]
@@ -458,6 +458,17 @@ func _pose_target(p: String, breathe: float) -> Dictionary:
 				HumanoidMesh.UARM_R: _q(1.0, 0.0, 0.12) if reach else _q(0.42, 0.0, -0.05),
 				HumanoidMesh.LARM_R: _q(0.3) if reach else _q(1.0, 0.0, -0.5),
 				HumanoidMesh.SPINE: _q(-0.1 if reach else 0.05),
+			}
+		"work":
+			# mãos ocupadas na altura de uma bancada, olhando o que faz; de vez em quando para e ergue a cabeça
+			var busy := smoothstep(-0.75, -0.35, sin(_time * 0.43))
+			var a := sin(_time * 2.7) * busy
+			var b := sin(_time * 2.7 + 2.1) * busy
+			return {
+				HumanoidMesh.UARM_L: _q(0.42 + 0.12 * a, 0.0, 0.02), HumanoidMesh.LARM_L: _q(1.02 - 0.16 * a, 0.0, 0.32),
+				HumanoidMesh.UARM_R: _q(0.46 + 0.14 * b, 0.0, -0.02), HumanoidMesh.LARM_R: _q(0.98 - 0.2 * b, 0.0, -0.3 - 0.12 * b),
+				HumanoidMesh.SPINE: _q(-0.07 * busy), HumanoidMesh.CHEST: _q(-0.05 * busy + breathe, 0.07 * sin(_time * 0.9) * busy),
+				HumanoidMesh.HEAD: _q(-0.3 * busy, 0.1 * sin(_time * 0.7)),
 			}
 		"cuffing":
 			var t := sin(_time * 5.0) * 0.05

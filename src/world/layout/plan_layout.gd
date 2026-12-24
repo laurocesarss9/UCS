@@ -2,7 +2,9 @@ class_name PlanLayout
 extends RefCounted
 ## O que o plano de uma quadra (ver YardLayout) põe nela além de muros e galpões:
 ##   lots    prédios: {rect, front ("s", "ew"…), style, floors, color, shop, id, roof}; com "split": n, uma fileira de n casas
-##   trees, lamps, props, cars, spots   árvores, postes, objetos de rua, carros parados e lugares de ficar
+##   trees, lamps, props, cars, spots   árvores, postes, objetos de rua, carros parados e lugares de ficar ("hours": só nesse horário)
+##   posts   quem trabalha ali: {at, yaw, pose, trade (Trades), shifts: [[de, até]…]}; com "beat": [[u, v]…], leva a carga
+##           ("load") por esse caminho e volta; "tool", o que tem na mão
 ##   notices letreiros soltos (os do muro são "signs")      walks   caminhos por dentro, ligados às calçadas em volta
 ##   pieces  peças de PieceBuilder: contêiner, barraca de feira, coreto, guindaste…
 ##   fences  cercas: {line: [[u, v]…], kind, height}, divididas em lances
@@ -11,13 +13,22 @@ extends RefCounted
 ##
 ## Um item vale por vários: com "to" e "every" ele se repete numa linha desde "at"; com "grid": [n, m, du, dv], numa malha a
 ## partir de "at". "skip" pula alguns deles. "colors" e "levels": [de, até] dão a cada um uma cor e uma altura de pilha; em
-## "kind", "goods" e "load" uma lista também vale por um sorteio.
+## "kind", "goods" e "load" uma lista também vale por um sorteio. "sit", num banco ou numa mesa: a chance de cada assento dele
+## ser usado.
 
 const STYLES := {"sobrado": MeshBuilder.STYLE_COLONIAL, "sobrado_loja": MeshBuilder.STYLE_COLONIAL_COMMERCIAL,
 	"predio": MeshBuilder.STYLE_RES_MODERN, "predio_loja": MeshBuilder.STYLE_RES_COMMERCIAL, "escritorio": MeshBuilder.STYLE_OFFICE,
 	"publico": MeshBuilder.STYLE_INSTITUTIONAL, "liso": MeshBuilder.STYLE_PLAIN, "tijolo": MeshBuilder.STYLE_BRICK}
 const FRONTS := {"s": 1, "e": 2, "n": 4, "w": 8}
 const FENCE := 20.0                  # maior lance de cerca (m): cada um carrega com a célula dele
+## Assentos de cada coisa: [para o lado, para trás, giro] (m e rad), com a frente dela em −Z.
+const SHIFT_SPREAD := 0.35          # quanto cada posto adianta ou atrasa os turnos do plano (h)
+const SEATS := {
+	"bench": [[-0.45, 0.0, 0.0], [0.45, 0.0, 0.0]],
+	"samba_table": [[-1.35, 0.95, 0.0], [-0.45, 0.95, 0.0], [0.45, 0.95, 0.0], [1.35, 0.95, 0.0],
+		[-1.35, -0.95, PI], [-0.45, -0.95, PI], [0.45, -0.95, PI], [1.35, -0.95, PI]],
+}
+const ROUND := {"bar_table": [0.75, 0.4], "game_table": [0.78, 0.0]}      # quatro em volta: [raio, ângulo do primeiro]
 
 
 # ------------------------------------------------------------------ prédios
@@ -84,9 +95,12 @@ static func place(l: CityLayout, y: YardLayout, blk: Dictionary) -> void:
 		for p in spread(it):
 			l.trees.append({"pos": y.to_world(p.x, p.y), "type": String(it.type), "scale": rng.randf_range(0.88, 1.12) * float(it.get("scale", 1.0)),
 				"yaw": rng.randf() * TAU})
+	var people := RandomNumberGenerator.new()          # sorteio à parte: gente nova não muda a cor de um contêiner
+	people.seed = hash(y.id + ":gente")
 	for it: Dictionary in y.plan.get("props", []):
 		for p in spread(it):
 			l.props.append(_thing(y, it, p))
+			_seats(l, it, l.props[l.props.size() - 1], district, people)
 	for it: Dictionary in y.plan.get("notices", []):
 		for p in spread(it):
 			var bg := String(it.get("bg", ""))
@@ -103,16 +117,21 @@ static func place(l: CityLayout, y: YardLayout, blk: Dictionary) -> void:
 				l.cars.append(car)
 	for it: Dictionary in y.plan.get("spots", []):
 		for p in spread(it):
-			l.ambient_spots.append({"pos": y.to_world(p.x, p.y), "yaw": deg_to_rad(float(it.get("yaw", 0.0))),
-				"pose": String(_pick(it.get("pose", "sit"), rng)), "district": district})
+			_spot(l, y.to_world(p.x, p.y), deg_to_rad(float(it.get("yaw", 0.0))), String(_pick(it.get("pose", "sit"), people)), district, it)
+	for it: Dictionary in y.plan.get("posts", []):
+		for p in spread(it):
+			_post(l, y, it, p, district)
 	for it: Dictionary in y.plan.get("walks", []):
 		var pts := PackedVector3Array()
 		for p: Array in it.points:
 			pts.append(y.to_world(float(p[0]), float(p[1])))
-		l.walk_loops.append({"points": pts, "closed": bool(it.get("closed", false)), "district": district, "width": float(it.get("width", 2.0))})
+		l.walk_loops.append({"points": pts, "closed": bool(it.get("closed", false)), "district": district, "width": float(it.get("width", 2.0)),
+			"inside": true})
 	for it: Dictionary in y.plan.get("pieces", []):
 		for p in spread(it):
 			_piece(l, y, it, p, rng)
+			if it.has("sit"):
+				_seats(l, it, _thing(y, it, p), district, people)
 	for it: Dictionary in y.plan.get("fences", []):
 		var pts: Array = it.line
 		for i in pts.size() - 1:
@@ -123,6 +142,45 @@ static func place(l: CityLayout, y: YardLayout, blk: Dictionary) -> void:
 				var c := a.lerp(b, (k + 0.5) / n)
 				l.pieces.append({"type": "fence", "kind": String(it.kind), "height": float(it.get("height", 1.05)), "length": a.distance_to(b) / n,
 					"pos": y.to_world(c.x, c.y, float(it.get("lift", 0.0))), "yaw": atan2(a.y - b.y, b.x - a.x), "level": 0})
+
+
+## Os assentos de um banco ou de uma mesa que alguém usa.
+static func _seats(l: CityLayout, it: Dictionary, thing: Dictionary, district: String, rng: RandomNumberGenerator) -> void:
+	if not it.has("sit"):
+		return
+	var kind := String(thing.type)
+	var seats: Array = SEATS.get(kind, [])
+	if ROUND.has(kind):
+		for k in 4:
+			var a := TAU * k / 4.0 + float(ROUND[kind][1])
+			seats = seats + [[cos(a) * float(ROUND[kind][0]), sin(a) * float(ROUND[kind][0]), atan2(cos(a), sin(a))]]
+	var turn := Basis(Vector3.UP, float(thing.yaw))
+	for s: Array in seats:
+		if rng.randf() < float(it.sit):
+			_spot(l, thing.pos + turn * Vector3(float(s[0]), 0.0, float(s[1])), float(thing.yaw) + float(s[2]), "sit", district, it)
+
+
+static func _spot(l: CityLayout, pos: Vector3, yaw: float, pose: String, district: String, it: Dictionary) -> void:
+	var s := {"pos": pos, "yaw": yaw, "pose": pose, "district": district, "covered": WayLayout.is_under_deck(l, pos)}
+	if it.has("hours"):
+		s.hours = Util.vec2(it.hours)
+	l.ambient_spots.append(s)
+
+
+## Um posto de trabalho. Debaixo do elevado ou de um galpão, a chuva não manda ninguém para casa. O relógio de cada um anda
+## um pouco adiantado ou atrasado: uma feira não troca de turno inteira no mesmo minuto.
+static func _post(l: CityLayout, y: YardLayout, it: Dictionary, p: Vector2, district: String) -> void:
+	var at := y.to_world(p.x, p.y)
+	var covered := WayLayout.is_under_deck(l, at)
+	for shed: Dictionary in y.sheds():
+		covered = covered or y.rect_of(shed.rect).has_point(Vector2(at.x, at.z))
+	var late := Vector2.ONE * lerpf(-SHIFT_SPREAD, SHIFT_SPREAD, (hash(Vector2i(roundi(at.x * 10.0), roundi(at.z * 10.0))) % 1000) / 999.0)
+	var beat := PackedVector3Array()
+	for b: Array in it.get("beat", []):
+		beat.append(y.to_world(float(b[0]), float(b[1])))
+	l.work_posts.append({"pos": at, "yaw": deg_to_rad(float(it.get("yaw", 0.0))), "pose": String(it.get("pose", "work")), "trade": String(it.trade),
+		"shifts": (it.shifts as Array).map(func(s: Array) -> Vector2: return Util.vec2(s) + late), "covered": covered, "beat": beat,
+		"load": String(it.get("load", "")), "tool": String(it.get("tool", "")), "district": district, "yard": y.id})
 
 
 ## Uma peça no lugar dela, com cor e altura próprias. Uma pilha ("levels") vira uma peça por andar.

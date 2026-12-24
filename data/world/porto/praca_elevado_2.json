@@ -41,6 +41,12 @@
 		{"text": "TERMINAL DO PORTO", "at": [0, -8.36], "h": 6.82, "width": 10, "height": 1.15, "yaw": 0, "bg": "#1F5C8A"},
 		{"text": "TERMINAL DO PORTO", "at": [0, 8.36], "h": 6.82, "width": 10, "height": 1.15, "yaw": 180, "bg": "#1F5C8A"}
 	],
+	"posts": [
+		{"trade": "cafezinho", "at": [-19, -2.8], "yaw": 0, "shifts": [[5.5, 12], [12, 19]]},
+		{"trade": "jornaleiro", "at": [21.8, 1.9], "yaw": 180, "pose": "arms_crossed", "shifts": [[6, 13], [13, 20]]},
+		{"trade": "fiscal", "at": [-12.6, -6], "yaw": 0, "shifts": [[5.5, 13.5], [13.5, 21.5]], "tool": "prancheta"},
+		{"trade": "trailer", "at": [1.9, 18.6], "yaw": 0, "pose": "arms_crossed", "shifts": [[10, 16], [16, 23]]}
+	],
 	"cars": [
 		{"kind": "onibus", "at": [-27, -12.9], "to": [-12, -12.9], "every": 15, "yaw": 90},
 		{"kind": "onibus", "at": [12, -18.6], "yaw": 90}

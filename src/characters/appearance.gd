@@ -5,7 +5,8 @@ extends RefCounted
 ##
 ## Campos: skin, hair (short|buzz|curly|bun|long|wrap|bald), hair_color, outfit (tactical|casual|
 ## hoodie|beach|social|dress), top, bottom, shoes, height, build, facial_hair (|mustache|beard),
-## extras (vest, backpack, cap, cap_flat, belt, radio, glasses, hood, shirt_print, bag).
+## extras (vest, backpack, cap, cap_flat, belt, radio, glasses, hood, shirt_print, bag; de serviço, com a cor em
+## vest_color, helmet_color e apron_color: hi_vis, helmet, apron). `trade`: o ofício de quem está de serviço (Trades).
 
 const SKIN_TONES := ["#F1C9A5", "#E8BE98", "#D9A77E", "#C48A62", "#B07850", "#8D5A3B", "#7A4B2E", "#6B4229", "#4E2E1C", "#3A2216"]
 const GREY_HAIR := ["#9C978F", "#BEB8B0"]
@@ -80,6 +81,9 @@ static func random(rng: RandomNumberGenerator, district: String = "") -> Diction
 			a.outfit = "beach" if rng.randf() < 0.65 else "casual"
 		"centro", "arcos":
 			a.outfit = "social" if rng.randf() < 0.45 else ("dress" if rng.randf() < 0.2 else "casual")
+		"porto":
+			var r := rng.randf()
+			a.outfit = "casual" if r < 0.58 else ("social" if r < 0.74 else ("dress" if r < 0.86 else ("beach" if r < 0.94 else "hoodie")))
 		_:
 			var r := rng.randf()
 			a.outfit = "casual" if r < 0.62 else ("hoodie" if r < 0.74 else ("dress" if r < 0.88 else "beach"))
@@ -142,6 +146,8 @@ static func gender_of(a: Dictionary, person_seed: int) -> String:
 static func key(a: Dictionary) -> String:
 	var k := "%s|%s|%s|%s|%s|%s|%s|%.2f|%s|%s" % [a.skin, a.hair, a.hair_color, a.outfit, a.top, a.bottom, a.shoes,
 		float(a.build), a.get("facial_hair", ""), ",".join(PackedStringArray(a.get("extras", [])))]
+	for part: String in ["vest_color", "helmet_color", "apron_color"]:
+		k += "|" + String(a.get(part, ""))
 	if a.get("hero", false):
 		return k + "|hero|" + JSON.stringify(a.get("face", {}), "", true)
 	return k + "|%d" % int(a.get("face_id", 0))

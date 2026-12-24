@@ -93,6 +93,15 @@ static func roofs(layout: CityLayout) -> Array[Dictionary]:
 	return out
 
 
+## `p` está embaixo do elevado, onde não chove?
+static func is_under_deck(layout: CityLayout, p: Vector3) -> bool:
+	for w in layout.ways:
+		var hit := w.locate(p.x, p.z)
+		if hit != Vector2.INF and w.part_at(hit.x) == RoadWay.Part.VIADUCT and w.at(hit.x).y - DECK > p.y + 2.0:
+			return true
+	return false
+
+
 ## O pilar mais perto de `s` que não pisa em rua nem na beira dela.
 static func _clear_foot(layout: CityLayout, w: RoadWay, s: float) -> float:
 	for k in range(0, int(SHIFT) * 2 + 1):

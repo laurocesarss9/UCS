@@ -56,6 +56,12 @@ static func accessories(a: Dictionary) -> Array[String]:
 	var ex: Array = a.get("extras", [])
 	if "hood" in ex:
 		out.append("capuz na cabeça")
+	if "helmet" in ex:
+		out.append("capacete")
+	if "hi_vis" in ex:
+		out.append("colete refletivo")
+	if "apron" in ex:
+		out.append("avental")
 	if "cap" in ex:
 		out.append("boné")
 	if "cap_flat" in ex:

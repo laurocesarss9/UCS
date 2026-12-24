@@ -14,8 +14,10 @@ extends RefCounted
 ##   cliente ponto de clientela de loja (balcão, mesa, gôndola)
 ##   banco   ponto de convivência: banco de praça, areia, escadaria, quiosque, birosca
 ##   ponto   lugar num ponto de ônibus (espera e embarca); `stop` é o ponto (BusNetwork)
+##   posto   trabalho na rua, à vista (CityLayout.work_posts); `post` é o índice dele
 ##
-## Morador: {id, seed, group, district, home, job, profile, plan, bbox}. O plano cobre um dia de
+## Morador: {id, seed, group, district, home, job, profile, plan, bbox} e, em quem trabalha num posto, `trade` (o ofício,
+## que dá a roupa e as falas: Trades). O plano cobre um dia de
 ## DAY0 a DAY0 + 24 h em pedaços [t0, t1, tipo, lugar, de, ot0, ot1, desloc]:
 ##   tipo EM = parado no lugar; INDO = a caminho, de `de` para `lugar`. ot0/ot1 são as horas do
 ##   trecho inteiro (antes de cortar na virada do dia) e desloc, o deslocamento aplicado (±24 h).
@@ -92,6 +94,7 @@ func _populate() -> void:
 	_sites.clear()
 	_collect()
 	_staff()
+	_post_staff()
 	if _reg.index == 0:
 		_birosca_owners()
 	_residents()
@@ -233,7 +236,7 @@ func _add_place(key: String, d: Dictionary) -> int:
 		return _place_key[key]
 	var place := {"kind": "casa", "pos": Vector3.ZERO, "yaw": 0.0, "pose": "idle", "hidden": true, "node": -1,
 		"shop": -1, "route": PackedVector3Array(), "spot": -1, "district": "", "outdoor": false, "cap": 1,
-		"work": false, "stop": -1}
+		"work": false, "stop": -1, "post": -1}
 	place.merge(d, true)
 	if int(place.node) < 0:
 		var link := float(d.get("link_max", 25.0))
@@ -368,7 +371,8 @@ func _collect() -> void:
 		var at_stop := s.has("stop")
 		var district := String(s.get("district", ""))
 		var id := _add_place("spot:%d" % si, {"kind": "ponto" if at_stop else "banco", "pos": s.pos, "yaw": float(s.yaw),
-			"pose": String(s.pose), "hidden": false, "spot": si, "district": district, "outdoor": not at_stop,
+			"pose": String(s.pose), "hidden": false, "spot": si, "district": district,
+			"outdoor": not at_stop and not s.get("covered", false), "hours": s.get("hours", Vector2(0.0, 24.0)),
 			"link_max": 70.0 if district == "praia" else 25.0, "stop": int(s.get("stop", -1))})
 		if id < 0:
 			continue
@@ -519,6 +523,8 @@ func _pick_free(list: String, origin: int, t0: float, t1: float, max_d: float = 
 				continue
 			if shop_list and not _shop_open_during(int(rep.shop), t0, t1):
 				continue
+			if rep.has("hours") and (t0 < rep.hours.x or t1 > rep.hours.y) and rep.hours != Vector2(0.0, 24.0):
+				continue
 			var d := walk_len(o, rep) + absf(q.y - near.y)
 			if d <= max_d:
 				score.append(d + _rng.randf() * 50.0)
@@ -601,6 +607,26 @@ func _staff() -> void:
 			if sh.y < 20.0 and _rng.randf() < 0.3:
 				_add_leisure(visits, "botequim", sh.y + 0.2, _rng.randf_range(1.0, 2.5), work)
 			_finish(p, visits)
+
+
+## Quem trabalha na rua, à vista: um por turno em cada posto, com a roupa do ofício. Do posto, vai para casa.
+func _post_staff() -> void:
+	for i in layout.work_posts.size():
+		var post: Dictionary = layout.work_posts[i]
+		if not _here(post.pos):
+			continue
+		var work := _add_place("posto:%d" % i, {"kind": "posto", "pos": post.pos, "yaw": post.yaw, "pose": post.pose, "hidden": false,
+			"district": post.district, "outdoor": not post.covered, "post": i})
+		if work < 0:
+			continue
+		for sh: Vector2 in post.shifts:
+			var home := _pick_home(work, STAFF_RADIUS)
+			if home < 0:
+				continue
+			var p := _new_person("oficio", home)
+			p.job = work
+			p.trade = post.trade
+			_finish(p, [[work, sh.x, sh.y, true]])
 
 
 ## Turnos (horas absolutas; o fim pode passar de 24): chega logo depois de abrir e sai pouco

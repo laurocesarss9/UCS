@@ -62,6 +62,9 @@
 		{"type": "planter", "at": [-16, -30], "to": [16, -30], "every": 8, "skip": [2]},
 		{"type": "bush", "at": [-20, 78], "to": [-13, 78], "every": 3.5}, {"type": "bush", "at": [13, 78], "to": [20, 78], "every": 3.5}
 	],
+	"posts": [
+		{"trade": "jornaleiro", "at": [-36.2, -45.9], "yaw": 0, "pose": "arms_crossed", "shifts": [[6, 13], [13, 20]]}
+	],
 	"notices": [
 		{"text": "CASA DA ESTIVA", "at": [0, -9.12], "h": 6.95, "width": 9, "height": 0.8, "yaw": 0, "color": "#3A2C1C"},
 		{"text": "ESCADARIA DO APITO", "at": [-7.4, 85.92], "h": 2.4, "width": 5, "height": 0.5, "yaw": 0, "color": "#F2EBD8"}

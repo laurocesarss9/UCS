@@ -331,8 +331,15 @@ Crowd (tique de 0,5 s; lotação = perfil de qualidade × hora × clima)
   do lugar. Ao entrar numa porta ou ficar longe, o NPC volta para o pool da `Crowd`. Na tela, as
   pessoas andam na velocidade real e chegam um pouco depois do relógio (a agenda conta o dobro dos
   metros por hora de jogo); longe da vista, a posição volta a seguir a agenda.
-- Chuva: quem estaria em lugar aberto vai para casa com passo apressado. Operação policial (ação
-  `alerta`): os moradores do bairro vão para casa e ninguém novo aparece por lá.
+- **Quem trabalha na rua**: os planos das quadras do Porto Novo dizem onde há um posto (`posts`: feira, cais, terminal,
+  barracão), o ofício, os turnos e, para quem descarrega, o percurso da carga. Cada turno é uma pessoa com casa e agenda
+  (`Citizens._post_staff`). `Trades` lê `data/narrative/oficios.json` e veste a pessoa para o serviço (`Workwear`: colete,
+  avental; `Headwear`: capacete) sem mexer em corpo, rosto ou temperamento. `Labor` é o que ela faz ali: mãos na bancada,
+  prancheta, ou a carga nos braços até o fim do percurso e a volta. Chamada para uma conversa ou uma abordagem, larga o
+  que leva e depois retoma. Com a lotação cheia, quem está num posto toma o lugar de alguém que ninguém está vendo, até
+  60% da lotação (`POST_SHARE`). Os turnos de cada posto são um pouco desencontrados: a feira não troca de gente de uma vez.
+- Chuva: quem estaria em lugar aberto vai para casa com passo apressado; debaixo do elevado ou de um galpão, o serviço
+  continua. Operação policial (ação `alerta`): os moradores do bairro vão para casa e ninguém novo aparece por lá.
 - O painel de desempenho (F3) mostra quantos NPCs estão na tela e quantos deles têm agenda.
 
 ### Multidão com nível de detalhe
@@ -829,7 +836,9 @@ gravações com o mesmo nome de arquivo.
    circular, ele entra em `mistura`, em `data/world/transito.json`.
 7. **Linha de ônibus**: em `data/world/onibus.json`, por onde ela passa (`via`) e quantos carros tem. A mão de uma rua
    estreita está em `flow`, no arquivo do mapa.
-8. Rode `tests/run_all.sh`: o validador acusa alvo inexistente, fala inalcançável, chave de dublagem
+8. **Posto de trabalho**: em `posts`, no plano da quadra (`data/world/porto/*.json`): ofício, lugar, lado para onde olha,
+   turnos e, se carrega peso, o percurso (`beat`) e a carga (`load`). Ofício novo entra em `data/narrative/oficios.json`.
+9. Rode `tests/run_all.sh`: o validador acusa alvo inexistente, fala inalcançável, chave de dublagem
    repetida, flag nunca definida, cinemática citando entidade que não existe e outros erros.
 
 ## 18. Testes e ferramentas
@@ -842,6 +851,7 @@ Ver as seções "Testes" e "Ferramentas" do [`README.md`](../README.md). Tudo ro
 | `validate_data` | missões, diálogos, cinemáticas, casos, itens, sons e mapa coerentes entre si; e que nenhum teste ficou fora da bateria |
 | `save_test` | salvamentos da 0.1.0, da 0.2.0 e da 0.3.0 (campanha e plantão) abrem; arquivo cortado ou de versão mais nova não se perde |
 | `streaming_test`, `shops_test`, `routine_test`, `crowd_test` | mapa por células, comércio, agenda dos moradores, multidão com nível de detalhe |
+| `workers_test` | cada posto de trabalho com uma pessoa por turno, a troca na feira, a carga levada e largada, a chuva, a ficha pelo ofício |
 | `characters_test`, `faces_test` | malhas válidas e no orçamento; boca, olhar, piscada e expressões |
 | `paths_test`, `manners_test` | a malha inteira a pé, sem chão enterrado nem coisa no caminho; quem se cruza desvia, sem passar por dentro do outro |
 | `police_test`, `calls_test`, `pursuit_test` | abordagem até a entrega na viatura, cada tipo de chamado por todos os caminhos, perseguição em cada bairro |

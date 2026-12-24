@@ -93,6 +93,8 @@ static func _hero(w: HumanoidMesh.W, a: Dictionary, skin: Color, hair: Color) ->
 		Headwear.wrap(w, s, f, hair)
 	if "hood" in extras:
 		Headwear.hood(w, s, f, HumanoidMesh._c(a.top, HumanoidMesh.K_FABRIC))
+	elif "helmet" in extras:
+		Headwear.helmet(w, s, f, _helmet_color(a))
 	elif "cap" in extras:
 		Headwear.cap(w, s, f, _cap_color(a))
 	elif "cap_flat" in extras:
@@ -108,11 +110,15 @@ static func _hair_of(a: Dictionary) -> String:
 
 
 static func _covered(extras: Array) -> bool:
-	return "hood" in extras or "cap" in extras or "cap_flat" in extras
+	return "hood" in extras or "cap" in extras or "cap_flat" in extras or "helmet" in extras
 
 
 static func _cap_color(a: Dictionary) -> Color:
 	return HumanoidMesh._c("#2E3238" if a.outfit == "tactical" else a.top, HumanoidMesh.K_FABRIC, 0.9)
+
+
+static func _helmet_color(a: Dictionary) -> Color:
+	return HumanoidMesh._c(a.get("helmet_color", "#F2C21B"), HumanoidMesh.K_LEATHER)
 
 
 ## Sobrancelha: da cor do cabelo, puxada para o escuro nos grisalhos. De lenço, a cor é a do pano:
@@ -201,6 +207,9 @@ static func _dress(w: HumanoidMesh.W, kit: Kit, a: Dictionary, skin: Color, hair
 	if "hood" in extras:
 		_part(w, kit, "capuz", Util.color(a.top), func(p: HumanoidMesh.W, c: Color) -> void:
 			Headwear.hood(p, kit.surface, f, Color(c.r, c.g, c.b, HumanoidMesh.K_FABRIC)))
+	elif "helmet" in extras:
+		_part(w, kit, "capacete", _helmet_color(a), func(p: HumanoidMesh.W, c: Color) -> void:
+			Headwear.helmet(p, kit.surface, f, Color(c.r, c.g, c.b, HumanoidMesh.K_LEATHER)))
 	elif "cap" in extras:
 		_part(w, kit, "bone", _cap_color(a), func(p: HumanoidMesh.W, c: Color) -> void:
 			Headwear.cap(p, kit.surface, f, Color(c.r, c.g, c.b, HumanoidMesh.K_FABRIC)))

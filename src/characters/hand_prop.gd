@@ -1,11 +1,15 @@
 class_name HandProp
 extends BoneAttachment3D
-## Objeto pequeno preso à mão de um personagem: celular de quem filma, rádio, documento, arma. As
+## Objeto preso ao corpo de um personagem: o que se tem na mão (celular de quem filma, rádio, documento,
+## arma, prancheta) e a carga que se leva nos braços (LOADS, presa ao peito, para a pose "carry"). As
 ## malhas são geradas em código e ficam em cache por tipo. No referencial da mão (braço em repouso):
 ## −Y aponta para os dedos, −Z para a frente do corpo. Com o braço esticado para a frente, −Y é a
 ## direção da mira e −Z é "para cima".
 
 const MUZZLE := Vector3(0.0, -0.27, -0.06)      # boca da arma, no referencial da mão
+
+const LOADS := ["caixa", "saco", "caixote"]
+const IN_ARMS := Vector3(0.0, -0.05, -0.3)      # onde a carga se apoia nos antebraços, a partir do osso do peito
 
 static var _cache: Dictionary = {}
 
@@ -13,7 +17,7 @@ static var _cache: Dictionary = {}
 static func attach(skeleton: Skeleton3D, kind: String, left: bool = false) -> HandProp:
 	var p := HandProp.new()
 	p.name = "Prop_" + kind
-	p.bone_name = "Hand.L" if left else "Hand.R"
+	p.bone_name = "Chest" if kind in LOADS else ("Hand.L" if left else "Hand.R")
 	skeleton.add_child(p)
 	var mi := MeshInstance3D.new()
 	mi.mesh = mesh_for(kind)
@@ -39,6 +43,14 @@ static func mesh_for(kind: String) -> ArrayMesh:
 			_revolver(mb)
 		"enguia":
 			_stunner(mb)
+		"prancheta":
+			_clipboard(mb)
+		"caixa":
+			_cardboard_box(mb)
+		"saco":
+			_sack(mb)
+		"caixote":
+			_fish_crate(mb)
 		_:
 			push_warning("[HandProp] objeto desconhecido: %s" % kind)
 			_card(mb)
@@ -64,6 +76,48 @@ static func _radio(mb: MeshBuilder) -> void:
 static func _card(mb: MeshBuilder) -> void:
 	mb.add_box(Vector3(-0.045, -0.125, -0.006), Vector3(0.045, -0.062, -0.002), Color(0.72, 0.82, 0.74, Materials.K_PLASTIC))
 	mb.add_box(Vector3(-0.038, -0.118, -0.0075), Vector3(-0.012, -0.08, -0.0055), Color(0.35, 0.4, 0.42, Materials.K_MATTE))
+
+
+## Prancheta de conferente, deitada no antebraço esquerdo (pose "work").
+static func _clipboard(mb: MeshBuilder) -> void:
+	var tilt := Transform3D(Basis(Vector3.RIGHT, 0.25), Vector3(0.06, -0.1, -0.055))
+	mb.add_box_xf(tilt, Vector3(0.23, 0.32, 0.008), Color(0.36, 0.23, 0.13, Materials.K_PAINT))
+	mb.add_box_xf(tilt * Transform3D(Basis.IDENTITY, Vector3(0.0, -0.012, -0.006)), Vector3(0.205, 0.28, 0.003), Color(0.9, 0.9, 0.86, Materials.K_MATTE))
+	mb.add_box_xf(tilt * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.145, -0.009)), Vector3(0.09, 0.03, 0.012), Color(0.6, 0.62, 0.64, Materials.K_METAL))
+
+
+static func _cardboard_box(mb: MeshBuilder) -> void:
+	var c := IN_ARMS + Vector3(0.0, 0.15, 0.0)
+	var card := Color(0.66, 0.49, 0.31, Materials.K_MATTE)
+	mb.add_box_xf(Transform3D(Basis.IDENTITY, c), Vector3(0.44, 0.3, 0.32), card)
+	mb.add_box_xf(Transform3D(Basis.IDENTITY, c), Vector3(0.07, 0.303, 0.323), Color(0.78, 0.66, 0.46, Materials.K_PLASTIC))
+	mb.add_box_xf(Transform3D(Basis.IDENTITY, c + Vector3(-0.13, 0.03, -0.161)), Vector3(0.1, 0.07, 0.002), Color(0.92, 0.91, 0.87, Materials.K_MATTE))
+
+
+## Saco de café, atravessado nos braços.
+static func _sack(mb: MeshBuilder) -> void:
+	var c := IN_ARMS + Vector3(0.0, 0.125, 0.0)
+	var jute := Color(0.71, 0.58, 0.4, Materials.K_MATTE)
+	mb.add_rounded_box(Transform3D(Basis(Vector3.BACK, 0.05), c), Vector3(0.68, 0.25, 0.36), 0.11, jute, 3)
+	for side: float in [-1.0, 1.0]:
+		mb.add_tube(c + Vector3(0.32 * side, 0.0, 0.0), c + Vector3(0.39 * side, 0.01, 0.0), 0.075, 0.035, 8, jute.darkened(0.08))
+	mb.add_box_xf(Transform3D(Basis(Vector3.BACK, 0.05), c + Vector3(0.0, 0.0, -0.181)), Vector3(0.26, 0.1, 0.002), Color(0.24, 0.34, 0.27, Materials.K_MATTE))
+
+
+## Caixote de plástico com peixe no gelo.
+static func _fish_crate(mb: MeshBuilder) -> void:
+	var c := IN_ARMS + Vector3(0.0, 0.11, 0.0)
+	var blue := Color(0.12, 0.36, 0.62, Materials.K_PLASTIC)
+	var ice := Color(0.86, 0.92, 0.95, Materials.K_PLASTIC)
+	var fish := Color(0.55, 0.6, 0.64, Materials.K_METAL)
+	mb.add_box_xf(Transform3D(Basis.IDENTITY, c + Vector3(0.0, -0.02, 0.0)), Vector3(0.52, 0.18, 0.34), blue)
+	for side: float in [-1.0, 1.0]:
+		mb.add_box_xf(Transform3D(Basis.IDENTITY, c + Vector3(0.0, 0.085, 0.165 * side)), Vector3(0.54, 0.035, 0.022), blue.lightened(0.1))
+		mb.add_box_xf(Transform3D(Basis.IDENTITY, c + Vector3(0.26 * side, 0.085, 0.0)), Vector3(0.022, 0.035, 0.34), blue.lightened(0.1))
+	mb.add_box_xf(Transform3D(Basis.IDENTITY, c + Vector3(0.0, 0.074, 0.0)), Vector3(0.49, 0.02, 0.31), ice)
+	for k in 4:
+		var xf := Transform3D(Basis(Vector3.UP, 0.25 * (k - 1.5)) * Basis(Vector3.RIGHT, 0.12), c + Vector3(0.0, 0.092, -0.105 + 0.07 * k))
+		mb.add_rounded_box(xf, Vector3(0.36, 0.045, 0.06), 0.022, fish.lerp(ice, 0.15 * (k % 2)), 2)
 
 
 ## Boca da arma no mundo (clarão e rastro do disparo).

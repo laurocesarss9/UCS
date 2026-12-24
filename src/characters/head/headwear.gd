@@ -1,6 +1,6 @@
 class_name Headwear
 extends RefCounted
-## O que se veste na cabeça: boné, boina, capuz, lenço amarrado e óculos. Bonés, capuz e lenço são
+## O que se veste na cabeça: boné, boina, capacete, capuz, lenço amarrado e óculos. Bonés, capuz e lenço são
 ## cascas sobre a pele (HeadHair.shell). Tudo preso ao osso Head: pano não acompanha a mandíbula nem
 ## as sobrancelhas.
 
@@ -36,6 +36,24 @@ static func beret(w: HumanoidMesh.W, s: Dictionary, f: Dictionary, fc: Color) ->
 	HeadHair.shell(w, s, HeadHair.row_at(s, 0.015), thick, color, true, line)
 	_rim(w, f, line, 0.004, 0.0038, Color(fc.r * 0.82, fc.g * 0.82, fc.b * 0.82, fc.a))
 	_brim(w, f, fc, line, 0.037, 0.92, 0.30, 0.007)
+
+
+## Capacete de obra: casco liso, com folga da cabeça, três nervuras em cima, aba curta e a carneira por dentro.
+static func helmet(w: HumanoidMesh.W, s: Dictionary, f: Dictionary, col: Color) -> void:
+	var line := func(ph: float) -> float:
+		return lerpf(0.052, 0.022, smoothstep(0.5, 1.7, absf(ph)))
+	var thick := func(y: float, ph: float, p: Vector3) -> float:
+		var sd := (y - float(line.call(ph))) / 0.006
+		if sd <= 0.0:
+			return maxf(sd * 0.004, -0.004)
+		var rib := maxf(smoothstep(0.011, 0.006, absf(p.x)), smoothstep(0.007, 0.004, absf(absf(p.x) - 0.034))) * smoothstep(0.07, 0.1, y)
+		return (0.017 + 0.011 * smoothstep(0.03, 0.12, y) + 0.004 * rib) * minf(sd, 1.0)
+	var color := func(_y: float, _ph: float, _p: Vector3) -> Color:
+		return col
+	HeadHair.shell(w, s, HeadHair.row_at(s, 0.015), thick, color, true, line)
+	_rim(w, f, line, 0.015, 0.0045, Color(col.r * 0.86, col.g * 0.86, col.b * 0.86, col.a))
+	_rim(w, f, line, 0.004, 0.007, Color(0.12, 0.12, 0.13, col.a))
+	_brim(w, f, col, line, 0.052, 1.15, 0.22, 0.012)
 
 
 ## Lenço amarrado na cabeça (turbante): volume para cima e para trás, dobras e o nó na frente.

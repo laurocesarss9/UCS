@@ -684,6 +684,7 @@ static func _geometry(a: Dictionary) -> W:
 	# Equipamento tático
 	if tactical:
 		_tactical(w, a, s, extras)
+	Workwear.wear(w, a, s, fem)
 	if "bag" in extras:
 		w.box(Vector3(0.19 * s, 0.98, 0.02), Vector3(0.06, 0.2, 0.24), _c("#5A4636", K_LEATHER), _w(HIPS))
 	if hero:

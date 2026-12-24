@@ -9,6 +9,7 @@
 #      streaming    carregamento do mapa por células
 #      lojas        comércio com interior (salas, portas de enrolar, horários)
 #      rotina       moradores com agenda, rede de pedestres, chuva, operação policial
+#      trabalho     quem trabalha na rua do Porto Novo: postos e turnos, a carga nos braços, chuva, ficha, gente de serviço
 #      caminhos     por onde se anda a pé: chão na altura certa no morro, nada no meio, Ventura nas escadarias
 #      multidao     nível de detalhe (figurantes de fundo, troca com NPCs, perfis)
 #      calcada      quem se cruza a pé: cada um chega para o lado, sem entrar em parede nem descer do meio-fio
@@ -139,6 +140,7 @@ teste personagens            characters
 teste multidao               crowd
 teste calcada                manners
 teste rotina                 routine
+teste trabalho               workers
 teste rostos                 faces
 teste streaming              streaming
 teste salvar                 save

@@ -39,6 +39,9 @@
 		{"type": "game_table", "at": [6, 13], "to": [22, 13], "every": 4, "sit": 0.3},
 		{"type": "food_truck", "at": [35.4, 13.6], "yaw": 0, "color": "#D9822B", "name": "LANCHE DO VIADUTO"}
 	],
+	"posts": [
+		{"trade": "trailer", "at": [37.3, 11.8], "yaw": 0, "pose": "arms_crossed", "shifts": [[10, 16], [16, 23]]}
+	],
 	"fences": [
 		{"kind": "mesh", "height": 3.6, "line": [[22.4, 6.9], [14.4, 6.9], [14.4, -6.9], [35.6, -6.9], [35.6, 6.9], [25.4, 6.9]]}
 	],

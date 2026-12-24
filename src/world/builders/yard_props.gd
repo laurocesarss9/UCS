@@ -31,7 +31,7 @@ static func build_at(b: CellBatcher, pos: Vector3, yaw: float, it: Dictionary) -
 		"shell":
 			shell(b, _xf(pos + Vector3(0, 1.02 * level, 0), yaw), col, rng)
 		"truck":
-			truck(b, _xf(pos, yaw), col, Util.color(String(it.box)))
+			truck(b, _xf(pos, yaw), col, Util.color(String(it.box)), String(it.get("load", "")) == "sacos")
 		"tyres":
 			tyres(b, pos, int(it.count), rng)
 		"barrier":
@@ -164,7 +164,7 @@ static func shell(b: CellBatcher, xf: Transform3D, col: Color, rng: RandomNumber
 
 
 ## Caminhão-baú estacionado.
-static func truck(b: CellBatcher, xf: Transform3D, col: Color, box_col: Color) -> void:
+static func truck(b: CellBatcher, xf: Transform3D, col: Color, box_col: Color, open: bool = false) -> void:
 	var p := PropBuilder.P.new(b.mb("prop", xf.origin), xf)
 	var c := paint(col, Materials.K_PAINT)
 	var w := TRUCK.x
@@ -182,12 +182,28 @@ static func truck(b: CellBatcher, xf: Transform3D, col: Color, box_col: Color) -
 	for k in 6:
 		for sx: float in [-1.0, 1.0]:
 			p.box(Vector3(sx * (w * 0.5 + 0.012), 0.95 + body.y * 0.5, l * 0.5 - 0.35 - k * (body.z - 0.7) / 5.0), Vector3(0.03, body.y - 0.1, 0.06), bc.darkened(0.16))
-	p.box(Vector3(0, 0.95 + body.y * 0.5, l * 0.5 + 0.012), Vector3(0.04, body.y - 0.1, 0.03), bc.darkened(0.35))
+	if open:
+		_truck_sacks(p, w, 0.95, body.y, l * 0.5, bc)
+	else:
+		p.box(Vector3(0, 0.95 + body.y * 0.5, l * 0.5 + 0.012), Vector3(0.04, body.y - 0.1, 0.03), bc.darkened(0.35))
 	for sx: float in [-1.0, 1.0]:
 		for z: float in [-l * 0.5 + 1.25, l * 0.5 - 1.5]:
 			PropBuilder._wheel(p, Vector3(sx * (w * 0.5 - 0.1), 0.42, z), Vector3(sx, 0, 0))
 	b.box_shape(xf * Vector3(0, TRUCK.y * 0.5, l * 0.5 - body.z * 0.5), Vector3(w, TRUCK.y, body.z), xf.basis)
 	b.box_shape(xf * Vector3(0, 1.2, -l * 0.5 + 1.0), Vector3(w - 0.2, 2.4, 1.9), xf.basis)
+
+
+## O baú aberto: portas viradas para os lados e a carga de sacos na beira.
+static func _truck_sacks(p: PropBuilder.P, w: float, floor_y: float, h: float, back: float, col: Color) -> void:
+	p.box(Vector3(0, floor_y + h * 0.5, back + 0.006), Vector3(w - 0.24, h - 0.2, 0.012), Color(0.05, 0.05, 0.055, Materials.K_MATTE))
+	for sx: float in [-1.0, 1.0]:
+		p.box_r(Vector3(sx * (w * 0.5 + 0.06), floor_y + h * 0.5, back - 0.5), Vector3(0.05, h - 0.12, w * 0.5 - 0.06), Basis(Vector3.UP, sx * 0.06), col.darkened(0.08))
+	var jute := Color(0.71, 0.58, 0.4, Materials.K_MATTE)
+	for row in 5:
+		for k in 3 - row / 3:
+			var x := (k - (2 - row / 3) * 0.5) * 0.68
+			p.box_r(Vector3(x, floor_y + 0.23 + row * 0.25, back + 0.02), Vector3(0.64, 0.23, 0.3 - 0.03 * (row % 2)), Basis(Vector3.BACK, 0.05 * ((row + k) % 3 - 1)),
+				jute.darkened(0.07 * ((row * 2 + k) % 3)))
 
 
 ## Caçamba de entulho com restos aparecendo por cima.

@@ -72,6 +72,11 @@ static func passerby(p_seed: int, a: Dictionary, district: String, layout: CityL
 	f.going = trips[j]
 	var o: Dictionary = pick(d.ocupacoes, p_seed, "ocupacao")
 	f.job = String(o[f.gender])
+	if a.has("trade"):                        # está com a roupa do serviço: indo ou voltando
+		f.job = Trades.title(String(a.trade), f.gender)
+		var on_the_way := roll(p_seed, "turno") < 0.5
+		f.coming = d.lugares.casa if on_the_way else d.lugares.trabalho
+		f.going = d.lugares.trabalho if on_the_way else d.lugares.casa
 	if district == "sabia" and roll(p_seed, "casa") < 0.8:
 		f.home = "aqui no Morro do Sabiá"
 	else:
@@ -97,6 +102,8 @@ static func resident(cit: Citizens, id: int, a: Dictionary, h: float) -> PersonF
 		var shop: Dictionary = cit.layout.shops[int(cit.places[int(p.job)].shop)]
 		f.job = String(jobs.comerciario[f.gender]).format({"loja": "na " + ShopLayout.title_case(String(shop.name))
 			if String(shop.kind) in ["padaria", "farmacia"] else "no " + ShopLayout.title_case(String(shop.name))})
+	elif p.has("trade"):
+		f.job = Trades.title(String(p.trade), f.gender)
 	elif jobs.has(profile) and profile != "comerciario":
 		f.job = String(jobs[profile][f.gender])
 	else:
@@ -114,7 +121,7 @@ static func resident(cit: Citizens, id: int, a: Dictionary, h: float) -> PersonF
 		else:
 			f.coming = f._neighbour_words(cit, p, seg, -1)
 			f.going = f._neighbour_words(cit, p, seg, 1)
-			f.standing = f._standing_text(cit.places[int(seg[3])])
+			f.standing = f._standing_text(cit.places[int(seg[3])], String(p.get("trade", "")))
 			f.behind_counter = String(cit.places[int(seg[3])].kind) == "balcao"
 	if f.coming.is_empty():
 		f.coming = d.lugares.casa
@@ -211,7 +218,7 @@ static func place_words(cit: Citizens, id: int) -> Dictionary:
 		"porta":
 			# a porta "fora" fica presa a um ponto de ônibus (embarcou); as outras são trabalho
 			return words.trabalho if place.work else words.fora
-		"balcao":
+		"balcao", "posto":
 			return words.trabalho
 		"cliente":
 			return words[String(cit.layout.shops[int(place.shop)].kind)]
@@ -237,7 +244,9 @@ func _neighbour_words(cit: Citizens, p: Dictionary, seg: Array, step: int) -> Di
 	return {}
 
 
-func _standing_text(place: Dictionary) -> String:
+func _standing_text(place: Dictionary, trade: String = "") -> String:
+	if trade != "" and String(place.kind) == "posto":
+		return format(String(pick(Trades.of(trade).parado, seed, "parado")))
 	var by: Dictionary = data().parados
 	var key := String(place.kind)
 	if not by.has(key):

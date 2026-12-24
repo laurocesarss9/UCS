@@ -29,7 +29,7 @@ const SPAWN_CELL := 64.0                 # índice espacial das rotas e dos banc
 const TICK := 0.5
 const LEAD := 1.3                        # de carro, a multidão se forma isto à frente (s)
 const MAX_LEAD := 30.0
-const GROUPS: Array[String] = ["praia", "princesa", "centro", "arcos", "sabia"]
+const GROUPS: Array[String] = ["praia", "princesa", "centro", "arcos", "sabia", "porto"]
 const UMBRELLA_COLORS: Array[Color] = [Color(0.08, 0.08, 0.1), Color(0.12, 0.2, 0.42), Color(0.7, 0.12, 0.12),
 	Color(0.95, 0.72, 0.1), Color(0.2, 0.45, 0.3), Color(0.55, 0.2, 0.5)]
 
@@ -50,6 +50,7 @@ var _routes: Array[Dictionary] = []      # amostras de rota: {pos, loop, next, p
 var _spots: Array[Dictionary] = []
 var _spot_taken: Dictionary = {}
 var _appearances: Dictionary = {}
+var _at_work: Dictionary = {}           # bairro → quantas das aparências dele são de gente de serviço (as primeiras)
 var _barks: Dictionary = {}
 var _rng := RandomNumberGenerator.new()
 var _accum := 0.0
@@ -97,6 +98,7 @@ func setup(l: CityLayout, tod: TimeOfDay, w: Weather) -> void:
 		var arr: Array[Dictionary] = []
 		for k in APPEARANCES_PER_GROUP:
 			arr.append(Appearance.random(_rng, g))
+		_dress_workers(g, arr)
 		_appearances[g] = arr
 	EventBus.weather_changed.connect(func(_id: String) -> void: _refresh_umbrellas())
 	EventBus.district_alert.connect(_on_district_alert)
@@ -311,6 +313,8 @@ func _spawn_at_spot(center: Vector3, near_spots: PackedInt32Array) -> bool:
 		if routine != null and routine.citizens.spot_booked(si, h):
 			continue
 		var s: Dictionary = _spots[si]
+		if s.has("hours") and (h < s.hours.x or h >= s.hours.y):
+			continue
 		var p: Vector3 = s["pos"]
 		if not _valid_spawn(p, center, str(s.get("district", ""))):
 			continue
@@ -395,12 +399,24 @@ func appearance_of_row(row: int) -> Dictionary:
 	return _appearances[GROUPS[row / APPEARANCES_PER_GROUP]][row % APPEARANCES_PER_GROUP]
 
 
-## Aparência sorteada para quem passa no bairro (cada bairro tem o seu jeito de vestir).
+## Parte de quem passa pelo bairro está com a roupa do trabalho (Trades). Essas são as primeiras linhas do grupo.
+func _dress_workers(district: String, looks_of: Array[Dictionary]) -> void:
+	var p := Trades.passing(district)
+	if p.is_empty():
+		return
+	var n := int(round(float(p.parte) * looks_of.size()))
+	_at_work[district] = n
+	for k in n:
+		looks_of[k] = Trades.dress(looks_of[k], String(p.oficios[k % (p.oficios as Array).size()]), layout.seed_value + k, false)
+
+
+## Aparência sorteada para quem passa no bairro (cada bairro tem o seu jeito de vestir). De noite, ninguém de serviço.
 func random_row(district: String) -> int:
 	var gi := GROUPS.find(district)
 	if gi < 0:
 		gi = GROUPS.find("princesa")
-	return gi * APPEARANCES_PER_GROUP + _rng.randi() % APPEARANCES_PER_GROUP
+	var from := 0 if Trades.about(district, time_of_day.hour if time_of_day != null else 12.0) else int(_at_work.get(district, 0))
+	return gi * APPEARANCES_PER_GROUP + from + _rng.randi() % (APPEARANCES_PER_GROUP - from)
 
 
 ## Amostras de rota (a cada ~11 m) entre `min_d` e `radius` metros do centro (com folga da largura da calçada),
@@ -449,14 +465,15 @@ func adopt_far(row: int, district: String, pos: Vector3, yaw: float, loop: int, 
 ## NPC do pool (ou novo) com a aparência dada, pronto para ser posicionado.
 func _acquire(a: Dictionary, district: String) -> NPC:
 	var npc: NPC
+	var lines := _bark_lines(district, String(a.get("trade", "")))
 	if _pool.is_empty():
 		npc = NPC.new()
 		npc.manners = manners
-		npc.setup_ambient(a, _bark_lines(district), district)
+		npc.setup_ambient(a, lines, district)
 		add_child(npc)
 	else:
 		npc = _pool.pop_back()
-		npc.setup_ambient(a, _bark_lines(district), district)
+		npc.setup_ambient(a, lines, district)
 		npc.visible = true
 		npc.process_mode = Node.PROCESS_MODE_INHERIT
 		npc.collision_layer = 4
@@ -720,7 +737,10 @@ func _react_to_sirens() -> void:
 			n.notice(sp, _rng.randf_range(1.8, 3.5))
 
 
-func _bark_lines(district: String) -> Array[String]:
+## O que a pessoa comenta: coisas do bairro, da hora e do tempo. Quem está de serviço fala do trabalho.
+func _bark_lines(district: String, trade: String = "") -> Array[String]:
+	if trade != "":
+		return Trades.lines(trade)
 	var out: Array[String] = []
 	var keys: Array[String] = ["geral", district]
 	if weather != null and weather.rain > 0.25:
@@ -738,7 +758,7 @@ func _bark_lines(district: String) -> Array[String]:
 
 func _update_umbrella(npc: NPC, walker: bool) -> void:
 	var raining := weather != null and weather.rain > 0.25
-	var want := raining and walker and _rng.randf() < 0.7
+	var want := raining and walker and _rng.randf() < 0.7 and npc.rig.pose != "carry"      # com os braços ocupados, não
 	npc.set_umbrella(want, UMBRELLA_COLORS[_rng.randi() % UMBRELLA_COLORS.size()])
 
 

@@ -28,6 +28,15 @@
 		{"type": "pallets", "count": 6, "at": [28, 4], "yaw": 5}, {"type": "pallets", "count": 3, "at": [30.4, 4.4], "yaw": -8},
 		{"type": "crate", "at": [27, 8.4], "yaw": 12}, {"type": "crate", "at": [28.6, 8.2], "yaw": -5}
 	],
+	"walks": [
+		{"points": [[0, 24.5], [0, 14], [-3, 9.6], [-9.3, 6.4]]}, {"points": [[-42, 12], [-33.6, 12], [-20, 9], [-9.3, 6.4]]}
+	],
+	"posts": [
+		{"trade": "soldador", "at": [3.9, -4], "yaw": -90, "shifts": [[9, 18]]},
+		{"trade": "aderecista", "at": [-18.3, 1.4], "yaw": -90, "shifts": [[9, 15], [15, 22]]},
+		{"trade": "aderecista", "at": [-14, 5.8], "yaw": 0, "shifts": [[10, 16], [16, 23]]},
+		{"trade": "aderecista", "at": [-24.4, -17.2], "yaw": 0, "shifts": [[9, 15], [15, 21]], "beat": [[-21, -12], [-18.4, -6.4]], "load": "caixa"}
+	],
 	"trees": [
 		{"type": "oiti", "at": [37, 16]}, {"type": "oiti", "at": [38, 5]}, {"type": "oiti", "at": [-38, -14]}
 	],

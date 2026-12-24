@@ -1,0 +1,178 @@
+{
+	"_doc": "Ofícios de quem trabalha na rua, com roupa de serviço. 'titulo' é como a pessoa diz o que faz; 'parado', o que está fazendo no posto; 'falas', o que comenta ao ser cumprimentada. Roupa: 'traje' (modelos de Appearance), 'cima', 'baixo' e 'calcado' (cores); 'colete', 'capacete', 'avental' e 'bone' com a chance de usar e as cores. 'de_passagem' diz quanta gente de serviço anda pelas ruas de um bairro, e em que horas. Os postos ficam nos planos das quadras (data/world/porto, 'posts'). Lido por src/characters/trades.gd.",
+	"de_passagem": {
+		"porto": {"parte": 0.32, "horas": [5.5, 20.0], "oficios": ["estivador", "conferente", "operador", "caminhoneiro", "aderecista", "pescador"]}
+	},
+	"oficios": {
+		"estivador": {
+			"titulo": {"f": "estivadora", "m": "estivador"},
+			"parado": ["amarrando a carga", "esperando o caminhão encostar", "descarregando o caminhão"],
+			"falas": [
+				"Meu avô já trabalhava neste cais. Naquele tempo era tudo no ombro.",
+				"Navio não espera ninguém. Hoje ainda tem mais dois.",
+				"Cuidado aí com a carga, passa pelo outro lado.",
+				"Comecei às seis. Às duas eu largo e ainda pego uma praia."
+			],
+			"traje": ["casual", "casual", "social"],
+			"cima": ["#6B6F75", "#2E3A55", "#D9D4C5", "#8BB8D9", "#E9E3D2"], "baixo": ["#2E3A55", "#3B5D8C", "#454B53"], "calcado": ["#3A2A1E", "#1E1F22"],
+			"colete": {"chance": 1.0, "cores": ["#F26A1B", "#F26A1B", "#C9DB2A"]},
+			"capacete": {"chance": 0.8, "cores": ["#F2C21B", "#F2C21B", "#E8E6DC", "#2E6FB5"]}
+		},
+		"conferente": {
+			"titulo": {"f": "conferente de carga", "m": "conferente de carga"},
+			"parado": ["conferindo a carga", "esperando a nota fiscal"],
+			"falas": [
+				"Falta uma caixa nesta lista. Falta sempre uma.",
+				"Trinta e duas, trinta e três... Ih, me perdi.",
+				"Sem nota não sai do pátio. Pode ser de quem for.",
+				"Tudo que você tem em casa passou por um cais, sabia?"
+			],
+			"traje": ["social"],
+			"cima": ["#8BB8D9", "#E9E3D2", "#F2F0EA"], "baixo": ["#2E3A55", "#454B53", "#5C5446"], "calcado": ["#1E1F22", "#3A2A1E"],
+			"colete": {"chance": 1.0, "cores": ["#C9DB2A"]},
+			"capacete": {"chance": 0.7, "cores": ["#E8E6DC"]}
+		},
+		"operador": {
+			"titulo": {"f": "operadora de empilhadeira", "m": "operador de empilhadeira"},
+			"parado": ["esperando a próxima pilha", "conferindo a máquina"],
+			"falas": [
+				"Lá de cima do pórtico dá pra ver a cidade inteira.",
+				"Ouviu a buzina, sai da frente: a máquina pesa quarenta toneladas.",
+				"Empilhar é fácil. Difícil é achar o contêiner de baixo.",
+				"Minha mãe ainda acha que eu dirijo caminhão."
+			],
+			"traje": ["social", "casual"],
+			"cima": ["#2E3A55", "#454B53", "#6B6F75"], "baixo": ["#2E3A55", "#454B53"], "calcado": ["#1E1F22", "#3A2A1E"],
+			"colete": {"chance": 1.0, "cores": ["#F26A1B", "#C9DB2A"]},
+			"capacete": {"chance": 0.9, "cores": ["#2E6FB5", "#E8E6DC"]}
+		},
+		"caminhoneiro": {
+			"titulo": {"f": "caminhoneira", "m": "caminhoneiro"},
+			"parado": ["esperando a vez de descarregar", "fazendo hora até liberarem o caminhão"],
+			"falas": [
+				"Rodei a noite inteira. Agora é esperar a vez de descarregar.",
+				"Café de porto é o mais forte que existe. Ainda bem.",
+				"Túnel parado, elevado parado... e o relógio andando.",
+				"Já dormi em tudo que é pátio deste país. Este aqui tem a melhor vista."
+			],
+			"traje": ["casual", "casual", "beach"],
+			"cima": ["#2E6FB5", "#B3261E", "#D9D4C5", "#1F6E43", "#2B2F36"], "baixo": ["#3B5D8C", "#8A7A62", "#5C5446"], "calcado": ["#5A4636", "#3A2A1E"],
+			"bone": {"chance": 0.65}
+		},
+		"vigia": {
+			"titulo": {"f": "vigia do terminal", "m": "vigia do terminal"},
+			"parado": ["tomando conta da entrada"],
+			"falas": [
+				"Visita, só com crachá. Polícia pode entrar, claro.",
+				"De madrugada aqui só se ouve a água batendo no cais.",
+				"Anoto a placa de todo mundo. Todo mundo.",
+				"Daqui eu vejo o sol nascer dentro da baía. Tem quem pague por isso."
+			],
+			"traje": ["social"],
+			"cima": ["#2E3A55"], "baixo": ["#1E1F22"], "calcado": ["#1E1F22"],
+			"bone": {"chance": 1.0}
+		},
+		"feirante": {
+			"titulo": {"f": "feirante", "m": "feirante"},
+			"parado": ["cuidando da barraca"],
+			"falas": [
+				"Olha a banana, a laranja, o abacaxi docinho!",
+				"Leva três que eu faço o preço de duas.",
+				"No fim da feira eu baixo o preço. Volta aqui.",
+				"Fruta feia é a mais doce. Pode confiar.",
+				"Chego às quatro pra montar. Quem vê a barraca pronta não imagina."
+			],
+			"traje": ["casual", "casual", "beach"],
+			"cima": ["#E9E3D2", "#E0A21B", "#C2577A", "#3FA7A0", "#B3261E", "#8BB8D9"], "baixo": ["#3B5D8C", "#2F4F8A", "#8A7A62"], "calcado": ["#D9D9D9", "#1E1F22", "#5A4636"],
+			"avental": {"chance": 1.0, "cores": ["#1F6E43", "#2F4F8A", "#B3261E", "#E9E3D2"]},
+			"bone": {"chance": 0.3}
+		},
+		"trailer": {
+			"titulo": {"f": "cozinheira de trailer", "m": "cozinheiro de trailer"},
+			"parado": ["atendendo no trailer"],
+			"falas": [
+				"Sai um pastel no capricho!",
+				"O caldo de hoje é de mandioca com carne-seca.",
+				"Café com leite, pão na chapa e boa conversa: aqui tem.",
+				"A receita é do meu pai. O trailer também era."
+			],
+			"traje": ["casual"],
+			"cima": ["#F2F0EA", "#E9E3D2", "#2B2F36"], "baixo": ["#454B53", "#3B5D8C"], "calcado": ["#1E1F22", "#D9D9D9"],
+			"avental": {"chance": 1.0, "cores": ["#E9E3D2", "#2B2F36", "#B3261E"]},
+			"bone": {"chance": 0.5}
+		},
+		"cafezinho": {
+			"titulo": {"f": "vendedora de café", "m": "vendedor de café"},
+			"parado": ["vendendo café"],
+			"falas": [
+				"Café passado agora, olha o cheiro.",
+				"Com ou sem açúcar? Aqui a gente pergunta.",
+				"Vendo duzentos cafés antes das nove. O porto acorda comigo."
+			],
+			"traje": ["casual"],
+			"cima": ["#5B7F3A", "#F2F0EA", "#C2577A"], "baixo": ["#3B5D8C", "#5C5446"], "calcado": ["#1E1F22", "#5A4636"],
+			"avental": {"chance": 1.0, "cores": ["#5A3A22", "#1F6E43"]}
+		},
+		"jornaleiro": {
+			"titulo": {"f": "jornaleira", "m": "jornaleiro"},
+			"parado": ["cuidando da banca"],
+			"falas": [
+				"Revista, palavra cruzada, água e carregador. A banca se vira.",
+				"Jornal eu vendo dez por dia. Informação eu dou de graça.",
+				"Quer saber onde fica alguma coisa? Pergunta na banca."
+			],
+			"traje": ["casual", "social"],
+			"cima": ["#8BB8D9", "#D9D4C5", "#5B7F3A"], "baixo": ["#8A7A62", "#3B5D8C"], "calcado": ["#5A4636", "#1E1F22"]
+		},
+		"fiscal": {
+			"titulo": {"f": "fiscal de linha", "m": "fiscal de linha"},
+			"parado": ["anotando o horário dos ônibus"],
+			"falas": [
+				"O 409 sai de dez em dez minutos. No papel.",
+				"Motorista novo se perde no elevado. Acontece toda semana.",
+				"Perdeu o ônibus? Senta aí que já vem outro.",
+				"Aqui eu conheço passageiro pelo jeito de correr."
+			],
+			"traje": ["social"],
+			"cima": ["#8BB8D9"], "baixo": ["#2E3A55"], "calcado": ["#1E1F22"]
+		},
+		"soldador": {
+			"titulo": {"f": "soldadora do barracão", "m": "soldador do barracão"},
+			"parado": ["soldando a ferragem do carro alegórico"],
+			"falas": [
+				"Este carro vai ter doze metros. Por enquanto é só ferro e fé.",
+				"Não olha direto pra solda, que arde a vista.",
+				"Todo ano prometo que é o último. Todo ano eu volto."
+			],
+			"traje": ["social"],
+			"cima": ["#454B53", "#2E3A55"], "baixo": ["#3B5D8C", "#454B53"], "calcado": ["#3A2A1E"],
+			"avental": {"chance": 1.0, "cores": ["#7A5230"]}
+		},
+		"aderecista": {
+			"titulo": {"f": "aderecista", "m": "aderecista"},
+			"parado": ["colando adereço", "pintando a escultura"],
+			"falas": [
+				"Vinte mil lantejoulas num carro só. Eu contei.",
+				"O enredo deste ano é o próprio morro. A gente chora trabalhando.",
+				"Carnaval acaba na quarta. Na quinta a gente já começa o outro.",
+				"Isopor, cola e paciência. Principalmente paciência."
+			],
+			"traje": ["casual"],
+			"cima": ["#C2577A", "#E0A21B", "#3FA7A0", "#F07A1A", "#7A4EA3", "#F2F0EA"], "baixo": ["#3B5D8C", "#2B2F36", "#6B6F75"], "calcado": ["#D9D9D9", "#1E1F22"],
+			"avental": {"chance": 0.45, "cores": ["#E9E3D2", "#2B2F36"]}
+		},
+		"pescador": {
+			"titulo": {"f": "pescadora", "m": "pescador"},
+			"parado": ["desembarcando o peixe", "consertando a rede"],
+			"falas": [
+				"A baía deu tainha hoje. Fazia tempo.",
+				"Saí antes das três. Agora é gelo, caixa e rua.",
+				"Mar calmo de manhã, vento de tarde. Pode anotar.",
+				"Minha avó pescava daqui mesmo, quando nem cais tinha."
+			],
+			"traje": ["beach", "beach", "casual"],
+			"cima": ["#8BB8D9", "#D9D4C5", "#5B7F3A", "#E9E3D2", "#2E6FB5"], "baixo": ["#8A7A62", "#2E3A55", "#5C5446"], "calcado": ["#1E1F22", "#5A4636"],
+			"bone": {"chance": 0.6}
+		}
+	}
+}

@@ -3,6 +3,8 @@ extends Node
 ## neutra, de corpo inteiro e o rosto de frente e de três-quartos, e monta duas pranchas:
 ## corpos.png (uma coluna por personagem) e rostos.png (frente em cima, três-quartos embaixo).
 ## Uso: xvfb-run godot --path . res://tools/character_shots.tscn -- <pasta> [id,id,...|todos] [pose]
+## Variável de ambiente GIRO: gira os corpos (180 = de costas).
+## "oficio:estivador" (ou "oficio:estivador:7", com a semente da pessoa) no lugar de um id: gente de serviço (Trades).
 ## No mundo do jogo (luz do sol, céu e sombras de verdade), todos em fila no ponto de partida:
 ##      xvfb-run godot --path . res://tools/character_shots.tscn -- <pasta> mundo [hora] [clima]
 
@@ -34,9 +36,9 @@ func _ready() -> void:
 		var id: String = ids[i]
 		var rig := HumanoidRig.new()
 		holder.add_child(rig)
-		rig.setup(Appearance.for_character(id))
+		rig.setup(_look(id, i))
 		rig.pose = pose
-		rig.rotation.y = PI    # de frente para +z (câmera)
+		rig.rotation.y = PI + deg_to_rad(float(OS.get_environment("GIRO")))    # de frente para +z (câmera)
 		await _frames(8)
 		var h := float(rig.appearance.get("height", 1.0))
 		var img := await _shot(BODY, Vector3(0.9, 1.25 * h, 2.6), Vector3(0, 0.93 * h, 0), 40.0)
@@ -52,6 +54,15 @@ func _ready() -> void:
 	faces.save_png(out_dir.path_join("rostos.png"))
 	print("[personagens] pranchas em %s" % out_dir)
 	get_tree().quit(0)
+
+
+func _look(id: String, i: int) -> Dictionary:
+	if not id.begins_with("oficio:"):
+		return Appearance.for_character(id)
+	var part := id.split(":")
+	var rng := RandomNumberGenerator.new()
+	rng.seed = int(part[2]) if part.size() > 2 else 31 + i
+	return Trades.dress(Appearance.random(rng, "porto"), part[1], rng.seed)
 
 
 func _studio() -> void:

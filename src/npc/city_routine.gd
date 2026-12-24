@@ -19,11 +19,14 @@ const PATH_CACHE_MAX := 800
 const HURRY := 1.4              # chuva ou operação policial
 const MIN_STAY := 0.08          # h de jogo (~10 s) no lugar antes de seguir, mesmo atrasado
 const BACK_BY_BUS := 0.8        # h depois da volta marcada em que ainda pode descer de um ônibus
+const POST_SHARE := 0.6         # parte da lotação que pode ser de gente em posto de trabalho: a feira precisa de freguês
+const ROOM_FROM := 35.0         # quem cede a vez a alguém de posto está, no mínimo, a esta distância
+const CLOSER := 12.0            # e um posto só toma a vez de outro se estiver tanto assim mais perto
 
 var crowd: Crowd
 var citizens: Citizens
 var ped: PedGraph
-## id do morador → {npc, goal (lugar), arrived, stay (h até quando fica), hurry}
+## id do morador → {npc, goal (lugar), arrived, stay (h até quando fica), hurry} e, num posto de trabalho, labor (Labor)
 var agents: Dictionary = {}
 var stats := {"agentes": 0, "candidatos": 0, "caminhos": 0}
 var away: Dictionary = {}       # moradores fora da rua por algum acontecimento (conduzidos, em cena)
@@ -31,6 +34,7 @@ var away: Dictionary = {}       # moradores fora da rua por algum acontecimento 
 var _rides: Dictionary = {}     # quem já subiu no ônibus → hora em que a agenda também o dá por embarcado
 var _returns: Dictionary = {}   # ponto de ônibus → [[hora da volta, morador], ...]
 var _grid: Dictionary = {}      # Vector2i → PackedInt32Array (moradores cuja área toca a célula)
+var _workers: Dictionary = {}   # o mesmo, só com quem trabalha num posto à vista
 var _paths: Dictionary = {}     # Vector2i(nó menor, nó maior) → PackedVector3Array
 var _new_paths := 0
 var _asked := 0                 # malhas pedidas neste tique
@@ -51,6 +55,8 @@ func setup(c: Crowd, cit: Citizens) -> void:
 				var arr: PackedInt32Array = _grid.get(k, PackedInt32Array())
 				arr.append(int(p.id))
 				_grid[k] = arr
+				if p.has("trade"):
+					_workers[k] = _workers.get(k, PackedInt32Array()) + PackedInt32Array([int(p.id)])
 		for seg: Array in p.plan:
 			if cit.is_away(seg):
 				var stop := int(cit.places[int(seg[3])].stop)
@@ -68,8 +74,7 @@ func tick(center: Vector3, h: float, rain: bool, alerts: Dictionary, budget: int
 		if left < 0.0 or left > 4.0:
 			_rides.erase(cid)
 	_update_agents(center, h, rain, alerts, budget)
-	if agents.size() < budget:
-		_spawn(center, h, rain, alerts, budget)
+	_spawn(center, h, rain, alerts, budget)
 	stats.agentes = agents.size()
 	return agents.size()
 
@@ -84,6 +89,7 @@ func clear() -> void:
 func set_away(cid: int, on: bool) -> void:
 	if on:
 		away[cid] = true
+		_down_tools(cid)
 		agents.erase(cid)
 	else:
 		away.erase(cid)
@@ -206,14 +212,32 @@ func _update_agents(center: Vector3, h: float, rain: bool, alerts: Dictionary, b
 			_go(cid, tp if citizens.places[tp].hidden and not at_stop else int(p.home), urgent)
 			continue
 		var want := int(st.place)
-		if want == int(a.goal) or walking:
+		if want == int(a.goal):
+			if a.arrived and int(goal_place.post) >= 0:
+				_work(a, goal_place)
+			continue
+		if walking:
 			continue
 		if Citizens._unwrap(h) < float(a.stay):
 			continue
 		_go(cid, want, false)
 
 
+## Quem está no posto trabalha.
+func _work(a: Dictionary, place: Dictionary) -> void:
+	if not a.has("labor"):
+		a.labor = Labor.new(a.npc, citizens.layout.work_posts[int(place.post)])
+	(a.labor as Labor).tick(Crowd.TICK)
+
+
+func _down_tools(cid: int) -> void:
+	if agents.has(cid) and agents[cid].has("labor"):
+		(agents[cid].labor as Labor).stop()
+		agents[cid].erase("labor")
+
+
 func _go(cid: int, dest: int, hurry: bool) -> void:
+	_down_tools(cid)
 	var a: Dictionary = agents[cid]
 	var npc: NPC = a.npc
 	var pts := PackedVector3Array()
@@ -269,9 +293,12 @@ func _walk(cid: int, pts: PackedVector3Array) -> void:
 
 # ------------------------------------------------------------------ quem pode aparecer
 
+## Com a lotação cheia, só quem está num posto de trabalho ainda entra, no lugar de alguém que ninguém está vendo.
 func _spawn(center: Vector3, h: float, rain: bool, alerts: Dictionary, budget: int) -> void:
 	var cell := Vector2i(floori(center.x / GRID), floori(center.z / GRID))
-	var ids: PackedInt32Array = _grid.get(cell, PackedInt32Array())
+	var ids: PackedInt32Array = (_grid if agents.size() < budget else _workers).get(cell, PackedInt32Array())
+	if ids.is_empty() or budget <= 0:
+		return
 	var cands: Array = []
 	var c2 := Vector2(center.x, center.z)
 	for cid in ids:
@@ -301,10 +328,49 @@ func _spawn(center: Vector3, h: float, rain: bool, alerts: Dictionary, budget: i
 	var spawned := 0
 	_asked = 0
 	for c: Array in cands:
-		if spawned + _asked >= MAX_SPAWNS or agents.size() >= budget:
+		if spawned + _asked >= MAX_SPAWNS:
 			break
+		var on_post := int((c[2] as Dictionary).kind) == Citizens.EM and _is_post(int(c[2].place))
+		var gives_way := -1
+		if agents.size() >= budget or (on_post and _on_posts() >= ceili(budget * POST_SHARE)):
+			gives_way = _who_gives_way(center, float(c[0]), budget) if on_post else -1
+			if gives_way < 0:
+				continue
 		if _try_spawn(int(c[1]), c[2], center):
 			spawned += 1
+			if gives_way >= 0:
+				_release(gives_way)
+
+
+func _is_post(place: int) -> bool:
+	return int(citizens.places[place].post) >= 0
+
+
+## Quantos estão num posto ou a caminho de um.
+func _on_posts() -> int:
+	var n := 0
+	for cid: int in agents:
+		if _is_post(int(agents[cid].goal)):
+			n += 1
+	return n
+
+
+## Quem sai da rua para alguém aparecer num posto a `d` metros: o mais longe entre os que andam por aí ou, com postos
+## demais, o do posto mais longe. Ninguém some à vista. −1 se não há quem.
+func _who_gives_way(center: Vector3, d: float, budget: int) -> int:
+	var crowded := _on_posts() >= ceili(budget * POST_SHARE)
+	var best := -1
+	var far := d + CLOSER if crowded else ROOM_FROM
+	for cid: int in agents:
+		var a: Dictionary = agents[cid]
+		var npc: NPC = a.npc
+		if _is_post(int(a.goal)) != crowded or npc.is_busy() or (not crowded and not npc.is_walking()):
+			continue
+		var away := npc.global_position.distance_to(center)
+		if away > far and not crowd._in_view(npc.global_position):
+			best = cid
+			far = away
+	return best
 
 
 func _try_spawn(cid: int, st: Dictionary, center: Vector3) -> bool:
@@ -368,6 +434,7 @@ func _embody(cid: int, pos: Vector3, yaw: float) -> NPC:
 
 
 func _release(cid: int) -> void:
+	_down_tools(cid)
 	var a: Dictionary = agents[cid]
 	agents.erase(cid)
 	crowd._park(a.npc)
@@ -478,4 +545,5 @@ func _speed(cid: int) -> float:
 func _appearance(p: Dictionary) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = int(p.seed)
-	return Appearance.random(rng, String(p.group))
+	var a := Appearance.random(rng, String(p.group))
+	return Trades.dress(a, String(p.trade), int(p.seed)) if p.has("trade") else a

@@ -18,7 +18,7 @@ const TURN_RATE := 6.0
 const CROSS_PACE := 1.45           # passo mínimo de quem atravessa a rua (m/s)
 const SIDE_PACE := 0.62            # quanto vai para o lado ao desviar de alguém (m/s)
 const COMPANY_RANGE := 5.0         # quem está a esta distância entra na mesma conversa
-const STANDING_POSES := ["idle", "arms_crossed", "phone", "talk", "radio", "point", "umbrella", "hands_up", "cuffed", "tired"]
+const STANDING_POSES := ["idle", "arms_crossed", "phone", "talk", "radio", "point", "umbrella", "hands_up", "cuffed", "tired", "work"]
 
 var npc_id := ""
 var character_key := "pedestre"
@@ -504,6 +504,13 @@ func face_point(p: Vector3) -> void:
 	d.y = 0.0
 	if d.length() > 0.05:
 		_face_yaw = CityLayout.yaw_from_dir(d)
+
+
+## Volta-se para onde estava virado antes de alguém chamar. Durante a conversa ou o susto, fica como está.
+func turn_back(yaw: float) -> void:
+	if seating == null and _talk_timer <= 0.0 and _notice_timer <= 0.0 and not is_in_dialogue() \
+			and absf(angle_difference(rotation.y, yaw)) > 0.02:
+		_face_yaw = yaw
 
 
 func set_mission_marker(on: bool) -> void:

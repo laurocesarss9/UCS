@@ -50,11 +50,14 @@ static func build(layout: CityLayout) -> PedGraph:
 	g._thin = WalkLines.thin_things(layout)
 	g._ground = layout.surface_height
 	var open_nodes: Array[int] = []
+	var gates: Array[int] = []            # pontas dos caminhos por dentro das quadras que ainda não chegaram à calçada
 	for loop: Dictionary in layout.walk_loops:
 		var closed := bool(loop.get("closed", false))
 		var ids := g._add_polyline(loop.points, closed, CITY_STEP, Kind.WALK)
 		if not closed:
 			open_nodes.append_array(ids)
+		if loop.get("inside", false):
+			gates.append_array([ids[0], ids[ids.size() - 1]])
 	var hill_ends: Array[int] = []
 	var hill_ids := PackedInt32Array()
 	var fav := layout.favela
@@ -72,6 +75,12 @@ static func build(layout: CityLayout) -> PedGraph:
 	# calçadas abertas da orla correm ao lado das calçadas das quadras: passagem entre elas
 	for id in open_nodes:
 		var n := g.nearest(g.astar.get_point_position(id), LINK_SIDE, g.groups[id])
+		if n >= 0 and not g.astar.are_points_connected(id, n):
+			g.join(id, n)
+			gates.erase(id)
+	# a ponta de um caminho por dentro de uma quadra vai até o ponto da calçada que houver, mesmo longe da entrada
+	for id in gates:
+		var n := g.nearest(g.astar.get_point_position(id), LINK_CROSS, g.groups[id])
 		if n >= 0 and not g.astar.are_points_connected(id, n):
 			g.join(id, n)
 	var side := g._link_hill_sides(layout, hill_ids) if fav != null else 0

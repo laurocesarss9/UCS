@@ -60,6 +60,8 @@ func _ready() -> void:
 	_check_posts(world.layout)
 	_check_operations(world.layout)
 	_check_plans(world.layout)
+	_check_trades()
+	_check_work_posts(world)
 	_check_buses(world.layout)
 	for w in warnings:
 		print("  aviso: " + w)
@@ -1104,6 +1106,71 @@ func _check_plans(layout: CityLayout) -> void:
 			for p: Array in it.points:
 				var n := layout.ped.nearest(y.to_world(float(p[0]), float(p[1])), 3.0)
 				_expect(n >= 0 and main.has(n), "%s: o caminho por %s não se liga às calçadas da cidade" % [where, p])
+
+
+## Ofícios de quem trabalha na rua (Trades): roupa que existe, cores válidas, palavras para homem e mulher e falas curtas.
+func _check_trades() -> void:
+	var d := Trades.data()
+	for id: String in d.oficios:
+		var t: Dictionary = d.oficios[id]
+		var where := "ofício '%s'" % id
+		for g: String in ["f", "m"]:
+			_expect(str(t.titulo.get(g, "")) != "", "%s: sem o nome (%s)" % [where, g])
+		_expect((t.falas as Array).size() >= 3 and not (t.parado as Array).is_empty(), "%s: poucas falas" % where)
+		for line: String in t.falas:
+			_expect(line.length() <= 90, "%s: fala comprida demais: %s" % [where, line])
+		for outfit: String in t.traje:
+			_expect(outfit in ["casual", "hoodie", "beach", "social", "dress"], "%s: traje desconhecido '%s'" % [where, outfit])
+		var colors: Array = t.cima + t.baixo + t.calcado
+		for part: String in ["colete", "capacete", "avental"]:
+			if t.has(part):
+				colors = colors + t[part].cores
+		for c: String in colors:
+			_expect(Color.html_is_valid(c), "%s: cor inválida '%s'" % [where, c])
+	for district: String in d.de_passagem:
+		var p: Dictionary = d.de_passagem[district]
+		_expect(district in Crowd.GROUPS and float(p.parte) < 0.6, "gente de serviço em '%s': bairro sem aparências próprias, ou gente demais" % district)
+		for id: String in p.oficios:
+			_expect(d.oficios.has(id), "gente de serviço em '%s': ofício desconhecido '%s'" % [district, id])
+
+
+## Postos de trabalho dos planos: quem os ocupa em cada turno, o lugar livre e o caminho da carga sem nada na frente.
+func _check_work_posts(world: World) -> void:
+	var layout := world.layout
+	var staff := {}
+	for p: Dictionary in layout.citizens.people:
+		if p.has("trade"):
+			var post := int(layout.citizens.places[int(p.job)].post)
+			staff[post] = int(staff.get(post, 0)) + 1
+	_expect(layout.work_posts.size() > 0, "nenhum posto de trabalho no mapa")
+	var space := get_viewport().get_world_3d().direct_space_state
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.24
+	cap.height = 1.5
+	for i in layout.work_posts.size():
+		var post: Dictionary = layout.work_posts[i]
+		var yard: YardLayout = layout.yards.filter(func(y: YardLayout) -> bool: return y.id == post.yard)[0]
+		var at: Vector3 = post.pos
+		var where := "plano '%s', posto de '%s' em (%.1f, %.1f)" % [post.yard, post.trade, at.x - yard.center.x, at.z - yard.center.y]
+		_expect(not Trades.of(str(post.trade)).is_empty(), "%s: ofício desconhecido" % where)
+		_expect(str(post.pose) in HumanoidRig.UPPER_POSES, "%s: pose desconhecida '%s'" % [where, post.pose])
+		_expect(str(post.load) == "" or str(post.load) in HandProp.LOADS, "%s: carga desconhecida '%s'" % [where, post.load])
+		_expect((post.beat as PackedVector3Array).is_empty() == (str(post.load) == ""), "%s: percurso sem carga, ou carga sem percurso" % where)
+		_expect(str(post.tool) in ["", "prancheta"], "%s: ferramenta desconhecida '%s'" % [where, post.tool])
+		_expect(int(staff.get(i, 0)) == (post.shifts as Array).size(), "%s: %d pessoa(s) para %d turno(s)" % [where, staff.get(i, 0), post.shifts.size()])
+		for sh: Vector2 in post.shifts:
+			_expect(sh.x >= Citizens.DAY0 and sh.y > sh.x and sh.y - sh.x <= 10.0, "%s: turno estranho %s" % [where, sh])
+		world.streamer.ensure_loaded(at)
+		var path: PackedVector3Array = PackedVector3Array([at]) + (post.beat as PackedVector3Array)
+		for k in path.size():
+			var q := PhysicsShapeQueryParameters3D.new()
+			q.shape = cap
+			q.transform = Transform3D(Basis.IDENTITY, path[k] + Vector3(0, 0.95, 0))
+			q.collision_mask = 1 | 8 | 32
+			_expect(space.intersect_shape(q, 1).is_empty(), "%s: (%.1f, %.1f) ocupado por um objeto" % [where, path[k].x - yard.center.x, path[k].z - yard.center.y])
+			if k > 0:
+				_expect(space.intersect_ray(PhysicsRayQueryParameters3D.create(path[k - 1] + Vector3(0, 0.6, 0), path[k] + Vector3(0, 0.6, 0), 1 | 8 | 32)).is_empty(),
+					"%s: leva a carga por dentro de um objeto" % where)
 
 
 func _check_spot(yard: YardLayout, d: Dictionary, where: String) -> void:

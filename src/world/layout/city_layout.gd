@@ -86,6 +86,8 @@ var bus: BusNetwork
 ## Moradores com casa, trabalho e agenda (rotina da cidade).
 var citizens: Citizens
 var ambient_spots: Array[Dictionary] = []
+## Postos de quem trabalha na rua: {pos, yaw, pose, trade, shifts, covered, beat, load, tool, district} (PlanLayout, Citizens).
+var work_posts: Array[Dictionary] = []
 var pois: Array[Dictionary] = []
 var npcs: Array[Dictionary] = []
 var evidence: Array[Dictionary] = []

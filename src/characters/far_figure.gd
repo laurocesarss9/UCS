@@ -72,19 +72,21 @@ static func palette_row(a: Dictionary) -> PackedColorArray:
 	var long_sleeves := outfit in ["tactical", "social", "hoodie"]
 	var shorts := outfit == "beach"
 	var dress := outfit == "dress"
+	var extras: Array = a.get("extras", [])
 	var hair := _k(a.hair_color, HumanoidMesh.K_HAIR)
 	if str(a.get("hair", "")) == "bald":
 		hair = skin
-	var extras: Array = a.get("extras", [])
 	if "cap" in extras or "cap_flat" in extras or "hood" in extras:
 		hair = _k(a.top, HumanoidMesh.K_FABRIC)
 		hair = Color(hair.r * 0.9, hair.g * 0.9, hair.b * 0.9, HumanoidMesh.K_FABRIC)
+	if "helmet" in extras:
+		hair = _k(a.helmet_color, HumanoidMesh.K_LEATHER)
 	var row := PackedColorArray()
 	row.resize(PALETTE_SLOTS)
 	row[R_SKIN] = skin
-	row[R_TOP] = top
+	row[R_TOP] = _k(a.vest_color, HumanoidMesh.K_FABRIC) if "hi_vis" in extras else top
 	row[R_FOREARM] = top if long_sleeves else skin
-	row[R_HIPS] = bottom
+	row[R_HIPS] = _k(a.apron_color, HumanoidMesh.K_FABRIC) if "apron" in extras else bottom
 	row[R_THIGH] = skin if shorts else bottom
 	row[R_SHIN] = skin if (shorts or dress) else bottom
 	row[R_SHOES] = _k(a.shoes, HumanoidMesh.K_LEATHER)

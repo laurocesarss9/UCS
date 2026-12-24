@@ -23,6 +23,9 @@
 		{"type": "board", "at": [-37, -8.6], "yaw": 90, "title": "PORTO NOVO", "text": "PRAÇA DO CAIS"},
 		{"type": "bollard", "at": [39.6, -11], "to": [39.6, 11], "every": 22}
 	],
+	"posts": [
+		{"trade": "cafezinho", "at": [22, 8.2], "yaw": 0, "shifts": [[6, 12], [12, 18]]}
+	],
 	"fences": [
 		{"kind": "rail", "line": [[40.6, -12.9], [40.6, 12.9]]},
 		{"kind": "grille", "height": 2.6, "line": [[-38, -12.6], [40, -12.6]]}

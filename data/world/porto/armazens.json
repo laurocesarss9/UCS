@@ -35,6 +35,8 @@
 		{"type": "old_crane", "id": "guindaste_2", "at": [19.8, 35], "yaw": 0, "color": "#3C6E63"},
 		{"type": "food_truck", "at": [12, -34], "yaw": 180, "color": "#2E7F8C", "name": "MARIA DO MAR"},
 		{"type": "food_truck", "at": [12, 15], "yaw": 180, "color": "#D9822B", "name": "TAPIOCA DO PORTO"},
+		{"type": "truck", "at": [-2, -7.2], "yaw": -90, "color": "#2F5E8C", "box": "#D8D5CC", "load": "sacos"},
+		{"type": "crate", "at": [38.9, -11.2], "yaw": 8}, {"type": "crate", "at": [38.8, -9.9], "yaw": -6},
 		{"type": "planter", "at": [32.6, -82], "to": [32.6, 82], "every": 41},
 		{"type": "bollard", "at": [39.4, -95], "to": [39.4, 95], "every": 19},
 		{"type": "fender", "at": [41, -88], "to": [41, 88], "every": 16, "yaw": -90},
@@ -42,6 +44,17 @@
 		{"type": "boat", "at": [43.6, -78], "lift": -1.16, "yaw": 0, "color": "#2F6FA3"}, {"type": "boat", "at": [43.4, -62], "lift": -1.16, "yaw": 4, "color": "#C8452F"},
 		{"type": "boat", "at": [43.6, -20], "lift": -1.16, "yaw": -3, "color": "#E5E0D2"}, {"type": "boat", "at": [43.5, 8], "lift": -1.16, "yaw": 2, "color": "#3E7F58"},
 		{"type": "boat", "at": [43.6, 28], "lift": -1.16, "yaw": 180, "color": "#D9A22B"}, {"type": "boat", "at": [43.5, 74], "lift": -1.16, "yaw": 0, "color": "#5A3E7A"}
+	],
+	"cars": [
+		{"kind": "picape", "color": "#C8CCCF", "at": [28.5, -7.6], "yaw": 0}
+	],
+	"posts": [
+		{"trade": "estivador", "at": [-6.6, -6.8], "yaw": -90, "shifts": [[6, 14], [14, 22]], "beat": [[-8.2, -8.8], [-8.4, -12.2], [-9.2, -12.2]], "load": "saco"},
+		{"trade": "conferente", "at": [-7.6, -4.3], "yaw": 20, "shifts": [[6, 14], [14, 22]], "tool": "prancheta"},
+		{"trade": "pescador", "at": [39.4, -7.4], "yaw": -90, "shifts": [[5, 11], [11, 17]], "beat": [[34, -5.4], [28.5, -4.0]], "load": "caixote"},
+		{"trade": "pescador", "at": [37.7, -10.6], "yaw": -90, "shifts": [[7, 13]]},
+		{"trade": "trailer", "at": [10.1, -32.2], "yaw": 180, "pose": "arms_crossed", "shifts": [[10, 16], [16, 23]]},
+		{"trade": "trailer", "at": [10.1, 16.8], "yaw": 180, "pose": "idle", "shifts": [[10, 16], [16, 23]]}
 	],
 	"fences": [
 		{"kind": "rail", "line": [[40.6, -102.9], [40.6, -46.6]]}, {"kind": "rail", "line": [[40.6, -45.4], [40.6, -13.5]]}, {"kind": "rail", "line": [[40.6, 1.5], [40.6, 49.4]]}, {"kind": "rail", "line": [[40.6, 50.6], [40.6, 99.6]]}
