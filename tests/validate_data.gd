@@ -6,13 +6,16 @@ extends Node
 ## Uso: godot --headless --path . res://tests/validate_data.tscn
 ## Sai com código 0 se tudo estiver certo e 1 se houver erro (avisos não reprovam).
 
-const OBJECTIVE_TYPES := ["cinematic", "talk", "goto", "interact", "collect", "wait", "confront"]
+const OBJECTIVE_TYPES := ["cinematic", "talk", "goto", "interact", "collect", "wait", "confront", "watch"]
 ## Ações tratadas pelo MissionManager (estado) e pelo MissionDirector (mundo/câmera/áudio).
 const STATE_ACTIONS := ["set_flag", "rep", "xp", "item", "evidence", "notify", "set_chapter"]
 const WORLD_ACTIONS := ["play_cinematic", "set_weather", "set_time", "teleport_player", "fade", "door",
 	"npc", "siren", "music", "stop_music", "sfx", "crowd", "radio", "dialogue", "title_card",
-	"player_pose", "player_control", "save", "alerta", "vehicle", "confront", "partner", "conversa"]
+	"player_pose", "player_control", "save", "alerta", "vehicle", "confront", "partner", "conversa",
+	"watch", "prensa"]
 const CIVIL_POSES := ["idle", "arms_crossed", "phone", "radio", "talk", "sit", "search", "cower", "tired", "point"]
+const WATCH_POSES := CIVIL_POSES + ["carry", "grab", "wristwatch"]
+const SIDEWALK := 3.0            # da borda de dentro de uma quadra até o meio-fio (m)
 const CINEMATIC_DIR := "res://data/cinematics"
 const AUDIO_DIR := "res://assets/audio"
 const MAX_LINE := 240                     # acima disso a fala pode não caber na caixa
@@ -60,6 +63,7 @@ func _ready() -> void:
 	_check_station(world.layout)
 	_check_posts(world.layout)
 	_check_operations(world.layout)
+	await _check_watches(world.layout)
 	_check_plans(world.layout)
 	_check_trades()
 	_check_work_posts(world)
@@ -139,6 +143,13 @@ func _collect_flags() -> void:
 		for w: String in (o.get("jeitos", {}) as Dictionary):
 			if o.jeitos[w].has("flag"):
 				flags_set[str(o.jeitos[w].flag)] = true
+	for w: String in _watches():
+		var o: Dictionary = StoryWatch.data()[w]
+		flags_set[str(o.atencao.flag)] = true
+		for fact: Dictionary in o.fatos:
+			flags_set[str(fact.flag)] = true
+		for beat: Dictionary in o.momentos + o.atencao.notado:
+			all_actions.append_array(beat.get("acoes", []))
 	for cid: String in cinematics.keys():
 		all_actions.append_array(cinematics[cid].get("on_start", []))
 		all_actions.append_array(cinematics[cid].get("on_end", []))
@@ -151,6 +162,10 @@ func _collect_flags() -> void:
 
 func _operations() -> Array:
 	return StoryFight.data().keys().filter(func(k: String) -> bool: return not k.begins_with("_"))
+
+
+func _watches() -> Array:
+	return StoryWatch.data().keys().filter(func(k: String) -> bool: return not k.begins_with("_"))
 
 
 func _add_flags(src: Variant) -> void:
@@ -661,6 +676,8 @@ func _check_missions() -> void:
 							"%s: evidência '%s' não está no mapa nem é dada por um diálogo" % [where, t])
 					if obj.has("area"):
 						_expect(WorldRegistry.has_target(str(obj["area"])), "%s: área '%s' não existe no mapa" % [where, obj["area"]])
+				"watch":
+					_expect(str(obj.get("watch", "")) in _watches(), "%s: vigia inexistente '%s'" % [where, obj.get("watch", "")])
 				"confront":
 					_expect(str(obj.get("operation", "")) in _operations(), "%s: operação inexistente '%s'" % [where, obj.get("operation", "")])
 					_expect(obj_ids.has(str(obj.get("retry", ""))), "%s: 'retry' precisa ser um objetivo anterior ('%s')" % [where, obj.get("retry", "")])
@@ -727,6 +744,11 @@ func _check_actions(actions: Array, where: String) -> void:
 		match kind:
 			"confront":
 				_expect(str(a.get("id", "")) in _operations(), "%s: operação inexistente '%s'" % [where, a.get("id", "")])
+			"watch":
+				_expect(str(a.get("id", "")) in _watches(), "%s: vigia inexistente '%s'" % [where, a.get("id", "")])
+			"prensa":
+				_expect(WorldRegistry.get_entity(str(a.get("id", ""))) is PressLine and str(a.get("modo", "")) in ["tampa", "fila", "parada", "nova"],
+					"%s: máquina ou modo inexistente (%s, %s)" % [where, a.get("id", ""), a.get("modo", "")])
 			"teleport_player":
 				_expect(a.has("pos") or WorldRegistry.has_target(str(a.get("target", ""))), "%s: teletransporte para lugar inexistente '%s'" % [where, a.get("target", "")])
 			"partner":
@@ -1122,6 +1144,86 @@ func _check_operations(layout: CityLayout) -> void:
 			for k: String in (plan.get("lugares", {}) as Dictionary):
 				_expect(k in keys, "%s/%s: lugar para '%s', que não participa" % [where, v, k])
 				_check_spot(yard, plan.lugares[k], "%s/%s, %s" % [where, v, k])
+
+
+## Vigias de missão: o ponto de onde se olha, o relógio, quem aparece e por onde anda (com o portão aberto, sem nada no
+## caminho), e fatos que dá tempo de ver.
+func _check_watches(layout: CityLayout) -> void:
+	for id: String in _watches():
+		var o: Dictionary = StoryWatch.data()[id]
+		var where := "vigia '%s'" % id
+		var yard := layout.yard(str(o.patio))
+		var gate := WorldRegistry.get_entity(str(o.portao)) as Door
+		if not _expect(yard != null and gate != null and WorldRegistry.has_target(str(o.lugar.alvo)), "%s: sem pátio, portão ou lugar de onde olhar" % where):
+			continue
+		_check_lines([o.lugar.texto, o.lugar.volta, o.atencao.aviso[1], o.atencao.dentro[1]], where)
+		_expect(float(o.atencao.perto) < float(o.atencao.longe), "%s: distâncias da atenção trocadas" % where)
+		_check_rising(o.relogio.map(func(m: Array) -> float: return float(m[0])), "%s: relógio" % where)
+		_check_rising(o.relogio.map(func(m: Array) -> float: return float(m[1])), "%s: horas" % where)
+		_check_rising(o.momentos.map(func(m: Dictionary) -> float: return float(m.em)), "%s: momentos" % where)
+		_expect(float(o.momentos[-1].em) < float(o.fim) and float(o.fim) <= float(o.relogio[-1][0]), "%s: a cena termina antes do último momento, ou depois do relógio" % where)
+		gate.set_locked(false)
+		gate.set_open(true, true)
+		for i in 3:
+			await get_tree().physics_frame     # a folha só sai do vão no passo seguinte da física
+		var at := {}                      # onde cada um está
+		for k: String in o.elenco:
+			var e: Dictionary = o.elenco[k]
+			_expect(WorldRegistry.get_entity(str(e.get("npc", ""))) is NPC or DialogueManager.characters.has(str(e.get("personagem", ""))), "%s: '%s' não é ninguém" % [where, k])
+			if e.has("posto"):
+				at[k] = e.posto
+		var seen_at := at.duplicate()
+		for m: Dictionary in o.momentos:
+			_check_beat(yard, m, o.elenco, at, "%s, %s s" % [where, m.em])
+		for m: Dictionary in o.atencao.notado:
+			_check_beat(yard, m, o.elenco, seen_at, "%s, notada" % where)
+		gate.set_locked(true)
+		var last := 0.0
+		for f: Dictionary in o.fatos:
+			var w := "%s, fato '%s'" % [where, f.id]
+			_expect(o.elenco.has(f.get("quem", "")) or (f.get("onde", []) as Array).size() == 3, "%s: não diz para onde olhar" % w)
+			_expect(float(f.de) >= last and float(f.ate) <= float(o.fim), "%s: fora de ordem ou depois do fim" % w)
+			_expect(float(f.segundos) <= (float(f.ate) - float(f.de)) * 0.35, "%s: não dá tempo de ver" % w)
+			_expect(str(f.nota).length() in range(8, 60), "%s: nota vazia ou longa demais" % w)
+			for l: Array in f.get("ao_notar", []) + f.get("contado", []):
+				_expect(DialogueManager.characters.has(str(l[0])), "%s: personagem inexistente '%s'" % [w, l[0]])
+				_check_lines([l[1]], w)
+			last = float(f.de)
+
+
+func _check_rising(list: Array, where: String) -> void:
+	for i in range(1, list.size()):
+		_expect(float(list[i]) > float(list[i - 1]), "%s fora de ordem (%s depois de %s)" % [where, list[i], list[i - 1]])
+
+
+## Um momento da cena (StoryWatch._beat). `at`: onde está cada um, que ele atualiza.
+func _check_beat(yard: YardLayout, m: Dictionary, cast: Dictionary, at: Dictionary, where: String) -> void:
+	if m.has("quem"):
+		var who: String = m.quem
+		if not _expect(cast.has(who), "%s: '%s' não está no elenco" % [where, who]):
+			return
+		if m.has("posto"):
+			at[who] = m.posto
+		if at.has(who):
+			for uv: Array in [at[who]] + m.get("anda", []):
+				_check_step(yard, at[who], uv, "%s, %s" % [where, who])
+				at[who] = uv
+		_expect(str(m.get("pose", "idle")) in WATCH_POSES and str(m.get("andando", "idle")) in WATCH_POSES, "%s: pose estranha para %s" % [where, who])
+		_expect(not m.has("leva") or HandProp.mesh_for(str(m.leva)) != null, "%s: não há '%s' para levar" % [where, m.get("leva", "")])
+	for l: Array in m.get("falas", []):
+		_expect(DialogueManager.characters.has(str(l[0])), "%s: personagem inexistente '%s'" % [where, l[0]])
+		_check_lines([l[1]], where)
+	_expect(not m.has("som") or _audio_exists(str(m.som)) and (m.onde as Array).size() == 3, "%s: som '%s' inexistente ou sem lugar" % [where, m.get("som", "")])
+	_check_actions(m.get("acoes", []), where)
+
+
+## De um ponto a outro do pátio (ou da calçada dele), a pé: cabe uma pessoa no fim, e nada no meio.
+func _check_step(yard: YardLayout, a: Array, b: Array, where: String) -> void:
+	var p := yard.to_world(float(a[0]), float(a[1]))
+	var q := yard.to_world(float(b[0]), float(b[1]))
+	var space := get_viewport().get_world_3d().direct_space_state
+	_expect(yard.inner.grow(SIDEWALK).has_point(Vector2(q.x, q.z)), "%s: ponto %s longe do pátio" % [where, b])
+	_expect(a == b or WalkProbe.clear(space, p, q), "%s: não passa de %s para %s" % [where, a, b])
 
 
 ## Um lugar [u, v] do pátio onde cabe uma pessoa em pé (e a ronda, se houver, sem nada no caminho).

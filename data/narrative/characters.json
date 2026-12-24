@@ -202,6 +202,90 @@
         "face": {"fem": 1.0, "width": 1.03, "jaw": 1.04, "chin": 0.98, "nose_w": 1.02, "lips": 1.02, "cheek": 1.04, "brow": 1.0,
           "eyes": "#3B2416", "age": 0.4}}
     },
+    "aguiar": {
+      "name": "Subten. Aguiar",
+      "full_name": "Subtenente Osvaldo Aguiar",
+      "role": "Guarda do Depósito de Bens Apreendidos do Carcará, compadre do Pacheco, 54 anos",
+      "color": "#D6C48A",
+      "appearance": {"skin": "#D9A97F", "hair": "short", "hair_color": "#BEB8B0", "outfit": "tactical",
+        "top": "#4B525B", "bottom": "#454B53", "shoes": "#141414", "height": 0.97, "build": 1.1,
+        "extras": ["belt", "glasses"],
+        "face": {"width": 1.02, "jaw": 1.02, "chin": 0.98, "nose_w": 1.02, "nose_len": 1.08, "lips": 0.92, "cheek": 1.0,
+          "brow": 1.05, "eyes": "#4A3524", "age": 0.8}}
+    },
+    "galego": {
+      "name": "Galego",
+      "full_name": "Baltasar Nogueira, o Galego",
+      "role": "Dono do ferro-velho do Porto Novo, 61 anos",
+      "color": "#C9A27A",
+      "appearance": {"skin": "#F1C9A5", "hair": "short", "hair_color": "#E6E2DC", "outfit": "social",
+        "top": "#EDE6D6", "bottom": "#6A5B4A", "shoes": "#4A3626", "height": 0.98, "build": 1.08,
+        "facial_hair": "beard", "extras": ["belt", "glasses"],
+        "face": {"width": 1.03, "jaw": 1.0, "chin": 1.0, "nose_w": 1.0, "nose_len": 1.12, "lips": 0.9, "cheek": 1.02,
+          "brow": 1.1, "eyes": "#5B6B72", "age": 0.95}}
+    },
+    "marlene": {
+      "name": "Dona Marlene",
+      "full_name": "Marlene Couto",
+      "role": "Vende pastel na Feira do Elevado, mãe do Cauê, 47 anos",
+      "color": "#F0B35E",
+      "appearance": {"skin": "#8D5A3B", "hair": "wrap", "hair_color": "#3C7F8C", "outfit": "casual",
+        "top": "#E9E3D2", "bottom": "#4A3F4C", "shoes": "#5A4636", "height": 0.94, "build": 1.1,
+        "extras": ["apron", "earrings"], "apron_color": "#B8332A",
+        "face": {"fem": 1.0, "width": 1.02, "jaw": 0.98, "chin": 0.96, "nose_w": 1.08, "lips": 1.08, "cheek": 1.1, "brow": 0.9,
+          "eyes": "#22140B", "age": 0.45}}
+    },
+    "caue": {
+      "name": "Cauê",
+      "full_name": "Cauê Couto",
+      "role": "Aprendiz no ferro-velho há dois meses, 19 anos",
+      "color": "#9BD08C",
+      "appearance": {"skin": "#7A4B2E", "hair": "curly", "hair_color": "#120C08", "outfit": "casual",
+        "top": "#D08A2E", "bottom": "#2F3A4A", "shoes": "#3A3F47", "height": 1.01, "build": 0.86,
+        "face": {"width": 0.95, "jaw": 0.95, "nose_w": 1.06, "nose_len": 0.95, "lips": 1.1, "cheek": 0.98,
+          "eyes": "#22140B", "age": 0.0}}
+    },
+    "nilo": {
+      "name": "Nilo",
+      "full_name": "Nilo Fontes",
+      "role": "Encarregado do ferro-velho, opera a prensa, 48 anos",
+      "color": "#D98A6A",
+      "appearance": {"skin": "#C99A74", "hair": "short", "hair_color": "#3A3230", "outfit": "casual",
+        "top": "#7A3B2A", "bottom": "#2F3036", "shoes": "#2A211B", "height": 0.98, "build": 1.2,
+        "facial_hair": "mustache", "extras": ["belt"],
+        "face": {"width": 1.06, "jaw": 1.08, "chin": 1.02, "nose_w": 1.1, "lips": 0.95, "cheek": 1.04, "brow": 1.1,
+          "eyes": "#3A2A1C", "age": 0.5}}
+    },
+    "celio": {
+      "name": "Célio",
+      "full_name": "Célio Barros",
+      "role": "Segurança do ferro-velho, 41 anos",
+      "color": "#B9B09A",
+      "appearance": {"skin": "#E8BE98", "hair": "buzz", "hair_color": "#4A3228", "outfit": "casual",
+        "top": "#23282E", "bottom": "#3B4760", "shoes": "#1A1A1A", "height": 1.02, "build": 1.15,
+        "facial_hair": "beard",
+        "face": {"width": 1.03, "jaw": 1.08, "chin": 1.05, "nose_len": 1.04, "brow": 1.08, "eyes": "#4E5A3A", "age": 0.4}}
+    },
+    "italo": {
+      "name": "Ítalo",
+      "full_name": "Ítalo Reis",
+      "role": "Segurança do ferro-velho, 26 anos",
+      "color": "#A6B8C4",
+      "appearance": {"skin": "#A9714B", "hair": "short", "hair_color": "#17110C", "outfit": "casual",
+        "top": "#5E6B4A", "bottom": "#4A5C7A", "shoes": "#D9D9D9", "height": 1.04, "build": 1.04,
+        "face": {"width": 0.99, "jaw": 1.03, "nose_w": 1.04, "lips": 1.04, "eyes": "#2E1D12", "age": 0.1}}
+    },
+    "dirceu": {
+      "name": "Seu Dirceu",
+      "full_name": "Dirceu Alves",
+      "role": "Porteiro do ferro-velho, 58 anos",
+      "color": "#C4B99A",
+      "appearance": {"skin": "#6B4229", "hair": "short", "hair_color": "#9C978F", "outfit": "casual",
+        "top": "#6F8C8A", "bottom": "#4A4E57", "shoes": "#3A2A1E", "height": 0.95, "build": 0.98,
+        "facial_hair": "mustache", "extras": ["cap", "belt"],
+        "face": {"width": 0.99, "nose_w": 1.12, "nose_len": 1.02, "lips": 1.04, "cheek": 0.95, "brow": 1.04,
+          "eyes": "#2A1A10", "age": 0.75}}
+    },
     "central": {
       "name": "Central (rádio)",
       "full_name": "Central de Operações",

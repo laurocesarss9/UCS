@@ -132,14 +132,15 @@ static func container(b: CellBatcher, xf: Transform3D, col: Color, open: bool, r
 	b.box_shape(xf * Vector3(0, h.y, 0), CONTAINER, xf.basis)
 
 
-## Carcaça: sem rodas, sem vidros, capô aberto num buraco escuro, teto às vezes amassado.
-static func shell(b: CellBatcher, xf: Transform3D, col: Color, rng: RandomNumberGenerator) -> void:
+## Carcaça: sem rodas, sem vidros, capô aberto num buraco escuro, teto às vezes amassado. `fresh` é a que chegou há pouco:
+## tem cor dos dois lados e o porta-malas de verdade, aberto à espera de uma tampa que se mexa.
+static func shell(b: CellBatcher, xf: Transform3D, col: Color, rng: RandomNumberGenerator, fresh: bool = false) -> void:
 	var p := PropBuilder.P.new(b.mb("prop", xf.origin), xf)
 	var w := SHELL.x
 	var l := SHELL.z
 	var c := paint(col, Materials.K_MATTE)
-	var worn := paint(col.lerp(RUST, rng.randf_range(0.45, 0.8)), Materials.K_MATTE)
-	var crush := rng.randf_range(0.0, 0.16)
+	var worn := paint(col.lerp(RUST, rng.randf_range(0.45, 0.8) * (0.2 if fresh else 1.0)), Materials.K_MATTE)
+	var crush := 0.0 if fresh else rng.randf_range(0.0, 0.16)
 	p.box(Vector3(0, 0.12, 0), Vector3(w - 0.16, 0.24, l - 0.3), DARK)
 	for sx: float in [-1.0, 1.0]:
 		p.box(Vector3(sx * (w * 0.5 - 0.05), 0.46, 0), Vector3(0.1, 0.44, l - 0.1), c if sx > 0.0 else worn)
@@ -149,7 +150,10 @@ static func shell(b: CellBatcher, xf: Transform3D, col: Color, rng: RandomNumber
 	p.box(Vector3(0, 0.46, l * 0.5 - 0.08), Vector3(w, 0.44, 0.14), c)
 	p.box(Vector3(0, 0.36, -l * 0.5 + 0.62), Vector3(w - 0.24, 0.24, 0.95), DARK)
 	p.box_r(Vector3(0, 0.66, -l * 0.5 + 0.98), Vector3(w - 0.12, 0.035, 0.42), Basis(Vector3.RIGHT, 0.1), worn)
-	p.box(Vector3(0, 0.67, l * 0.5 - 0.46), Vector3(w - 0.06, 0.04, 0.82), c)
+	if fresh:
+		p.box(Vector3(0, 0.46, l * 0.5 - 0.86), Vector3(w - 0.18, 0.42, 0.04), DARK)
+	else:
+		p.box(Vector3(0, 0.67, l * 0.5 - 0.46), Vector3(w - 0.06, 0.04, 0.82), c)
 	p.box(Vector3(0, 0.34, 0.35), Vector3(w - 0.2, 0.2, 1.9), paint(col.darkened(0.75), Materials.K_MATTE))
 	# colunas e teto
 	var top := SHELL.y - 0.05 - crush

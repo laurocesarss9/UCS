@@ -16,6 +16,7 @@ var combat: CombatHud
 var drive: DriveHud
 var road: RoadHud
 var struggle: StruggleHud
+var watch: WatchHud
 var world: World
 
 var _objective_box: PanelContainer
@@ -80,6 +81,9 @@ func _ready() -> void:
 	drive = DriveHud.new()
 	add_child(drive)
 	move_child(drive, 4)
+	watch = WatchHud.new()
+	add_child(watch)
+	move_child(watch, 5)
 	struggle = StruggleHud.new()
 	add_child(struggle)
 	EventBus.notification_requested.connect(notify)

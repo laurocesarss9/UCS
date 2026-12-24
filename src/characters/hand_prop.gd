@@ -8,7 +8,7 @@ extends BoneAttachment3D
 
 const MUZZLE := Vector3(0.0, -0.27, -0.06)      # boca da arma, no referencial da mão
 
-const LOADS := ["caixa", "saco", "caixote"]
+const LOADS := ["caixa", "saco", "caixote", "placas"]
 const IN_ARMS := Vector3(0.0, -0.05, -0.3)      # onde a carga se apoia nos antebraços, a partir do osso do peito
 
 static var _cache: Dictionary = {}
@@ -51,6 +51,8 @@ static func mesh_for(kind: String) -> ArrayMesh:
 			_sack(mb)
 		"caixote":
 			_fish_crate(mb)
+		"placas":
+			_plates(mb)
 		_:
 			push_warning("[HandProp] objeto desconhecido: %s" % kind)
 			_card(mb)
@@ -118,6 +120,18 @@ static func _fish_crate(mb: MeshBuilder) -> void:
 	for k in 4:
 		var xf := Transform3D(Basis(Vector3.UP, 0.25 * (k - 1.5)) * Basis(Vector3.RIGHT, 0.12), c + Vector3(0.0, 0.092, -0.105 + 0.07 * k))
 		mb.add_rounded_box(xf, Vector3(0.36, 0.045, 0.06), 0.022, fish.lerp(ice, 0.15 * (k % 2)), 2)
+
+
+## Pilha de placas de carro, tortas umas sobre as outras.
+static func _plates(mb: MeshBuilder) -> void:
+	for k in 14:
+		var c := IN_ARMS + Vector3(0.018 * sin(k * 2.1), 0.03 + 0.014 * k, 0.015 * cos(k * 1.7))
+		var xf := Transform3D(Basis(Vector3.UP, 0.11 * sin(k * 3.3)), c)
+		mb.add_box_xf(xf, Vector3(0.4, 0.009, 0.13), Color(0.9, 0.91, 0.92, Materials.K_METAL) if k % 5 != 3 else Color(0.62, 0.64, 0.66, Materials.K_METAL))
+		mb.add_box_xf(xf * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, 0.055)), Vector3(0.4, 0.0105, 0.024), Color(0.1, 0.22, 0.55, Materials.K_PAINT))
+		if k == 13:                          # a de cima mostra os caracteres
+			for i in 7:
+				mb.add_box_xf(xf * Transform3D(Basis.IDENTITY, Vector3(-0.15 + 0.05 * i, 0.0052, -0.012)), Vector3(0.028, 0.002, 0.066), Color(0.08, 0.08, 0.09, Materials.K_MATTE))
 
 
 ## Boca da arma no mundo (clarão e rastro do disparo).

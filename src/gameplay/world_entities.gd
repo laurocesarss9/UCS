@@ -1,6 +1,6 @@
 class_name WorldEntities
 extends Node3D
-## Entidades interativas do mapa: personagens da história, portas, evidências e veículos com nome próprio
+## Entidades interativas do mapa: personagens da história, portas, evidências, máquinas e veículos com nome próprio
 ## (os de missão e as viaturas que Ventura pode dirigir). Tudo é criado a partir do CityLayout (dados do mapa), registrado no WorldRegistry
 ## (as missões localizam alvos por ID) e persistido no salvamento.
 
@@ -8,6 +8,7 @@ var npcs: Dictionary = {}       # id -> NPC
 var doors: Dictionary = {}      # id -> Door
 var evidence: Dictionary = {}   # id -> EvidencePickup
 var vehicles: Dictionary = {}   # id -> Vehicle
+var machines: Dictionary = {}   # id -> PressLine
 
 var _door_markers: Dictionary = {}
 var _accum := 0.0
@@ -65,6 +66,12 @@ func spawn(layout: CityLayout) -> void:
 		v.set_present(not bool(car.get("hidden", false)))
 		vehicles[v.vehicle_id] = v
 		WorldRegistry.register_entity(v.vehicle_id, v)
+	for piece in layout.pieces:
+		if piece.has("line"):
+			var m := PressLine.new()
+			add_child(m)
+			m.setup(piece)
+			machines[m.line_id] = m
 
 
 func npc(id: String) -> NPC:
@@ -77,6 +84,10 @@ func door(id: String) -> Door:
 
 func vehicle(id: String) -> Vehicle:
 	return vehicles.get(id, null)
+
+
+func machine(id: String) -> PressLine:
+	return machines.get(id, null)
 
 
 func _process(delta: float) -> void:
@@ -162,4 +173,6 @@ func reset_to_layout(layout: CityLayout) -> void:
 				dd.set_open(false, true)
 	for id: String in vehicles:
 		(vehicles[id] as Vehicle).reset()
+	for id: String in machines:
+		(machines[id] as PressLine).reset()
 	sync_collected()

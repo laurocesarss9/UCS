@@ -39,7 +39,7 @@
 		{"type": "planter", "at": [-34, 15.4], "to": [-30, 15.4], "every": 4}, {"type": "planter", "at": [33, 15.4], "to": [37, 15.4], "every": 4}
 	],
 	"posts": [
-		{"trade": "feirante", "at": [-30.6, -3.45], "to": [-20.4, -3.45], "every": 10.2, "yaw": 0, "shifts": [[6, 13], [13, 20]]},
+		{"trade": "feirante", "at": [-30.6, -3.45], "yaw": 0, "shifts": [[6, 13], [13, 20]]},
 		{"trade": "feirante", "at": [-5.1, -3.45], "to": [5.1, -3.45], "every": 10.2, "yaw": 0, "shifts": [[6, 13], [13, 20]]},
 		{"trade": "feirante", "at": [20.4, -3.45], "to": [30.6, -3.45], "every": 10.2, "yaw": 0, "shifts": [[6, 13], [13, 20]]},
 		{"trade": "feirante", "at": [-30.6, 3.45], "to": [-20.4, 3.45], "every": 10.2, "yaw": 180, "shifts": [[6, 13], [13, 20]]},

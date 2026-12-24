@@ -12,7 +12,7 @@ signal footstep(left: bool)
 
 const BLEND_RATE := 9.0
 const UPPER_POSES := ["arms_crossed", "phone", "hands_up", "cuffed", "resist", "talk", "point", "radio", "umbrella",
-	"halt", "hands_head", "palms", "film", "search", "cuffing", "peek", "grab", "bandage", "carry", "carry_reach", "window", "work"]
+	"halt", "hands_head", "palms", "film", "search", "cuffing", "peek", "grab", "bandage", "carry", "carry_reach", "window", "work", "wristwatch"]
 const FULL_POSES := ["sit", "sit_floor", "kneel", "tend", "dance", "tired", "cower", "wounded", "sit_cuffed", "stunned",
 	"drive", "ride", "ride_cuffed"]
 const ARM_LAYERS := ["armed", "aim", "aim_one", "ready_high", "reload"]
@@ -387,6 +387,12 @@ func _pose_target(p: String, breathe: float) -> Dictionary:
 			return {
 				HumanoidMesh.UARM_R: _q(0.25, -0.25, 0.55), HumanoidMesh.LARM_R: _q(2.35, 0.0, 0.25),
 				HumanoidMesh.HEAD: _q(0.08, 0.0, 0.12),
+			}
+		"wristwatch":
+			# olhando as horas no pulso
+			return {
+				HumanoidMesh.UARM_L: _q(0.62, 0.35, 0.1), HumanoidMesh.LARM_L: _q(1.6, 0.0, 0.95),
+				HumanoidMesh.NECK: _q(-0.16, 0.08), HumanoidMesh.HEAD: _q(-0.34, 0.16),
 			}
 		"radio":
 			return {

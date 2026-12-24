@@ -26,10 +26,15 @@ static func exam(evidence: String) -> Dictionary:
 	return (data().exames as Dictionary).get(evidence, {})
 
 
+## As frases de um relato que valem nesta partida: as que têm "se" dependem do que Ventura viu ou fez.
+static func excerpts(evidence: String) -> Array:
+	return (exam(evidence).get("trechos", []) as Array).filter(func(s: Dictionary) -> bool:
+		return not s.has("se") or Util.check_condition(s.se, GameState.flags))
+
+
 ## O que dá para anotar numa evidência: pontos de um objeto ou gravação, trechos de um relato.
 static func points(evidence: String) -> Array:
-	var e := exam(evidence)
-	return (e.get("pontos", []) as Array) + (e.get("trechos", []) as Array).filter(func(s: Dictionary) -> bool: return s.has("id"))
+	return (exam(evidence).get("pontos", []) as Array) + excerpts(evidence).filter(func(s: Dictionary) -> bool: return s.has("id"))
 
 
 static func has_note(evidence: String, point: String) -> bool:

@@ -1,7 +1,7 @@
 extends Node
 ## Máquina de objetivos das missões (data/missions/*.json).
 ##
-## Tipos de objetivo: goto, talk, interact, collect, cinematic, wait, confront.
+## Tipos de objetivo: goto, talk, interact, collect, cinematic, wait, confront, watch.
 ## Cada objetivo pode ter: "requires" (condição por flags), "on_start"/"on_complete"
 ## (listas de ações), "npc_dialogues" (conversas opcionais: {dialogue, evidence, if, then: [ações]}),
 ## "checkpoint" (autosave).
@@ -10,6 +10,9 @@ extends Node
 ## "confront" entrega o objetivo a uma operação (StoryFight, data/police/operacoes.json): ela diz o que
 ## a HUD pede a cada momento (set_hint) e avisa o fim. Se Ventura cair, a missão roda "on_retry", leva o
 ## jogador a "retry_at" e volta ao objetivo "retry"; um jogo salvo no meio da operação também recomeça dali.
+##
+## "watch" o entrega a uma vigia (StoryWatch, data/police/vigias.json), que também diz o que a HUD pede e avisa o fim;
+## salva no meio, recomeça do início.
 ##
 ## "goto" com "car" (id da viatura): longe do destino e a pé, a HUD aponta para ela ("car_text"). Com "on_foot", só vale
 ## chegar a pé: quem para na porta recebe "park_text". Dá para ir de qualquer jeito, inclusive andando.
@@ -25,6 +28,7 @@ signal mission_completed(mission_id: String, summary: Dictionary)
 
 const DIR := "res://data/missions"
 const STATE_ACTIONS := ["set_flag", "rep", "xp", "item", "evidence", "notify", "set_chapter"]
+const GUIDED := ["confront", "watch"]      # objetivos conduzidos por um módulo, que diz o que pedir (set_hint)
 const CAR_FROM := 70.0              # destino mais longe que isto: vale a pena ir de viatura (m)
 
 var missions: Dictionary = {}
@@ -51,6 +55,7 @@ func _ready() -> void:
 	EventBus.evidence_collected.connect(_on_evidence_collected)
 	EventBus.cinematic_finished.connect(_on_cinematic_finished)
 	EventBus.operation_finished.connect(_on_operation_finished)
+	EventBus.watch_finished.connect(_on_watch_finished)
 
 
 func reload_data() -> void:
@@ -132,7 +137,7 @@ func is_target_active(target_id: String) -> bool:
 			return obj.get("target") == target_id
 		"collect":
 			return (obj.get("targets", []) as Array).has(target_id) and not collected.has(target_id)
-		"confront":
+		"confront", "watch":
 			return target_id != "" and str(_hint.get("target", "")) == target_id
 	return false
 
@@ -142,7 +147,7 @@ func objective_text(obj: Dictionary = {}) -> String:
 	if obj.is_empty():
 		obj = current_objective()
 	var text := str(obj.get("text", ""))
-	if obj.get("type") == "confront" and str(_hint.get("text", "")) != "" and obj.get("id") == current_objective().get("id"):
+	if obj.get("type") in GUIDED and str(_hint.get("text", "")) != "" and obj.get("id") == current_objective().get("id"):
 		return str(_hint["text"])
 	if _leg != "" and obj.get("type") == "goto" and obj.get("id") == current_objective().get("id"):
 		return str(obj.get("car_text", "Entre na viatura")) if _leg == "entrar" else str(obj.get("park_text", "Pare a viatura e desça"))
@@ -168,7 +173,7 @@ func get_waypoints() -> Array[Dictionary]:
 			var area: Variant = WorldRegistry.get_target_position(str(obj.get("area", "")))
 			if area != null:
 				out.append({"position": area, "kind": "area", "radius": float(obj.get("area_radius", 25.0))})
-		"confront":
+		"confront", "watch":
 			var target := str(_hint.get("target", ""))
 			var at: Variant = WorldRegistry.get_target_position(target) if target != "" else null
 			if at != null:
@@ -313,6 +318,8 @@ func _enter_objective(index: int) -> void:
 		EventBus.mission_action.emit({"action": "play_cinematic", "id": str(obj.get("cinematic", "")), "blocking": true})
 	elif obj.get("type") == "confront":
 		EventBus.mission_action.emit({"action": "confront", "id": str(obj.get("operation", ""))})
+	elif obj.get("type") == "watch":
+		EventBus.mission_action.emit({"action": "watch", "id": str(obj.get("watch", ""))})
 	elif obj.get("type") == "collect" and _collected_count(obj) >= (obj.get("targets", []) as Array).size():
 		_complete_objective.call_deferred()
 
@@ -412,6 +419,12 @@ func _on_cinematic_finished(cinematic_id: String) -> void:
 func _on_operation_finished(operation_id: String, how: String) -> void:
 	var obj := current_objective()
 	if how != "" and obj.get("type") == "confront" and str(obj.get("operation", "")) == operation_id:
+		_complete_objective()
+
+
+func _on_watch_finished(watch_id: String) -> void:
+	var obj := current_objective()
+	if obj.get("type") == "watch" and str(obj.get("watch", "")) == watch_id:
 		_complete_objective()
 
 

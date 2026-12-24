@@ -1,7 +1,8 @@
 class_name MissionDirector
 extends Node
 ## Executa as ações de mundo pedidas pelas missões e cinemáticas (EventBus.mission_action):
-## cinemáticas, clima, hora, teletransporte, fade, portas, NPCs, viaturas, parceiro, música e rádio.
+## cinemáticas, clima, hora, teletransporte, fade, portas, máquinas, NPCs, viaturas, parceiro, música e rádio; e põe em
+## andamento a operação ou a vigia de um objetivo.
 ## O MissionManager resolve as ações de estado (flags, reputação, XP, itens).
 
 var world: World
@@ -12,6 +13,7 @@ var crowd: Crowd
 var cinematics: CinematicPlayer
 var police: PoliceDirector
 var operation: StoryFight = null     # operação em andamento (objetivo "confront")
+var watch: StoryWatch = null         # vigia em andamento (objetivo "watch")
 
 
 func setup(w: World, p: Player, cam: CameraRig, ents: WorldEntities, c: Crowd, cin: CinematicPlayer) -> void:
@@ -75,6 +77,10 @@ func run_action(a: Dictionary) -> void:
 				police.partner.talk.tell_story(key, MissionManager.active_mission().get("conversas", {}).get(key, []))
 		"confront":
 			_start_operation(str(a.get("id", "")))
+		"watch":
+			_start_watch(str(a.get("id", "")))
+		"prensa":
+			_press(a)
 		"music":
 			AudioManager.play_music(str(a.get("name", "")), float(a.get("fade", 2.0)))
 		"stop_music":
@@ -121,11 +127,38 @@ func _start_operation(id: String) -> void:
 	operation = StoryFight.start(self, id)
 
 
-## Encerra a operação em andamento, sem consequências (fim da partida, novo jogo).
+func _start_watch(id: String) -> void:
+	if watch != null and is_instance_valid(watch):
+		watch.cancel()
+	watch = StoryWatch.start(self, id)
+
+
+## Encerra a operação e a vigia em andamento, sem consequências (fim da partida, novo jogo).
 func reset() -> void:
 	if operation != null and is_instance_valid(operation):
 		operation.cancel()
 	operation = null
+	if watch != null and is_instance_valid(watch):
+		watch.cancel()
+	watch = null
+
+
+## {"action":"prensa","id":..., "modo": "tampa" (só ela trabalha) | "fila" (os carros entram: "primeiro", "intervalo", em
+##  segundos) | "parada" ("entraram": quantos carros já foram, "alguem": há gente no último) | "nova"}
+func _press(a: Dictionary) -> void:
+	var m := entities.machine(str(a.get("id", "")))
+	if m == null:
+		push_warning("[MissionDirector] Máquina inexistente: %s" % str(a.get("id", "")))
+		return
+	match str(a.get("modo", "")):
+		"tampa":
+			m.run(float(a.get("primeiro", 1.0)), float(a.get("intervalo", 4.0)), true)
+		"fila":
+			m.run(float(a.get("primeiro", 30.0)), float(a.get("intervalo", 12.0)))
+		"parada":
+			m.leave_stopped(int(a.get("entraram", 0)), bool(a.get("alguem", false)))
+		_:
+			m.reset()
 
 
 func _teleport(a: Dictionary) -> void:

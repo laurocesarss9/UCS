@@ -1,0 +1,61 @@
+{
+	"_doc": "Vigias da história (StoryWatch, objetivo \"watch\"). Pontos [u, v] ou [u, v, altura] a partir do centro do pátio 'patio'; 'portao' começa aberto. 'relogio': que horas são em cada segundo da cena. 'elenco': quem aparece (personagem de characters.json, ou npc da história); sem 'posto', ainda está fora de vista. 'momentos': em (segundo), quem + posto/olhar/anda/pose/leva/some, falas, som + onde, acoes; 'sempre' vale mesmo depois que a polícia é notada. 'fatos': quem ou onde olhar, de/ate (janela), segundos de olhar, flag, nota; com 'contado', o parceiro conta o que se perdeu.",
+	"portao_galego": {
+		"patio": "desmanche", "bairro": "porto", "portao": "portao_desmanche",
+		"lugar": {"alvo": "vigia_feira", "raio": 8.5, "texto": "Observe o portão do ferro-velho, sem chamar atenção", "volta": "Volte para a mesa da feira: de lá se vê o portão"},
+		"relogio": [[0, 8.6], [84, 9.0], [118, 9.06]],
+		"fim": 116,
+		"atencao": {"centro": [-14, 24.5], "perto": 8.5, "longe": 15, "flag": "vigia_visto",
+			"aviso": ["pacheco", "Devagar, novato. O porteiro já olhou pra cá duas vezes."],
+			"dentro": ["pacheco", "Endoidou? Sem plano ninguém entra ali. Fica do meu lado."],
+			"notado": [
+				{"quem": "dirceu", "falas": [["dirceu", "Ô, de dentro! Fecha isso aqui!"]], "anda": [[-15.4, 24.4], [-14.6, 21.6], [-10, 12]], "passo": 2.4, "some": true},
+				{"quem": "caue", "anda": [[-10, 8]], "passo": 2.0, "some": true},
+				{"quem": "celio", "anda": [[-8, 8]], "passo": 2.0, "some": true},
+				{"quem": "italo", "anda": [[-5, 13]], "passo": 2.0, "some": true},
+				{"falas": [["pacheco", "Pronto. Viram a gente. O que der pra saber agora é de ouvido."]], "acoes": [{"action": "door", "id": "portao_desmanche", "locked": true}]}
+			]},
+		"elenco": {
+			"dirceu": {"personagem": "dirceu", "posto": [-19.2, 24.3], "olhar": [-19.2, 34], "pose": "arms_crossed"},
+			"italo": {"personagem": "italo"},
+			"celio": {"personagem": "celio"},
+			"caue": {"npc": "npc_caue"}
+		},
+		"momentos": [
+			{"em": 0.5, "falas": [["pacheco", "Come devagar. Polícia comendo pastel em feira é a coisa mais normal do mundo."], ["ventura", "E o que a gente tá esperando, sargento?"], ["pacheco", "A mesma coisa que eles. Olha o porteiro."]]},
+			{"em": 6, "quem": "dirceu", "olhar": [-19.2, 34], "pose": "wristwatch"},
+			{"em": 9.5, "quem": "dirceu", "olhar": [-45, 28], "pose": "idle"},
+			{"em": 15, "quem": "dirceu", "olhar": [20, 30]},
+			{"em": 20, "quem": "dirceu", "olhar": [-19.2, 34], "pose": "wristwatch"},
+			{"em": 24, "quem": "dirceu", "olhar": [-45, 28], "pose": "arms_crossed"},
+			{"em": 31, "quem": "italo", "posto": [-22, 10.8], "leva": "placas", "anda": [[-19.5, 12.6], [-13.4, 14.2]], "andando": "carry", "pose": "carry", "olhar": [-14, 24], "passo": 1.15},
+			{"em": 40, "quem": "dirceu", "olhar": [-13.4, 14.2], "pose": "idle"},
+			{"em": 43, "quem": "italo", "anda": [[-4.6, 13.6]], "andando": "carry", "pose": "carry", "passo": 1.15, "some": true},
+			{"em": 47, "quem": "dirceu", "olhar": [-19.2, 34], "pose": "arms_crossed"},
+			{"em": 54, "quem": "caue", "posto": [-7.6, 9.6], "anda": [[-10.2, 13.6], [-13.5, 22.2]], "passo": 1.25, "olhar": [-20.4, 55.3]},
+			{"em": 61, "quem": "celio", "posto": [-8.4, 10], "anda": [[-10.6, 14], [-12.9, 21.5]], "passo": 1.5, "pose": "grab", "olhar": [-13.5, 22.4]},
+			{"em": 73.5, "quem": "caue", "anda": [[-10.8, 13.4], [-8, 7]], "passo": 1.2, "some": true},
+			{"em": 74, "quem": "celio", "anda": [[-10.4, 13.8], [-7.6, 8]], "passo": 1.2, "some": true},
+			{"em": 84, "som": "telefone_toca", "onde": [-19.2, 24.3, 1.0], "volume": 5, "alcance": 60, "sempre": true},
+			{"em": 86.5, "quem": "dirceu", "olhar": [-14, 40], "pose": "phone", "leva": "celular"},
+			{"em": 95, "quem": "dirceu", "olhar": [-14, 12], "pose": "idle", "solta": "celular"},
+			{"em": 96.5, "quem": "dirceu", "anda": [[-15.4, 24.4], [-14.6, 21.6], [-11, 12]], "passo": 3.0, "some": true},
+			{"em": 99.5, "acoes": [{"action": "door", "id": "portao_desmanche", "locked": true}], "sempre": true},
+			{"em": 101, "acoes": [{"action": "prensa", "id": "prensa_desmanche", "modo": "tampa", "primeiro": 1.5, "intervalo": 2.5}], "sempre": true}
+		],
+		"fatos": [
+			{"id": "porteiro", "quem": "dirceu", "de": 5, "ate": 29, "segundos": 2.4, "flag": "vigia_porteiro", "nota": "o porteiro olha a rua e o relógio",
+				"ao_notar": [["ventura", "Rua, relógio, rua. Ele tá esperando alguém."], ["pacheco", "Um caminhão que ficou no Pátio da Boa Maré. Vai esperar sentado."]]},
+			{"id": "placas", "quem": "italo", "de": 32, "ate": 51, "segundos": 2.0, "flag": "vigia_placas", "nota": "uma pilha de placas de carro",
+				"ao_notar": [["ventura", "Aquilo é placa de carro? Tudo aquilo?"], ["pacheco", "Ferro-velho sério compra carro e dá baixa na placa. Esse guarda."]]},
+			{"id": "caue", "quem": "caue", "de": 56, "ate": 80, "segundos": 2.2, "flag": "vigia_caue", "nota": "o filho da Dona Marlene, lá dentro",
+				"ao_notar": [["ventura", "É ele. O filho da Dona Marlene."], ["pacheco", "E aquela mão no ombro é o motivo de ele não atender o telefone."]]},
+			{"id": "telefone", "quem": "dirceu", "de": 84.5, "ate": 97, "segundos": 2.0, "flag": "vigia_telefone", "nota": "9h em ponto, o telefone do porteiro",
+				"ao_notar": [["ventura", "Nove em ponto."], ["pacheco", "...Nove em ponto."]],
+				"contado": [["pacheco", "Ouviu? Telefone. Nove horas, cravadas."]]},
+			{"id": "prensa", "onde": [22, 2, 5.6], "de": 103, "ate": 115, "segundos": 1.6, "flag": "vigia_prensa", "nota": "portão fechado e a prensa trabalhando",
+				"ao_notar": [["pacheco", "Portão fechado e prensa ligada. Tão comendo a prova, novato."]],
+				"contado": [["pacheco", "Olha a fumaça. Ligaram a prensa. Tão comendo a prova, novato."]]}
+		]
+	}
+}

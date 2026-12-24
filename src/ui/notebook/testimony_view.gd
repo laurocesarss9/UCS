@@ -60,7 +60,7 @@ func show_exam(id: String) -> void:
 		_lines.remove_child(c)
 		c.queue_free()
 	_first = null
-	for s: Dictionary in e.get("trechos", []):
+	for s: Dictionary in CaseFiles.excerpts(id):
 		var row := UITheme.vbox(0)
 		var b := _sentence("— " + str(s.fala))
 		var note := _ink("", 20, UITheme.FONT_REGULAR, Color(0.62, 0.2, 0.16))
@@ -86,7 +86,7 @@ func focus_first() -> void:
 
 ## Escolhe a frase de um ponto, como se tivesse sido clicada (robô e testes).
 func choose(point: String) -> void:
-	var list: Array = CaseFiles.exam(evidence).get("trechos", [])
+	var list := CaseFiles.excerpts(evidence)
 	for i in list.size():
 		if str((list[i] as Dictionary).get("id", "")) == point:
 			(_lines.get_child(i).get_child(0) as Button).pressed.emit()

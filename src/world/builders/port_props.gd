@@ -10,6 +10,7 @@ const GLASS := Color(0.16, 0.24, 0.3, Materials.K_GLASS)
 const RUST := Color(0.4, 0.24, 0.15, Materials.K_MATTE)
 const CONCRETE := Color(0.66, 0.65, 0.61, Materials.K_MATTE)
 const YELLOW := Color(0.92, 0.68, 0.1, Materials.K_PAINT)
+const PRESS_STACK := 4.7                 # altura do escapamento da prensa que trabalha (m)
 const LOADS := ["#8A3B2A", "#2E5E7E", "#4B6B4F", "#A8782C", "#B9B2A0", "#6E2F3A", "#35516B", "#C46A2B", "#D8D5CC", "#2F7F86"]
 
 
@@ -374,7 +375,9 @@ static func stacker(b: CellBatcher, xf: Transform3D, col: Color) -> void:
 # ------------------------------------------------------------------ ferro-velho
 
 ## Prensa de sucata: caixa de aço aberta em cima, tampa levantada pelos pistões e o motor ao lado.
-static func press(b: CellBatcher, xf: Transform3D, col: Color) -> void:
+## Prensa de sucata: a caixa aberta na frente (−Z), por onde os carros entram. Com `live`, a tampa e os braços dela são de
+## quem a faz andar (PressLine).
+static func press(b: CellBatcher, xf: Transform3D, col: Color, live: bool = false) -> void:
 	var p := _p(b, xf)
 	var c := _paint(col, Materials.K_PLASTIC)
 	var low := _paint(col.lerp(YardProps.RUST, 0.5), Materials.K_MATTE)
@@ -383,14 +386,39 @@ static func press(b: CellBatcher, xf: Transform3D, col: Color) -> void:
 		p.box(Vector3(s * 1.5, 1.2, 0), Vector3(0.2, 1.4, 5.4), c)
 		for k in 6:
 			p.box(Vector3(s * 1.62, 1.2, -2.4 + k * 0.96), Vector3(0.08, 1.4, 0.14), low)
-		p.tube(Vector3(s * 1.3, 1.7, 2.2), Vector3(s * 1.2, 3.5, 0.7), 0.1, 0.07, 6, STEEL)
+		if not live:
+			p.tube(Vector3(s * 1.3, 1.7, 2.2), Vector3(s * 1.2, 3.5, 0.7), 0.1, 0.07, 6, STEEL)
 	p.box(Vector3(0, 1.2, 2.6), Vector3(3.2, 1.4, 0.2), c)
-	p.box_r(Vector3(0, 3.0, 1.6), Vector3(2.9, 0.22, 4.4), Basis(Vector3.RIGHT, -0.95), c.darkened(0.1))
+	if not live:
+		p.box_r(Vector3(0, 3.0, 1.6), Vector3(2.9, 0.22, 4.4), Basis(Vector3.RIGHT, -0.95), c.darkened(0.1))
 	p.box(Vector3(2.35, 0.75, 1.4), Vector3(1.1, 1.5, 1.8), YELLOW)
 	p.box(Vector3(2.92, 1.0, 1.0), Vector3(0.05, 0.5, 0.5), DARK)
-	p.tube(Vector3(2.35, 1.5, 2.0), Vector3(2.35, 2.5, 2.0), 0.08, 0.08, 6, DARK)
+	p.tube(Vector3(2.35, 1.5, 2.0), Vector3(2.35, PRESS_STACK if live else 2.5, 2.0), 0.08, 0.08, 6, DARK)
+	if live:                                 # o abafador e as cintas que prendem o cano à parede da caixa
+		p.tube(Vector3(2.35, 2.3, 2.0), Vector3(2.35, 3.3, 2.0), 0.16, 0.16, 10, RUST)
+		p.box(Vector3(1.98, 1.75, 2.0), Vector3(0.75, 0.05, 0.08), STEEL)
 	b.box_shape(xf * Vector3(0, 0.95, 0), Vector3(3.2, 1.9, 5.4), xf.basis)
 	b.box_shape(xf * Vector3(2.35, 0.75, 1.4), Vector3(1.1, 1.5, 1.8), xf.basis)
+
+
+## Esteira de roletes que leva os carros até a prensa: `size.x` de largura, `size.y` de comprimento.
+static func conveyor(b: CellBatcher, xf: Transform3D, size: Vector2, col: Color) -> void:
+	var p := _p(b, xf)
+	var c := _paint(col, Materials.K_PLASTIC)
+	var hw := size.x * 0.5
+	var hl := size.y * 0.5
+	for s: float in [-1.0, 1.0]:
+		p.box(Vector3(s * (hw - 0.06), 0.46, 0), Vector3(0.12, 0.24, size.y), c)
+		p.box(Vector3(s * (hw - 0.06), 0.585, 0), Vector3(0.14, 0.02, size.y), YELLOW)
+		for k in roundi(size.y / 2.2) + 1:
+			var z := lerpf(-hl + 0.15, hl - 0.15, k / roundf(size.y / 2.2))
+			p.box(Vector3(s * (hw - 0.06), 0.17, z), Vector3(0.1, 0.34, 0.12), c.darkened(0.25))
+			p.box(Vector3(s * (hw - 0.06), 0.02, z), Vector3(0.24, 0.04, 0.24), DARK)
+	var rolls := roundi(size.y / 0.45)
+	for k in rolls:
+		var z := -hl + (k + 0.5) * size.y / rolls
+		p.tube(Vector3(-hw + 0.12, 0.52, z), Vector3(hw - 0.12, 0.52, z), 0.07, 0.07, 6, STEEL)
+	b.box_shape(xf * Vector3(0, 0.3, 0), Vector3(size.x, 0.6, size.y), xf.basis)
 
 
 ## Elevador automotivo de duas colunas, com um carro sem rodas em cima.

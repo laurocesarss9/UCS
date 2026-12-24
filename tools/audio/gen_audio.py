@@ -675,6 +675,84 @@ def solda():
     return normalize(fade((arc + pops + hum) * gate, 0.001, 0.05), -5)
 
 
+def prensa_motor():
+    """Bomba hidráulica tocada a diesel, em marcha de trabalho: o motor grave, o canto da bomba e a chapa tremendo."""
+    dur = 4.0
+    x = engine_loop(1050.0, dur, 0.5, 9.0, 0.34, [(44, 18, 1.0), (88, 26, 0.95), (176, 50, 0.6), (620, 200, 0.2)], 1700.0)
+    n = len(x)
+    t = np.arange(n) / SR
+    whine = sum(a * np.sin(2 * np.pi * round(f * dur) / dur * t + p) for f, a, p in ((412.0, 1.0, 0.3), (824.0, 0.5, 1.1), (1236.0, 0.24, 2.0)))
+    whine *= 1.0 + 0.25 * np.sin(2 * np.pi * (6 / dur) * t)
+    rattle = bandpass(noise(n), 1400, 4800) * (0.5 + 0.5 * np.sign(np.sin(2 * np.pi * round(17.5 * dur) / dur * t))) * 0.1
+    return rms_normalize(np.tanh(x / np.std(x) * 0.62 + whine * 0.1 + rattle), -17)
+
+
+def prensa_fecha():
+    """A tampa desce: a bomba força, a chapa cede aos trancos, o vidro estoura e tudo acaba num baque."""
+    dur = 4.6
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    push = np.clip(t / 0.4, 0, 1) * np.clip((3.5 - t) / 0.15, 0, 1)
+    ph = 2 * np.pi * np.cumsum(330.0 - 70.0 * np.clip(t / 3.4, 0, 1)) / SR
+    x = (np.sin(ph) + 0.5 * np.sin(2 * ph) + 0.3 * np.sin(3 * ph)) * push * 0.16
+    for _ in range(26):                                       # a lataria dobrando
+        at = 0.9 + 2.5 * RNG.beta(1.6, 1.1)
+        m = int(RNG.uniform(0.18, 0.5) * SR)
+        k = np.arange(m) / m
+        f = RNG.uniform(140, 420)
+        groan = 2.0 * ((np.cumsum(f * (1.0 + RNG.uniform(-0.35, 0.5) * k)) / SR) % 1.0) - 1.0
+        x_ = bandpass(groan, 260, RNG.uniform(1400, 3200)) * np.hanning(m) ** 0.7 * RNG.uniform(0.2, 0.7)
+        add_at(x, x_, int(at * SR))
+        add_at(x, metal_click(RNG.uniform(380, 1500), RNG.uniform(0.02, 0.05)) * RNG.uniform(0.15, 0.5), int(at * SR))
+    for _ in range(40):                                       # e os vidros
+        m = int(RNG.uniform(0.02, 0.08) * SR)
+        s = np.sin(2 * np.pi * RNG.uniform(3400, 9000) * np.arange(m) / SR) * env_exp(m, m / SR / 4.0)
+        add_at(x, s * RNG.uniform(0.04, 0.16), int((1.25 + RNG.exponential(0.22)) * SR))
+    add_at(x, hollow([(f0 * 0.8, d * 0.7, a) for f0, d, a in STEEL_BOX], 1.1, 3.0) * 1.3, int(3.42 * SR))
+    return normalize(np.tanh(fade(x, 0.02, 0.3) * 0.9), -2)
+
+
+def prensa_para():
+    """Desligada: o motor morre aos poucos, o ar escapa e a tampa descansa."""
+    dur = 2.8
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    rate = 17.5 * np.exp(-t / 0.75)
+    ph = np.cumsum(rate) / SR
+    beat = np.exp(-((ph * 2.0) % 1.0) * 5.0)
+    x = lowpass(noise(n), 260) * beat * np.exp(-t / 1.0) * 5.0
+    whine = np.sin(2 * np.pi * np.cumsum(412.0 * np.exp(-t / 0.8)) / SR) * np.exp(-t / 0.7) * 0.25
+    hiss = bandpass(noise(n), 1800, 7000) * np.clip((t - 0.5) / 0.05, 0, 1) * np.exp(-np.clip(t - 0.5, 0, None) / 0.4) * 0.4
+    x = x + whine + hiss
+    add_at(x, hollow(STEEL_BOX, 0.9) * 0.35, int(1.75 * SR))
+    return normalize(fade(x, 0.004, 0.4), -4)
+
+
+def lata_batida():
+    """Alguém batendo de dentro de um carro: palmadas surdas na lataria."""
+    out = np.zeros(int(1.6 * SR))
+    for at, amp in ((0.0, 1.0), (0.24, 0.85), (0.47, 1.0), (0.86, 0.6)):
+        add_at(out, hollow([(118, 0.09, 1.0), (203, 0.07, 0.8), (331, 0.05, 0.5), (612, 0.03, 0.25)], 0.6, 2.4) * amp * RNG.uniform(0.9, 1.1), int(at * SR))
+    return normalize(fade(lowpass(out, 1500), 0.001, 0.2), -4)
+
+
+def telefone_toca():
+    """Celular simples tocando duas vezes, com a mesa vibrando embaixo."""
+    out = np.zeros(int(3.3 * SR))
+    for ring in (0.0, 1.7):
+        for i, note in enumerate((88, 91, 95, 91, 88, 91, 95, 98)):
+            m = int(0.11 * SR)
+            k = np.arange(m) / SR
+            f = hz(note)
+            s = (np.sin(2 * np.pi * f * k) + 0.35 * np.sin(4 * np.pi * f * k)) * np.clip(k / 0.004, 0, 1) * np.exp(-k / 0.07)
+            add_at(out, s * 0.6, int((ring + i * 0.125) * SR))
+        m = int(1.0 * SR)
+        k = np.arange(m) / SR
+        buzz = np.sign(np.sin(2 * np.pi * 155 * k)) * np.clip(k / 0.02, 0, 1) * np.clip((1.0 - k) / 0.03, 0, 1)
+        add_at(out, bandpass(buzz, 140, 1900) * 0.22, int(ring * SR))
+    return normalize(fade(out, 0.002, 0.05), -5)
+
+
 # ---------------------------------------------------------------- música (original)
 NOTE = {"C": 0, "C#": 1, "D": 2, "D#": 3, "E": 4, "F": 5, "F#": 6, "G": 7, "G#": 8, "A": 9, "A#": 10, "B": 11}
 
@@ -1381,6 +1459,11 @@ CATALOG = {
     "gaivota_3": (lambda: gaivota([(0.0, 980, 0.72, 0.3, 1.0), (0.95, 1020, 0.3, 0.15, 0.5)]), False),
     "conteiner": (conteiner, False),
     "solda": (solda, False),
+    "prensa_motor": (prensa_motor, False),
+    "prensa_fecha": (prensa_fecha, False),
+    "prensa_para": (prensa_para, False),
+    "lata_batida": (lata_batida, False),
+    "telefone_toca": (telefone_toca, False),
     "music_tema_prologo": (tema_prologo, True),
     "music_tema_menu": (tema_menu, True),
     "music_perseguicao": (tema_perseguicao, True),
@@ -1389,7 +1472,7 @@ CATALOG = {
 }
 
 
-LOOPS = ["motor_baixo", "motor_diesel", "motor_alto", "motor_moto", "rodagem", "pneu_canta", "buzina", "sirene_longa"]
+LOOPS = ["motor_baixo", "motor_diesel", "motor_alto", "motor_moto", "rodagem", "prensa_motor", "pneu_canta", "buzina", "sirene_longa"]
 
 
 def calm_start(x):

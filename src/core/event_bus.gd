@@ -38,6 +38,8 @@ signal district_alert(district: String, active: bool)
 ## Operação de missão (StoryFight) encerrada: `how` é o desfecho do confronto, ou "" se ela foi desfeita
 ## sem chegar ao fim.
 signal operation_finished(operation_id: String, how: String)
+## Vigia de missão (StoryWatch) encerrada: o que havia para ver já aconteceu.
+signal watch_finished(watch_id: String)
 
 # --- Estado do jogo ---
 signal game_state_changed(state: String)
