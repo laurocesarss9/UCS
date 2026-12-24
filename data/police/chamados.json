@@ -1,5 +1,5 @@
 {
-  "_doc": "Chamados da Central (src/police/calls). Cada tipo tem título, horário em que faz sentido, falas do rádio, diálogos e desfechos. Nos diálogos, o orador é a chave de uma pessoa da cena; os marcadores {chave.nome}, {chave.o}, {chave.ele}, {chave.Ele}, {chave.dele}, {chave.senhor}, {chave.os}, {chave.um} saem da ficha dela. Escolhas: 'se' exige uma marca da cena ('!marca' = que ela não exista), 'uma_vez' some depois de usada, 'act' é tratado pela cena: 'fim:x' encerra com o desfecho x, 'marca:x' guarda a marca x.",
+  "_doc": "Chamados da Central (src/police/calls). Cada tipo tem título, horário em que faz sentido, falas do rádio, diálogos e desfechos. Nos diálogos, o orador é a chave de uma pessoa da cena; os marcadores {chave.nome}, {chave.o}, {chave.ele}, {chave.Ele}, {chave.dele}, {chave.senhor}, {chave.os}, {chave.um} saem da ficha dela. Escolhas: 'se' exige uma marca da cena ('!marca' = que ela não exista), 'uma_vez' some depois de usada, 'act' é tratado pela cena: 'fim:x' encerra com o desfecho x, 'marca:x' guarda a marca x. Uma variante pode ter 'horas' só dela, um lugar certo ('lugar' = quadra com planta própria, 'em' = pontos nela, 'olha' = para onde a pessoa olha, tudo em metros a partir do centro da quadra) e o ofício de quem está nela ('oficio', 'oficios'). 'no_bairro' troca as falas de um tipo num bairro.",
   "radio": {
     "aceite": ["Central, Carcará 14 a caminho.", "Copiado. Carcará 14 assume essa."],
     "aceite_a_pe": ["Carcará 14, copiado. Tô a pé, chego já.", "Central, Carcará 14 a caminho.", "Copiado. Carcará 14 assume essa."],
@@ -30,7 +30,16 @@
         {"id": "aniversario", "texto": "É aniversário da minha mãe, setenta anos! Setenta, policial. É uma vez na vida."},
         {"id": "roda", "texto": "É o ensaio da roda. Domingo a gente toca na praça, tem que afinar isso hoje."},
         {"id": "time", "texto": "O time subiu, policial! Vinte anos esperando isso. O senhor não torce, não?"},
-        {"id": "emprego", "texto": "Meu irmão assinou carteira hoje. Dois anos parado! Tem que comemorar."}
+        {"id": "emprego", "texto": "Meu irmão assinou carteira hoje. Dois anos parado! Tem que comemorar."},
+        {
+          "id": "ala",
+          "lugar": "barracao",
+          "em": [[-4, 15.5], [5, 16]],
+          "horas": [17, 1],
+          "texto": "É ensaio da ala, policial! O desfile tá chegando, e de dia todo mundo trabalha. Só dá pra juntar o povo agora.",
+          "treme": "a chapa do galpão",
+          "gritos": ["De novo, do refrão!", "Olha o braço, gente! O braço!", "Um, dois, três, gira!", "Canta, que o jurado escuta!"]
+        }
       ],
       "gritos": ["Aumenta, aumenta!", "Essa é boa! Essa é boa!", "Chega mais, que tem bolo!", "Segura o refrão!"],
       "queixa": [
@@ -71,7 +80,7 @@
             "a": {"speaker": "dono", "text": "Opa! Chegou a polícia. {festa}", "next": "hub"},
             "hub": {
               "speaker": "",
-              "text": "O som faz a vitrine do lado tremer. As pessoas param de dançar pra ouvir a conversa.",
+              "text": "O som faz {treme} tremer. As pessoas param de dançar pra ouvir a conversa.",
               "choices": [
                 {"text": "Explicar quem está sendo incomodado e pedir pra baixar", "se": "ouviu", "act": "fim:acordo", "next": "acordo"},
                 {"text": "Pedir com jeito pra baixar", "uma_vez": true, "act": "marca:pediu", "next": "pediu"},
@@ -199,6 +208,68 @@
           "cede": "a",
           "perde": "b",
           "papeis": {"a": {"f": "Vendedora", "m": "Vendedor"}, "b": {"f": "Ambulante", "m": "Ambulante"}}
+        },
+        {
+          "id": "fila",
+          "a": "Eu tô nessa fila desde as quatro da manhã. Agora {b.ele} botou na minha frente um caminhão que chegou não faz uma hora!",
+          "b": "O outro é carga gelada, tem ordem pra passar. Se estragar na minha doca, quem paga sou eu, não é {a.ele}!",
+          "gritos_a": ["Desde as quatro da manhã!", "Eu também tenho prazo!", "Fila é fila!"],
+          "gritos_b": ["É carga gelada!", "A ordem não é minha!", "Grita com o dono da carga!"],
+          "justo": "Cobrar da lista uma resposta de verdade",
+          "justo_fala": "Carga gelada passa na frente, tudo bem. Mas quem espera desde as quatro merece saber até quando. Olha a lista e diz.",
+          "justo_fim": "{a.Ele} entra agora, doca três. E tem banheiro e café lá dentro. Eu devia ter falado isso antes de gritar.",
+          "torto": "Mandar voltar pro caminhão e esperar",
+          "torto_fala": "Quem manda no pátio é {b.ele}. Volta pro caminhão e espera a sua vez.",
+          "torto_fim": "Eu espero. Eu passo a vida esperando. Só queria que alguém dissesse até quando.",
+          "lugar": "armazens",
+          "em": [[7, -12.5], [7, 36], [7, -58]],
+          "horas": [6.5, 19],
+          "cede": "b",
+          "perde": "a",
+          "papeis": {
+            "a": {"f": "Caminhoneira", "m": "Caminhoneiro"},
+            "b": {"f": "Conferente", "m": "Conferente"}
+          },
+          "oficios": {"a": "caminhoneiro", "b": "conferente"}
+        },
+        {
+          "id": "descarga",
+          "a": "Cinco da manhã, todo dia, caixote batendo embaixo da minha janela! Eu trabalho de noite. Eu chego em casa às três.",
+          "b": "A feira abre às seis. Se eu não descarregar às cinco, eu vendo o quê? Vento?",
+          "gritos_a": ["Cinco da manhã!", "Eu também trabalho!", "Três anos sem dormir direito!"],
+          "gritos_b": ["Feira é de manhã!", "Eu acordo às três pra isso!", "Vou vender o quê, vento?"],
+          "justo": "Achar outro lado pra descarregar",
+          "justo_fala": "Descarrega pela rua de cima, no muro do ferro-velho. Ali não tem janela nenhuma. São trinta metros de carrinho a mais.",
+          "justo_fim": "Trinta metros... com o carrinho, dá. Fechado. E leva uma dúzia de laranja, vai. Pelo sono.",
+          "torto": "Dizer que feira é assim mesmo",
+          "torto_fala": "Quem mora do lado de feira acorda com feira. Fecha a janela.",
+          "torto_fim": "A janela tá fechada faz três anos. Obrigad{a.o} por nada.",
+          "lugar": "praca_elevado_3",
+          "em": [[-14.4, 8.3], [14.4, 8.3], [14.4, -8.3]],
+          "horas": [6.5, 19.5],
+          "cede": "b",
+          "perde": "a",
+          "papeis": {"a": {"f": "Moradora", "m": "Morador"}, "b": {"f": "Feirante", "m": "Feirante"}},
+          "oficios": {"b": "feirante"}
+        },
+        {
+          "id": "quadra",
+          "a": "Essa hora é do treino das meninas, tá reservado na associação desde janeiro. Aí {b.ele} me diz que a quadra é de quem chega primeiro.",
+          "b": "A gente bate bola aqui desde que isso era estacionamento! Fui eu que pintei essas linhas. Agora tem que marcar hora?",
+          "gritos_a": ["Tá reservado, olha o papel!", "Daqui a pouco elas chegam!", "Elas também são daqui!"],
+          "gritos_b": ["Quadra é de quem chega!", "Nunca teve isso de reserva!", "Fui eu que pintei essas linhas!"],
+          "justo": "Dividir a quadra no relógio",
+          "justo_fala": "Elas treinam uma hora, vocês entram depois. E a reserva fica pregada no alambrado, pra ninguém ser pego de surpresa.",
+          "justo_fim": "Uma hora a gente espera. ...Aquela goleira delas é boa, hein? Melhor que o nosso.",
+          "torto": "Deixar jogar quem chegou primeiro",
+          "torto_fala": "Quem chegou primeiro joga. Assunto encerrado.",
+          "torto_fim": "E eu digo o quê pra elas? Que papel assinado não vale nada? Elas aprendem rápido, viu.",
+          "lugar": "praca_elevado_1",
+          "em": [[24, 10.2]],
+          "horas": [9, 21.5],
+          "cede": "b",
+          "perde": "a",
+          "papeis": {"a": {"f": "Treinadora", "m": "Treinador"}, "b": {"f": "Jogadora", "m": "Jogador"}}
         }
       ],
       "dialogos": {
@@ -323,7 +394,8 @@
           "texto": "duas caixas de leite e um saco de pão, ainda quente",
           "fala": "É pros meus dois filhos. Fui mandad{suspeito.o} embora mês passado. Pode me levar, mas deixa eu entregar isso antes.",
           "nega": "Comprei. Perdi a nota... comprei, sim.",
-          "obrigado": "Olha... quando o senhor falou de criança em casa, eu fiquei com vergonha de ter chamado."
+          "obrigado": "Olha... quando o senhor falou de criança em casa, eu fiquei com vergonha de ter chamado.",
+          "motivo": "Tem criança em casa"
         },
         {
           "id": "remedio",
@@ -337,7 +409,48 @@
           "texto": "uma caixa de antibiótico infantil e uma receita dobrada",
           "fala": "Olha a receita, pode olhar. É do posto, mas no posto não tem. Minha menina tá com quarenta de febre.",
           "nega": "É meu, é da minha filha. A receita tá aqui.",
-          "obrigado": "Tinha receita, é? Podia ter falado... a gente dava um jeito."
+          "obrigado": "Tinha receita, é? Podia ter falado... a gente dava um jeito.",
+          "motivo": "Tem criança em casa"
+        },
+        {
+          "id": "furadeira",
+          "lugar": "barracao",
+          "em": [[1.5, 17], [-5, 15.5]],
+          "horas": [9, 21],
+          "vitima": "pedestre",
+          "oficio": "aderecista",
+          "papel": {"f": "Aderecista", "m": "Aderecista"},
+          "fome": false,
+          "objeto": "uma furadeira",
+          "titulo": "a furadeira do barracão",
+          "ground": "Estava com a furadeira do barracão",
+          "relato": "Levaram a minha furadeira! Subi a escada pra prender uma pena, desci, e cadê? Sem ela eu não termino o carro, e o desfile não espera.",
+          "onde": "Debaixo da camisa",
+          "texto": "uma furadeira com fita azul no cabo e um nome escrito à caneta",
+          "fala": "Eu ia vender no ferro-velho aqui do lado. Pagam na hora e nunca perguntam de quem é.",
+          "nega": "É minha. Eu faço uns bicos por aqui.",
+          "obrigado": "É ela, olha a fita azul! Vem ver o desfile, policial. Eu guardo um lugar pro senhor."
+        },
+        {
+          "id": "marmita",
+          "lugar": "armazens",
+          "em": [[7, -6], [7, 30], [7, -58]],
+          "horas": [10.5, 15],
+          "vitima": "pedestre",
+          "oficio": "estivador",
+          "papel": {"f": "Estivadora", "m": "Estivador"},
+          "fome": true,
+          "objeto": "uma marmita",
+          "titulo": "a marmita levada do cais",
+          "ground": "Levou a marmita de quem trabalha no cais",
+          "relato": "Levaram a minha marmita! Eu sei, é só uma marmita. Mas é o almoço, e o pote é da minha mãe.",
+          "onde": "Na sacola",
+          "texto": "uma marmita ainda morna, com um nome escrito na tampa",
+          "fala": "Desde ontem que eu não como. Eu ia devolver o pote, juro.",
+          "nega": "É minha. Arroz, feijão e... e alguma coisa.",
+          "motivo": "Era fome mesmo",
+          "obrigado": "Olha o pote, inteirinho. Tava com fome, é? Era só falar. Marmita minha dá pra dois.",
+          "obrigado_pago": "Guarda o seu dinheiro, policial. Se era fome, tá dado. Só o pote é que eu queria de volta, um dia."
         }
       ],
       "direcoes": [
@@ -376,7 +489,7 @@
           "lines": {
             "a": {
               "speaker": "ventura",
-              "text": "Tá aqui o valor do que foi levado. Tem criança em casa, {vitima.senhor}. Por hoje a conta é minha.",
+              "text": "Tá aqui o valor do que foi levado. {motivo}, {vitima.senhor}. Por hoje a conta é minha.",
               "next": "b"
             },
             "b": {"speaker": "vitima", "text": "{obrigado}", "act": "entregou", "next": "end"}
@@ -590,7 +703,7 @@
             "a": {"speaker": "medico", "text": "{avaliacao}", "next": "b"},
             "b": {
               "speaker": "medico",
-              "text": "Pressão no chão, mas tá respondendo. A gente leva pra UPA agora.",
+              "text": "Pressão no chão, mas tá respondendo. A gente leva {pro_hospital} agora.",
               "act": "embarca",
               "next": "end"
             }
@@ -647,6 +760,25 @@
         "Vieram uns caras oferecendo cobre barato. Fio de rua, dava pra ver. Eu não quis nem saber.",
         "Dizem que o ferro-velho do outro lado da linha compra até bueiro. E paga na hora."
       ],
+      "no_bairro": {
+        "porto": {
+          "conversas": [
+            "Aqui já foi só caminhão e rato. Hoje tem feira, tem samba, tem criança de patins. Deixa assim, hein?",
+            "De dia o viaduto faz sombra, de noite faz medo. Falta é gente passando a pé, igual vocês agora.",
+            "Meu avô foi estivador, meu pai foi estivador. Eu vendo café pra estivador. Tá em família.",
+            "O pessoal da base passa aqui pro café. Do Carcará, a pé, é a primeira vez que eu vejo.",
+            "Tem navio que fica três dias, e a gente nunca vê o rosto de quem tá dentro. Eu aceno. Às vezes acenam de volta.",
+            "Vieram medir esses sobrados todos. Dizem que vai ter prédio de vidro. Pra quem mora aqui, ninguém disse nada."
+          ],
+          "rumores": [
+            "Tem um portão na Rua da Alfândega Nova que só abre depois da meia-noite. Entra carro inteiro. Sair, eu nunca vi.",
+            "No ferro-velho pagam na hora e não perguntam de quem é. Eu também não pergunto. Só tô dizendo.",
+            "Vi carro novo, de placa de fora, entrando no ferro-velho antes das seis. Quem é que vende carro novo por quilo?",
+            "Eu confiro lacre faz doze anos. Tem contêiner que chega aqui com lacre novo demais pra viagem que fez.",
+            "Tão oferecendo cabo de cobre aqui na feira, enrolado, bonito. Sobra de obra, dizem. Que obra?"
+          ]
+        }
+      },
       "dialogos": {
         "conversa": {
           "start": "a",
@@ -695,7 +827,8 @@
           "motivo": "ligaram dizendo que tem alguém parado aqui faz uma hora",
           "explica": "Minha filha tá fazendo prova aí em cima. Primeira prova dela. Eu não consegui ir pra casa, só isso.",
           "visto": "Olha pro relógio, olha pra porta. Tá esperando alguém.",
-          "central": "Central, é só uma pessoa esperando alguém. Pode encerrar."
+          "central": "Central, é só uma pessoa esperando alguém. Pode encerrar.",
+          "idade": 36
         },
         {
           "id": "carro",
@@ -714,6 +847,34 @@
           "explica": "Tô descansando. São nove horas de entrega, só parei agora. Sentar virou crime também?",
           "visto": "Esticou a perna, fechou o olho. Isso é cansaço.",
           "central": "Central, é alguém descansando na calçada. Sentar ainda pode."
+        },
+        {
+          "id": "despedida",
+          "lugar": "praca_cais",
+          "em": [[39.2, -6], [39.2, 0], [39.2, 6]],
+          "olha": [53, -45],
+          "horas": [7, 20],
+          "idade": 42,
+          "pose": "idle",
+          "objeto": "",
+          "motivo": "ligaram por causa de alguém parado na beira do cais faz horas, sem falar com ninguém",
+          "explica": "Meu filho embarcou hoje. Primeira viagem, seis meses fora. O navio ainda não saiu. Então eu também não.",
+          "visto": "Não tira o olho do navio. Tá se despedindo de alguém.",
+          "central": "Central, é alguém se despedindo de um navio. Pode encerrar, com calma."
+        },
+        {
+          "id": "caixotes",
+          "lugar": "barracao",
+          "em": [[-1.2, -14.9]],
+          "olha": [-2, -17],
+          "horas": [9, 18],
+          "oficio": "aderecista",
+          "pose": "work",
+          "objeto": "",
+          "motivo": "ligaram dizendo que tem alguém mexendo em caixa no fundo do barracão",
+          "explica": "É madeira pro desfile. A gente compra caixote velho no quilo, e ele vira asa de arara. Quer ver? Tá secando ali do lado do carro.",
+          "visto": "Separa a madeira boa da ruim, sem pressa nenhuma. Isso é gente de barracão trabalhando.",
+          "central": "Central, é o pessoal do barracão separando madeira pro desfile. Nada de errado."
         }
       ],
       "ventura": "Não é nada com {pessoa.os}. Recebemos uma ligação, e eu precisava ver com meus olhos. O que {pessoa.os} tá fazendo aqui?",
@@ -888,7 +1049,7 @@
             },
             "d": {
               "speaker": "vitima",
-              "text": "Um pessoal lá do Porto Novo. Passam na rua inteira, todo dia dez. Eu não falei isso, hein? Mas o senhor resolveu sem gritar. Merecia saber.",
+              "text": "Um pessoal {de_onde}. Passam na rua inteira, todo dia dez. Eu não falei isso, hein? Mas o senhor resolveu sem gritar. Merecia saber.",
               "act": "conta",
               "next": "end"
             },

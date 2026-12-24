@@ -1,6 +1,6 @@
 {
 	"_doc": "Ferro-velho do Galego: pátio murado com oficina, escritório, prensa e pilhas de carcaças. Fechado fora da história (Capítulo 1, parte 2). Metros a partir do centro da quadra: u = leste, v = sul. Ver YardLayout e PlanLayout.",
-	"floor": "yard", "map": "#4A4F56",
+	"floor": "yard", "map": "#4A4F56", "closed": true,
 	"wall": {"height": 3.0, "color": "#A7A294", "band": "#7A3B2C", "band_height": 1.1, "wire": true},
 	"gates": [
 		{"id": "portao_desmanche", "side": "s", "at": -14, "width": 7.0, "height": 2.9, "kind": "correr", "color": "#6E3527", "label": "portão", "masc": true, "locked": true},

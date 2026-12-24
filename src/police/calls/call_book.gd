@@ -33,7 +33,12 @@ static func title(kind: String) -> String:
 
 ## O tipo faz sentido nesta hora? (som alto não é chamado de manhã cedo)
 static func open_at(kind: String, h: float) -> bool:
-	var r: Array = type(kind).get("horas", [0.0, 24.0])
+	return _within(type(kind), h)
+
+
+## "horas": [das, até] do tipo ou da variante; sem isso, a qualquer hora.
+static func _within(d: Dictionary, h: float) -> bool:
+	var r: Array = d.get("horas", [0.0, 24.0])
 	var a := float(r[0])
 	var b := float(r[1])
 	return (h >= a and h < b) if a < b else (h >= a or h < b)
@@ -52,6 +57,20 @@ static func pick(list: Array, topic: String) -> Variant:
 		i = (i + 1 + randi() % (list.size() - 1)) % list.size()
 	_last[topic] = i
 	return list[i]
+
+
+## As variantes de uma cena que cabem na hora `h`, a sorteada na frente: quem escolhe o lugar tenta uma de cada vez.
+static func deal(list: Array, topic: String, h: float) -> Array:
+	var open := list.filter(func(v: Dictionary) -> bool: return _within(v, h))
+	var first: Variant = pick(open, topic)
+	open.erase(first)
+	open.shuffle()
+	return [first] + open if first != null else []
+
+
+## As falas `key` do tipo: as do bairro, se ele tiver as dele ("no_bairro"), ou as de todo lugar.
+static func lines(d: Dictionary, key: String, district: String) -> Array:
+	return ((d.get("no_bairro", {}) as Dictionary).get(district, {}) as Dictionary).get(key, d[key])
 
 
 ## Troca os marcadores; um valor pode conter outros marcadores (o relato da vítima, por exemplo).

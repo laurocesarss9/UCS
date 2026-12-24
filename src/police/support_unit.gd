@@ -123,7 +123,7 @@ func _choose_stop(base: Vector3) -> bool:
 			var stop := Curb.find(traffic, l, clampf(RoadNetwork.project(l, base), low, high), half, low, high, left)
 			var path := _on_foot(base, stop.beside)
 			var cost := stop.cost + base.distance_to(path[0]) + PedGraph.length_of(path)
-			if cost < best:
+			if cost < best and ServiceTrip.has_way_in(layout.streets, l, stop.at):
 				best = cost
 				_lane = l
 				_at = stop.at
@@ -131,7 +131,7 @@ func _choose_stop(base: Vector3) -> bool:
 				_meet = stop.beside
 	if best == INF:
 		return false
-	street = _lane.street()
+	street = _lane.street(_at)
 	_dir = _lane.heading(_at)
 	var right := Vector3(-_dir.z, 0.0, _dir.x)
 	_side = right if _pull >= 0.0 else -right

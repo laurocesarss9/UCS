@@ -238,8 +238,7 @@ func _tip() -> void:
 	_point_area()
 	if _radio_t <= 0.0 and not police.radio_net.is_busy():
 		_radio_t = RADIO_EVERY
-		var way := PoliceDirector.toward(car.forward())
-		words.merge({"sentido": way, "de_sentido": ("da " if way in ["praia", "UPA"] else "do ") + way}, true)
+		words.merge(police.toward(car.position(), car.forward()), true)
 		police.radio("dica", [["central", _pick("dicas")]])
 
 

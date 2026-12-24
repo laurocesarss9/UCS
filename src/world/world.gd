@@ -207,7 +207,8 @@ func _setup_environment(q: Dictionary) -> void:
 	sun.directional_shadow_max_distance = float(q.get("shadow_distance", 80.0))
 	sun.directional_shadow_blend_splits = true
 	sun.shadow_bias = 0.04
-	sun.shadow_normal_bias = 1.2
+	# o de compatibilidade não soma o raio do borrão à folga: com a mesma, o terreno faz listras de sombra em si mesmo
+	sun.shadow_normal_bias = 2.4 if compat else 1.2
 	sun.light_angular_distance = 0.6
 	sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
 	sun.light_cull_mask &= ~CellBatcher.TUNNEL_LAYER

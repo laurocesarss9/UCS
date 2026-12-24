@@ -1,6 +1,6 @@
 {
 	"_doc": "Terminal de Contêineres: pilhas, guindaste de cais e um cargueiro atracado. Metros a partir do centro da quadra: u = leste, v = sul; a beira do cais fica em u = 41. Ver PlanLayout.",
-	"floor": "asphalt", "map": "#4A5058",
+	"floor": "asphalt", "map": "#4A5058", "closed": true,
 	"sides": {"e": "cais"}, "walk": "w",
 	"gates": [
 		{"id": "entrada_terminal", "side": "w", "at": 30, "width": 12, "height": 3.0, "kind": "vao"}

@@ -5,7 +5,7 @@ extends "res://tests/road_test.gd"
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/stop_test.tscn [-- _encosta _conversa ... detalhes]
 
 const CASES := ["_ficha", "_olhar", "_costumes", "_encosta", "_vermelho", "_conversa", "_desfechos", "_suborno", "_desce",
-	"_queixa", "_retem", "_largado", "_interrompe"]
+	"_queixa", "_retem", "_largado", "_interrompe", "_tunel"]
 
 
 func _ready() -> void:
@@ -413,4 +413,20 @@ func _interrompe() -> void:
 		_check(session.crowd.guests.size() == guests, "momento %d: sobrou gente da cena" % moment)
 		_check(not c.tended and not c.trip.needed if c.trip != null else true, "momento %d: o carro ficou preso" % moment)
 		_check(_is_free(), "momento %d: Ventura ficou preso" % moment)
+		await _clean()
+
+
+## No Túnel da Pedra, nos dois sentidos, e em cima do elevado: sem calçada ao lado, encosta na beirada da faixa da
+## direita, e a conversa acontece ali mesmo.
+func _tunel() -> void:
+	for where: Vector3 in [Vector3(487, 4.4, -300), Vector3(481, 4.4, -300), Vector3(620, 7.6, -513)]:
+		world.streamer.ensure_loaded(where)
+		var c := await _stage(where, _find(func(_f: CarFile) -> bool: return true))
+		if c == null or not await _pull_over(c, 100.0):
+			return
+		var p := c.position()
+		var way := world.layout.way_at(p)
+		_check(way != null and way.holds(p) and c.lane.right == null, "de %s: encostou em %s, fora da faixa da direita" % [where, p])
+		_check(await _to_window(), "de %s: não deu para conversar em %s" % [where, p])
+		_check(absf(player.global_position.y - world.layout.floor_at(player.global_position)) < 0.3, "Ventura não está no piso da via, em %s" % player.global_position)
 		await _clean()

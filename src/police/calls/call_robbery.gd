@@ -33,12 +33,7 @@ var _replan := 0.0
 
 
 func choose_place(center: Vector3) -> bool:
-	var list: Array = (def.variantes as Array).duplicate()
-	list.shuffle()
-	var first: Dictionary = CallBook.pick(def.variantes, "variantes")
-	list.erase(first)
-	list.push_front(first)
-	for v: Dictionary in list:
+	for v: Dictionary in CallBook.deal(def.variantes, "variantes", police.hour()):
 		_shop = find_shop(center, v.lugar)
 		if _shop.is_empty() or String(_shop.district) == "sabia":
 			continue
@@ -58,7 +53,8 @@ func compose() -> void:
 	var list: Array = PoliceText.node("apoio/oficiais")
 	_backup = rng.randi() % list.size()
 	_backup_t = rng.randf_range(BACKUP[0], BACKUP[1])
-	words.merge({"na_loja": at_shop(_shop), "loja": String(_shop.title), "apoio": _backup_name()}, true)
+	words.merge({"na_loja": at_shop(_shop), "loja": String(_shop.title), "apoio": _backup_name(),
+		"de_onde": "daqui mesmo, do porto" if district == "porto" else "lá do Porto Novo"}, true)
 
 
 func accept() -> void:

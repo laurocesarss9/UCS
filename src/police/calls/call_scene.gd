@@ -299,7 +299,37 @@ func reason_for(_npc: NPC, _person: PersonFile) -> Dictionary:
 
 # ------------------------------------------------------------------ lugar
 
-## Ponto de calçada (ou beco) plano e alcançável, a uma distância de `center` (`within`: de, até); INF se não houver.
+## O lugar da variante `v` da cena: um dos pontos marcados ("em") da quadra dela ("lugar"), no que fica à distância de
+## sempre, ou uma calçada qualquer. INF se não houver.
+func find_place(center: Vector3, v: Dictionary, ok: Callable = Callable()) -> Vector3:
+	if not v.has("em"):
+		return find_spot(center, ok)
+	var yard := layout.yard(String(v.lugar))
+	var home := layout.ped.nearest(center, 60.0)
+	var spots: Array = v.em
+	var first := rng.randi() % spots.size()
+	for i in spots.size():
+		var at: Array = spots[(first + i) % spots.size()]
+		var p := yard.to_world(float(at[0]), float(at[1]))
+		if _within(p, center, reach) and _walkable(home, layout.ped.nearest(p, 16.0), reach.y):
+			return p
+	return Vector3.INF
+
+
+func _within(p: Vector3, center: Vector3, span: Vector2) -> bool:
+	var d := p.distance_to(center)
+	return d >= span.x and d <= span.y and not crowd.alerts.has(police.world.district_at(p))
+
+
+## Dá para ir a pé de um nó ao outro sem uma volta enorme? (sem calçada perto de quem ouve, vale)
+func _walkable(from: int, to: int, far: float) -> bool:
+	if from < 0:
+		return true
+	var path := layout.ped.find_path(from, to)
+	return not path.is_empty() and PedGraph.length_of(path) <= far * 1.9
+
+
+## Ponto de calçada, largo ou beco plano e alcançável, a uma distância de `center` (`within`: de, até); INF se não houver.
 func find_spot(center: Vector3, ok: Callable = Callable(), within: Vector2 = reach) -> Vector3:
 	var g := layout.ped
 	var home := g.nearest(center, 60.0)
@@ -312,15 +342,13 @@ func find_spot(center: Vector3, ok: Callable = Callable(), within: Vector2 = rea
 		if id < 0 or g.kinds[id] == PedGraph.Kind.CROSS or not _flat(id):
 			continue
 		var p := g.position(id)
-		var d := p.distance_to(center)
-		if d < within.x or d > within.y or crowd.alerts.has(police.world.district_at(p)) or d > ON_FOOT.y and not _near_road(p, OFF_ROAD):
+		if not _within(p, center, within) or p.distance_to(center) > ON_FOOT.y and not _near_road(p, OFF_ROAD):
 			continue
-		if ok.is_valid() and not ok.call(p):
+		var yard := layout.yard_at(p)
+		if yard != null and yard.closed:
 			continue
-		if home >= 0:
-			var path := g.find_path(home, id)
-			if path.is_empty() or PedGraph.length_of(path) > within.y * 1.9:
-				continue
+		if ok.is_valid() and not ok.call(p) or not _walkable(home, id, within.y):
+			continue
 		return p
 	return Vector3.INF
 
@@ -496,7 +524,7 @@ func mark(p: Vector3, options: Dictionary = {}) -> void:
 # ------------------------------------------------------------------ pessoas
 
 ## Cria a ficha e a aparência de alguém da cena (todos adultos). `want`: gender, min_age, max_age,
-## look (campos da aparência), group (jeito de vestir de um bairro).
+## look (campos da aparência), group (jeito de vestir de um bairro), trade (está com a roupa do ofício: Trades).
 func person(key: String, want: Dictionary = {}) -> PersonFile:
 	var group := String(want.get("group", district))
 	var lo := int(want.get("min_age", 19))
@@ -511,6 +539,7 @@ func person(key: String, want: Dictionary = {}) -> PersonFile:
 			(a.extras as Array).erase("hood")
 		elif hi < 57 and String(a.hair_color) in ["#BEB8B0", "#9C978F"]:
 			a.hair_color = Appearance.HAIR_COLORS[i % 4]
+		a = Trades.dress(a, String(want.get("trade", "")), rng.randi())
 		a.merge(want.get("look", {}), true)
 		f = PersonFile.passerby(int(rng.randi()), a, district, layout)
 		if (not want.has("gender") or f.gender == String(want.gender)) and f.age >= lo and f.age <= hi:

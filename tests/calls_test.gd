@@ -16,6 +16,7 @@ const CASES := {
 	"ronda": ["_patrol"],
 	"denuncia": ["_report_observed", "_report_talk", "_report_search", "_report_aboard"],
 	"assalto": ["_robbery_talk", "_robbery_silent", "_robbery_ignored", "_robbery_fight", "_robbery_mistake"],
+	"porto": ["_port_words", "_port_disputes", "_port_theft", "_port_lunch", "_port_noise", "_port_reports", "_port_medical", "_port_patrol"],
 	"promessa": ["_promise"],
 	"central": ["_director"],
 }
@@ -115,8 +116,9 @@ func _put(p: Vector3) -> void:
 
 func _move_away() -> void:
 	var g := world.layout.ped
+	var far := g.nodes_near(player.global_position, 390.0)
 	for i in 40:
-		var p := g.position(randi() % 1500)
+		var p := g.position(far[randi() % far.size()])
 		# fora da pista: parado numa faixa de pedestres, seguraria a viatura que vai embora
 		if p.distance_to(player.global_position) > 130.0 and p.distance_to(player.global_position) < 400.0 and not world.layout.is_carriageway(p.x, p.z):
 			_put(p)
@@ -279,8 +281,11 @@ func _dispute_alone() -> void:
 
 func _hunt(case_id: String) -> CallTheft:
 	var s: CallTheft = await _go("furto", {"variantes": case_id})
-	if s == null:
-		return null
+	return s if s != null and await _start_hunt(s) else null
+
+
+## Ouve a vítima e confere que quem levou e quem se parece com ele estão na rua.
+func _start_hunt(s: CallTheft) -> bool:
 	await _talk(s, "vitima")
 	_check(s.marks.has("descricao"), "a vítima não descreveu")
 	_check(not _choice_text().contains("{"), "marcador sobrando: %s" % _choice_text())
@@ -289,7 +294,7 @@ func _hunt(case_id: String) -> CallTheft:
 	await _seconds(0.5)
 	_check(s._hunt >= 0.0 and s.has("suspeito"), "a busca não começou")
 	if not s.has("suspeito"):
-		return null
+		return false
 	var n: NPC = s.people.suspeito
 	_check(n.is_walking() and n.busy_by == null, "quem levou deveria estar andando na rua")
 	_check(n.global_position.distance_to(s.place) > 25.0, "quem levou está perto demais (%.0f m)" % n.global_position.distance_to(s.place))
@@ -298,7 +303,7 @@ func _hunt(case_id: String) -> CallTheft:
 		if s.has("parecido%d" % k):
 			var m := Descriptor.match_score((s.files.suspeito as PersonFile).appearance, (s.files["parecido%d" % k] as PersonFile).appearance)
 			_check(m >= CallTheft.MATCH and m < 0.99, "parecido%d bate %.2f com a descrição" % [k, m])
-	return s
+	return true
 
 
 func _theft_return() -> void:
@@ -379,11 +384,9 @@ func _theft_arrest() -> void:
 	_check(police.custody != null and police.custody.justified, "a vítima apontou: condução com motivo")
 	if police.custody == null:
 		return
-	await _until(func() -> bool: return police.custody.support != null and police.custody.support.is_ready(), SUPPORT)
-	var u := police.custody.support
-	if u == null or not u.is_ready():
-		_fail("a viatura não chegou")
+	if not await _support_here(police.custody):
 		return
+	var u := police.custody.support
 	_put(u.meeting_point() + Vector3(1.2, 0, 0.6))
 	n.global_position = player.global_position + Vector3(0.6, 0, 0.6)
 	police.custody.follower.reset()
@@ -955,6 +958,214 @@ func _report_aboard() -> void:
 	_check(police.custody.standing() == "abuso", "conduzir sem motivo virou outra coisa: %s" % police.custody.standing())
 	police.reset()
 	patrol.set_present(false)
+
+
+# ------------------------------------------------------------------ Porto Novo
+
+## Oferece o caso `id` com Ventura a uns cem metros do lugar dele, na hora em que ele acontece, e confere que a cena é essa.
+func _go_port(kind: String, list: String, id: String, hour: float) -> CallScene:
+	world.time_of_day.set_hour(hour)
+	var v: Dictionary = (CallBook.type(kind)[list] as Array).filter(func(x: Dictionary) -> bool: return x.id == id)[0]
+	var yard := world.layout.yard(String(v.lugar))
+	var ped := world.layout.ped
+	var at := yard.to_world(float(v.em[0][0]), float(v.em[0][1]))
+	for i in 60:
+		var n := ped.nodes_near(at, 130.0)[-1 - i]
+		if ped.kinds[n] == PedGraph.Kind.WALK and world.layout.district_at(ped.position(n).x, ped.position(n).z).id == "porto":
+			_put(ped.position(n))
+			break
+	await _seconds(0.3)
+	var s := await _go(kind, {list: id})
+	if s == null:
+		return null
+	_check(String(s.get("_case" if kind != "som_alto" else "_party").id) == id, "%s: veio outro caso no lugar de '%s'" % [kind, id])
+	_check(yard.area.has_point(Vector2(s.place.x, s.place.z)), "%s '%s' fora de %s: %s" % [kind, id, yard.name, s.place])
+	_check(String(s.words.rua) == yard.name and s.district == "porto", "%s '%s' em '%s', %s" % [kind, id, s.words.rua, s.district])
+	return s
+
+
+func _wears(s: CallScene, key: String, trade: String) -> void:
+	_check(String((s.files[key] as PersonFile).appearance.get("trade", "")) == trade, "%s deveria estar com a roupa de %s" % [key, trade])
+
+
+## No porto, os rumos, a ambulância e o rádio falam do que existe lá. Na cidade velha, tudo como antes.
+func _port_words() -> void:
+	var port := Vector3(700, 0.2, -362)
+	var old := Vector3(20, 0.2, 26)
+	for e: Array in [[port, Vector3.FORWARD, "dos trilhos"], [port, Vector3.BACK, "da Estiva"], [port, Vector3.RIGHT, "do cais"], [port, Vector3.LEFT, "do Centro"],
+			[old, Vector3.FORWARD, "do Centro"], [old, Vector3.BACK, "da praia"], [old, Vector3.RIGHT, "do morro"], [old, Vector3.LEFT, "da UPA"]]:
+		_check(police.toward(e[0], e[1]).de_sentido == e[2], "rumo em %s: '%s', esperado '%s'" % [e[0], police.toward(e[0], e[1]).de_sentido, e[2]])
+	_check(HealthCare.way_to(world.layout, port).para == "pro Hospital do Porto" and HealthCare.way_to(world.layout, old).para == "pra UPA", "a ambulância vai para o lugar errado")
+	_check(police.where(Vector3(750, 0.2, -502)) == "na Feira do Elevado" and police.where(Vector3(967, 0.2, -412)) == "nos Armazéns do Cais"
+		and police.where(Vector3(550, 0.2, -440)) == "no Largo da Estiva", "nomes dos lugares: %s, %s, %s" % [police.where(Vector3(750, 0.2, -502)),
+		police.where(Vector3(967, 0.2, -412)), police.where(Vector3(550, 0.2, -440))])
+	_check(police.where(old).begins_with("na Rua") or police.where(old).begins_with("na Avenida"), "na cidade velha: '%s'" % police.where(old))
+	# onde só entra quem trabalha, a cidade não faz festa
+	_check(world.layout.yard("base_porto").closed and world.layout.yard("terminal_conteineres").closed, "a base e o terminal deveriam ser fechados aos chamados da rua")
+	_put(Vector3(890, 0.2, -420))
+	for i in 25:
+		if calls.offer("som_alto"):
+			var yard := world.layout.yard_at(calls.scene.place)
+			_check(yard == null or not yard.closed, "festa dentro de %s" % (yard.name if yard != null else ""))
+			calls.cancel()
+	# longe dali, nenhum caso do porto é sorteado
+	_put(old)
+	for i in 12:
+		if calls.offer("discussao"):
+			_check(not (calls.scene as CallDispute)._case.has("em"), "caso do porto na cidade velha")
+			calls.cancel()
+
+
+func _port_disputes() -> void:
+	for id: String in ["fila", "descarga", "quadra"]:
+		var s: CallDispute = await _go_port("discussao", "pretextos", id, 10.0)
+		if s == null:
+			return
+		for k: String in s._case.get("oficios", {}):
+			_wears(s, k, String(s._case.oficios[k]))
+		await _talk(s, "a")
+		await _choose("")
+		await _advance_to_end()
+		await _talk(s, "b")
+		_check(not _choice_text().contains("{"), "marcador sobrando: %s" % _choice_text())
+		await _choose("fim:justo" if id != "quadra" else "fim:torto")
+		await _advance_to_end(14.0)
+		_ended("discussao", "justo" if id != "quadra" else "torto")
+		if id != "quadra":
+			await _clean("_port_disputes " + id)
+
+
+func _port_theft() -> void:
+	var s: CallTheft = await _go_port("furto", "variantes", "furadeira", 11.0)
+	if s == null:
+		return
+	_wears(s, "vitima", "aderecista")
+	if not await _start_hunt(s):
+		return
+	_check(String(s.words.sentido) in ["trilhos", "Estiva", "cais", "Centro"], "sentido %s, no porto" % s.words.sentido)
+	var n: NPC = s.people.suspeito
+	_put(n.global_position + Vector3(1.5, 0, 0))
+	var e := await _stop(n)
+	if e == null:
+		return
+	if not e.found:
+		await _choose("revistar" if _acts().has("revistar") else "pergunta")
+		await _advance_to_choice(14.0)
+	_check(e.found and not _acts().has("pagar"), "a furadeira não apareceu, ou deu para pagar por ela: %s" % str(_acts()))
+	await _choose("devolver")
+	await _advance_to_end()
+	await _seconds(0.2)
+	await _back(s)
+	_ended("furto", "devolvido")
+
+
+## A marmita: pagar por ela tem resposta própria de quem ficou sem almoço.
+func _port_lunch() -> void:
+	var s: CallTheft = await _go_port("furto", "variantes", "marmita", 12.0)
+	if s == null:
+		return
+	_wears(s, "vitima", "estivador")
+	if not await _start_hunt(s):
+		return
+	var n: NPC = s.people.suspeito
+	_put(n.global_position + Vector3(1.5, 0, 0))
+	var e := await _stop(n)
+	if e == null:
+		return
+	if not e.found:
+		await _choose("pergunta")
+		await _advance_to_choice(14.0)
+	await _choose("pagar")
+	await _advance_to_end()
+	await _seconds(0.2)
+	_check(String(s.words.obrigado) == String(s._case.obrigado_pago), "a vítima agradece por outra coisa: %s" % s.words.obrigado)
+	await _back(s)
+	_ended("furto", "pago")
+
+
+func _port_noise() -> void:
+	var s: CallNoise = await _go_port("som_alto", "festa", "ala", 20.0)
+	if s == null:
+		return
+	_check(s._speaker.global_position.distance_to(s.place) < 4.0, "a caixa de som ficou longe do ensaio")
+	await _talk(s, "vizinho")
+	await _choose("marca:ouviu")
+	await _advance_to_end()
+	await _talk(s, "dono")
+	_check(_choice_text().contains("galpão"), "o ensaio fala da vitrine: %s" % _choice_text())
+	await _choose("fim:acordo")
+	await _advance_to_end()
+	_ended("som_alto", "acordo")
+
+
+func _port_reports() -> void:
+	for id: String in ["despedida", "caixotes"]:
+		var s: CallReport = await _go_port("denuncia", "situacoes", id, 11.0)
+		if s == null:
+			return
+		var n: NPC = s.people.pessoa
+		var to := world.layout.yard(String(s._case.lugar)).to_world(float(s._case.olha[0]), float(s._case.olha[1])) - n.global_position
+		to.y = 0.0
+		_check((-n.global_basis.z).dot(to.normalized()) > 0.95, "'%s': a pessoa olha para o lado errado" % id)
+		if id == "despedida":
+			_check((s.files.pessoa as PersonFile).age >= 42, "pai ou mãe de quem embarcou com %d anos" % (s.files.pessoa as PersonFile).age)
+		s._watched = CallReport.OBSERVE_TIME
+		await _seconds(0.1)
+		s.radio_pressed()
+		_ended("denuncia", "observada")
+		if id == "despedida":
+			await _clean("_port_reports " + id)
+
+
+## No porto, a ambulância chega e leva a pessoa para o Hospital do Porto.
+func _port_medical() -> void:
+	world.time_of_day.set_hour(11.0)
+	_put(Vector3(700, 0.2, -418))
+	await _seconds(0.3)
+	var s: CallMedical = await _go("mal_subito")
+	if s == null:
+		return
+	_check(s.district == "porto" and String(s.words.pro_hospital) == "pro Hospital do Porto", "%s, em %s" % [s.words.pro_hospital, s.district])
+	await _talk(s, "acomp")
+	await _choose("bom:espaco")
+	await _advance_to_choice()
+	await _choose("bom:conversa")
+	await _advance_to_choice()
+	await _choose("bom:mao")
+	await _advance_to_end()
+	await _until(func() -> bool: return DialogueManager.active_id == "chamado", SUPPORT)
+	_check(DialogueManager.active_id == "chamado", "o socorrista não falou")
+	if DialogueManager.active_id != "chamado":
+		return
+	var taken: Array[NPC] = []
+	s._unit.handed_over.connect(func(n: NPC) -> void: taken.append(n))
+	await _advance_to_end(14.0)
+	_ended("mal_subito", "bom")
+	await _until(func() -> bool: return taken.size() == 1, 40.0)
+	_check(taken.size() == 1, "a vítima não embarcou")
+
+
+func _port_patrol() -> void:
+	world.time_of_day.set_hour(11.0)
+	_put(Vector3(700, 0.2, -418))
+	await _seconds(0.3)
+	var s: CallPatrol = await _go("ronda")
+	if s == null:
+		return
+	var own: Dictionary = s.def.no_bairro.porto
+	for i in CallPatrol.POINTS:
+		_put(s._points[i].pos)
+		await _seconds(0.5)
+		if not s.has("local%d" % i):
+			_fail("ninguém no ponto %d" % i)
+			return
+		await _talk(s, "local%d" % i)
+		_check((own.conversas as Array).has(s.words.conversa) and (own.rumores as Array).has(s.words.rumor), "no porto, a conversa é de outro lugar: %s" % s.words.conversa)
+		DialogueManager.choose(1)
+		await _advance_to_end()
+		await _seconds(0.1)
+	_ended("ronda", "feita")
+	world.time_of_day.set_hour(19.0)
 
 
 # ------------------------------------------------------------------ Central

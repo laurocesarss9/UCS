@@ -6,6 +6,7 @@ extends CallScene
 
 const VOLUME := 3.0
 
+var _party: Dictionary = {}
 var _guests := 0
 var _speaker: StaticBody3D
 var _music: AudioStreamPlayer3D
@@ -17,17 +18,25 @@ var _thanks := ""
 var _unit: SupportUnit
 
 
+func choose_place(center: Vector3) -> bool:
+	for p: Dictionary in CallBook.deal(def.festa, "festa", police.hour()):
+		place = find_place(center, p)
+		if place.is_finite():
+			_party = p
+			return true
+	return false
+
+
 func compose() -> void:
 	person("vizinho", {"min_age": 38})
 	person("dono", {"min_age": 24, "max_age": 56})
 	_guests = rng.randi_range(3, 5)
 	for i in _guests:
 		person("festa%d" % i, {"max_age": 56})
-	var party: Dictionary = CallBook.pick(def.festa, "festa")
 	var why: Dictionary = CallBook.pick(def.queixa, "queixa")
 	var h := police.hour()
 	words.merge({
-		"festa": party.texto, "queixa": why.texto, "queixa_curta": why.curto,
+		"festa": _party.texto, "treme": _party.get("treme", "a vitrine do lado"), "queixa": why.texto, "queixa_curta": why.curto,
 		"hora_combinada": "às dez" if h >= 12.0 and h < 21.0 else "em meia hora",
 	}, true)
 
@@ -70,7 +79,7 @@ func tick(delta: float) -> void:
 	_shout -= delta
 	if _shout <= 0.0 and _loud > 0.5 and not DialogueManager.is_active() and dist_to("dono") < 24.0:
 		_shout = rng.randf_range(9.0, 16.0)
-		say("festa%d" % rng.randi_range(0, _guests - 1), String(CallBook.pick(def.gritos, "gritos")))
+		say("festa%d" % rng.randi_range(0, _guests - 1), String(CallBook.pick(_party.get("gritos", def.gritos), "gritos")))
 
 
 func _glow(delta: float) -> void:

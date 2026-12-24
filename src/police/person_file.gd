@@ -9,7 +9,9 @@ extends RefCounted
 ## entram na conta (tests/police_test confere trocando a aparência e o bairro da mesma semente).
 
 const DATA_PATH := "res://data/police/pessoas.json"
-const MASCULINE := ["Beco", "Largo", "Morro", "Túnel", "Elevado"]        # "no Largo", mas "na Rua"
+## "no Largo", "nos Armazéns"; o que não está aqui é "na" (Rua, Avenida, Praça).
+const ARTICLES := {"Beco": "o", "Largo": "o", "Morro": "o", "Túnel": "o", "Elevado": "o", "Terminal": "o", "Barracão": "o",
+	"Pátio": "o", "Hospital": "o", "Ferro-velho": "o", "Armazéns": "os"}
 
 static var _data: Dictionary = {}
 
@@ -110,7 +112,7 @@ static func resident(cit: Citizens, id: int, a: Dictionary, h: float) -> PersonF
 		f.job = String((pick(d.ocupacoes, f.seed, "ocupacao") as Dictionary)[f.gender])
 	var home_place: Dictionary = cit.places[int(p.home)]
 	f.home = "aqui no Morro do Sabiá" if String(home_place.district) == "sabia" \
-		else "na %s" % street_near(cit.layout, home_place.pos)
+		else in_street(street_near(cit.layout, home_place.pos))
 	# de onde vem e para onde vai: o trecho da agenda em vigor (e o próximo, para quem está parado)
 	var seg := cit.segment_at(p, h)
 	if not seg.is_empty():
@@ -184,14 +186,17 @@ func _some_street(layout: CityLayout) -> String:
 
 ## "na Rua do Café", "no Elevado Mestre Quirino". `prep`: "n" (em) ou "d" (de).
 static func in_street(street: String, prep: String = "n") -> String:
-	return prep + ("o " if street.get_slice(" ", 0) in MASCULINE else "a ") + street
+	return prep + String(ARTICLES.get(street.get_slice(" ", 0), "a")) + " " + street
 
 
-## Nome da rua mais próxima de um ponto, ou da via por trajeto em que ele está.
+## Nome da rua mais próxima de um ponto, da via por trajeto em que ele está ou da quadra com planta própria (a feira, o cais).
 static func street_near(layout: CityLayout, p: Vector3) -> String:
 	var way := layout.way_at(p)
 	if way != null:
 		return way.name_at(way.locate(p.x, p.z).x)
+	var yard := layout.yard_at(p)
+	if yard != null and yard.name != "":
+		return yard.name
 	var best := "Rua das Amendoeiras"
 	var best_d := INF
 	var q := Vector2(p.x, p.z)

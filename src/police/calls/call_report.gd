@@ -13,14 +13,17 @@ var _turn := 4.0
 
 
 func choose_place(center: Vector3) -> bool:
-	_case = CallBook.pick(def.situacoes, "situacoes")
 	var near_curb := func(q: Vector3) -> bool: return _near_road(q, 4.0)
-	place = find_spot(center, near_curb if String(_case.id) == "carro" else Callable())
-	return place.is_finite()
+	for s: Dictionary in CallBook.deal(def.situacoes, "situacoes", police.hour()):
+		place = find_place(center, s, near_curb if String(s.id) == "carro" else Callable())
+		if place.is_finite():
+			_case = s
+			return true
+	return false
 
 
 func compose() -> void:
-	var p := person("pessoa", {"max_age": 60})
+	var p := person("pessoa", {"min_age": _case.get("idade", 19), "max_age": 60, "trade": _case.get("oficio", "")})
 	words["descricao"] = Descriptor.radio_text(p.appearance, p.gender)
 
 
@@ -37,6 +40,8 @@ func enter() -> void:
 		"descanso", "espera":
 			c = free_near(c - curb * maxf(room_to(c, -curb, 3.2) - 0.55, 0.0), 1.0)
 	place = c
+	if _case.has("olha"):                  # um ponto da mesma quadra
+		face = layout.yard(String(_case.lugar)).to_world(float(_case.olha[0]), float(_case.olha[1]))
 	var n := spawn("pessoa", c, face, String(_case.pose), false)
 	n.scene = self
 	if String(_case.objeto) != "":

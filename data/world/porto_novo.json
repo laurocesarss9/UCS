@@ -9,6 +9,7 @@
 
   "districts": [
     {"id": "porto", "name": "Porto Novo", "subtitle": "Zona Portuária", "label": [740, -390], "map_color": "#C98E6B",
+      "rumos": {"n": "os trilhos", "s": "a Estiva", "e": "o cais", "w": "o Centro"},
       "rects": [[186, -640, 1010, -470], [470, -470, 1010, -290], [470, -290, 500, -150]]}
   ],
 
@@ -98,7 +99,7 @@
 
   "pois": [
     {"id": "hospital_porto", "name": "Hospital Municipal do Porto", "pos": [750, -341], "icon": "hospital",
-      "care": {"to": "ao Hospital do Porto", "at": [750, -338.6], "yaw": 0, "npc": "npc_rute"}},
+      "care": {"to": "ao Hospital do Porto", "para": "pro Hospital do Porto", "at": [750, -338.6], "yaw": 0, "npc": "npc_rute"}},
     {"id": "base_porto", "name": "Base Avançada do Porto", "pos": [864, -352], "icon": "police",
       "custody": {"name": "Base do Porto", "stop": "no pátio da base", "npc": "npc_prates", "front": [840, -335.4], "door": [840, -333.7]}},
     {"id": "terminal_porto", "name": "Terminal do Porto", "pos": [650, -510], "icon": "landmark"},

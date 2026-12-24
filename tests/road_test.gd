@@ -79,9 +79,10 @@ func _at_wheel(where: Vector3) -> Dictionary:
 		await _until(police.partner.is_riding, 8.0)
 	var l: RoadNetwork.Lane = traffic.net.nearest(where).lane
 	var at := clampf(RoadNetwork.project(l, where), 4.0, l.length - 60.0) if l.length > 64.0 else 4.0
-	car.place(l.at(at) + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir(l.dir))
+	var dir := l.heading(at)             # e não l.dir: na via do elevado, a faixa faz curva
+	car.place(l.at(at) + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir(dir))
 	car.release()
-	car.start_moving(l.dir * 5.0)
+	car.start_moving(dir * 5.0)
 	return {"lane": l, "at": at}
 
 

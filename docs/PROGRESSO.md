@@ -65,6 +65,28 @@ estabelecimentos.* O trabalho está no ramo `fase-4`, e o jogo se identifica com
 O pedido original fala em levar o detido *até a base*. No jogo ele vai para a Delegacia Distrital, porque é nela que uma
 prisão é registrada e é o destino que todas as falas da história já citavam. As duas ficam na mesma avenida.
 
+### F4.4 Porto Novo
+
+O primeiro bairro novo desde a 0.1.0. A cidade foi de 1,2 km × 1,0 km para 1,6 km × 1,1 km, e se passa de um lado para o
+outro sem tela de carregamento.
+
+- **Túnel e elevado**: o Túnel da Pedra atravessa o morro por dentro e sai no alto do Elevado Mestre Quirino, que desce em
+  curva até o cais. Trânsito, ônibus, pedestres, chuva, som e as duas luzes (a do dia e a dos postes) sabem em que andar
+  estão. O parceiro, a ordem de encostar e a batida de trânsito funcionam lá em cima e lá dentro.
+- **Treze quadras com planta própria**: armazéns e guindastes no cais, terminal de contêineres com um navio atracado, feira,
+  quadra e pista de skate debaixo do elevado, largo com casario e coreto, barracão de escola de samba, ferro-velho, pátio da
+  ferrovia, hospital e base da polícia. Cada uma é um arquivo de dados, não código.
+- **Lugares que funcionam**: a base recebe quem é detido no bairro; o hospital atende detido ferido e faz curativo; quem cai
+  acorda no atendimento mais perto. Quem cai na baía, a pé ou com a viatura, volta à terra firme.
+- **Gente que trabalha**: 38 postos em 13 ofícios (estivador, conferente, feirante, soldador, aderecista, pescador…), cada um
+  com turno, roupa de serviço e assunto. Carregam a carga de um ponto a outro, param com a chuva e são rendidos no fim do
+  turno. Com o bairro, a cidade foi de 1.080 para 1.495 pessoas com rotina própria.
+- **Linha 409**, da Rua da Batucada ao Terminal do Porto, pelo túnel: 5,6 km e 16 pontos.
+- **Som de cada lugar**: guindaste e água no cais, gaivota, apito de navio, burburinho na feira, solda no barracão, eco no
+  túnel.
+- **Chamados do lugar**: oito casos que só acontecem ali e na hora deles, do furto da furadeira no barracão à fila de caminhões
+  que não anda. Os outros tipos também chegam ao bairro, e as pessoas falam do que há por perto: "pros trilhos", "pro cais".
+
 ### Desempenho
 
 Custo de scripts e física por quadro, medido com `tools/traffic_bench`, sem janela, numa CPU de 4 núcleos. O desenho

@@ -13,6 +13,8 @@ const TIPS := {"keyboard": "Clique marca o destino · arraste para mover · roda
 const CLICK := 9.0                      # andou menos que isto, foi um clique
 const ON_MARK := 26.0                   # clicar a esta distância da marca a apaga
 const LINES_FROM := 1.7                 # daqui para perto, os pontos dizem que linhas param neles
+const NAMES_FROM := 0.8                 # e os lugares dizem o nome
+const NAME_SIZE := 17
 
 var world: World
 var guide: RouteGuide
@@ -27,6 +29,8 @@ var _aim := false                       # movendo pelo controle ou teclado: most
 var _pinch := Pinch.new()
 var _legend: VBoxContainer
 var _tip: Label
+var _places: Label
+var _panels: Array[Control] = []        # o que cobre o mapa: nome nenhum fica por baixo
 
 
 func _init() -> void:
@@ -43,19 +47,21 @@ func build() -> void:
 	add_child(_canvas)
 	# título, legenda e dica têm fundo próprio: o mapa passa por baixo deles quando se aproxima ou arrasta
 	var head := header("MAPA DA CIDADE")
-	var places := UITheme.label("Rio de Janeiro (ficcional): Princesa, Centro Velho, Arcos e Morro do Sabiá", 19, UITheme.MUTED)
-	places.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	places.custom_minimum_size.x = 300.0
-	head.add_child(places)
+	_places = UITheme.label("Rio de Janeiro (ficcional)", 19, UITheme.MUTED)
+	_places.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_places.custom_minimum_size.x = 300.0
+	head.add_child(_places)
 	var hp := UITheme.panel(Vector2.ZERO, UITheme.PANEL, 16)
 	hp.position = Vector2(50, 50)
 	hp.add_child(head)
 	add_child(hp)
+	_panels.append(hp)
 	_legend = UITheme.vbox(6)
 	var lp := UITheme.panel(Vector2(250, 0), UITheme.PANEL, 16)
 	UITheme.anchor(lp, Control.PRESET_TOP_RIGHT, Vector2(-50, 60))
 	lp.add_child(_legend)
 	add_child(lp)
+	_panels.append(lp)
 	_legend.add_child(UITheme.label("LEGENDA", 18, UITheme.ACCENT, UITheme.FONT_TITLE))
 	for row: Array in MapIcons.LEGEND:
 		var h := UITheme.hbox(10)
@@ -80,6 +86,8 @@ func setup(w: World) -> void:
 	world = w
 	_texture = ImageTexture.create_from_image(w.map_image)
 	_origin = w.layout.bounds.position
+	var names := w.layout.districts.map(func(d: Dictionary) -> String: return str(d.name))
+	_places.text = "Rio de Janeiro (ficcional): %s e %s" % [", ".join(names.slice(0, -1)), names[-1]]
 
 
 func refresh() -> void:
@@ -223,16 +231,7 @@ func _draw_map() -> void:
 			way.append(_w2s(q.x, q.z))
 		MapIcons.draw_route(_canvas, way, guide.color, clampf(4.0 * _zoom, 3.5, 8.0))
 	_draw_stops(f_semi)
-	# Pontos de interesse com nome
-	for id: String in WorldRegistry.pois:
-		var poi: Dictionary = WorldRegistry.pois[id]
-		if not poi.get("show_on_map", true) or str(poi.get("icon", "")) == "":
-			continue
-		var wp: Vector3 = poi["position"]
-		var sp := _w2s(wp.x, wp.z)
-		MapIcons.draw_icon(_canvas, sp, str(poi["icon"]), 12.0, f_title)
-		if _zoom >= 0.8:
-			_shadow_text(f_semi, sp + Vector2(18, 7), str(poi.get("name", "")), 17, UITheme.TEXT, false)
+	_draw_places(f_title, f_semi)
 	# Objetivo da missão e marcadores do trabalho policial (chamado, viatura, área de busca)
 	for w: Dictionary in MissionManager.get_waypoints() + WorldRegistry.markers.values():
 		var q: Vector3 = w["position"]
@@ -253,6 +252,50 @@ func _draw_map() -> void:
 		for d: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
 			_canvas.draw_line(c + d * 7.0, c + d * 20.0, Color(0, 0, 0, 0.6), 5.0)
 			_canvas.draw_line(c + d * 7.0, c + d * 20.0, Color.WHITE, 2.0)
+
+
+## Os pontos de interesse que o mapa mostra: {name, icon, at (na tela)}.
+func shown_places() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for id: String in WorldRegistry.pois:
+		var poi: Dictionary = WorldRegistry.pois[id]
+		if poi.get("show_on_map", true) and str(poi.get("icon", "")) != "":
+			out.append({"name": str(poi.get("name", "")), "icon": str(poi.icon), "at": _w2s(poi.position.x, poi.position.z)})
+	return out
+
+
+## Onde escrever o nome de cada um: do lado em que não cai em cima de outro nome ou ícone. Se não couber em nenhum, o
+## nome espera o mapa se aproximar. A vez é de quem vem antes na legenda.
+func name_boxes(places: Array[Dictionary]) -> Array[Dictionary]:
+	var f := UITheme.font(UITheme.FONT_SEMIBOLD)
+	var order := MapIcons.LEGEND.map(func(r: Array) -> String: return str(r[0]))
+	var taken: Array[Rect2] = []
+	for p in _panels:
+		taken.append(p.get_rect())
+	for i in places.size():
+		taken.append(Rect2(places[i].at - Vector2(13, 13), Vector2(26, 26)))
+		places[i].turn = order.find(places[i].icon) * 100 + i
+	var queue := places.duplicate()
+	queue.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return a.turn < b.turn)
+	var out: Array[Dictionary] = []
+	for q: Dictionary in queue:
+		var w := f.get_string_size(q.name, HORIZONTAL_ALIGNMENT_LEFT, -1, NAME_SIZE).x
+		for side: Vector2 in [Vector2(18, 0), Vector2(-18 - w, 0), Vector2(-w * 0.5, 20), Vector2(-w * 0.5, -36)]:
+			var box := Rect2(q.at + side, Vector2(w, NAME_SIZE))
+			if not taken.any(func(o: Rect2) -> bool: return o.intersects(box)):
+				taken.append(box)
+				out.append({"name": q.name, "box": box})
+				break
+	return out
+
+
+func _draw_places(f_icon: Font, f: Font) -> void:
+	var places := shown_places()
+	for q in places:
+		MapIcons.draw_icon(_canvas, q.at, q.icon, 12.0, f_icon)
+	if _zoom >= NAMES_FROM:
+		for n in name_boxes(places):
+			_shadow_text(f, n.box.position + Vector2(0, 7), n.name, NAME_SIZE, UITheme.TEXT, false)
 
 
 func _draw_stops(f: Font) -> void:

@@ -696,11 +696,12 @@ func where(p: Vector3) -> String:
 	return "no Morro do Sabiá" if world.district_at(p) == "sabia" else PersonFile.in_street(PersonFile.street_near(layout, p))
 
 
-## Para que lado fica `dir`, como se fala na rua: "praia", "Centro", "morro" ou "UPA".
-static func toward(dir: Vector3) -> String:
-	if absf(dir.z) >= absf(dir.x):
-		return "praia" if dir.z > 0.0 else "Centro"
-	return "morro" if dir.x > 0.0 else "UPA"
+## Para que lado fica `dir`, como se fala no bairro de `from` ("rumos" do mapa): {sentido: "praia", de_sentido: "da praia"}.
+func toward(from: Vector3, dir: Vector3) -> Dictionary:
+	var side := ("s" if dir.z > 0.0 else "n") if absf(dir.z) >= absf(dir.x) else ("e" if dir.x > 0.0 else "w")
+	var ways: Dictionary = world.district_info(world.district_at(from)).get("rumos", layout.data.rumos)
+	var way := String(ways[side])                 # com o artigo: "a praia", "os trilhos"
+	return {"sentido": way.substr(way.find(" ") + 1), "de_sentido": "d" + way}
 
 
 ## "Rua das Amendoeiras, Princesa" ou "Morro do Sabiá".

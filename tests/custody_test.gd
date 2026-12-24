@@ -417,8 +417,7 @@ func _quebrada() -> void:
 
 func _hand_to_support(n: NPC) -> void:
 	var c := custody
-	await _until(func() -> bool: return c.support != null and c.support.is_ready(), SUPPORT)
-	if not _check(c.support != null and c.support.is_ready(), "o apoio não chegou"):
+	if not await _support_here(c):
 		return
 	player.global_position = _ground(c.support.meeting_point() + Vector3(1.2, 0, 0.6))
 	n.global_position = _ground(player.global_position + Vector3(0.7, 0, 0.7))

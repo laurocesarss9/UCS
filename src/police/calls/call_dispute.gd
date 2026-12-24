@@ -11,12 +11,7 @@ var _unit: SupportUnit
 
 
 func choose_place(center: Vector3) -> bool:
-	var list: Array = (def.pretextos as Array).duplicate()
-	list.shuffle()
-	var first: Dictionary = CallBook.pick(def.pretextos, "pretextos")
-	list.erase(first)
-	list.push_front(first)
-	for p: Dictionary in list:
+	for p: Dictionary in CallBook.deal(def.pretextos, "pretextos", police.hour()):
 		match String(p.lugar):
 			"botequim":
 				_shop = find_shop(center, ["botequim"])
@@ -26,7 +21,7 @@ func choose_place(center: Vector3) -> bool:
 			"rua":
 				place = find_spot(center, func(q: Vector3) -> bool: return _near_road(q, 4.0))
 			_:
-				place = find_spot(center, func(q: Vector3) -> bool: return _near_road(q, 6.0))
+				place = find_place(center, p, func(q: Vector3) -> bool: return _near_road(q, 6.0))
 		if place.is_finite():
 			_case = p
 			return true
@@ -35,8 +30,8 @@ func choose_place(center: Vector3) -> bool:
 
 func compose() -> void:
 	roles = (_case.papeis as Dictionary).duplicate()
-	person("a", {"max_age": 60})
-	person("b", {"max_age": 60})
+	for k: String in ["a", "b"]:
+		person(k, {"max_age": 60, "trade": (_case.get("oficios", {}) as Dictionary).get(k, "")})
 	words.merge({
 		"versao_a": _case.a, "versao_b": _case.b, "quem_cede": _case.cede, "quem_perde": _case.perde,
 		"justo": _case.justo, "justo_fala": _case.justo_fala, "justo_fim": _case.justo_fim,

@@ -70,10 +70,10 @@ class Lane:
 	func in_tunnel(s: float) -> bool:
 		return tunnels.any(func(t: Vector2) -> bool: return s > t.x and s < t.y)
 
-	## O nome da rua em que se está ao entrar por ela.
-	func street() -> String:
+	## O nome da rua a `s` metros, ou ao entrar por ela (a via do túnel muda de nome quando sai para o elevado).
+	func street(s: float = 0.0) -> String:
 		var way: RoadWay = road.get("way")
-		return way.name_at(way.project(pts[0])) if way != null else String(road.get("name", ""))
+		return way.name_at(way.project(at(s))) if way != null else String(road.get("name", ""))
 
 	func heading(s: float) -> Vector3:
 		var i := _seg(s)
@@ -665,6 +665,9 @@ func upstream(to: Lane, s: float, least: float, most: float, step: float = 9.0) 
 	var out: Array = []
 	var seen := {}
 	var queue: Array = [[0.0, to, s]]        # [distância do fim do trecho até lá, faixa, onde o trecho acaba]
+	for beside: Lane in [to.left, to.right]:
+		if beside != null:
+			queue.append([0.0, beside, s])
 	while not queue.is_empty():
 		var near := 0
 		for i in queue.size():

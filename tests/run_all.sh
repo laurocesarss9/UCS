@@ -25,7 +25,8 @@
 #                   batida com e sem fuga, corredor para a sirene, tiro por perto, Ventura na frente;
 #                   preso atrás de uma batida: recua, vira tudo, pede passagem na outra faixa
 #      onibus_*     as linhas, os pontos, parada com portas abertas, quem sobe e desce, batida com passageiros
-#      parada_*     mandar um carro encostar: quem Ventura vê errar, onde o carro para, a conversa e cada desfecho
+#      parada_*     mandar um carro encostar: quem Ventura vê errar, onde o carro para (até no túnel e no elevado), a
+#                   conversa e cada desfecho
 #      fuga_*       quem não para e foge de carro: o cerco, os trancos, o esconderijo, a desistência, a corrida a pé
 #      parceiro_*   quem patrulha com Ventura: a pé, no banco do carona, esquecido na rua, em cada ocorrência,
 #                   o que diz e o que repara
@@ -34,7 +35,8 @@
 #      lugares      quem cai acorda no atendimento mais perto, o curativo, e a volta de quem cai na baía, a pé ou de carro
 #      apoio_*      viatura de apoio e ambulância pelo trânsito: fila, vermelho, rua sem saída, bloqueio, batida
 #      policia      ficha, reação, revista, custódia, viatura de apoio, folha de serviço
-#      chamados_*   cada tipo de chamado da Central, por todos os caminhos, até o desfecho; de viatura, o carro com
+#      chamados_*   cada tipo de chamado da Central, por todos os caminhos, até o desfecho, e os que só acontecem no
+#                   Porto Novo, com quem trabalha lá; de viatura, o carro com
 #                   queixa de furto (procurar pela placa, parar, o que há por trás) e a batida entre dois carros
 #                   (as pistas, quem errou, quem se machucou, o trânsito que dá a volta)
 #      perseguicao_* rua, praia, centro e morro; rendição, esconderijo, fuga
@@ -109,12 +111,12 @@ teste onibus_paradas         bus _parada _regresso _escala _acidente
 teste apoio_viagem           support _chega _leva _ambulancia _esquerda _sem_volta
 teste apoio_imprevistos      support _vermelho _na_fila _bloqueada _abalroada _recomeca
 teste parada_conversa        stop _ficha _olhar _costumes _conversa _desfechos _suborno
-teste parada_calcada         stop _encosta _vermelho _desce _queixa _retem _largado _interrompe
+teste parada_calcada         stop _encosta _vermelho _desce _queixa _retem _largado _interrompe _tunel
 teste fuga_carro             chase _motivos _foge _a_pe _tranco _atropela _desiste _interrompe
 teste fuga_busca             chase _esconde _sirene _vazio _escapa
 teste fuga_avenidas          chase _avenidas
 teste fuga_ruas              chase _ruas
-teste parceiro_anda          partner _anda _morro _embarca _encostado _esquecido _carona _pedidos
+teste parceiro_anda          partner _anda _morro _embarca _encostado _esquecido _carona _pedidos _tunel
 teste parceiro_trabalha      partner _parada _abordagem _resiste _custodia _corrida _cercou _feridos _confronto
 teste parceiro_fala          partner _conversas _repara _opina _sumico
 teste custodia_viagem        custody _viagem _sozinho _busca _quebrada
@@ -124,6 +126,7 @@ teste lugares                places
 teste caminhos               paths
 teste chamados_som           calls som_alto discussao central
 teste chamados_furto         calls furto perdida
+teste chamados_porto         calls porto
 teste chamados_carro         road_calls _alcance _furtado_volta _furtado_comprado _furtado_engano _furtado_familia _furtado_calado _furtado_solto _furtado_iguais
 teste chamados_batida        road_calls _batida_celular _batida_re _batida_vaga _batida_farol _batida_taxi _batida_pericia _batida_sozinhos _batida_desiste
 teste chamados_batida_rua    road_calls _batida_ferida _batida_descaso _batida_de_novo _batida_transito _batida_de_carro

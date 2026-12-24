@@ -7,7 +7,7 @@ extends "res://tests/road_test.gd"
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/partner_test.tscn [-- _anda _embarca ... vezes=N detalhes]
 
 const CASES := ["_anda", "_morro", "_embarca", "_encostado", "_esquecido", "_carona", "_pedidos", "_parada", "_abordagem", "_resiste",
-	"_custodia", "_corrida", "_cercou", "_feridos", "_confronto", "_conversas", "_repara", "_opina", "_sumico"]
+	"_custodia", "_corrida", "_cercou", "_feridos", "_confronto", "_conversas", "_repara", "_opina", "_sumico", "_tunel"]
 
 var partner: Partner:
 	get:
@@ -676,3 +676,42 @@ func _sumico() -> void:
 	session.new_shift()
 	police.calls.enabled = false
 	await _seconds(1.0)
+
+
+## No meio do túnel e em cima do elevado: desce junto, anda ao lado e volta para o carro, sempre no piso da via.
+func _tunel() -> void:
+	for where: Vector3 in [Vector3(487, 4.4, -300), Vector3(620, 7.6, -513)]:
+		traffic.enabled = false
+		traffic.restart()
+		world.streamer.ensure_loaded(where)
+		var me := await _at_wheel(where)
+		session.driving.autopilot = {"accel": -1.0, "steer": 0.0}
+		await _until(func() -> bool: return absf(car.speed) < 0.4, 6.0)
+		session.driving.autopilot = {}
+		session.driving.leave()
+		await _until(func() -> bool: return session.driving.phase == Driving.Phase.ON_FOOT, 8.0)
+		await _until(_is_state(Partner.State.WALK), 8.0)
+		_check(partner.npc.seating == null and partner.distance() < 7.0, "em %s, não desceu junto (%s)" % [where, _describe()])
+		session.camera_rig.snap_behind(CityLayout.yaw_from_dir(me.lane.heading(me.at)))
+		var from := player.global_position
+		var far := 0.0
+		var off := 0.0
+		player.use_input_override = true
+		player.input_override = Vector2(0, -1)
+		for i in 300:
+			await get_tree().physics_frame
+			far = maxf(far, partner.distance())
+			for p: Vector3 in [player.global_position, partner.npc.global_position]:
+				off = maxf(off, absf(p.y - world.layout.floor_at(p)))
+		player.input_override = Vector2.ZERO
+		player.use_input_override = false
+		_check(from.distance_to(player.global_position) > 12.0, "em %s, Ventura andou só %.1f m" % [where, from.distance_to(player.global_position)])
+		_check(far < 7.0 and off < 0.35, "em %s, ficou a %.1f m, ou a %.2f m do piso" % [where, far, off])
+		player.global_position = car.door_point(0) - car.global_transform.basis.x * 0.4 + Vector3(0, 0.05, 0)
+		player.reset_physics_interpolation()
+		await _seconds(0.4)
+		var r := await _both_in(14.0)
+		_check(partner.is_riding(), "em %s, não voltou para o carro (%s)" % [where, _describe()])
+		if verbose:
+			print("    em %s: a no máximo %.1f m, de volta ao banco em %.1f s" % [where, far, r.t])
+		await _clean()

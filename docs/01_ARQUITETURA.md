@@ -182,7 +182,8 @@ data/world/rio_fase1.json
   ligam tudo ao tempo e ao clima: `night_factor`, `wetness` e `wind_strength`. Semente que entra em sorteio
   dentro de um shader vai em `varying flat`: interpolada, muda no último bit de um pixel para o outro e o
   que foi sorteado vira pontilhado.
-- `MapRenderer` desenha o minimapa e o mapa da cidade a partir do mesmo layout.
+- `MapRenderer` desenha o minimapa e o mapa da cidade a partir do mesmo layout. No mapa (`MapScreen`), o nome de cada lugar
+  vai para o lado em que não cai em cima de outro nome, de um ícone ou da legenda; onde não cabe, espera a aproximação.
 - `CityLayout.roads` são as ruas da malha; a avenida da orla fica em `avenue`, como duas pistas de mão
   única. `is_carriageway(x, z)` diz se um ponto é asfalto de qualquer uma delas.
 - Números da versão atual: 221 ruas, 80 quadras, 1140 lotes, 1139 prédios, 912 casas na comunidade,
@@ -582,15 +583,15 @@ PoliceDirector ── quem está na mira do olhar, a ordem de parada, uma ocorr�
   que já foi feito e o que apareceu. Os textos ficam em `data/police`, um arquivo por assunto (`abordagem`, `transito`,
   `distrital`, `postos`, `parceiro`, `chamados`, `confronto`), com marcadores de gênero e de nome (`{o}`, `{ele}`, `{nome_curto}`).
 - **Fugitivo** (`Runner`): compara destinos da rede de pedestres pelo tempo (um trecho em que o
-  perseguidor chegaria antes conta como perigo), corta esquinas, dá arranques e cansa. Sem fôlego, perde o
-  passo aos poucos. Fora da vista, diminui e se mistura: aí valem a descrição da roupa e as testemunhas.
+  perseguidor chegaria antes conta como perigo), corta esquinas, dá arranques e cansa. Antes de se dar por
+  encurralado, olha de novo só para o lado contrário de quem vem. Sem fôlego, perde o passo aos poucos. Fora da vista, diminui e se mistura: aí valem a descrição da roupa e as testemunhas.
   Quem sai correndo do lado de Ventura não é segurado no primeiro instante (`Pursuit.LEAP`), e quem se solta
   da algema ainda o deixa sem equilíbrio (`Player.stagger`).
 - **Descrição é de roupa e de direção**, nunca de cor da pele (`Descriptor`).
 - **Viatura de apoio** (`SupportUnit`): atravessa o trânsito de verdade (ver "Quem vem com pressa"). Para onde a
   caminhada é menor: compara as oito ruas mais próximas pelo caminho das calçadas (a mais perto em linha reta pode
-  ficar do outro lado do quarteirão), foge de esquina, faixa de pedestres e ponto de ônibus, e na mão única encosta do
-  lado em que a pessoa está. No morro, onde não entra carro, espera na boca da comunidade, e o policial sobe para
+  ficar do outro lado do quarteirão), pula o trecho a que nenhuma rua leva (`ServiceTrip.has_way_in`), foge de esquina,
+  faixa de pedestres e ponto de ônibus, e na mão única encosta do lado em que a pessoa está. No morro, onde não entra carro, espera na boca da comunidade, e o policial sobe para
   buscar a pessoa. A mesma classe faz a ambulância. Se Ventura bate nela, a corporação cobra; motorista civil nenhum
   desce.
 
@@ -659,6 +660,13 @@ vaga, assalto, carro com queixa de furto e batida entre dois carros. As pessoas 
 voltam para ela no fim. Para criar um tipo novo: um arquivo em `src/police/calls/`, os textos em `chamados.json` e o
 caso em `tests/calls_test` ou, se for de carro, em `tests/road_calls_test`.
 
+- **Um caso pode ter lugar, hora e ofício.** Em `chamados.json`, a variante com `lugar` (uma quadra com planta própria) e
+  `em` (pontos dela) só acontece ali; `horas` diz quando, e `oficio` veste a pessoa para o trabalho (`Trades`). É assim que
+  a fila de caminhões fica nos armazéns e o ensaio da ala, no barracão. As outras valem em qualquer calçada, menos na
+  quadra marcada com `"closed": true`, onde só entra quem trabalha lá.
+- **Cada bairro fala do que tem.** `rumos`, no mapa, dá nome às direções (na cidade velha se foge "sentido praia"; no
+  porto, "sentido cais"); `no_bairro`, num tipo de chamado, troca as falas que só cabem num lugar; e a ambulância diz para
+  onde leva (`HealthCare.way_to`).
 - **Um chamado pode ser dono de um carro da rua.** `CallStolenCar` põe no trânsito um carro com a placa procurada
   (`Roam`) e espera a parada acabar (`wants_car`, `on_stop_ended`). A área de busca anda com ele, porque quem o vê passar
   liga para a Central. Há outros iguais na rua: vale a placa.
@@ -861,8 +869,8 @@ Ver as seções "Testes" e "Ferramentas" do [`README.md`](../README.md). Tudo ro
 | `workers_test` | cada posto de trabalho com uma pessoa por turno, a troca na feira, a carga levada e largada, a chuva, a ficha pelo ofício |
 | `characters_test`, `faces_test` | malhas válidas e no orçamento; boca, olhar, piscada e expressões |
 | `paths_test`, `manners_test` | a malha inteira a pé, sem chão enterrado nem coisa no caminho; quem se cruza desvia, sem passar por dentro do outro |
-| `police_test`, `calls_test`, `pursuit_test` | abordagem até a entrega na viatura, cada tipo de chamado por todos os caminhos, perseguição em cada bairro |
-| `stop_test`, `chase_test`, `road_calls_test` | mandar encostar e cada desfecho; fuga de carro, cerco, esconderijo e corrida a pé; carro furtado e batida, caso por caso |
+| `police_test`, `calls_test`, `pursuit_test` | abordagem até a entrega na viatura, cada tipo de chamado por todos os caminhos (e os casos do Porto Novo, no lugar e na hora deles), perseguição em cada bairro |
+| `stop_test`, `chase_test`, `road_calls_test` | mandar encostar e cada desfecho, até no túnel e no elevado; fuga de carro, cerco, esconderijo e corrida a pé; carro furtado e batida, caso por caso |
 | `partner_test`, `custody_test`, `support_test` | o parceiro em cada situação; o detido do banco de trás ao balcão, à base ou ao hospital; apoio e ambulância pelo trânsito |
 | `sounds_test` | a camada certa em cada lugar, o burburinho da feira, e os sons que vêm de um lugar na hora e de onde devem |
 | `places_test` | quem cai acorda no atendimento mais perto, o curativo, a volta de quem cai na baía |

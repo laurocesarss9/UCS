@@ -25,14 +25,9 @@ var _aboard := false                  # quem levou está no banco de trás da vi
 
 
 func choose_place(center: Vector3) -> bool:
-	var list: Array = (def.variantes as Array).duplicate()
-	list.shuffle()
-	var first: Dictionary = CallBook.pick(def.variantes, "variantes")
-	list.erase(first)
-	list.push_front(first)
-	for v: Dictionary in list:
-		if String(v.lugar) == "calcada":
-			place = find_spot(center)
+	for v: Dictionary in CallBook.deal(def.variantes, "variantes", police.hour()):
+		if v.has("em") or String(v.lugar) == "calcada":
+			place = find_place(center, v)
 		else:
 			_shop = find_shop(center, [String(v.lugar)])
 			if _shop.is_empty():
@@ -67,7 +62,9 @@ func compose() -> void:
 		roles["vitima"] = {"f": "Balconista", "m": "Balconista"}
 	elif String(_case.vitima) == "turista":
 		roles["vitima"] = {"f": "Turista", "m": "Turista"}
-	person("vitima", {"max_age": 60, "group": "praia" if String(_case.vitima) == "turista" else district})
+	elif _case.has("papel"):
+		roles["vitima"] = _case.papel
+	person("vitima", {"max_age": 60, "group": "praia" if String(_case.vitima) == "turista" else district, "trade": _case.get("oficio", "")})
 	var thief := person("suspeito", {"max_age": 50})
 	thief.issue = {"id": "chamado", "tipo": "objeto", "titulo": _case.titulo, "texto": _case.texto,
 		"onde": String(_case.get("onde", "No bolso")), "fala": CallBook.fill(_case.fala, words)}
@@ -82,11 +79,10 @@ func compose() -> void:
 			var f := person("parecido%d" % i, {"gender": thief.gender, "max_age": 56, "look": look})
 			if Descriptor.match_score(a, f.appearance) < 0.99:
 				break
-	var way := PoliceDirector.toward(_point_at(_route, 45.0) - place)
+	words.merge(police.toward(place, _point_at(_route, 45.0) - place), true)
 	words.merge({
-		"relato": _case.relato, "obrigado": _case.obrigado, "objeto": _case.objeto,
+		"relato": _case.relato, "obrigado": _case.obrigado, "motivo": _case.get("motivo", ""), "objeto": _case.objeto,
 		"descricao": Descriptor.person_text(thief.appearance, thief.gender), "peca": Descriptor.clothes(thief.appearance)[0],
-		"sentido": way, "de_sentido": ("da " if way in ["praia", "UPA"] else "do ") + way,
 	}, true)
 	words["direcao"] = CallBook.fill(String(CallBook.pick(def.direcoes, "direcoes")), words)
 
@@ -313,6 +309,8 @@ func on_escaped(p: PersonFile) -> bool:
 
 func _resolve(result: String) -> void:
 	_result = result
+	if result == "pago":
+		words["obrigado"] = _case.get("obrigado_pago", _case.obrigado)
 	if has("suspeito"):
 		(files.suspeito as PersonFile).issue = {}
 	_back_to_victim()

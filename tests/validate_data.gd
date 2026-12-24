@@ -62,6 +62,7 @@ func _ready() -> void:
 	_check_plans(world.layout)
 	_check_trades()
 	_check_work_posts(world)
+	_check_call_places(world.layout)
 	_check_buses(world.layout)
 	for w in warnings:
 		print("  aviso: " + w)
@@ -1081,6 +1082,52 @@ func _check_operations(layout: CityLayout) -> void:
 ## Um lugar [u, v] do pátio onde cabe uma pessoa em pé (e a ronda, se houver, sem nada no caminho).
 ## Quadras com plano: só peças, pisos, fachadas e carros que existem; prédio dentro da quadra e sem outro por cima; nada
 ## plantado dentro de prédio; e todo caminho ligado às calçadas da cidade.
+## Os casos dos chamados que têm lugar certo: a quadra existe, cada ponto fica dentro dela, livre e a poucos passos de um
+## caminho, e quem está em cena tem um ofício conhecido. E as falas que são só de um bairro.
+func _check_call_places(layout: CityLayout) -> void:
+	var main := {}
+	for id: int in layout.ped.components()[0]:
+		main[id] = true
+	var local := 0
+	for list: Array in [["discussao", "pretextos"], ["furto", "variantes"], ["som_alto", "festa"], ["denuncia", "situacoes"], ["assalto", "variantes"]]:
+		for v: Dictionary in CallBook.type(list[0])[list[1]]:
+			var where := "chamado '%s', caso '%s'" % [list[0], v.id]
+			for key: String in v:
+				if v[key] is String and key not in ["id", "lugar", "vitima", "oficio", "pose", "objeto", "cede", "perde"]:
+					_check_lines([v[key]], "%s: %s" % [where, key])
+			for trade: String in [v.get("oficio", "")] + (v.get("oficios", {}) as Dictionary).values():
+				_expect(trade == "" or not Trades.of(trade).is_empty(), "%s: ofício desconhecido '%s'" % [where, trade])
+			var hours: Array = v.get("horas", [0, 24])
+			_expect(hours.size() == 2 and float(hours[0]) >= 0.0 and float(hours[1]) <= 24.0 and hours[0] != hours[1], "%s: horário %s" % [where, hours])
+			_expect(v.has("em") or not v.has("olha"), "%s: 'olha' sem 'em'" % where)
+			if not v.has("em"):
+				continue
+			local += 1
+			var yard := layout.yard(String(v.lugar))
+			if not _expect(yard != null and not (v.em as Array).is_empty(), "%s: quadra sem planta '%s'" % [where, v.lugar]):
+				continue
+			for at: Array in v.em:
+				var p := yard.to_world(float(at[0]), float(at[1]))
+				var q := Vector2(p.x, p.z)
+				_expect(yard.area.has_point(q), "%s: ponto %s fora da quadra" % [where, at])
+				_expect(not layout.is_inside_building(p.x, p.z, 0.3), "%s: ponto %s dentro de um prédio" % [where, at])
+				for r in yard.solids:
+					_expect(not r.grow(0.3).has_point(q), "%s: ponto %s em cima de alguma coisa" % [where, at])
+				_expect(main.has(layout.ped.nearest(p, 10.0)), "%s: nenhum caminho perto do ponto %s" % [where, at])
+	_expect(local >= 8, "só %d casos de chamado com lugar certo" % local)
+	for kind: String in CallBook.types():
+		var there: Dictionary = CallBook.type(kind).get("no_bairro", {})
+		for district: String in there:
+			_expect(layout.districts.any(func(x: Dictionary) -> bool: return x.id == district), "chamado '%s': bairro desconhecido '%s'" % [kind, district])
+			for key: String in there[district]:
+				_expect(CallBook.type(kind).has(key), "chamado '%s': '%s' só existe em '%s'" % [kind, key, district])
+				_check_lines(there[district][key], "chamado '%s' em '%s': %s" % [kind, district, key])
+	for d: Dictionary in layout.districts:
+		var ways: Dictionary = d.get("rumos", layout.data.rumos)
+		for side: String in ["n", "s", "e", "w"]:
+			_expect(String(ways.get(side, "")).get_slice(" ", 0) in ["o", "a", "os", "as"], "bairro '%s': rumo '%s' sem artigo" % [d.id, side])
+
+
 func _check_plans(layout: CityLayout) -> void:
 	var main := {}
 	for id: int in layout.ped.components()[0]:

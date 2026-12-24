@@ -143,6 +143,18 @@ func _until(cond: Callable, limit: float) -> void:
 		t += get_physics_process_delta_time()
 
 
+## Espera a viatura de apoio de `custody`. Se não vier, a falha conta onde ela ficou.
+func _support_here(custody: Custody) -> bool:
+	await _until(func() -> bool: return custody.support != null, 4.0)
+	custody.call_support()          # perto da delegacia ou de uma viatura, o apoio só vem se Ventura pedir pelo rádio
+	await _until(func() -> bool: return custody.support != null and custody.support.is_ready(), SUPPORT)
+	var u := custody.support
+	var car: TrafficCar = u.trip.car if u != null and u.trip != null else null
+	return _check(u != null and u.is_ready(), "a viatura não chegou: %s" % ("ninguém pediu" if u == null else "%s há %.0f s, saída %d, faltam %.0f m até %s%s" % [
+		SupportUnit.Phase.keys()[u.phase], u._t, u._tries, u.distance_left(), u.stop_point,
+		"" if car == null else ", em %s, parada há %.0f s (%s)" % [car.position(), car.waiting, car.why]]))
+
+
 ## Instante do ciclo em que o sinal desta faixa acabou de fechar e fica fechado por `left` segundos; −1 se não tem.
 func _red_for(l: RoadNetwork.Lane, left: float) -> float:
 	if l.to == null or not l.to.lights:

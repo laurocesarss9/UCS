@@ -423,7 +423,7 @@ func _say_radio(key: String) -> void:
 func _line(key: String, at: Vector3 = last_seen) -> String:
 	var where := director.where(at)
 	return PoliceText.line("transito/fuga/" + key, stop.person,
-		file.words().merged({"na_rua": where, "Na_rua": where.left(1).to_upper() + where.substr(1), "rumo": director.toward(other.forward())}))
+		file.words().merged({"na_rua": where, "Na_rua": where.left(1).to_upper() + where.substr(1), "rumo": director.toward(other.position(), other.forward()).sentido}))
 
 
 # ------------------------------------------------------------------ fim

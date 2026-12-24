@@ -79,8 +79,8 @@ func prompt_for(key: String) -> String:
 
 func interact(key: String) -> void:
 	_with = key.trim_prefix("local").to_int()
-	words["conversa"] = CallBook.pick(def.conversas, "conversas")
-	words["rumor"] = CallBook.pick(def.rumores, "rumores")
+	for w: Array in [["conversa", "conversas"], ["rumor", "rumores"]]:
+		words[w[0]] = CallBook.pick(CallBook.lines(def, w[1], district), w[1])
 	files["local"] = files[key]
 	roles["local"] = roles[key]
 	people["local"] = people[key]

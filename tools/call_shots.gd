@@ -2,14 +2,16 @@ extends "res://tools/shot_stage.gd"
 ## Fotos dos chamados da Central (validação visual):
 ##   xvfb-run godot --fixed-fps 20 --path . res://tools/call_shots.tscn -- <pasta> <tipo>[:<caso>] ...
 ##   tipo: som_alto discussao furto perdida mal_subito ronda denuncia assalto batida; caso: id do sorteio do tipo
-##   ("retrovisor", "leite", "fotos"...). Vários tipos na mesma execução montam o mundo uma vez só. HORA (variável de
-##   ambiente) muda a hora da cena. O chamado do carro furtado é fotografado ao volante, em traffic_shots.
+##   ("retrovisor", "leite", "fotos"...); o que tem lugar certo ("fila", "ala"...) é fotografado lá. Vários tipos na mesma
+##   execução montam o mundo uma vez só. HORA (variável de ambiente) muda a hora da cena. O chamado do carro furtado é
+##   fotografado ao volante, em traffic_shots.
 
 const HOURS := {"som_alto": 21.0, "discussao": 16.0, "furto": 10.5, "perdida": 9.0, "mal_subito": 12.0, "ronda": 17.0, "denuncia": 14.0, "assalto": 15.5, "batida": 16.0}
 const TOPICS := {"som_alto": "festa", "discussao": "pretextos", "furto": "variantes", "denuncia": "situacoes", "assalto": "variantes", "batida": "casos"}
 
 var scene: CallScene
 var kind := ""
+var _name := ""                        # como começa o nome das fotos: o tipo, ou o tipo e o caso
 
 
 func _ready() -> void:
@@ -25,9 +27,16 @@ func _ready() -> void:
 
 func _shoot(what: String) -> void:
 	kind = what.get_slice(":", 0)
-	world.time_of_day.set_hour(float(OS.get_environment("HORA")) if OS.has_environment("HORA") else float(HOURS[kind]))
+	_name = what.replace(":", "_")
+	var id := what.get_slice(":", 1) if what.contains(":") else ""
+	var list: Array = CallBook.type(kind)[TOPICS[kind]] if id != "" else []
+	var one: Array = list.filter(func(v: Dictionary) -> bool: return v.id == id)
+	var hour := float((one[0] as Dictionary).horas[0]) + 1.5 if not one.is_empty() and one[0].has("horas") else float(HOURS[kind])
+	world.time_of_day.set_hour(float(OS.get_environment("HORA")) if OS.has_environment("HORA") else hour)
+	if not one.is_empty() and one[0].has("em"):
+		_go_near(one[0])
 	await _seconds(0.5)                    # a cidade sabe que anoiteceu
-	CallBook.forced = {TOPICS[kind]: what.get_slice(":", 1)} if what.contains(":") else {}
+	CallBook.forced = {TOPICS[kind]: id} if id != "" else {}
 	police.calls.offer(kind)
 	scene = police.calls.scene
 	if scene == null:
@@ -44,6 +53,22 @@ func _shoot(what: String) -> void:
 	await _seconds(2.5)
 	await _shot(kind + "_2_chegada")
 	await call("_" + kind)
+
+
+## Ventura na calçada, a uns cem metros da quadra em que o caso acontece.
+func _go_near(v: Dictionary) -> void:
+	var at := world.layout.yard(String(v.lugar)).to_world(float(v.em[0][0]), float(v.em[0][1]))
+	var ped := world.layout.ped
+	var ids := ped.nodes_near(at, 110.0)
+	ids.reverse()
+	for id in ids:
+		if ped.kinds[id] == PedGraph.Kind.WALK:
+			_stand(ped.position(id), at)
+			return
+
+
+func _shot(id: String) -> void:
+	await super(id.replace(kind, _name))
 
 
 ## Ventura na calçada, a `d` m da cena, olhando para ela (do lado que tiver mais espaço).

@@ -1,6 +1,6 @@
 {
 	"_doc": "Base Avançada do Porto: a base policial do bairro, com pátio de viaturas. Metros a partir do centro da quadra: u = leste, v = sul. Ver YardLayout e PlanLayout.",
-	"floor": "concrete", "map": "#4A4F56",
+	"floor": "concrete", "map": "#4A4F56", "closed": true,
 	"wall": {"height": 2.3, "color": "#D8D3C5", "band": "#2A3B52", "band_height": 0.8, "wire": false},
 	"gates": [
 		{"id": "portao_base_porto", "side": "n", "at": 16, "width": 9, "height": 3.0, "kind": "vao"}

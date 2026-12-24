@@ -48,6 +48,12 @@ func _init(p_kind: String, lane: Lane, at: float, p_pull: float) -> void:
 	needed = true
 
 
+## Dá para chegar a esse ponto da faixa vindo de longe? Num trecho que começa na beira do mapa, ou aonde nenhuma rua
+## leva, não há de onde sair.
+static func has_way_in(net: RoadNetwork, l: Lane, at: float) -> bool:
+	return not net.upstream(l, at, RUN_MIN, RUN_MAX).is_empty()
+
+
 ## Põe o carro na rua, longe e fora da vista. `anywhere`: se não houver um lugar assim, à vista mesmo. Falso se não
 ## conseguiu agora.
 func set_out(traffic: Traffic, anywhere: bool = false) -> bool:

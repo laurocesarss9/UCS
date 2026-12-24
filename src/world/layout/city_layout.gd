@@ -463,6 +463,21 @@ func cover_at(p: Vector3) -> float:
 	return 0.0
 
 
+## A quadra com planta própria em que está `p`, por dentro da calçada dela (null se não houver).
+func yard_at(p: Vector3) -> YardLayout:
+	for y in yards:
+		if y.area.has_point(Vector2(p.x, p.z)):
+			return y
+	return null
+
+
+func yard(id: String) -> YardLayout:
+	for y in yards:
+		if y.id == id:
+			return y
+	return null
+
+
 ## Passa carro onde está `p`, no andar dele?
 func is_road(p: Vector3) -> bool:
 	return way_at(p) != null or is_carriageway(p.x, p.z)

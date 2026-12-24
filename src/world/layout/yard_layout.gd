@@ -22,8 +22,10 @@ var name := ""
 var district := ""
 var plan: Dictionary = {}
 var inner := Rect2()                 # por dentro da calçada, no mundo
+var area := Rect2()                  # o mesmo, indo até o fim da quadra nos lados sem rua (a beira do cais)
 var center := Vector2.ZERO
 var ground := 0.16
+var closed := false                  # só entra quem trabalha lá: nenhum chamado da rua acontece aqui dentro
 var shapes: Array[Dictionary] = []   # construções para o mapa: {rect, color}
 var solids: Array[Rect2] = []        # peças que barram quem anda por dentro ("walks")
 var barriers: Array[Rect2] = []      # muros, cercas e paredes de galpão, em planta: só se passa pela ponta deles
@@ -49,7 +51,12 @@ static func of_block(layout: CityLayout, blk: Dictionary) -> YardLayout:
 	y.name = String(blk.name)
 	y.district = String(blk.district)
 	y.plan = plan_of(blk)
+	y.closed = y.plan.get("closed", false)
 	y.inner = blk.inner
+	y.area = y.inner
+	for side: String in (y.plan.get("sides", {}) as Dictionary):
+		var rect: Rect2 = blk.rect
+		y.area = y.area.expand(rect.get_center() + rect.size * 0.5 * (SIDES[side].out as Vector2))
 	y.center = y.inner.get_center()
 	y.ground = layout.sidewalk_h
 	return y

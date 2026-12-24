@@ -208,12 +208,10 @@ func _test_custody() -> void:
 	_check(police.custody.justified, "mandado dá motivo para conduzir")
 	_check(player.speed_cap < 3.0, "escoltando alguém não dá para correr")
 	_check(not session.crowd.people_near(n.global_position, 5.0).has(n), "quem está sob custódia sai da multidão")
-	await _until(func() -> bool: return police.custody.support != null and police.custody.support.is_ready(), SUPPORT)
-	var s := police.custody.support
-	_check(s != null and s.is_ready(), "a viatura não chegou")
-	if s == null or not s.is_ready():
+	if not await _support_here(police.custody):
 		police.reset()
 		return
+	var s := police.custody.support
 	_check(not world.layout.road_at(s.stop_point.x, s.stop_point.z).is_empty(), "a viatura parou fora da rua")
 	await _walk_player(s.meeting_point() + Vector3(1.2, 0, 0.6), 60.0)
 	_check(n.global_position.distance_to(player.global_position) < 3.5, "a pessoa conduzida acompanhou Ventura (%.1f m)" % n.global_position.distance_to(player.global_position))
@@ -456,7 +454,7 @@ func _test_stops() -> void:
 		u.fetch_if_far(p)
 		if world.district_at(p) == "sabia":
 			hill += 1 if u.attend != null else 0
-		elif walk > _to_nearest_road(p) * 1.5 + 45.0 and not _is_cut_off(p):
+		elif walk > _to_nearest_road(p) * 1.5 + 45.0 and not _is_cut_off(p) and walk > _to_nearest_road(p, true) * 1.5 + 45.0:
 			far += 1          # deu a volta no quarteirão com uma rua ali do lado
 			print("    a %.0f m a pé: de %s até %s" % [walk, p.round(), u.stop_point.round()])
 		if absf(p.z - 225.0) < 4.0 and absf(p.x) < 500.0:
@@ -482,13 +480,16 @@ func _is_cut_off(p: Vector3) -> bool:
 	return not best.open and not best.blind
 
 
-## Até a rua mais perto em que se pode chegar de carro.
-func _to_nearest_road(p: Vector3) -> float:
+## Até a rua mais perto em que se pode parar. `way_in`: e a que a viatura chega (na beira do mapa, a faixa que vem de
+## fora não serve: não há de onde sair).
+func _to_nearest_road(p: Vector3, way_in: bool = false) -> float:
 	var best := INF
 	var way := world.layout.way_at(p)
 	for l in world.layout.streets.lanes_near(p, 200.0, true):
 		if l.road.has("way") and l.road.way != way or l.length < 20.0:      # o túnel ou o viaduto que passa por ali, ou
 			continue                                                       # um trecho curto demais para parar
+		if way_in and not ServiceTrip.has_way_in(world.layout.streets, l, RoadNetwork.project(l, p)):
+			continue
 		var d := p.distance_to(l.at(RoadNetwork.project(l, p)))
 		best = minf(best, maxf(d - RoadNetwork.width_of(l.road) * 0.5, 0.0))
 	return best

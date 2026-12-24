@@ -1,7 +1,7 @@
 extends "res://tools/shot_stage.gd"
 ## Fotos de quem dirige (validação visual): entrar na viatura, as três câmeras, sirene, rota, gente que sai da
 ## frente, atropelamento e descer.
-##   xvfb-run godot --fixed-fps 20 --path . res://tools/drive_shots.tscn -- <pasta> entrar cameras desvio fumaca socorro ...
+##   xvfb-run godot --fixed-fps 20 --path . res://tools/drive_shots.tscn -- <pasta> entrar cameras desvio fumaca socorro tunel ...
 ## HORA e CLIMA (variáveis de ambiente) mudam a cena.
 
 const LANE := Vector3(-200.0, 0.0, 26.0)
@@ -217,6 +217,40 @@ func _rota() -> void:
 	await _seconds(0.3)
 	await _shot("rota_4_mapa_perto")
 	ui.pop()
+
+
+## Pelo Túnel da Pedra até o Porto Novo: a rota na tela na subida, dentro do túnel e na curva do elevado, e o mapa.
+func _tunel() -> void:
+	ui.show_hud(true)
+	await _board()
+	var net := world.layout.streets
+	var from := net.nearest(Vector3(430, 0, -60))
+	world.streamer.ensure_loaded(from.lane.at(from.s))
+	car.place(from.lane.at(from.s) + Vector3(0, 0.15, 0), CityLayout.yaw_from_dir(from.lane.dir))
+	car.release()
+	session.guide.mark(700.0, -352.0)
+	await _seconds(0.8)
+	ui.push(ui.map_screen)
+	for zoom: float in [0.9, 1.6]:
+		ui.map_screen._center = Vector2(700.0, -430.0)
+		ui.map_screen._set_zoom(zoom)
+		await _seconds(0.3)
+		await _shot("tunel_0_mapa_%.1f" % zoom)
+	ui.pop()
+	await _seconds(0.3)
+	var bot := DriveBot.new(driving)
+	bot.go(net, Vector3(700.0, 0.0, -360.0))
+	var way := world.layout.ways[0]
+	var marks := [[12.0, "1_boca"], [130.0, "2_dentro"], [330.0, "3_curva"], [560.0, "4_elevado"]]
+	var t := 0.0
+	while t < 170.0 and not bot.done:
+		bot.tick(get_physics_process_delta_time())
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
+		if not marks.is_empty() and way.holds(car.global_position) and way.locate(car.global_position.x, car.global_position.z).x > marks[0][0]:
+			await _shot("tunel_" + str(marks.pop_front()[1]))
+	await _shot("tunel_5_chegada")
+	bot.stop()
 
 
 func _on_the_road(v: float) -> void:

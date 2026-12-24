@@ -46,6 +46,17 @@ func nearest(p: Vector3) -> Dictionary:
 	return best
 
 
+## Para onde a ambulância leva quem está em `p`, e a quantos metros fica: {para: "pra UPA", gap}.
+static func way_to(layout: CityLayout, p: Vector3) -> Dictionary:
+	var best := {"para": "", "gap": INF}
+	for poi in layout.pois:
+		if poi.has("care"):
+			var gap := Util.vec2(poi.care.at).distance_to(Vector2(p.x, p.z))
+			if gap < float(best.gap):
+				best = {"para": poi.care.para, "gap": gap}
+	return best
+
+
 func is_busy() -> bool:
 	return _busy
 

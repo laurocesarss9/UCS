@@ -34,6 +34,7 @@
       "power": 0.8, "noise": 0.05, "cliff_dir": [0.0, 1.0], "cliff_strength": 1.6, "rock_from": 0.3}
   ],
 
+  "rumos": {"n": "o Centro", "s": "a praia", "e": "o morro", "w": "a UPA"},
   "districts": [
     {"id": "praia", "name": "Praia da Princesa", "subtitle": "Orla · Zona Sul", "rect": [-640, 196, 640, 480], "map_color": "#E9D7A8"},
     {"id": "sabia", "name": "Morro do Sabiá", "subtitle": "Comunidade", "favela": true, "map_color": "#C9A27E"},
@@ -160,7 +161,7 @@
     {"id": "viatura_sabia", "name": "Viatura do Sgt. Pacheco", "pos": [93.2, -44], "icon": "", "map": false},
     {"id": "mirante_sabia", "name": "Mirante do Sabiá", "pos": [212, -237], "icon": "view"},
     {"id": "upa", "name": "UPA 24h Princesa", "pos": [-405, 106], "icon": "hospital",
-      "care": {"to": "à UPA", "at": [-405, 108], "yaw": 180, "npc": "npc_everaldo"}},
+      "care": {"to": "à UPA", "para": "pra UPA", "at": [-405, 108], "yaw": 180, "npc": "npc_everaldo"}},
     {"id": "delegacia", "name": "Delegacia Distrital", "pos": [-453, -159.5], "icon": "police"},
     {"id": "praca_rosario", "name": "Largo do Rosário", "pos": [-335, -270], "icon": "plaza"},
     {"id": "posto5", "name": "Posto 5", "pos": [-40, 252], "icon": "beach"},

@@ -402,6 +402,17 @@ func _map() -> void:
 	_finger(spot, false, 0)
 	_finger(spot, false, 1)
 	_check(map._pinch.fingers() == 0, "sem dedos na tela, nada fica preso")
+	for d: Dictionary in world.layout.districts:
+		_check(map._places.text.contains(d.name), "o mapa não cita %s" % d.name)
+	for z: float in [MapScreen.NAMES_FROM, 0.9, 1.4, 4.0]:
+		map._set_zoom(z)
+		var places := map.shown_places()
+		var names := map.name_boxes(places)
+		for i in names.size():
+			for k in i:
+				_check(not (names[i].box as Rect2).intersects(names[k].box), "no mapa, \"%s\" em cima de \"%s\"" % [names[i].name, names[k].name])
+		print("  mapa a %.1f: %d de %d lugares com nome" % [z, names.size(), places.size()])
+		_check(names.size() > places.size() / 2 and (z < 4.0 or names.size() == places.size()), "faltam nomes no mapa")
 	ui.clear_menus()
 
 

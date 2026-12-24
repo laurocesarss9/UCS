@@ -5,6 +5,7 @@ extends CallScene
 ## é com o socorrista, que chega de verdade, avalia e leva a pessoa.
 
 const STAY_RANGE := 9.0
+const NEXT_DOOR := 70.0               # tão perto de um pronto-socorro, ninguém chamaria ambulância (m)
 
 var _unit: SupportUnit
 var _good := 0
@@ -17,13 +18,14 @@ var _calls := 2.0
 
 ## Perto do asfalto: a ambulância precisa chegar.
 func choose_place(center: Vector3) -> bool:
-	place = find_spot(center, func(q: Vector3) -> bool: return _near_road(q, 6.0))
+	place = find_spot(center, func(q: Vector3) -> bool: return _near_road(q, 6.0) and float(HealthCare.way_to(layout, q).gap) > NEXT_DOOR)
 	return place.is_finite()
 
 
 func compose() -> void:
 	person("vitima", {"min_age": 24})
 	person("acomp", {"max_age": 60})
+	words["pro_hospital"] = HealthCare.way_to(layout, place).para
 	for i in _ring:
 		person("roda%d" % i)
 

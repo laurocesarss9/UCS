@@ -73,7 +73,8 @@ func _flank(key: String, at: Vector3, beyond: bool) -> Dictionary:
 	return {"key": key, "pos": at - dir if alone else me - dir * 0.9, "look": at, "ref": at}         # apertado: junto de um deles
 
 
-## Colado na pessoa, do outro lado dela; com ela junto de uma parede ou de um carro, do lado em que ele couber.
+## Colado na pessoa, do outro lado dela; com ela junto de uma parede ou de um carro, do lado em que ele couber e que dê
+## para alcançar: rente demais à parede, ele não chegaria reto e daria a volta na quadra.
 func _beside(key: String, at: Vector3, pose: String = "idle") -> Dictionary:
 	if not last.is_empty() and last.key == key and (last.ref as Vector3).distance_to(at) < 0.3:
 		return last
@@ -84,7 +85,7 @@ func _beside(key: String, at: Vector3, pose: String = "idle") -> Dictionary:
 	var pos := at
 	for o: Vector2 in [Vector2(0.35, gap), Vector2(0.35, -gap), Vector2(gap, 0.0), Vector2(-0.35, gap), Vector2(-0.35, -gap)]:
 		pos = _floor(at + dir * o.x + side * o.y)
-		if partner.npc.fits_at(pos):
+		if partner.npc.fits_at(pos) and WalkProbe.clear(_space(), at, pos):
 			break
 	return {"key": key, "pos": pos, "look": at, "ref": at, "pose": pose, "run": pose != "idle"}
 

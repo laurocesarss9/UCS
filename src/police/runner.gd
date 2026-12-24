@@ -19,6 +19,7 @@ const CUT_HILL := 4.5                    # nos becos do morro
 const SIDESTEP := 2.4                    # desvia de uma árvore ou de um abrigo de ponto a esta distância (m)
 const CANDIDATES := 15                   # destinos comparados em cada decisão...
 const PER_TICK := 3                      # ...alguns por tique, para não pesar num quadro só
+const SECOND_LOOK := 1.2                 # antes de se dar por encurralado, compara outros só para o lado contrário (rad)
 const BURSTS := 2
 const HELPER_SEEN := 26.0                # repara em quem corta o caminho até esta distância (m), se der para ver
 const HELPER_LOOK := 0.25                # olha em volta a cada tanto (s)
@@ -39,6 +40,7 @@ var _hill := false
 var _aim := Vector3.ZERO
 var _aim_t := 0.0
 var _todo := 0
+var _again := false                      # está nessa segunda olhada
 var _from := -1
 var _best := PackedVector3Array()
 var _best_score := -INF
@@ -168,6 +170,7 @@ func _think(delta: float, chaser: Vector3) -> void:
 
 func _plan() -> void:
 	_todo = CANDIDATES
+	_again = false
 	_best = PackedVector3Array()
 	_best_score = -INF
 	_best_danger = 0.0
@@ -178,6 +181,9 @@ func _try_one(chaser: Vector3) -> void:
 	if _from < 0:
 		return
 	var ang := _rng.randf() * TAU
+	if _again:
+		var away := _away(chaser)
+		ang = atan2(away.z, away.x) + _rng.randf_range(-SECOND_LOOK, SECOND_LOOK)
 	var q := npc.global_position + Vector3(cos(ang), 0.0, sin(ang)) * _rng.randf_range(50.0, 150.0)
 	q.y = layout.surface_height(q.x, q.z)
 	var to := _graph.nearest(q, 40.0)
@@ -195,13 +201,18 @@ func _try_one(chaser: Vector3) -> void:
 
 
 func _commit(chaser: Vector3) -> void:
+	var trapped := _best_danger > 45.0 and minf(npc.global_position.distance_to(chaser), npc.global_position.distance_to(_helper)) < 9.0
+	if (trapped or _best.is_empty()) and not _again:
+		_again = true
+		_todo = CANDIDATES
+		return
 	if _best.is_empty():
 		# sem destino bom por aqui: pelo menos volta para a calçada mais próxima
 		if _from >= 0 and _path.is_empty():
 			_path = PackedVector3Array([_graph.position(_from)])
 			_i = 0
 		return
-	cornered = _best_danger > 45.0 and minf(npc.global_position.distance_to(chaser), npc.global_position.distance_to(_helper)) < 9.0
+	cornered = trapped
 	_hill = _graph.kinds[_from] == PedGraph.Kind.HILL
 	_path = _best if _hill else PedGraph.offset_path(_best, _rng.randf_range(-0.7, 0.7))
 	_i = 0

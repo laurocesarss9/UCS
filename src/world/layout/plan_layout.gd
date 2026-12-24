@@ -10,6 +10,7 @@ extends RefCounted
 ##   fences  cercas: {line: [[u, v]…], kind, height}, divididas em lances
 ##   floor, floors   o piso da quadra e os que ficam por cima dele (PlanBuilder)
 ##   sides   os lados sem rua em que o plano dispensa o muro ({"e": "cais"})      walk   os lados com calçada ("sw")
+##   closed  true: só entra quem trabalha lá (os chamados da rua não acontecem ali)
 ##
 ## Um item vale por vários: com "to" e "every" ele se repete numa linha desde "at"; com "grid": [n, m, du, dv], numa malha a
 ## partir de "at". "skip" pula alguns deles. "colors" e "levels": [de, até] dão a cada um uma cor e uma altura de pilha; em
