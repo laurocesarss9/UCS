@@ -5,6 +5,7 @@ extends RefCounted
 
 const BODY := 0.36                      # folga de uma pessoa ao passar rente à lataria (m)
 const STILL := 0.8                      # mais devagar que isso, dá para contornar a pé (m/s)
+const STOREY := 3.0                     # desnível a partir do qual já é outro andar: embaixo do elevado, dentro do túnel (m)
 
 static var all: Array[RoadMover] = []
 
@@ -42,6 +43,11 @@ func put(xf: Transform3D, p_speed: float, p_curve: float = 0.0) -> void:
 
 func velocity() -> Vector3:
 	return fwd * speed
+
+
+## O ponto está no mesmo andar que este carro?
+func on_level(p: Vector3) -> bool:
+	return absf(p.y - pos.y) < STOREY
 
 
 ## Um ponto visto do carro: x = metros à direita, y = metros à frente do centro.

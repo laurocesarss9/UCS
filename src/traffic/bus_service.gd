@@ -57,7 +57,7 @@ func show(warm: bool) -> void:
 		var l: RoadNetwork.Lane = spot[0]
 		if l.junction != null or l.length < net.half.z * 2.0 + 2.0 or traffic.is_closed(l):
 			continue
-		if traffic.may_appear(l.at(float(spot[1])), l.dir, net.half.z, warm):
+		if traffic.may_appear(l.at(float(spot[1])), l.heading(float(spot[1])), net.half.z, warm):
 			traffic.spawn(BusNetwork.MODEL, l, float(spot[1]), t)
 
 

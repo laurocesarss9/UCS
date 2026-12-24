@@ -35,10 +35,10 @@ static func room_behind(c: TrafficCar) -> float:
 				out = minf(out, c.s - o.s - c.half.y - o.half.y)
 	for m in c.traffic.others:
 		var p := c.mover.local(m.pos)
-		if m != c.mover and p.y < 0.0 and absf(p.x) < c.half.x + m.half.y:
+		if m != c.mover and c.mover.on_level(m.pos) and p.y < 0.0 and absf(p.x) < c.half.x + m.half.y:
 			out = minf(out, -p.y - c.half.y - m.half.y)
 	for w in c.traffic.walkers:
 		var p := c.mover.local(w.pos)
-		if p.y < 0.0 and -p.y < c.half.y + STROLL and absf(p.x) < c.half.x + 0.6:
+		if c.mover.on_level(w.pos) and p.y < 0.0 and -p.y < c.half.y + STROLL and absf(p.x) < c.half.x + 0.6:
 			return 0.0
 	return out

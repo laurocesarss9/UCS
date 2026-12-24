@@ -5,7 +5,9 @@ extends RefCounted
 ##
 ## - Rua estreita: mão única, uma faixa no meio, carros parados dos dois lados.
 ## - Avenida (12 m ou mais): duas faixas por sentido. Dela não se vira à esquerda, a não ser que não haja
-##   outra saída.
+##   outra saída ou que ela tenha uma mão só.
+## - Via por trajeto (RoadWay: túnel, elevado): como uma avenida, mas com curvas e subidas. As faixas dela têm vários
+##   pontos, com altura, e podem passar por cima de outras ruas.
 ## - A faixa acaba na linha de retenção, antes da faixa de pedestres, e a seguinte começa depois da outra; a
 ##   conversão cobre o cruzamento inteiro.
 ## - Cruzamento com avenida tem sinal (`group` 0 = avenida, 1 = rua); nos outros passa quem chegou antes.
@@ -25,13 +27,14 @@ const TURN_SPEED := 4.8
 const GRID := 32.0
 const CROSS_GAP := 2.4                # conversões que passam a menos disto uma da outra se cruzam
 const SWEEP := 3.6                    # e a menos disto, se um dos dois for um ônibus: ele varre mais rua ao virar
+const LEVEL := 2.6                    # desnível a partir do qual uma faixa já é de outro andar
 
 
 class Lane:
 	var id := 0
 	var road: Dictionary = {}                # rua de origem; vazio nas conversões
 	var pts := PackedVector3Array()
-	var cum := PackedFloat32Array()          # metros do começo até cada ponto
+	var cum := PackedFloat32Array()          # metros do começo até cada ponto (nas vias com curva, medidos no eixo dela)
 	var length := 0.0
 	var speed := SLOW
 	var next: Array[Lane] = []
@@ -45,7 +48,8 @@ class Lane:
 	var tight: Array[Lane] = []              # conversões que passam rente: com um ônibus, também conflitam
 	var forks: Dictionary = {}               # conversões que saem da mesma faixa → metros até se separarem
 	var walks: Array[Vector3] = []           # faixas de pedestres no caminho: (entra, sai, índice em `crossings`)
-	var dir := Vector3.FORWARD               # sentido (nas conversões, o de quem entra)
+	var dir := Vector3.FORWARD               # sentido no começo dela, em planta
+	var end_dir := Vector3.FORWARD           # e no fim: outro nas conversões e nas vias com curva
 	var left: Lane = null                    # vizinhas de mesmo sentido, para onde se pode mudar
 	var right: Lane = null
 	var index := 0                           # 0 = junto ao meio; a maior encosta no meio-fio
@@ -75,12 +79,17 @@ class Lane:
 			return 0
 		return clampi(cum.bsearch(s) - 1, 0, pts.size() - 2)
 
-	func close() -> void:
-		cum.resize(pts.size())
-		cum[0] = 0.0
-		for i in range(1, pts.size()):
-			cum[i] = cum[i - 1] + pts[i - 1].distance_to(pts[i])
+	## Mede a faixa. `marks`: as medidas prontas, iguais nas que correm lado a lado: assim, a mesma metragem é o mesmo lugar da
+	## rua em todas elas, também nas curvas.
+	func close(marks: PackedFloat32Array = PackedFloat32Array()) -> void:
+		cum = marks
+		if cum.is_empty():
+			cum.append(0.0)
+			for i in range(1, pts.size()):
+				cum.append(cum[i - 1] + pts[i - 1].distance_to(pts[i]))
 		length = cum[pts.size() - 1]
+		var last := pts[pts.size() - 1] - pts[pts.size() - 2]
+		end_dir = Vector3(last.x, 0.0, last.z).normalized()
 
 
 class Junction:
@@ -97,6 +106,7 @@ class Junction:
 var lanes: Array[Lane] = []                  # todas, faixas e conversões
 var junctions: Array[Junction] = []
 var astar := AStar3D.new()
+var ways: Array[RoadWay] = []
 
 var _grid: Dictionary = {}                   # Vector2i → Array[Lane] (só faixas)
 
@@ -107,6 +117,9 @@ static func build(layout: CityLayout) -> RoadNetwork:
 	for rd: Dictionary in layout.roads + layout.avenue:
 		if rd.kind == "segment":
 			n._links(layout, rd)
+	n.ways = layout.ways
+	for w in n.ways:
+		n._link_way(w)
 	for j in n.junctions:
 		n._turns(j)
 	n._close_dead_ends()
@@ -198,7 +211,6 @@ func _link(layout: CityLayout, rd: Dictionary, a: float, b: float) -> void:
 		return
 	var along_x := String(rd.axis) == "x"
 	var c := (rd.rect as Rect2).get_center()
-	var wide := is_avenue(rd)
 	for sgn: float in ([float(rd.oneway)] if rd.has("oneway") else [1.0, -1.0]):
 		var dir := Vector3(sgn, 0, 0) if along_x else Vector3(0, 0, sgn)
 		var right := Vector3(-dir.z, 0, dir.x)
@@ -218,36 +230,60 @@ func _link(layout: CityLayout, rd: Dictionary, a: float, b: float) -> void:
 			start += dir * START_OFF
 		if j1 != null:
 			end -= dir * STOP_BACK
-		var offs := lane_offsets(rd)
-		var beside: Lane = null
-		for i in offs.size():
-			var l := Lane.new()
-			l.left = beside
-			if beside != null:
-				beside.right = l
-			beside = l
-			l.road = rd
-			l.dir = dir
-			l.index = i
-			l.count = offs.size()
-			l.speed = FAST if wide else SLOW
-			l.group = 0 if wide else 1
-			l.edge = edge
-			l.pts = PackedVector3Array([start + right * offs[i], end + right * offs[i]])
-			l.close()
-			l.from = j0
-			l.to = j1
-			if i == offs.size() - 1:
-				l.free_side = maxf(0.0, width_of(rd) * 0.5 - offs[i] - (2.15 if parks(rd) else 0.0))
-			_add(l)
-			if j0 != null:
-				j0.out.append(l)
-			if j1 != null:
-				j1.into.append(l)
-				j1.streets = j1.streets or not wide
-		for j: Junction in [j0, j1]:
-			if j != null and wide:
-				j.lights = true
+		_abreast(rd, j0, j1, edge, func(off: float) -> PackedVector3Array: return PackedVector3Array([start + right * off, end + right * off]),
+			PackedFloat32Array())
+
+
+## As faixas de uma via por trajeto, nos dois sentidos, entre os cruzamentos das pontas dela.
+func _link_way(w: RoadWay) -> void:
+	var ends: Array[Junction] = []
+	for s: float in [0.0, w.length]:
+		var p := w.at(s) + w.heading(s) * (-1.0 if s == 0.0 else 1.0)
+		ends.append(_junction_at(Vector2(p.x, p.z)))
+	for sgn: float in [1.0, -1.0]:
+		var j0 := ends[0] if sgn > 0.0 else ends[1]
+		var j1 := ends[1] if sgn > 0.0 else ends[0]
+		var gaps := [START_OFF if j0 != null else 0.0, STOP_BACK if j1 != null else 0.0]
+		var from: float = gaps[0] if sgn > 0.0 else gaps[1]
+		var to: float = w.length - (gaps[1] if sgn > 0.0 else gaps[0])
+		_abreast(w.road, j0, j1, 0, func(off: float) -> PackedVector3Array: return w.line(sgn, off, from, to), w.marks(sgn, from, to))
+
+
+## Cria as faixas de um sentido, lado a lado. `line`: (metros à direita do meio da rua) → por onde ela passa; `marks`: as
+## medidas dela, se não forem as da própria linha.
+func _abreast(rd: Dictionary, j0: Junction, j1: Junction, edge: int, line: Callable, marks: PackedFloat32Array) -> void:
+	var wide := is_avenue(rd)
+	var offs := lane_offsets(rd)
+	var beside: Lane = null
+	for i in offs.size():
+		var l := Lane.new()
+		l.left = beside
+		if beside != null:
+			beside.right = l
+		beside = l
+		l.road = rd
+		l.index = i
+		l.count = offs.size()
+		l.speed = float(rd.get("speed", FAST if wide else SLOW))
+		l.group = int(rd.get("group", 0 if wide else 1))
+		l.edge = edge
+		l.pts = line.call(offs[i])
+		l.close(marks)
+		var first := l.pts[1] - l.pts[0]
+		l.dir = Vector3(first.x, 0.0, first.z).normalized()
+		l.from = j0
+		l.to = j1
+		if i == offs.size() - 1:
+			l.free_side = maxf(0.0, width_of(rd) * 0.5 - offs[i] - (2.15 if parks(rd) else 0.0))
+		_add(l)
+		if j0 != null:
+			j0.out.append(l)
+		if j1 != null:
+			j1.into.append(l)
+			j1.streets = j1.streets or not wide
+	for j: Junction in [j0, j1]:
+		if j != null and wide:
+			j.lights = true
 
 
 func _add(l: Lane) -> void:
@@ -256,6 +292,8 @@ func _add(l: Lane) -> void:
 
 
 static func width_of(rd: Dictionary) -> float:
+	if rd.has("way"):
+		return float(rd.width)
 	var r: Rect2 = rd.rect
 	return r.size.y if String(rd.axis) == "x" else r.size.x
 
@@ -267,11 +305,13 @@ static func is_avenue(rd: Dictionary) -> bool:
 ## Param carros junto ao meio-fio? Nas ruas estreitas e na avenida larga; nas outras a faixa da direita é
 ## dos ônibus e de quem encosta.
 static func parks(rd: Dictionary) -> bool:
-	return not is_avenue(rd) or width_of(rd) >= 20.0
+	return bool(rd.get("parks", not is_avenue(rd) or width_of(rd) >= 20.0))
 
 
 ## Distância do meio da rua ao meio de cada faixa, para a direita de quem anda.
 static func lane_offsets(rd: Dictionary) -> PackedFloat32Array:
+	if rd.has("lanes"):
+		return PackedFloat32Array(rd.lanes)
 	if rd.has("avenue"):
 		return PackedFloat32Array([-2.2, 2.2])
 	if not is_avenue(rd):
@@ -294,13 +334,14 @@ static func parking_dir(rd: Dictionary, out: Vector3) -> Vector3:
 
 func _turns(j: Junction) -> void:
 	for a in j.into:
-		var opposed := j.out.any(func(o: Lane) -> bool: return o.dir.dot(a.dir) < -0.9 and o.group == 0)
+		var opposed := j.out.any(func(o: Lane) -> bool: return o.dir.dot(a.end_dir) < -0.9 and o.group == 0)
+		var dual := a.count > 1 and a.road.has("oneway") and not a.road.has("avenue")      # vira-se à esquerda das duas faixas
 		var ways: Array = []                          # [conversão, faixa de saída]
 		var spare: Array = []                         # só se não houver outra
 		for b in j.out:
-			var d := a.dir.dot(b.dir)
+			var d := a.end_dir.dot(b.dir)
 			var turn := Turn.STRAIGHT if d > 0.9 else (Turn.BACK if d < -0.9 else
-				(Turn.RIGHT if a.dir.cross(b.dir).y < 0.0 else Turn.LEFT))
+				(Turn.RIGHT if a.end_dir.cross(b.dir).y < 0.0 else Turn.LEFT))
 			var twin := b.index == mini(a.index, b.count - 1)
 			match turn:
 				Turn.STRAIGHT:
@@ -312,7 +353,7 @@ func _turns(j: Junction) -> void:
 					elif twin:
 						spare.append([turn, b])
 				Turn.LEFT:
-					if a.index == 0 and b.index == 0 and not (opposed and a.count > 1):
+					if a.index == 0 and b.index == 0 and not (opposed and a.count > 1) or dual and twin:
 						ways.append([turn, b])
 					elif twin:
 						spare.append([turn, b])
@@ -344,9 +385,9 @@ func _turn(j: Junction, a: Lane, b: Lane, turn: int) -> void:
 	var l := Lane.new()
 	l.junction = j
 	l.turn = turn as Turn
-	l.dir = a.dir
+	l.dir = a.end_dir
 	l.group = a.group
-	l.pts = _path(a.pts[a.pts.size() - 1], a.dir, b.pts[0], b.dir, turn)
+	l.pts = _path(a.pts[a.pts.size() - 1], a.end_dir, b.pts[0], b.dir, turn)
 	l.close()
 	l.speed = minf(a.speed, b.speed) if turn == Turn.STRAIGHT and l.pts.size() == 2 else TURN_SPEED
 	_add(l)
@@ -359,7 +400,7 @@ func _turn(j: Junction, a: Lane, b: Lane, turn: int) -> void:
 
 static func _side_gap(a: Lane, b: Lane) -> float:
 	var d := b.pts[0] - a.pts[a.pts.size() - 1]
-	return absf(d.dot(Vector3(-a.dir.z, 0, a.dir.x)))
+	return absf(d.dot(Vector3(-a.end_dir.z, 0, a.end_dir.x)))
 
 
 ## O traçado de quem sai de `p0` no rumo `d0` e chega a `p1` no rumo `d1`: reta, arco e reta.
@@ -525,7 +566,7 @@ func lanes_near(p: Vector3, r: float, blind: bool = false) -> Array[Lane]:
 	var out: Array[Lane] = []
 	if blind:
 		out.append_array(lanes.filter(func(l: Lane) -> bool:
-			return l.blind and l.junction == null and l.at(project(l, p)).distance_to(Vector3(p.x, 0.0, p.z)) < r))
+			return l.blind and l.junction == null and flat_gap(l.at(project(l, p)), p) < r))
 	var a := _cell(p - Vector3(r, 0, r))
 	var b := _cell(p + Vector3(r, 0, r))
 	for x in range(a.x, b.x + 1):
@@ -556,20 +597,36 @@ static func project(l: Lane, p: Vector3) -> float:
 		var gap := (a + d * t).distance_squared_to(p)
 		if gap < best:
 			best = gap
-			out = l.cum[i] + sqrt(len2) * t
+			out = lerpf(l.cum[i], l.cum[i + 1], t)
 	return out
 
 
-## A faixa mais perto de `p`, de preferência no rumo `dir`: {lane, s, gap}. Vazio se não houver nenhuma perto.
+## Metros entre dois pontos em planta.
+static func flat_gap(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
+## A altura da rua para quem está em `p`: a da via por trajeto em que ele está; fora delas, o nível da cidade.
+func level_of(p: Vector3) -> float:
+	for w in ways:
+		if w.holds(p):
+			return w.height_at(p.x, p.z)
+	return 0.0
+
+
+## A faixa mais perto de `p` (em planta, no andar em que ele está), de preferência no rumo `dir`: {lane, s, gap}. Vazio
+## se não houver nenhuma perto.
 func nearest(p: Vector3, dir: Vector3 = Vector3.ZERO, r: float = 40.0) -> Dictionary:
 	var best := {}
 	var score := INF
+	var level := level_of(p)
 	for l in lanes_near(p, r):
 		var s := project(l, p)
-		var gap := l.at(s).distance_to(Vector3(p.x, 0.0, p.z))
-		if gap > r:
+		var at := l.at(s)
+		var gap := flat_gap(at, p)
+		if gap > r or absf(at.y - level) > LEVEL:
 			continue
-		var v := gap + (0.0 if dir == Vector3.ZERO else (1.0 - l.dir.dot(dir)) * 12.0)
+		var v := gap + (0.0 if dir == Vector3.ZERO else (1.0 - l.heading(s).dot(dir)) * 12.0)
 		if v < score:
 			score = v
 			best = {"lane": l, "s": s, "gap": gap}

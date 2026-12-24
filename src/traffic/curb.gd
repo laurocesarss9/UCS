@@ -43,7 +43,7 @@ static func find(traffic: Traffic, l: Lane, want: float, half: Vector2, low: flo
 			c += float(COSTS.batida)
 		var p := sidewalk(traffic.layout, l, s, left)
 		for o in traffic.fleet.parked_near(l.at(s) + (p - l.at(s)) * 0.6, 4.0):
-			if absf((o.at.origin - p).dot(l.dir)) < o.half.z + 0.55:
+			if absf((o.at.origin - p).dot(l.heading(s))) < o.half.z + 0.55:
 				c += float(COSTS.estacionado)
 				break
 		if c < out.cost:
@@ -57,6 +57,10 @@ static func find(traffic: Traffic, l: Lane, want: float, half: Vector2, low: flo
 static func sidewalk(layout: CityLayout, l: Lane, s: float, left: bool) -> Vector3:
 	var off: float = RoadNetwork.lane_offsets(l.road)[l.index]
 	var curb := RoadNetwork.width_of(l.road) * 0.5 + (off if left else -off)
-	var p := l.at(s + 0.3) + Vector3(-l.dir.z, 0.0, l.dir.x) * (curb + 0.8) * (-1.0 if left else 1.0)
+	var ahead := l.heading(s)
+	var side := Vector3(-ahead.z, 0.0, ahead.x).normalized() * (-1.0 if left else 1.0)
+	if l.road.has("way"):
+		return l.at(s + 0.3) + side * (curb - 0.7)        # no túnel e no elevado não há calçada: rente à mureta
+	var p := l.at(s + 0.3) + side * (curb + 0.8)
 	p.y = layout.surface_height(p.x, p.z)
 	return p

@@ -580,7 +580,7 @@ func _mind_others() -> float:
 		if m == mover or is_urgent() and absf(m.speed) < 0.6:
 			continue                         # parado: já está na conta de quem procura por onde passar
 		var d := m.pos - _xf.origin
-		if d.length_squared() > (reach + m.half.y) ** 2 or absf(d.y) > 3.0 or not is_instance_valid(m.owner):
+		if d.length_squared() > (reach + m.half.y) ** 2 or absf(d.y) > RoadMover.STOREY or not is_instance_valid(m.owner):
 			continue
 		var vel := m.velocity()
 		for t: float in SAMPLES:
@@ -634,7 +634,7 @@ func _mind_people() -> float:
 	var reach := v * v / (2.0 * 3.0) + v * 1.0 + 7.0
 	for w in traffic.walkers:
 		var d := w.pos - _xf.origin
-		if d.length_squared() > (reach + half.y) ** 2:
+		if d.length_squared() > (reach + half.y) ** 2 or absf(d.y) > RoadMover.STOREY:
 			continue
 		for t: float in SAMPLES if v > 3.0 else SAMPLES_SLOW:
 			if t > 0.0 and w.vel.length_squared() < 0.05:
@@ -670,7 +670,7 @@ func _hear_siren(dt: float) -> int:
 	for m in traffic.sirens:
 		var l := m.local(_xf.origin)
 		var same := m.fwd.dot(forward())
-		if absf(same) < 0.5 or absf(l.x) > (9.0 if same > 0.0 else ONCOMING) or l.y < -m.half.y - 3.0 or l.y > (HEARD if m.loud else LIT):
+		if not m.on_level(_xf.origin) or absf(same) < 0.5 or absf(l.x) > (9.0 if same > 0.0 else ONCOMING) or l.y < -m.half.y - 3.0 or l.y > (HEARD if m.loud else LIT):
 			continue
 		siren_t = siren_t + dt if absf(m.speed) < 1.0 else 0.0
 		if siren_t > FED_UP:
@@ -930,6 +930,7 @@ func _put(go: float, delta: float) -> void:
 	var front := path_at(base * 0.5)
 	var back := path_at(-base * 0.5)
 	var dir := (front - back)
+	var climb := atan2(dir.y, base)           # nas rampas, o carro inclina com elas
 	dir.y = 0.0
 	dir = dir.normalized() if dir.length_squared() > 0.001 else lane.heading(s)
 	var right := Vector3(-dir.z, 0.0, dir.x)
@@ -938,7 +939,7 @@ func _put(go: float, delta: float) -> void:
 	yaw_off *= exp(-absf(go) / 2.2)
 	yaw += yaw_off
 	var before := _xf
-	_xf = Transform3D(Basis(Vector3.UP, yaw), Vector3(at.x, 0.0, at.z))
+	_xf = Transform3D(Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, climb), at)
 	var turned := angle_difference(atan2(before.basis.z.x, before.basis.z.z), yaw) if go > 0.004 else 0.0
 	var curve := clampf(-turned / go, -0.35, 0.35) if go > 0.004 else 0.0
 	if go > 0.004:

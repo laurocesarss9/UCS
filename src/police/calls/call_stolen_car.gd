@@ -88,7 +88,7 @@ func _find_lane(center: Vector3) -> bool:
 		var at := rng.randf_range(6.0, l.length - 12.0)
 		var p := l.at(at)
 		var d := p.distance_to(center)
-		if d < FROM.x or d > FROM.y or crowd.alerts.has(police.world.district_at(p)) or not traffic.may_appear(p, l.dir, 2.5, false):
+		if d < FROM.x or d > FROM.y or crowd.alerts.has(police.world.district_at(p)) or not traffic.may_appear(p, l.heading(at), 2.5, false):
 			continue
 		_lane = l
 		_at = at
@@ -121,7 +121,7 @@ func enter() -> void:
 
 func _put_on_street() -> void:
 	var traffic := Traffic.current
-	if not traffic.may_appear(_lane.at(_at), _lane.dir, 2.5, false) and not _find_lane(player.global_position):
+	if not traffic.may_appear(_lane.at(_at), _lane.heading(_at), 2.5, false) and not _find_lane(player.global_position):
 		return
 	_roam = Roam.new(_id)
 	_roam.leash = LEASH

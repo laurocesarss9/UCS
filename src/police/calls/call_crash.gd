@@ -72,7 +72,7 @@ func _find_lane(center: Vector3) -> bool:
 		var d := p.distance_to(center)
 		if d < reach.x or d > reach.y or crowd.alerts.has(police.world.district_at(p)) or layout.ped.nearest(spot.beside, 9.0) < 0:
 			continue
-		if d < Traffic.OPEN_SPAWN and not traffic.may_appear(p, l.dir, 5.0, false):
+		if d < Traffic.OPEN_SPAWN and not traffic.may_appear(p, l.heading(spot.at), 5.0, false):
 			continue
 		_lane = l
 		_at = spot.at
@@ -146,7 +146,7 @@ func vehicle(key: String) -> Vehicle:
 func _put_on_street() -> void:
 	var traffic := Traffic.current
 	var here := _lane.at(_at)
-	var hidden := not traffic._any_seen(here, _lane.dir, 5.0)
+	var hidden := not traffic._any_seen(here, _lane.heading(_at), 5.0)
 	if not hidden and (_wait < PATIENCE or player.global_position.distance_to(here) < FAR) or not _make_room(traffic, here):
 		return
 	var ahead := String(_case.frente)

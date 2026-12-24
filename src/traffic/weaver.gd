@@ -144,7 +144,7 @@ func _add_crossing(t: Lane) -> void:
 
 
 func _add_there(m: RoadMover) -> void:
-	if m.pos.distance_squared_to(car.position()) > LOOK * LOOK or not car.locate(m.pos, LOOK):
+	if m.pos.distance_squared_to(car.position()) > LOOK * LOOK or not m.on_level(car.position()) or not car.locate(m.pos, LOOK):
 		return
 	var right := Vector3(-car.way.z, 0.0, car.way.x)
 	var wide := absf(right.dot(m.right)) * m.half.x + absf(right.dot(m.fwd)) * m.half.y

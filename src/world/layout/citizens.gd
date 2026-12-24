@@ -27,7 +27,7 @@ const WALK_SPEED := 1.35
 ## dobro; quem está na tela anda na velocidade normal e chega um pouco depois do relógio (a
 ## CityRoutine segura uma permanência mínima), e longe da vista a posição volta a seguir o relógio.
 const RATE := WALK_SPEED * 120.0 * 2.0
-const RESIDENTS := 900          # moradores além dos funcionários das lojas e das biroscas
+const RESIDENTS := 900          # moradores além dos funcionários das lojas e das biroscas ("residents" muda numa região)
 ## Distâncias a pé (estimadas pela rede, não em linha reta):
 const STAFF_RADIUS := 420.0     # quem trabalha numa loja mora por perto
 const JOB_RADIUS := 500.0       # trabalho no bairro; mais longe que isso, vai de ônibus
@@ -48,6 +48,7 @@ var places: Array[Dictionary] = []
 var people: Array[Dictionary] = []
 var stats := {}
 
+var _reg: CityLayout.Region           # a região que está sendo povoada
 var _rng := RandomNumberGenerator.new()
 var _place_key: Dictionary = {}       # chave → id do lugar (−1: não dá para chegar)
 var _resv: Dictionary = {}            # id do lugar → Array[Vector2] (janelas ocupadas)
@@ -69,17 +70,36 @@ static func build(l: CityLayout) -> Citizens:
 	var c := Citizens.new()
 	c.layout = l
 	c.ped = l.ped
-	c._rng.seed = l.seed_value + 4242
-	c._collect()
-	c._staff()
-	c._birosca_owners()
-	c._residents()
+	for reg in l.regions:
+		c._reg = reg
+		c._populate()
 	var profiles := {}
 	for p: Dictionary in c.people:
 		profiles[p.profile] = int(profiles.get(p.profile, 0)) + 1
 	c.stats = {"moradores": c.people.size(), "lugares": c.places.size(), "perfis": profiles,
 		"ms": (Time.get_ticks_usec() - t0) / 1000.0}
 	return c
+
+
+## Povoa uma região: quem mora nela trabalha, compra e passeia nela (para o resto da cidade, vai de ônibus).
+func _populate() -> void:
+	_rng.seed = _reg.seed_value + 4242
+	_homes.clear()
+	_home_buckets.clear()
+	_home_weight = 0.0
+	_workplaces.clear()
+	_lists.clear()
+	_sites.clear()
+	_collect()
+	_staff()
+	if _reg.index == 0:
+		_birosca_owners()
+	_residents()
+
+
+## O ponto é da região que está sendo povoada?
+func _here(p: Vector3) -> bool:
+	return layout.region_at(p.x, p.z) == _reg
 
 
 # ------------------------------------------------------------------ consultas
@@ -317,13 +337,15 @@ func _collect() -> void:
 		var st := int(lot.style)
 		var r: Rect2 = lot.rect
 		var pos := Vector3(r.get_center().x, float(lot.ground_y), r.get_center().y)
+		if not _here(pos):
+			continue
 		if st <= MeshBuilder.STYLE_COLONIAL_COMMERCIAL:
 			var floors := maxf(1.0, float(lot.get("height", 9.0)) / 3.0)
 			_add_home(["lote:%d" % li, pos, floors, String(lot.district), -1.0, pos])
 		if st == MeshBuilder.STYLE_OFFICE or ((st == MeshBuilder.STYLE_RES_COMMERCIAL or st == MeshBuilder.STYLE_COLONIAL_COMMERCIAL)
 				and int(lot.get("shop_index", -1)) < 0 and String(lot.get("shop", "")) != ""):
 			_workplaces.append(["lote:%d" % li, pos])
-	if fav != null:
+	if fav != null and _reg.index == 0:
 		for hi in fav.houses.size():
 			var h: Dictionary = fav.houses[hi]
 			if String(h.special_id) != "":
@@ -341,6 +363,8 @@ func _collect() -> void:
 	# pontos de convivência e de ônibus (os lugares de um abrigo contam como um ponto só)
 	for si in layout.ambient_spots.size():
 		var s: Dictionary = layout.ambient_spots[si]
+		if not _here(s.pos):
+			continue
 		var at_stop := s.has("stop")
 		var district := String(s.get("district", ""))
 		var id := _add_place("spot:%d" % si, {"kind": "ponto" if at_stop else "banco", "pos": s.pos, "yaw": float(s.yaw),
@@ -358,7 +382,7 @@ func _collect() -> void:
 			_list_add("praca", id)
 	# quiosques da orla: balcão (em pé) e mesas na areia (sentados)
 	for pr: Dictionary in layout.props:
-		if pr.type != "kiosk":
+		if pr.type != "kiosk" or not _here(pr.pos):
 			continue
 		var kp: Vector3 = pr.pos
 		for k in 3:
@@ -379,6 +403,8 @@ func _collect() -> void:
 	# clientela das lojas com interior
 	for i in layout.shops.size():
 		var shop: Dictionary = layout.shops[i]
+		if not _shop_here(shop):
+			continue
 		for k in (shop.spots as Array).size():
 			var id := _shop_place(i, "cliente", shop.spots[k], k)
 			if id >= 0:
@@ -550,10 +576,17 @@ func _new_person(profile: String, home: int) -> Dictionary:
 	return p
 
 
+func _shop_here(shop: Dictionary) -> bool:
+	var c: Vector2 = shop.door_c
+	return _here(Vector3(c.x, 0.0, c.y))
+
+
 ## Funcionários das lojas com interior: um por turno, morando perto.
 func _staff() -> void:
 	for i in layout.shops.size():
 		var shop: Dictionary = layout.shops[i]
+		if not _shop_here(shop):
+			continue
 		var work := _shop_place(i, "balcao", shop.work, 0)
 		if work < 0:
 			continue
@@ -610,7 +643,7 @@ func _birosca_owners() -> void:
 ## Demais moradores: trabalhadores, estudantes, aposentados, quem fica em casa, ambulantes e
 ## quem trabalha à noite.
 func _residents() -> void:
-	for n in RESIDENTS:
+	for n in int(_reg.data.get("residents", RESIDENTS)):
 		var home := _pick_home()
 		if home < 0:
 			continue

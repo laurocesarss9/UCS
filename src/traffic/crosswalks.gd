@@ -64,7 +64,7 @@ static func build(layout: CityLayout) -> Crosswalks:
 ## de quem entra nela.
 static func _group_over(w: Walk) -> int:
 	for l in w.junction.into:
-		if (absf(l.dir.x) > 0.5) == w.along_z:
+		if (absf(l.end_dir.x) > 0.5) == w.along_z:
 			return l.group
 	return w.lanes[0].group if not w.lanes.is_empty() else 1
 

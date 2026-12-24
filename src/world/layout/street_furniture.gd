@@ -12,30 +12,43 @@ const LAMP_HEAD := {"street": Vector2(1.7, 7.4), "tall": Vector2(3.1, 9.4), "col
 static var _rng := RandomNumberGenerator.new()
 
 
+## Uma região por vez, cada uma com o próprio sorteio. O lado de uma quadra que dá para a rua de uma região mais nova é
+## mobiliado na vez dela.
 static func populate(layout: CityLayout) -> void:
-	_rng.seed = layout.seed_value + 202
-	for bi in layout.blocks.size():
-		var blk := layout.blocks[bi]
-		if not blk.city:
-			continue
-		blk.index = bi
-		var yard: YardLayout = null
-		match blk.special:
-			"base":
-				_base_block(layout, blk)
-			"praca":
-				_praca_block(layout, blk)
-			"praca_small":
-				_largo_block(layout, blk)
-			"patio":
-				yard = YardLayout.place(layout, blk)
-		_block_edges(layout, blk)
-		if yard != null:
-			yard.clear_curb(layout)
-		_walk_loop(layout, blk)
-	_intersections(layout)
-	_coast(layout)
-	_fixed_props(layout)
+	var later: Array[Array] = []                       # [quadra, lado, rua]
+	for reg in layout.regions:
+		_rng.seed = reg.seed_value + 202
+		for bi in range(reg.blocks.x, reg.blocks.y):
+			var blk := layout.blocks[bi]
+			if not blk.city:
+				continue
+			blk.index = bi
+			var yard: YardLayout = null
+			match blk.special:
+				"base":
+					_base_block(layout, blk)
+				"praca":
+					_praca_block(layout, blk)
+				"praca_small":
+					_largo_block(layout, blk)
+				"patio":
+					yard = YardLayout.place(layout, blk)
+			for s in 4:
+				var rd := _faces_road(layout, blk, _side(blk, s))
+				if int(rd.get("region", 0)) > reg.index:
+					later.append([blk, s, rd])
+				else:
+					_block_edge(layout, blk, s, rd)
+			if yard != null:
+				yard.clear_curb(layout)
+			_walk_loop(layout, blk)
+		for side in later:
+			if int(side[2].region) == reg.index:
+				_block_edge(layout, side[0], side[1], side[2])
+		_intersections(layout, reg.index)
+		if reg.data.has("coast"):
+			_coast(layout)
+		_fixed_props(layout, reg)
 	_clear_fixed_cars(layout)
 
 
@@ -79,77 +92,77 @@ static func _faces_road(layout: CityLayout, blk: Dictionary, sd: Dictionary) -> 
 	return {}
 
 
-static func _block_edges(layout: CityLayout, blk: Dictionary) -> void:
+## A calçada de um lado da quadra: postes, árvores, lixeiras, ponto de ônibus, carros parados e letreiros; ou um muro, se
+## ali não passa rua.
+static func _block_edge(layout: CityLayout, blk: Dictionary, s: int, rd: Dictionary) -> void:
 	var colonial: bool = blk.style == "colonial"
 	var y := layout.sidewalk_h
-	for s in 4:
-		var sd := _side(blk, s)
-		var rd := _faces_road(layout, blk, sd)
-		var a: Vector2 = sd.a
-		var dir: Vector2 = sd.dir
-		var out: Vector2 = sd.out
-		var length: float = sd.len
-		if rd.is_empty():
-			layout.walls.append({"a": a, "b": sd.b, "y0": y - 0.3, "y1": y + 2.2, "kind": "muro",
-				"normal": out})
-			continue
-		var special: String = blk.special
-		var yaw_out := CityLayout.yaw_from_dir(Vector3(out.x, 0, out.y))
-		# Postes
-		var spacing := 24.0 if colonial or special != "" else 30.0
-		var lamp_type := "colonial" if colonial or special == "praca" else "street"
-		if float(rd.get("width", 9.0)) >= RoadNetwork.NARROW:
-			lamp_type = "tall"
-		var arm: Vector2 = LAMP_HEAD[lamp_type]
-		var lamp_ts: Array[float] = []
-		var t := 6.0 + (spacing * 0.5 if s % 2 == 1 else 0.0)
-		while t < length - 5.0:
-			lamp_ts.append(t)
-			var p := a + dir * t - out * 0.55
-			var head := p + out * arm.x
-			layout.lamps.append({"pos": Vector3(p.x, y, p.y), "yaw": yaw_out, "type": lamp_type,
-				"head": Vector3(head.x, y + arm.y, head.y)})
-			t += spacing
-		# Árvores (amendoeiras na Zona Sul, oitis no Centro)
-		var tree_type := "oiti" if colonial else "amendoeira"
-		var tree_chance := 0.35 if colonial else 0.92
-		if special in ["", "patio"] and _rng.randf() < tree_chance and sd.sw >= 2.9:
-			var ts := 9.0
-			while ts < length - 8.0:
-				var near_lamp := false
-				for lt in lamp_ts:
-					if absf(lt - ts) < 3.5:
-						near_lamp = true
-				if not near_lamp:
-					var p := a + dir * ts - out * TREE_LINE
-					layout.trees.append({"pos": Vector3(p.x, y, p.y), "type": tree_type,
-						"scale": _rng.randf_range(0.8, 1.2), "yaw": _rng.randf() * TAU})
-				ts += _rng.randf_range(13.0, 18.0)
-		# Lixeira laranja e orelhão
-		if length > 30.0:
-			var p := a + dir * _rng.randf_range(10.0, length - 10.0) - out * 0.45
-			layout.props.append({"type": "bin", "pos": Vector3(p.x, y, p.y), "yaw": yaw_out})
-		if length > 40.0 and _rng.randf() < 0.18:
-			var p := a + dir * _rng.randf_range(12.0, length - 12.0) - out * 0.6
-			layout.props.append({"type": "orelhao", "pos": Vector3(p.x, y, p.y), "yaw": yaw_out})
-		# Ponto de ônibus nas vias largas
-		var rw := float(rd.get("width", 9.0))
-		if rw >= 16.0 and length > 60.0 and _rng.randf() < 0.6:
-			var p: Vector2 = a + dir * length * 0.5 - out * (float(sd.sw) * 0.55)
-			layout.props.append({"type": "bus_stop", "pos": Vector3(p.x, y, p.y), "yaw": yaw_out})     # BusNetwork ajeita
-		# Carros estacionados junto ao meio-fio
-		if rd.get("kind", "") == "segment" and special != "base" and _rng.randf() < 0.62:
-			var yaw_car := CityLayout.yaw_from_dir(RoadNetwork.parking_dir(rd, Vector3(out.x, 0, out.y)))
-			var tc := 9.0
-			while tc < length - 9.0:
-				if _rng.randf() < 0.55:
-					var p := a + dir * tc + out * 1.15
-					var car := _make_car(Vector3(p.x, 0.0, p.y), yaw_car)
-					if RoadNetwork.parks(rd):
-						layout.cars.append(car)
-				tc += 5.8
-		# Letreiros das lojas voltadas para este lado
-		_shop_signs(layout, blk, s, sd)
+	var sd := _side(blk, s)
+	var a: Vector2 = sd.a
+	var dir: Vector2 = sd.dir
+	var out: Vector2 = sd.out
+	var length: float = sd.len
+	if rd.is_empty():
+		layout.walls.append({"a": a, "b": sd.b, "y0": y - 0.3, "y1": y + 2.2, "kind": "muro",
+			"normal": out})
+		return
+	var special: String = blk.special
+	var yaw_out := CityLayout.yaw_from_dir(Vector3(out.x, 0, out.y))
+	# Postes
+	var spacing := 24.0 if colonial or special != "" else 30.0
+	var lamp_type := "colonial" if colonial or special == "praca" else "street"
+	if float(rd.get("width", 9.0)) >= RoadNetwork.NARROW:
+		lamp_type = "tall"
+	var arm: Vector2 = LAMP_HEAD[lamp_type]
+	var lamp_ts: Array[float] = []
+	var t := 6.0 + (spacing * 0.5 if s % 2 == 1 else 0.0)
+	while t < length - 5.0:
+		lamp_ts.append(t)
+		var p := a + dir * t - out * 0.55
+		var head := p + out * arm.x
+		layout.lamps.append({"pos": Vector3(p.x, y, p.y), "yaw": yaw_out, "type": lamp_type,
+			"head": Vector3(head.x, y + arm.y, head.y)})
+		t += spacing
+	# Árvores (amendoeiras na Zona Sul, oitis no Centro)
+	var tree_type := "oiti" if colonial else "amendoeira"
+	var tree_chance := 0.35 if colonial else 0.92
+	if special in ["", "patio"] and _rng.randf() < tree_chance and sd.sw >= 2.9:
+		var ts := 9.0
+		while ts < length - 8.0:
+			var near_lamp := false
+			for lt in lamp_ts:
+				if absf(lt - ts) < 3.5:
+					near_lamp = true
+			if not near_lamp:
+				var p := a + dir * ts - out * TREE_LINE
+				layout.trees.append({"pos": Vector3(p.x, y, p.y), "type": tree_type,
+					"scale": _rng.randf_range(0.8, 1.2), "yaw": _rng.randf() * TAU})
+			ts += _rng.randf_range(13.0, 18.0)
+	# Lixeira laranja e orelhão
+	if length > 30.0:
+		var p := a + dir * _rng.randf_range(10.0, length - 10.0) - out * 0.45
+		layout.props.append({"type": "bin", "pos": Vector3(p.x, y, p.y), "yaw": yaw_out})
+	if length > 40.0 and _rng.randf() < 0.18:
+		var p := a + dir * _rng.randf_range(12.0, length - 12.0) - out * 0.6
+		layout.props.append({"type": "orelhao", "pos": Vector3(p.x, y, p.y), "yaw": yaw_out})
+	# Ponto de ônibus nas vias largas
+	var rw := float(rd.get("width", 9.0))
+	if rw >= 16.0 and length > 60.0 and _rng.randf() < 0.6:
+		var p: Vector2 = a + dir * length * 0.5 - out * (float(sd.sw) * 0.55)
+		layout.props.append({"type": "bus_stop", "pos": Vector3(p.x, y, p.y), "yaw": yaw_out})     # BusNetwork ajeita
+	# Carros estacionados junto ao meio-fio
+	if rd.get("kind", "") == "segment" and special != "base" and _rng.randf() < 0.62:
+		var yaw_car := CityLayout.yaw_from_dir(RoadNetwork.parking_dir(rd, Vector3(out.x, 0, out.y)))
+		var tc := 9.0
+		while tc < length - 9.0:
+			if _rng.randf() < 0.55:
+				var p := a + dir * tc + out * 1.15
+				var car := _make_car(Vector3(p.x, 0.0, p.y), yaw_car)
+				if RoadNetwork.parks(rd):
+					layout.cars.append(car)
+			tc += 5.8
+	# Letreiros das lojas voltadas para este lado
+	_shop_signs(layout, blk, s, sd)
 
 
 static func _make_car(pos: Vector3, yaw: float) -> Dictionary:
@@ -221,9 +234,10 @@ static func _walk_loop(layout: CityLayout, blk: Dictionary) -> void:
 
 # --- Cruzamentos: faixas, semáforos, placas -----------------------------------------------------
 
-static func _intersections(layout: CityLayout) -> void:
+## As faixas de uma esquina entram na vez da região mais nova que passa por ela.
+static func _intersections(layout: CityLayout, region: int) -> void:
 	for rd in layout.roads:
-		if rd.kind != "intersection":
+		if rd.kind != "intersection" or int(rd.region) > region:
 			continue
 		var r: Rect2 = rd.rect
 		var c := r.get_center()
@@ -236,6 +250,8 @@ static func _intersections(layout: CityLayout) -> void:
 				continue
 			if seg.name != "":
 				names[seg.axis] = seg.name
+			if maxi(rd.region, seg.region) != region:
+				continue
 			# faixa de pedestre no início do segmento
 			var band: Rect2
 			if d.x != 0.0:
@@ -248,11 +264,13 @@ static func _intersections(layout: CityLayout) -> void:
 		# Placa azul de rua no canto nordeste
 		var corner := Vector2(r.end.x + 0.6, r.position.y - 0.6)
 		var blk := layout.block_at(corner.x, corner.y)
-		if not blk.is_empty() and blk.city and (names.x != "" or names.z != ""):
+		if int(rd.region) == region and not blk.is_empty() and blk.city and (names.x != "" or names.z != ""):
 			layout.props.append({"type": "street_sign", "pos": Vector3(corner.x, layout.sidewalk_h, corner.y),
 				"yaw": 0.0, "name_x": names.x, "name_z": names.z})
 	# Ruas que acabam numa avenida: a faixa atravessa a boca da rua; na orla, também a avenida, a leste dela
 	for t in RoadNetwork.tees(layout):
+		if int(t.mouth.region) != region:
+			continue
 		var m: Rect2 = t.mouth.rect
 		var z0 := m.end.y - 3.8 if float(t.side) > 0.0 else m.position.y + 0.8
 		layout.crossings.append({"rect": Rect2(m.position.x + 0.4, z0, m.size.x - 0.8, 3.0), "stripes_along": "x"})
@@ -262,23 +280,23 @@ static func _intersections(layout: CityLayout) -> void:
 			var s: Rect2 = strip.rect
 			if strip.kind == "segment":
 				layout.crossings.append({"rect": Rect2(m.end.x + 0.8, s.position.y + 0.4, 3.0, s.size.y - 0.8), "stripes_along": "z"})
-	_signals(layout)
+	_signals(layout, region)
 
 
 ## Semáforos: um poste para cada sentido que chega a um cruzamento com avenida, na calçada da direita de quem
 ## chega. Nas vias largas o poste tem braço sobre a pista. Quem acende é TrafficLights.
-static func _signals(layout: CityLayout) -> void:
+static func _signals(layout: CityLayout, region: int) -> void:
 	for j in layout.streets.junctions:
-		if not j.lights:
+		if not j.lights or layout.region_at(j.center.x, j.center.z).index != region:
 			continue
 		for l in j.into:
 			if l.index != l.count - 1:
 				continue
-			var right := Vector3(-l.dir.z, 0, l.dir.x)
+			var right := Vector3(-l.end_dir.z, 0, l.end_dir.x)
 			var curb := RoadNetwork.width_of(l.road) * 0.5 - RoadNetwork.lane_offsets(l.road)[l.index]
-			var p := l.pts[1] + right * (curb + 0.55) + l.dir * 0.7
+			var p := l.pts[l.pts.size() - 1] + right * (curb + 0.55) + l.end_dir * 0.7
 			layout.props.append({"type": "traffic_light", "pos": Vector3(p.x, layout.sidewalk_h, p.z),
-				"yaw": CityLayout.yaw_from_dir(-l.dir), "arm": 0.0 if l.count == 1 else curb + 1.6, "junction": j.id, "group": l.group})
+				"yaw": CityLayout.yaw_from_dir(-l.end_dir), "arm": 0.0 if l.count == 1 else curb + 1.6, "junction": j.id, "group": l.group})
 
 
 # --- Quadras especiais ----------------------------------------------------------------------------
@@ -502,8 +520,8 @@ static func _clear_fixed_cars(layout: CityLayout) -> void:
 		return c.has("id") or not fixed.any(func(o: Dictionary) -> bool: return (o.pos as Vector3).distance_to(c.pos) < 6.0))
 
 
-static func _fixed_props(layout: CityLayout) -> void:
-	for pd: Dictionary in layout.data.get("props_fixed", []):
+static func _fixed_props(layout: CityLayout, reg: CityLayout.Region) -> void:
+	for pd: Dictionary in reg.data.get("props_fixed", []):
 		var v := Util.vec2(pd.get("pos", [0, 0]))
 		var p := pd.duplicate()
 		var h := layout.surface_height(v.x, v.y)

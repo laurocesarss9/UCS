@@ -56,7 +56,7 @@ func set_out(traffic: Traffic, anywhere: bool = false) -> bool:
 	var half := VehicleCatalog.half_size(kind).z
 	for i in mini(spots.size(), TRIES):
 		var l: Lane = spots[i][0]
-		if l.length < half * 2.0 + 2.0 or not traffic.may_appear(l.at(float(spots[i][1])), l.dir, half, false):
+		if l.length < half * 2.0 + 2.0 or not traffic.may_appear(l.at(float(spots[i][1])), l.heading(float(spots[i][1])), half, false):
 			continue
 		if _start(traffic, l, float(spots[i][1])):
 			return true
@@ -141,7 +141,7 @@ func think() -> float:
 	if car.waiting > STUCK and d < WALKABLE and car.why != "vez":
 		_dock_here()
 		return 0.0
-	if stop_lane.dir.dot(car.lane.dir) > 0.9 and car.lane != stop_lane and car.lane.junction == null and _way.keep.get(car.lane.id) == stop_lane and d < CHANGE:
+	if stop_lane.road == car.lane.road and stop_lane.dir.dot(car.lane.dir) > 0.9 and car.lane != stop_lane and car.lane.junction == null and _way.keep.get(car.lane.id) == stop_lane and d < CHANGE:
 		stop_lane = car.lane                 # não deu para chegar à faixa do meio-fio
 		pull = 0.0
 	if car.lane == stop_lane and d < PULL_FROM:

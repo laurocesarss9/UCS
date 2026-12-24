@@ -105,7 +105,7 @@ func _choose_stop(base: Vector3) -> bool:
 	for r: float in [SEARCH, SEARCH * 3.0]:
 		for l in layout.streets.lanes_near(base, r, true):
 			if l.right == null and l.length > half.y * 2.0 + 6.0:
-				lanes.append([l.at(RoadNetwork.project(l, base)).distance_to(Vector3(base.x, 0.0, base.z)), l])
+				lanes.append([RoadNetwork.flat_gap(l.at(RoadNetwork.project(l, base)), base), l])
 		if not lanes.is_empty():
 			break
 	lanes.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
@@ -129,7 +129,7 @@ func _choose_stop(base: Vector3) -> bool:
 	if best == INF:
 		return false
 	street = String(_lane.road.name)
-	_dir = _lane.dir
+	_dir = _lane.heading(_at)
 	var right := Vector3(-_dir.z, 0.0, _dir.x)
 	_side = right if _pull >= 0.0 else -right
 	stop_point = _lane.at(_at) + right * _pull

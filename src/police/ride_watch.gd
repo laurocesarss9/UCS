@@ -60,11 +60,11 @@ func tick(delta: float) -> void:
 	var lane: RoadNetwork.Lane = near.get("lane")
 	_hold("capotou", car.global_transform.basis.y.y < 0.25, dt)
 	_hold("calcada", free and v > 3.0 and _on_sidewalk(at), dt)
-	_hold("contramao", free and v > 5.0 and lane != null and float(near.gap) < 1.7 and lane.dir.dot(fwd) < -0.7, dt)
+	_hold("contramao", free and v > 5.0 and lane != null and float(near.gap) < 1.7 and lane.heading(near.s).dot(fwd) < -0.7, dt)
 	_hold("rapido", free and v > (lane.speed if lane != null else RoadNetwork.FAST) * HASTE + HASTE_MORE, dt)
 	_hold("sirene", car.siren == Vehicle.Siren.SOUND and director.is_idle() and director.calls.state == CallDirector.State.QUIET, dt)
 	_hold("amassada", car.condition < RUIN, dt)
-	_watch_light(at, lane if lane != null and lane.dir.dot(fwd) > 0.7 else null, free and v > 3.0)
+	_watch_light(at, lane if lane != null and lane.heading(near.s).dot(fwd) > 0.7 else null, free and v > 3.0)
 
 
 ## Reparou? Só depois de durar um pouco, e uma vez até a situação acabar.

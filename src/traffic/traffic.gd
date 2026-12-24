@@ -303,9 +303,9 @@ func rejoin(c: TrafficCar, room: float) -> bool:
 		var at := net.project(l, xf.origin)
 		if at < 1.0 and l.junction == null or at > l.length - 0.5:
 			continue
-		var gap := l.at(at).distance_to(Vector3(xf.origin.x, 0.0, xf.origin.z))
+		var gap := RoadNetwork.flat_gap(l.at(at), xf.origin)
 		var turn := absf(fwd.angle_to(l.heading(at)))
-		if gap < 3.4 and turn < 1.0 and gap + turn * 3.0 < score:
+		if gap < 3.4 and turn < 1.0 and absf(l.at(at).y - xf.origin.y) < RoadMover.STOREY and gap + turn * 3.0 < score:
 			score = gap + turn * 3.0
 			best = l
 	if best == null:
@@ -618,6 +618,8 @@ func _siren_due(c: TrafficCar, j: RoadNetwork.Junction) -> bool:
 		var on_lane := m.owner as TrafficCar
 		if on_lane != null and on_lane != c and on_lane.why == "vez" and on_lane.lane.to == j and _clash(c, c.next_turn(), on_lane, on_lane.next_turn()):
 			return true
+		if not m.on_level(j.center):
+			continue
 		var to := Vector3(j.center.x, 0.0, j.center.z) - Vector3(m.pos.x, 0.0, m.pos.z)
 		var ahead := to.dot(m.fwd)
 		if m.speed > 3.0 and ahead > -6.0 and ahead < 16.0 + m.speed * 3.0 and absf(to.dot(m.right)) < 10.0 and absf(m.fwd.dot(c.forward())) < 0.6:
@@ -707,7 +709,7 @@ func _coming(w: Crosswalks.Walk, seconds: float, who: Node3D) -> bool:
 						return true
 	var mid := Vector3(w.rect.get_center().x, 0.0, w.rect.get_center().y)
 	for m in others:
-		if absf(m.speed) < 1.0:
+		if absf(m.speed) < 1.0 or not m.on_level(mid):
 			continue
 		var at := m.local(mid) * signf(m.speed)
 		var reach := absf(m.speed) * clampf(seconds, 1.5, 4.0) + m.half.y
@@ -789,7 +791,8 @@ func _look() -> void:
 ## Guarda onde está e para onde vai quem pisa na pista, ou vai pisar no próximo segundo.
 func _note(n: Node3D) -> void:
 	var p := n.global_position
-	if p.y > 0.9 or p.y < -0.5:
+	var up := layout.way_at(p) != null             # no elevado ou no túnel: ali tudo é pista
+	if not up and (p.y > 0.9 or p.y < -0.5):
 		return
 	var id := n.get_instance_id()
 	var w: Walker = _known.get(id)
@@ -804,7 +807,7 @@ func _note(n: Node3D) -> void:
 		w.pos = p
 	w.seen = now
 	var soon := p + w.vel
-	if p.y < 0.11 and layout.is_carriageway(p.x, p.z) or w.vel.length_squared() > 1.0 and layout.is_carriageway(soon.x, soon.z):
+	if up or p.y < 0.11 and layout.is_carriageway(p.x, p.z) or w.vel.length_squared() > 1.0 and layout.is_carriageway(soon.x, soon.z):
 		walkers.append(w)
 
 
@@ -862,7 +865,7 @@ func _fill(warm: bool) -> void:
 		tries -= 1
 		var l := _lanes[rng.rand_weighted(_weights)]
 		var at := rng.randf_range(3.0, maxf(l.length - 6.0, 4.0))
-		if may_appear(l.at(at), l.dir, 0.0, warm):
+		if may_appear(l.at(at), l.heading(at), 0.0, warm):
 			spawn(_pick_kind(l), l, at)
 
 

@@ -100,7 +100,10 @@ func setup(seed_value: int, data: Dictionary) -> void:
 	shore_base = float(coast.get("shore_base", 290.0))
 	shore_curve = float(coast.get("shore_curve", 18.0))
 	shore_half = float(coast.get("shore_half", 600.0))
-	for hd: Dictionary in data.get("hills", []):
+
+
+func add_hills(list: Array) -> void:
+	for hd: Dictionary in list:
 		var h := Hill.new()
 		h.id = hd.get("id", "")
 		h.name = hd.get("name", "")

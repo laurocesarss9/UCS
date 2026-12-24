@@ -17,7 +17,7 @@ static func build(layout: CityLayout, batcher: CellBatcher) -> Dictionary:
 	for l in layout.streets.lanes:
 		if l.junction == null:
 			_lane_paint(layout, batcher, l)
-	for bay: Dictionary in layout.data.get("bays", []):
+	for bay: Dictionary in layout.entries("bays"):
 		_bay(batcher, bay)
 	for blk in layout.blocks:
 		if blk.city:
