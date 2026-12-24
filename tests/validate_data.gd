@@ -140,9 +140,12 @@ func _collect_flags() -> void:
 		flags_set[str(o.flag) + "_mentiu"] = true
 		for e: Dictionary in o.envolvidos:
 			flags_set["%s_%s" % [o.flag, e.chave]] = true
-		for w: String in (o.get("jeitos", {}) as Dictionary):
-			if o.jeitos[w].has("flag"):
-				flags_set[str(o.jeitos[w].flag)] = true
+		for w: Dictionary in o.get("jeitos", {}).values() + o.get("perigo", {}).get("jeitos_depois", {}).values():
+			if w.has("flag"):
+				flags_set[str(w.flag)] = true
+		if o.has("perigo"):
+			for f: String in [o.perigo.flag, str(o.perigo.flag) + "_quem", str(o.perigo.maquina) + StoryDanger.ENTERED]:
+				flags_set[f] = true
 	for w: String in _watches():
 		var o: Dictionary = StoryWatch.data()[w]
 		flags_set[str(o.atencao.flag)] = true
@@ -1090,7 +1093,7 @@ func _check_place_words() -> void:
 
 func _check_way(w: Dictionary, where: String) -> void:
 	_expect(str(w.get("escolha", "")) != "" and str(w.get("escolha", "")).length() <= 60, "%s: escolha vazia ou longa demais" % where)
-	_check_lines(w.get("fala", []), where)
+	_check_lines(w.get("fala", []) + w.get("resposta", []), where)
 	for temper: String in ["medo", "orgulho", "calmo"]:
 		_expect((w.get("efeito", {}) as Dictionary).get(temper, []).size() == 2, "%s: sem efeito para '%s'" % [where, temper])
 
@@ -1117,6 +1120,8 @@ func _check_operations(layout: CityLayout) -> void:
 			_expect(layout.anchors.get(a) is Transform3D, "%s: âncora inexistente '%s'" % [where, a])
 		for d: String in o.portas:
 			_expect(WorldRegistry.get_entity(d) is Door, "%s: porta inexistente '%s'" % [where, d])
+		for d: String in o.get("abre_depois", []):
+			_expect(d in o.portas, "%s: abre no fim uma porta que não é da operação ('%s')" % [where, d])
 		for n: String in [o.parceiro.npc] + o.civis.keys() + o.depois.keys():
 			_expect(WorldRegistry.get_entity(n) is NPC, "%s: personagem inexistente '%s'" % [where, n])
 		var keys: Array = o.envolvidos.map(func(e: Dictionary) -> String: return e.chave)
@@ -1144,6 +1149,36 @@ func _check_operations(layout: CityLayout) -> void:
 			for k: String in (plan.get("lugares", {}) as Dictionary):
 				_expect(k in keys, "%s/%s: lugar para '%s', que não participa" % [where, v, k])
 				_check_spot(yard, plan.lugares[k], "%s/%s, %s" % [where, v, k])
+			for n: String in (plan.get("civis", {}) as Dictionary):
+				_expect(WorldRegistry.get_entity(n) is NPC, "%s/%s: personagem inexistente '%s'" % [where, v, n])
+			var cue: Dictionary = plan.get("anuncio", {})
+			if not cue.is_empty():
+				_check_lines([cue.fala, cue.resposta], "%s/%s" % [where, v])
+				_expect(str(cue.get("responde", o.lider)) in keys, "%s/%s: responde alguém que não participa" % [where, v])
+				_expect(not cue.has("abre") or str(cue.abre) in o.portas, "%s/%s: abre uma porta que não é da operação" % [where, v])
+		if o.has("perigo"):
+			_check_danger(o, keys, where)
+
+
+## O que corre por fora de uma operação: a máquina existe, tem o que dizer a cada momento e um jeito de ser parada.
+func _check_danger(o: Dictionary, keys: Array, where: String) -> void:
+	var d: Dictionary = o.perigo
+	var line := WorldRegistry.get_entity(str(d.maquina)) as PressLine
+	if not _expect(line != null, "%s: máquina inexistente '%s'" % [where, d.maquina]):
+		return
+	_expect(o.jeitos.has(str(d.jeito)) and not (o.jeitos[d.jeito] as Dictionary).has("se"), "%s: o jeito '%s' precisa valer sempre" % [where, d.jeito])
+	_expect("{n}" in str(d.avisos.falta) and ["vez", "conte", "desligue"].all(func(k: String) -> bool: return str(d.avisos.get(k, "")) != ""),
+		"%s: avisos do perigo incompletos" % where)
+	_expect(float(d.primeiro) >= 20.0 and float(d.intervalo) >= 8.0, "%s: a máquina não dá tempo" % where)
+	for moment: String in (d.falas as Dictionary):
+		_expect(moment in ["rendidos", "ventura", "conversa", "susto"] or moment.begins_with("faltam_") and moment.trim_prefix("faltam_").to_int() < line.cars.size() - 1,
+			"%s: momento desconhecido '%s'" % [where, moment])
+		for l: Array in d.falas[moment]:
+			_expect(str(l[0]) in keys or DialogueManager.characters.has(str(l[0])), "%s: '%s' não é ninguém" % [where, l[0]])
+			_check_lines([l[1]], where)
+	for w: String in d.jeitos_depois:
+		_expect(not o.jeitos.has(w), "%s: jeito repetido '%s'" % [where, w])
+		_check_way(d.jeitos_depois[w], "%s, jeito '%s'" % [where, w])
 
 
 ## Vigias de missão: o ponto de onde se olha, o relógio, quem aparece e por onde anda (com o portão aberto, sem nada no
@@ -1389,7 +1424,7 @@ func _check_spot(yard: YardLayout, d: Dictionary, where: String) -> void:
 	cap.height = 1.6
 	for uv: Array in pts:
 		var p := yard.to_world(float(uv[0]), float(uv[1]))
-		_expect(yard.inner.has_point(Vector2(p.x, p.z)), "%s: ponto %s fora do pátio" % [where, uv])
+		_expect(yard.inner.grow(SIDEWALK).has_point(Vector2(p.x, p.z)), "%s: ponto %s fora do pátio" % [where, uv])
 		var q := PhysicsShapeQueryParameters3D.new()
 		q.shape = cap
 		q.transform = Transform3D(Basis.IDENTITY, p + Vector3(0, 0.95, 0))

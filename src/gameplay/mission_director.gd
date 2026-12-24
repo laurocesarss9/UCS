@@ -63,10 +63,10 @@ func run_action(a: Dictionary) -> void:
 		"vehicle":
 			_vehicle(a)
 		"partner":
-			# quem anda com Ventura daqui em diante; sem "id", ninguém
+			# quem anda com Ventura daqui em diante; sem "id", ninguém: ele volta para o lugar dele, ou fica ali ("fica")
 			var who := entities.npc(str(a.get("id", "")))
 			if who == null:
-				police.partner.leave()
+				police.partner.leave(bool(a.get("fica", false)))
 			elif police.partner.npc != who:
 				police.partner.join(who)
 		"conversa":
@@ -141,10 +141,13 @@ func reset() -> void:
 	if watch != null and is_instance_valid(watch):
 		watch.cancel()
 	watch = null
+	for id: String in entities.machines:
+		entities.machine(id).reset()
 
 
 ## {"action":"prensa","id":..., "modo": "tampa" (só ela trabalha) | "fila" (os carros entram: "primeiro", "intervalo", em
-##  segundos) | "parada" ("entraram": quantos carros já foram, "alguem": há gente no último) | "nova"}
+##  segundos) | "parada" (num jogo continuado, como a operação a deixou; "alguem": ainda há gente no último carro) |
+##  "abrir" (o porta-malas; "quem": quem sai de lá, sentado na beira) | "nova"}
 func _press(a: Dictionary) -> void:
 	var m := entities.machine(str(a.get("id", "")))
 	if m == null:
@@ -156,7 +159,16 @@ func _press(a: Dictionary) -> void:
 		"fila":
 			m.run(float(a.get("primeiro", 30.0)), float(a.get("intervalo", 12.0)))
 		"parada":
-			m.leave_stopped(int(a.get("entraram", 0)), bool(a.get("alguem", false)))
+			if MissionManager.is_resuming() or m.phase != PressLine.Phase.HALT:
+				m.leave_stopped(int(GameState.get_flag(m.line_id + StoryDanger.ENTERED, 0)), bool(a.get("alguem", false)))
+		"abrir":
+			m.open_boot()
+			var who := entities.npc(str(a.get("quem", "")))
+			if who != null:
+				var seat := m.rider_spot()
+				who.set_present(true)
+				who.place(seat.origin, CityLayout.yaw_from_dir(-seat.basis.z))
+				who.set_pose(str(a.get("pose", "sit")))
 		_:
 			m.reset()
 

@@ -1,0 +1,27 @@
+{
+  "_doc": "Diálogos do Capítulo 1, parte 2 (Dois Pesos). Mesmo formato do Prólogo; chaves de dublagem m02_<personagem>_<número>.",
+  "dialogues": {
+    "dlg_m02_plano": {"start": "p1", "lines": {
+      "p1": {"speaker": "marlene", "moods": {"marlene": "medo", "ventura": "surpresa"}, "vo": "m02_mar_020", "text": "Moço! Moço, ele respondeu! Agora, agorinha! Eu tô sem os óculos, lê pra mim. Lê!", "next": "p2"},
+      "p2": {"speaker": "ventura", "moods": {"ventura": "medo", "pacheco": "preocupado"}, "shot": "close", "vo": "m02_ven_020", "text": "\"Mãe, tô no porta-malas do carro azul, lá no fundo. Me escondi. Não liga que toca.\"", "next": "p3"},
+      "p3": {"speaker": "pacheco", "moods": {"pacheco": "medo"}, "vo": "m02_pac_020", "text": "Eu vi esse carro quando o portão tava aberto. Tá na esteira da prensa, novato. É o último da fila.", "next": "p4"},
+      "p4": {"speaker": "marlene", "moods": {"marlene": "medo"}, "shot": "close", "vo": "m02_mar_021", "text": "Que prensa? ...Que prensa, moço?", "next": "p5"},
+      "p5": {"speaker": "ventura", "moods": {"ventura": "firme"}, "vo": "m02_ven_021", "text": "Dona Marlene, olha pra mim. Ele tá vivo e tá escrevendo. Eu vou buscar ele.", "next": "p6"},
+      "p6": {"speaker": "pacheco", "moods": {"pacheco": "serio"}, "vo": "m02_pac_021", "text": "Reforço leva vinte minutos. Aquilo ali engole um carro num instante, e tem três na frente dele.", "next": "p7"},
+      "p7": {"speaker": "marlene", "moods": {"marlene": "firme"}, "vo": "m02_mar_022", "text": "São quatro lá dentro. O seu Dirceu do portão, dois que só ficam olhando, e o Nilo, da máquina. O Nilo gosta do meu filho. Ele não sabe, moço. Não pode saber.", "next": "p8"},
+      "p8": {"speaker": "marlene", "moods": {"marlene": "firme", "pacheco": "surpresa"}, "shot": "close", "vo": "m02_mar_023", "text": "E eu levo café pra eles todo dia, nessa hora. Se eu chamar, o seu Dirceu abre. Eu seguro quem vier no portão.", "next": "p9"},
+      "p9": {"speaker": "pacheco", "moods": {"pacheco": "serio", "ventura": "serio"}, "vo": "m02_pac_022", "text": "A máquina só para no botão, do lado dela. Você decide, Ventura. Como é que a gente entra?", "choices": [
+        {"text": "Pelo portão, às claras. Quem tá na máquina precisa saber quem tá naquele carro.", "set": {"plano_porto": "portao"}, "next": "pa"},
+        {"text": "Eu dou a volta, pela porta da Rua do Farol, e chego no botão sem ninguém ver.", "set": {"plano_porto": "lateral"}, "next": "pb"},
+        {"text": "Com o café da Dona Marlene: ela segura dois no portão, e eu entro por trás.", "set": {"plano_porto": "feira"}, "next": "pc"}]},
+      "pa": {"speaker": "pacheco", "moods": {"pacheco": "firme"}, "vo": "m02_pac_023", "text": "Então eu vou do seu lado. Fala alto, que aquilo faz barulho. E fala logo do menino.", "next": "pa2"},
+      "pa2": {"speaker": "ventura", "moods": {"ventura": "firme", "marlene": "preocupado"}, "vo": "m02_ven_022", "text": "A senhora fica aqui, atrás da barraca. Daqui a pouco eu trago ele.", "next": "end"},
+      "pb": {"speaker": "pacheco", "moods": {"pacheco": "firme"}, "vo": "m02_pac_024", "text": "Com esse barulho ninguém escuta passo. Mas, quando a máquina parar, vai todo mundo estranhar. Eu fico no portão. Abriu a boca, eu entro.", "next": "pb2"},
+      "pb2": {"speaker": "marlene", "moods": {"marlene": "preocupado"}, "shot": "close", "vo": "m02_mar_024", "text": "Ele é alto, magrinho. Tá de camisa amarela. ...Eu mesma passei.", "next": "end"},
+      "pc": {"speaker": "pacheco", "moods": {"pacheco": "preocupado"}, "vo": "m02_pac_025", "text": "Ventura. Ela é uma civil.", "next": "pc2"},
+      "pc2": {"speaker": "marlene", "moods": {"marlene": "firme"}, "shot": "close", "vo": "m02_mar_025", "text": "Eu sou a mãe dele.", "next": "pc3"},
+      "pc3": {"speaker": "ventura", "moods": {"ventura": "preocupado"}, "vo": "m02_ven_023", "text": "No primeiro grito a senhora larga a bandeja e corre pra feira, sem olhar pra trás. Promete?", "next": "pc4"},
+      "pc4": {"speaker": "marlene", "moods": {"marlene": "firme", "ventura": "firme"}, "vo": "m02_mar_026", "text": "Eu trabalho em feira desde os doze anos, moço. De grito eu entendo. Vai buscar o meu filho.", "next": "end"}
+    }}
+  }
+}

@@ -7,6 +7,7 @@ extends RefCounted
 
 const CELL := 0.75
 const WAIST := 1.0                   # altura em que se procura obstáculo fino entre duas células
+const RISE := 0.35                   # num lugar plano, o que passa disso é o alto de um obstáculo, não chão
 const NONE := Vector2i(-1, -1)
 
 var size := Vector2i.ZERO
@@ -14,16 +15,19 @@ var edges: Array[Vector2i] = []       # células livres vizinhas de um obstácul
 
 var _origin := Vector2.ZERO
 var _base_y := 0.0
+var _top := INF                       # chão mais alto que se aceita
 var _astar := AStarGrid2D.new()
 var _y := PackedFloat32Array()
 var _free := PackedByteArray()
 var _next := 0
 
 
-func begin(center: Vector3, half: Vector2) -> void:
+## `flat`: lugar de chão plano (um pátio), onde ninguém anda por cima de capô, bancada ou mureta.
+func begin(center: Vector3, half: Vector2, flat: bool = false) -> void:
 	size = Vector2i(ceili(half.x * 2.0 / CELL), ceili(half.y * 2.0 / CELL))
 	_origin = Vector2(center.x, center.z) - Vector2(size) * CELL * 0.5
 	_base_y = center.y
+	_top = center.y + RISE if flat else INF
 	_astar.region = Rect2i(Vector2i.ZERO, size)
 	_astar.cell_size = Vector2(CELL, CELL)
 	_astar.diagonal_mode = AStarGrid2D.DIAGONAL_MODE_ONLY_IF_NO_OBSTACLES
@@ -101,6 +105,8 @@ func _test(space: PhysicsDirectSpaceState3D, q: PhysicsShapeQueryParameters3D, c
 	var free := y != null
 	if free:
 		p.y = float(y)
+		free = p.y <= _top
+	if free:
 		q.transform = Transform3D(Basis.IDENTITY, p + Vector3(0, (WalkProbe.LOW + WalkProbe.HIGH) * 0.5, 0))
 		free = space.intersect_shape(q, 1).is_empty()
 	_y[c.y * size.x + c.x] = p.y

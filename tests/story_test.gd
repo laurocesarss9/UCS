@@ -1,11 +1,12 @@
 extends "res://tests/road_test.gd"
 ## Teste do motor da história com viatura (MissionManager, MissionDirector, Partner, PartnerTalk), numa missão de mentira:
 ## o destino a que se vai dirigindo, o parceiro que entra em cena e conversa pelo caminho, e a partida continuada no meio;
-## a vigia (StoryWatch) e a prensa do ferro-velho (PressLine).
+## a vigia (StoryWatch), a prensa do ferro-velho (PressLine) e a operação com ela ligada (StoryFight, StoryDanger).
 ##
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/story_test.tscn [-- _viatura _viagem ... vezes=N]
 
-const CASES := ["_viatura", "_viagem", "_parceiro", "_continua", "_vigia", "_vigia_visto", "_prensa"]
+const CASES := ["_viatura", "_viagem", "_parceiro", "_continua", "_vigia", "_vigia_visto", "_prensa", "_fala", "_botao", "_tarde",
+	"_volta"]
 const CAR := "viatura_plantao"
 const TALK := "dlg_teste_motor"
 const PLOT := {
@@ -32,6 +33,20 @@ const WATCH := {
 		{"id": "fim", "type": "wait", "seconds": 9999.0, "text": "Espere"}],
 }
 const PRESS := "prensa_desmanche"
+const RAID := {
+	"id": "teste_desmanche", "title": "Teste", "chapter": 1,
+	"setups": {"patio": {
+		"enter": [{"action": "door", "id": "porta_desmanche", "locked": false}, {"action": "partner", "id": "npc_pacheco"}],
+		"leave": [{"action": "partner"}, {"action": "door", "id": "porta_desmanche", "locked": true}, {"action": "door", "id": "portao_desmanche", "locked": true},
+			{"action": "prensa", "id": PRESS, "modo": "nova"}]}},
+	"objectives": [
+		{"id": "mesa", "type": "wait", "seconds": 0.5, "setup": "patio", "text": "Espere"},
+		{"id": "operacao", "type": "confront", "operation": "desmanche", "setup": "patio", "text": "Entre", "retry": "mesa",
+			"retry_at": {"action": "teleport_player", "target": "vigia_feira"}, "on_retry": [{"action": "partner", "id": "npc_pacheco"}]},
+		{"id": "abrir", "type": "interact", "target": "carro_azul", "setup": "patio", "text": "Abra",
+			"on_start": [{"action": "partner", "id": "npc_pacheco"}, {"action": "prensa", "id": PRESS, "modo": "parada", "alguem": true}]},
+		{"id": "fim", "type": "wait", "setup": "patio", "seconds": 9999.0, "text": "Espere"}],
+}
 
 var partner: Partner:
 	get:
@@ -45,6 +60,7 @@ func _ready() -> void:
 	tag = "historia"
 	MissionManager.missions[PLOT.id] = PLOT
 	MissionManager.missions[WATCH.id] = WATCH
+	MissionManager.missions[RAID.id] = RAID
 	DialogueManager.dialogues[TALK] = {"start": "a", "lines": {"a": {"speaker": "pacheco", "text": "É aqui.", "next": "end"}}}
 	WorldRegistry.register_poi("teste_longe", Vector3(66.0, 0.16, 12.0))
 	await _run_cases(CASES)
@@ -329,7 +345,9 @@ func _prensa() -> void:
 	_check(m.left() == 1 and m.entered() == 2 and m.hatch.enabled and not m.is_running(), "a prensa do jogo salvo não ficou como estava")
 	m.run(0.5, 0.2)
 	await _until(func() -> bool: return heard.has("susto"), 60.0)
-	_check(heard == ["tarde", "susto"] and m.left() == 0 and m.hatch.enabled, "ninguém desligou, e ela não parou no susto: %s" % [heard])
+	_check(heard == ["tarde", "susto"] and m.left() == 0 and not m.hatch.enabled, "ninguém desligou, e ela não parou no susto: %s" % [heard])
+	await _until(func() -> bool: return m.hatch.enabled, 12.0)
+	_check(m.hatch.enabled and is_equal_approx(m.last.position.z, PressLine.FIRST), "parada no susto, a esteira não tirou o carro azul de baixo da tampa")
 	m.run(0.2, 0.2, true)
 	await _seconds(15.0)
 	_check(m.left() == 3 and m.is_running() and not m.switch.enabled, "só com a tampa, a fila andou")
@@ -343,3 +361,199 @@ func _prensa() -> void:
 	m.stopped.disconnect(on_stop)
 	m.too_late.disconnect(on_late)
 	m.boot_opened.disconnect(on_boot)
+
+
+# ------------------------------------------------------------------ operação com a prensa ligada
+
+var raid: StoryFight:
+	get:
+		return session.mission_director.operation
+var press: PressLine:
+	get:
+		return session.entities.machine(PRESS)
+
+
+## Da mesa da feira à operação montada, com o plano `plan` e, para não demorar, a máquina no passo pedido.
+func _begin_raid(plan: String, first: float = 48.0, pause: float = 14.0) -> bool:
+	var def: Dictionary = StoryFight.data().desmanche
+	def.perigo.primeiro = first
+	def.perigo.intervalo = pause
+	for v: String in def.variantes:
+		def.variantes[v].erase("primeiro")
+	for k: String in GameState.flags.keys():
+		if k.begins_with("desmanche_como") or k.begins_with("caue_como") or k.begins_with(PRESS):
+			GameState.flags.erase(k)
+	GameState.set_flag("plano_porto", plan)
+	_go_to_table()
+	await _seconds(0.4)
+	MissionManager.start_mission(RAID.id)
+	return await _raid_ready()
+
+
+func _raid_ready() -> bool:
+	await _until(func() -> bool: return is_instance_valid(raid) and raid.fight != null and raid.fight.grid.is_ready(), 12.0)
+	return _check(is_instance_valid(raid) and raid.fight != null and press.is_running(), "a operação não começou com a prensa ligada")
+
+
+func _foe(key: String) -> Opponent:
+	return raid._foes[key]
+
+
+## Ponto do pátio, em [u, v].
+func _yard(u: float, v: float) -> Vector3:
+	return raid.at([u, v])
+
+
+## Fala com quem está no comando e escolhe o jeito `way`. Falso se ele não foi oferecido.
+func _argue(way: String) -> bool:
+	if not DialogueManager.is_active():
+		raid.fight.talk()
+	await _advance_to_choice(20.0)
+	if not way in _acts():
+		return false
+	await _choose(way)
+	await _seconds(0.1)
+	return true
+
+
+## Algema e socorre até a operação acabar.
+func _wrap_up(limit: float = 90.0) -> void:
+	var bot := FightBot.new(raid.fight, 5)
+	var t := 0.0
+	while is_instance_valid(raid) and is_instance_valid(raid.fight) and raid.fight.phase != Confrontation.Phase.OVER and t < limit:
+		bot.tick(1.0 / 60.0)
+		await get_tree().physics_frame
+		t += 1.0 / 60.0
+	bot.stop()
+	Input.action_release("sprint")
+
+
+## Pelo portão, anunciando: abrem; conversando, contar quem está no carro faz a prensa parar; depois, ninguém repete o que
+## já se sabe; e, com todos rendidos, o porta-malas se abre.
+func _fala() -> void:
+	if not await _begin_raid("portao"):
+		return
+	var f := raid.fight
+	var gate := session.entities.door("portao_desmanche")
+	_check(f.phase == Confrontation.Phase.SNEAK and f.din > 0.0 and "PRENSA" in f.alert, "a operação não avisa da prensa: '%s'" % f.alert)
+	_check(partner.npc == null and f.allies.size() == 1, "o parceiro não passou para a operação")
+	_check(not gate.is_open and not press.hatch.enabled, "o portão ou o porta-malas já estava aberto")
+	player.put(_yard(-14.0, 25.0), 0.0)
+	await _until(func() -> bool: return f.phase == Confrontation.Phase.STANDOFF, 3.0)
+	_check(f.phase == Confrontation.Phase.STANDOFF, "diante do portão, Ventura não se anunciou")
+	await _until(func() -> bool: return gate.is_open and gate.is_physics_processing() == false, 6.0)
+	_check(gate.is_open, "ninguém abriu o portão")
+	player.put(_yard(6.0, 12.0), -PI * 0.5)
+	await _seconds(0.5)
+	_check(f.leader().key == "nilo" and f.can_talk(), "não dá para falar com quem está na prensa")
+	var before := press.time_left()
+	_check(await _argue("menino"), "contar do rapaz não foi oferecido")
+	_check(not press.is_running() and GameState.get_flag("caue_como") == "salvo" and GameState.get_flag("caue_como_quem") == "conversa",
+		"contou, e a prensa não parou (faltavam %.0f s)" % before)
+	_check(f.alert == "" and f.din == 0.0 and not f.parley.ways().has("menino") and f.parley.ways().has("vivo"), "depois de parar, a conversa não mudou")
+	f.parley.will = 0.05
+	_check(await _argue("vivo"), "mostrar que ele está vivo não foi oferecido")
+	await _advance_to_end(20.0)
+	await _until(func() -> bool: return f.active_foes().is_empty(), 6.0)
+	_check(f.active_foes().is_empty(), "convencido, alguém seguiu armado")
+	await _wrap_up()
+	await _until(func() -> bool: return _objective() == "abrir", 4.0)
+	_check(_objective() == "abrir" and GameState.get_flag("desmanche_como") == "conversa", "a operação acabou em '%s', objetivo '%s'" % [GameState.get_flag("desmanche_como"), _objective()])
+	_check(press.hatch.enabled and press.entered() == int(GameState.get_flag(PRESS + StoryDanger.ENTERED)), "acabou, e o porta-malas não se oferece")
+	var boot := press.rider_spot()
+	player.put(boot.origin - boot.basis.z * 1.5 + Vector3(0, 0.1 - boot.origin.y, 0), atan2(boot.basis.z.x, boot.basis.z.z) + PI)
+	await _seconds(0.4)
+	player.interactor.refresh()
+	player.interactor.try_interact()
+	await _seconds(0.5)
+	_check(_objective() == "fim" and not press.rider, "o porta-malas não abriu: %s" % _objective())
+
+
+## Pela porta lateral, em silêncio: quem está ao lado da prensa é rendido por trás, o botão a desliga, e os outros
+## estranham o silêncio.
+func _botao() -> void:
+	if not await _begin_raid("lateral", 60.0):
+		return
+	var f := raid.fight
+	var nilo := _foe("nilo")
+	_check(f.allies.is_empty() and partner.npc == null, "o parceiro devia esperar do lado de fora")
+	# quem ronda entre a porta e a prensa veria a rendição: aqui, ele está do outro lado do pátio
+	var italo := _foe("italo")
+	italo.beat.clear()
+	italo.npc.place(_yard(-36.0, -4.0), PI * 0.5)
+	player.crouching = true
+	player.put(nilo.position() + nilo.npc.global_transform.basis.z * 1.1, nilo.npc.rotation.y)
+	await _seconds(0.3)
+	_check(f.npc_prompt(nilo.npc) == "Render em silêncio", "nas costas de Nilo, não dá para render: '%s'" % f.npc_prompt(nilo.npc))
+	f.npc_interacted(nilo.npc, player)
+	await _until(func() -> bool: return not f.is_staging(), 20.0)
+	_check(nilo.state == Opponent.State.CUFFED and f.phase == Confrontation.Phase.SNEAK and press.is_running(), "rendido Nilo, a fase é %s e ele está %s" % [
+		Confrontation.Phase.find_key(f.phase), Opponent.State.find_key(nilo.state)])
+	player.crouching = true
+	player.put(press.get_interaction_point() + Vector3(0.3, -1.05, -1.1), PI)
+	await _seconds(0.4)
+	player.interactor.refresh()
+	_check(player.interactor.current == press.switch, "do lado da prensa, o botão não se oferece")
+	player.interactor.try_interact()
+	await _seconds(0.3)
+	_check(not press.is_running() and GameState.get_flag("caue_como") == "salvo" and GameState.get_flag("caue_como_quem") == "ventura", "o botão não valeu para a história")
+	_check(f.phase == Confrontation.Phase.SNEAK, "estranharam antes da hora")
+	await _seconds(2.2)
+	_check(f.phase == Confrontation.Phase.STANDOFF, "a prensa parou e ninguém estranhou")
+	await _until(func() -> bool: return not f.allies.is_empty(), 6.0)
+	_check(f.allies.size() == 1, "o parceiro não entrou")
+
+
+## Ninguém chega a tempo: a tampa desce, param no susto, e ele sai ferido, mas sai.
+func _tarde() -> void:
+	if not await _begin_raid("lateral", 1.0, 0.5):
+		return
+	var f := raid.fight
+	await _until(func() -> bool: return press.left() == 0, 60.0)
+	_check("AZUL" in f.alert and f.phase == Confrontation.Phase.SNEAK, "na vez do azul, a HUD diz '%s'" % f.alert)
+	await _until(func() -> bool: return not press.is_running(), 30.0)
+	_check(GameState.get_flag("caue_como") == "ferido" and GameState.get_flag("caue_como_quem") == "susto", "tarde demais, e a história diz '%s'" % GameState.get_flag("caue_como"))
+	await _seconds(2.2)
+	_check(f.phase == Confrontation.Phase.STANDOFF, "depois do grito, continuam como se nada fosse")
+	_check(not press.hatch.enabled, "o porta-malas se abre com gente armada em volta")
+	for o in f.active_foes():
+		o.surrender()
+	await _wrap_up()
+	await _until(func() -> bool: return _objective() == "abrir", 4.0)
+	await _until(func() -> bool: return press.hatch.enabled, 12.0)
+	_check(_objective() == "abrir" and press.hatch.enabled, "a operação acabou e o porta-malas não se oferece (%s)" % _objective())
+
+
+## Foi embora antes de ser notado: a fila volta ao começo e tudo recomeça. Rendidos todos com a prensa ligada, falta
+## desligar. E a partida continuada a encontra como ficou.
+func _volta() -> void:
+	if not await _begin_raid("lateral", 2.0, 1.0):
+		return
+	await _until(func() -> bool: return press.entered() >= 1, 20.0)
+	player.put(Vector3(739.0, 0.2, -400.0), 0.0)
+	await _until(func() -> bool: return _objective() == "mesa", 4.0)
+	_check(_objective() == "mesa" and not press.is_running() and press.left() == 3, "foi embora, e a fila não voltou: '%s', faltam %d" % [_objective(), press.left()])
+	_go_to_table()
+	if not await _raid_ready():
+		return
+	var f := raid.fight
+	player.put(_yard(-1.0, 13.0), 0.0)
+	f.announce(0.3)
+	for o in f.active_foes():
+		o.surrender()
+	await _wrap_up()
+	await _seconds(0.3)
+	_check(is_instance_valid(raid) and press.is_running() and "Desligue" in MissionManager.objective_text(), "com todos rendidos e a prensa ligada, a HUD diz '%s'" % MissionManager.objective_text())
+	press.stop("ventura")
+	await _until(func() -> bool: return _objective() == "abrir", 4.0)
+	var gone := press.entered()
+	_check(_objective() == "abrir" and gone > 0, "desligou, e a operação não acabou: %s" % _objective())
+	SaveSystem.current_slot = SaveSystem.CAMPAIGN
+	SaveSystem.save_game()
+	session.end_session()
+	_check(press.left() == 3 and not press.hatch.enabled, "a prensa ficou parada no meio depois do fim da partida")
+	_check(session.continue_game(), "a partida salva não abriu")
+	await _seconds(0.8)
+	_check(_objective() == "abrir" and press.entered() == gone and press.hatch.enabled, "continuada, a prensa tem %d carros a menos (eram %d)" % [press.entered(), gone])
+	SaveSystem.delete_save(SaveSystem.CAMPAIGN)
+	SaveSystem.current_slot = SaveSystem.SHIFT

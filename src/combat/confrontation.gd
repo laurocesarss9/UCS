@@ -12,12 +12,13 @@ extends Node
 ##   id, center, half (área da malha), phase, tension, foes [{role, person, npc, ...}],
 ##   allies [{npc, name}], civilians [NPC], exits [Vector3] (por onde se foge), leader (papel),
 ##   ways (jeitos de falar só desta história, ver Parley), aftermath (ver Aftermath.start),
-##   waits (a cena decide o que fazer se Ventura se afastar antes de ser notado)
+##   waits (a cena decide o que fazer se Ventura se afastar antes de ser notado), flat (lugar de chão plano)
 ## Um envolvido com "ameaca" (Node3D) já começa apontando a arma para essa pessoa.
 
 signal alarmed(by: Opponent)
 signal phase_changed(phase: Phase)
 signal player_hit(from: Vector3)
+signal argued(way: String)          # o jeito de falar que Ventura acabou de usar (Parley)
 signal ended(result: Dictionary)
 
 enum Phase { SNEAK, STANDOFF, SHOOTOUT, AFTERMATH, OVER }
@@ -54,6 +55,8 @@ var first_shot := false             # o primeiro disparo foi da polícia
 var fought := false                 # chegou a haver tiroteio
 var time := 0.0
 var note := ""                      # recado da cena para a HUD ("Apoio chega em 20 s")
+var alert := ""                     # o que corre por fora e não pode esperar (StoryDanger), em qualquer fase
+var din := 0.0                      # 0..1: barulho que cobre os passos de Ventura (máquina ligada)
 var extra_ways: Dictionary = {}     # jeitos de falar que só esta história tem (Parley)
 var aftermath: Dictionary = {}      # como a viatura e a ambulância chegam (Aftermath.start)
 var after: Aftermath = null         # quem está esperando viatura ou ambulância, quando acaba
@@ -89,7 +92,7 @@ func begin(p_director: PoliceDirector, spec: Dictionary) -> void:
 	civilians.assign(spec.get("civilians", []))
 	for n in civilians:
 		n.busy_by = self
-	grid.begin(center, spec.get("half", Vector2(20, 20)))
+	grid.begin(center, spec.get("half", Vector2(20, 20)), bool(spec.get("flat", false)))
 	for d: Dictionary in spec.get("foes", []):
 		add_foe(d)
 	for d: Dictionary in spec.get("allies", []):
@@ -393,6 +396,16 @@ func leader() -> Opponent:
 	return best
 
 
+## Põe, troca ou tira (vazio) um jeito de falar que só esta história tem: o que Ventura sabe mudou no meio da situação.
+func set_way(way: String, what: Dictionary) -> void:
+	if what.is_empty():
+		extra_ways.erase(way)
+	else:
+		extra_ways[way] = what
+	if parley != null:
+		parley.forget_ways()
+
+
 func _hold_off(delta: float) -> void:
 	if DialogueManager.is_active():
 		return
@@ -580,8 +593,9 @@ static func _dist_to_line(p: Vector3, a: Vector3, b: Vector3) -> float:
 	return p.distance_to(a + ab * k)
 
 
-## Barulho perto de quem está de vigia.
+## Barulho perto de quem está de vigia (com uma máquina ligada, ouve-se menos).
 func _noise(at: Vector3, reach: float) -> void:
+	reach *= 1.0 - 0.5 * din
 	for o in foes:
 		if o.state == Opponent.State.POST and o.position().distance_to(at) < reach:
 			o.aware = minf(1.0, o.aware + 0.6)

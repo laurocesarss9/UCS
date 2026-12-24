@@ -7,6 +7,8 @@ extends Node
 ##
 ## Começa antes de alguém perceber: Ventura escolhe por onde entrar, qualquer que seja o plano. O plano
 ## muda onde cada um está, o que Pacheco faz e com quanta tensão a polícia se anuncia.
+##
+## Com "perigo", algo corre por fora enquanto isso (StoryDanger), e a operação só acaba quando ele também acabou.
 
 const DATA_PATH := "res://data/police/operacoes.json"
 const WHISPER_RANGE := 4.6
@@ -17,6 +19,7 @@ var id := ""
 var def: Dictionary = {}
 var plan: Dictionary = {}           # variante em vigor
 var fight: Confrontation
+var danger: StoryDanger             # o que corre por fora, se houver
 var director: MissionDirector
 var police: PoliceDirector
 
@@ -26,7 +29,10 @@ var _partner: NPC
 var _partner_name := ""
 var _join := -1.0                   # segundos até o parceiro entrar (−1: ainda não foi chamado)
 var _posted := false                # o parceiro já foi mandado para onde espera
+var _civis: Dictionary = {}         # quem está ali sem ter nada com isso → o que sussurra a Ventura
 var _said: Array[String] = []
+var _how := ""
+var _closing := false               # ninguém mais ameaça ninguém, mas o perigo ainda corre
 var _over := false
 
 
@@ -71,6 +77,12 @@ func at(uv: Array) -> Vector3:
 func _physics_process(delta: float) -> void:
 	if _over:
 		return
+	if _closing:
+		if danger.is_running():
+			MissionManager.set_hint(danger.hint(), danger.target())
+		else:
+			_close()
+		return
 	if fight == null:
 		if police.is_idle() and not DialogueManager.is_active():
 			_begin()
@@ -93,7 +105,8 @@ func _begin() -> void:
 	for e: Dictionary in def.envolvidos:
 		foes.append(_cast(e))
 	var civilians: Array[NPC] = []
-	for k: String in def.get("civis", {}):
+	_civis = plan.get("civis", def.get("civis", {}))
+	for k: String in _civis:
 		var n := director.entities.npc(k)
 		if n != null and n.visible:
 			civilians.append(n)
@@ -108,7 +121,7 @@ func _begin() -> void:
 	var half := Util.vec2(def.meia)
 	fight = police.start_confrontation({
 		"id": id, "center": at(def.centro), "half": half, "phase": Confrontation.Phase.SNEAK, "tension": 0.4,
-		"leader": String(def.lider), "foes": foes, "civilians": civilians, "exits": exits, "ways": ways, "waits": true,
+		"leader": String(def.lider), "foes": foes, "civilians": civilians, "exits": exits, "ways": ways, "waits": true, "flat": true,
 		"aftermath": {"access": _anchor(String(def.acesso)), "inside": true, "patrol_delay": float(def.get("espera_viatura", 14.0))},
 	})
 	for o in fight.foes:
@@ -116,12 +129,17 @@ func _begin() -> void:
 		o.nerve = clampf(o.nerve + float(plan.get("nervo", 0.0)), 0.05, 1.0)
 	fight.alarmed.connect(_on_alarmed)
 	fight.ended.connect(_on_ended)
+	fight.phase_changed.connect(_on_phase)
+	if def.has("perigo"):
+		danger = StoryDanger.start(self)
 	for d: String in def.get("portas", []):
 		var door := director.entities.door(d)
 		if door != null:
 			door.moved.connect(_on_door_moved.bind(door))
 	_partner = director.entities.npc(String(def.parceiro.npc))
 	_partner_name = String(def.parceiro.nome)
+	if police.partner.npc == _partner:
+		police.partner.leave(true)          # daqui até o fim, quem o conduz é a operação
 	if _partner != null and bool(plan.get("junto", false)):
 		_join_partner()
 	elif _partner != null:
@@ -170,9 +188,9 @@ func _approach() -> void:
 	if not cue.is_empty() and p.distance_to(at(cue.em)) < float(cue.raio):
 		_announce(cue)
 		return
-	for k: String in def.get("civis", {}):
+	for k: String in _civis:
 		var n := director.entities.npc(k)
-		var line := String(def.civis[k])
+		var line := String(_civis[k])
 		if line != "" and n in fight.civilians and not k in _said and n.global_position.distance_to(p) < WHISPER_RANGE:
 			_said.append(k)
 			n.face_point(p)
@@ -183,11 +201,13 @@ func _approach() -> void:
 func _announce(cue: Dictionary) -> void:
 	fight.announce(float(plan.get("tensao", 0.4)))
 	DialogueManager.bark("ventura", String(cue.fala))
-	var o: Opponent = _foes.get(String(def.lider))
+	if cue.has("abre"):
+		_open(String(cue.abre))
+	var o: Opponent = _foes.get(String(cue.get("responde", def.lider)))
 	if o != null and o.is_active():
 		var line := String(cue.get("resposta", ""))
 		get_tree().create_timer(2.6, false).timeout.connect(func() -> void:
-			if not _over and fight.phase == Confrontation.Phase.STANDOFF and not DialogueManager.is_active():
+			if not _over and is_instance_valid(fight) and fight.phase == Confrontation.Phase.STANDOFF and not DialogueManager.is_active():
 				o.npc.comment(line))
 
 
@@ -196,8 +216,32 @@ func _on_alarmed(_by: Opponent) -> void:
 		_join = float(plan.get("entra", 3.0))
 
 
-func _on_door_moved(_open: bool, door: Door) -> void:
-	if fight != null and not _over:
+## Portão que alguém abre (quem ouviu a polícia se anunciar) ou que precisa estar aberto para o socorro entrar.
+func _open(door: String) -> void:
+	director.run_action({"action": "door", "id": door, "locked": false, "open": true})
+
+
+func _on_phase(p: Confrontation.Phase) -> void:
+	if p == Confrontation.Phase.AFTERMATH:
+		for d: String in def.get("abre_depois", []):
+			_open(d)
+
+
+## Fala de alguém da operação: do parceiro, de Ventura, ou de um envolvido que ainda está de pé (`standing`) ou que, pelo
+## menos, está ali e consciente. Falso se não dá.
+func speak(who: String, text: String, standing: bool = true) -> bool:
+	var o: Opponent = _foes.get(who)
+	if o == null:
+		DialogueManager.bark(who, text)
+		return true
+	if not is_instance_valid(o.npc) or not (o.is_active() or not standing and o.state in [Opponent.State.SURRENDER, Opponent.State.CUFFED]):
+		return false
+	o.npc.comment(text)
+	return true
+
+
+func _on_door_moved(_open_now: bool, door: Door) -> void:
+	if is_instance_valid(fight) and not _over:
 		fight.grid.refresh(fight.space(), door.global_position + door.global_transform.basis.x * door.width * 0.5, door.width * 0.5 + 1.2)
 
 
@@ -256,11 +300,14 @@ func _hint() -> void:
 				text = String(plan.aviso)
 				target = String(plan.alvo)
 		Confrontation.Phase.STANDOFF:
-			text = String(texts.impasse)
+			text = String(texts.impasse) if danger == null or not danger.is_running() else danger.plea()
 		Confrontation.Phase.SHOOTOUT:
 			text = String(texts.tiros)
 		Confrontation.Phase.AFTERMATH:
 			text = String(texts.depois)
+			if danger != null and danger.is_running():
+				text = danger.hint()
+				target = danger.target()
 	var done := fight.foes.size() - fight.active_foes().size()
 	MissionManager.set_hint(text.replace("{count}", str(done)).replace("{total}", str(fight.foes.size())), target)
 
@@ -268,17 +315,29 @@ func _hint() -> void:
 # ------------------------------------------------------------------ fim
 
 func _on_ended(r: Dictionary) -> void:
-	_over = true
-	var how := String(r.how)
-	if how != "":
+	_how = String(r.how)
+	if _how != "":
 		_tell_story(r)
 		_settle()
+		_closing = danger != null and danger.is_running()
+		if _closing:
+			return
 	elif _partner != null and _partner.busy_by == self:
 		_partner.hand_back()
-	EventBus.operation_finished.emit(id, how)
+	_close()
+
+
+func _close() -> void:
+	_over = true
+	if danger != null:
+		if _how == "":
+			danger.cancel()
+		else:
+			danger.finish()
+	EventBus.operation_finished.emit(id, _how)
 	queue_free()
 	# desfeita sem Ventura cair (ele se afastou): volta ao ponto de reagrupar
-	if how == "" and police.player.health > 0.0 and MissionManager.can_regroup():
+	if _how == "" and police.player.health > 0.0 and MissionManager.can_regroup():
 		MissionManager.regroup.call_deferred()
 
 
@@ -326,9 +385,11 @@ func cancel() -> void:
 	if _over:
 		return
 	_over = true
-	if fight != null and police.confrontation == fight:
+	if is_instance_valid(fight) and police.confrontation == fight:
 		fight.ended.disconnect(_on_ended)
 		fight.cancel()
+	if danger != null:
+		danger.cancel()
 	if _partner != null and _partner.busy_by == self:
 		_partner.hand_back()
 	queue_free()

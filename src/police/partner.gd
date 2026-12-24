@@ -89,15 +89,18 @@ func join(n: NPC) -> void:
 	_enter(State.WALK)
 
 
-## Volta a ser só um personagem no lugar dele.
-func leave() -> void:
+## Volta a ser só um personagem no lugar dele, ou ali mesmo (`stay`), se é a história que vai cuidar dele.
+func leave(stay: bool = false) -> void:
 	if npc == null:
 		return
 	talk.stop()
 	WorldRegistry.clear_marker(MARKER)
 	if DialogueManager.active_id == DIALOGUE:
 		DialogueManager.stop()
-	_take_home()
+	if stay:
+		_stand_up()
+	else:
+		_take_home()
 	npc.interactable.interact_priority = 0
 	player.remove_collision_exception_with(npc)
 	if npc.busy_by == self:

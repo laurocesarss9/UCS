@@ -17,6 +17,7 @@ var _vignette: TextureRect
 var _panel: PanelContainer
 var _title: Label
 var _text: Label
+var _alert: Label                      # o que corre por fora (Confrontation.alert)
 var _bar: ProgressBar
 var _pips: Control
 var _hint: HBoxContainer
@@ -113,6 +114,10 @@ func _build_panel() -> void:
 	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_text.custom_minimum_size.x = 430
 	v.add_child(_text)
+	_alert = UITheme.label("", 20, UITheme.ACCENT, UITheme.FONT_TITLE)
+	_alert.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_alert.custom_minimum_size.x = 430
+	v.add_child(_alert)
 	_bar = ProgressBar.new()
 	_bar.show_percentage = false
 	_bar.custom_minimum_size = Vector2(430, 8)
@@ -193,6 +198,8 @@ func _update_panel() -> void:
 	_hint_key.text = InputConfig.glyph("order")
 	_hint_verb.text = verb
 	_bar.visible = f.phase == Confrontation.Phase.STANDOFF
+	_alert.visible = f.alert != "" and not cinematic
+	_alert.text = f.alert
 	_text.visible = true
 	match f.phase:
 		Confrontation.Phase.SNEAK:

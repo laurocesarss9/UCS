@@ -1,5 +1,5 @@
 {
-  "_doc": "Operações de missão (objetivo 'confront'), lidas por src/gameplay/story_fight.gd. Pontos [u, v] em metros a partir do centro do pátio (u = leste, v = sul). envolvidos: papel (perfil de confronto.json), ficha escrita e onde cada um fica; variantes: o que muda com o plano escolhido (tensão de quando a polícia se anuncia, o que o parceiro faz, quem está onde); jeitos: argumentos que só esta história tem, com a condição em 'se'; conversas: quem foi preso e ainda tem o que dizer; depois: para onde vai cada pessoa da história quando acaba.",
+  "_doc": "Operações de missão (objetivo 'confront'), lidas por src/gameplay/story_fight.gd. Pontos [u, v] em metros a partir do centro do pátio (u = leste, v = sul). envolvidos: papel (perfil de confronto.json), ficha escrita e onde cada um fica; variantes: o que muda com o plano escolhido (tensão de quando a polícia se anuncia, o que o parceiro faz, quem está onde); jeitos: argumentos que só esta história tem, com a condição em 'se'; conversas: quem foi preso e ainda tem o que dizer; depois: para onde vai cada pessoa da história quando acaba; abre_depois: portas que o socorro precisa abertas; perigo: o que corre por fora (src/gameplay/story_danger.gd): a máquina, segundos até o primeiro carro entrar e entre um e outro, o jeito de falar que a faz parar e os que passam a valer depois, a flag do resultado (salvo ou ferido), avisos da HUD e falas por momento.",
   "boa_mare": {
     "patio": "patio_alfandega", "bairro": "centro", "centro": [0, 0], "meia": [46, 32],
     "acesso": "portao_patio:front", "saidas": ["portao_patio:front", "porta_lateral_patio:front"],
@@ -63,6 +63,99 @@
         "aviso": "Entre rápido pelo portão da Rua do Senado Velho", "alvo": "portao_boa_mare",
         "anuncio": {"em": [-8, 19.4], "raio": 4.6, "fala": "Polícia! Todo mundo parado!", "resposta": "Que isso?! Fecha! Fecha o portão!"},
         "lugares": {"bira": {"posto": [-2.4, -3.0], "olhar": [-8, 20], "pose": "phone"}}
+      }
+    }
+  },
+  "desmanche": {
+    "patio": "desmanche", "bairro": "porto", "centro": [0, 0], "meia": [48, 37],
+    "acesso": "portao_desmanche:front", "saidas": ["portao_desmanche:front", "porta_desmanche:front"],
+    "lider": "nilo", "flag": "desmanche_como", "variante": "plano_porto", "espera_viatura": 34,
+    "parceiro": {"npc": "npc_pacheco", "nome": "Sgt. Pacheco"},
+    "portas": ["portao_desmanche", "porta_desmanche", "porta_escritorio_desmanche"], "abre_depois": ["portao_desmanche"],
+    "civis": {},
+    "envolvidos": [
+      {"chave": "nilo", "papel": "encarregado", "personagem": "nilo", "nome": "Nilo", "sobrenome": "Fontes", "idade": 48,
+        "medo": 0.42, "orgulho": 0.38, "conhecido": true, "posto": [20.2, -3.2], "olhar": [12, 1], "pose": "arms_crossed"},
+      {"chave": "celio", "papel": "seguranca", "personagem": "celio", "nome": "Célio", "sobrenome": "Barros", "idade": 41,
+        "medo": 0.34, "orgulho": 0.66, "posto": [-16.5, 13], "olhar": [-14, 23], "pose": "arms_crossed", "ronda": [[-16.5, 13], [-4.5, 13.6]]},
+      {"chave": "italo", "papel": "seguranca", "personagem": "italo", "nome": "Ítalo", "sobrenome": "Reis", "idade": 26,
+        "medo": 0.68, "orgulho": 0.3, "posto": [30.4, -13.4], "olhar": [18, -10], "pose": "arms_crossed", "ronda": [[30.4, -13.4], [17.4, -9.8]]},
+      {"chave": "dirceu", "papel": "olheiro", "personagem": "dirceu", "nome": "Dirceu", "sobrenome": "Alves", "idade": 58,
+        "medo": 0.8, "orgulho": 0.2, "conhecido": true, "posto": [-9.8, 20.2], "olhar": [-14, 23], "pose": "phone"}
+    ],
+    "jeitos": {
+      "menino": {
+        "escolha": "Contar quem está no carro azul",
+        "fala": ["Escuta! Tem um rapaz no porta-malas do carro azul. É o Cauê. Ele está vivo, e está na fila dessa máquina!"],
+        "resposta": ["O Cauê?! Não. O Cauê foi pra casa às oito, foi o que me disseram, que ele tinha... Para. Para! PARA ESSA PRENSA!"],
+        "efeito": {"medo": [0.5, -0.3], "orgulho": [0.42, -0.24], "calmo": [0.52, -0.3]}
+      },
+      "telefonema": {
+        "se": {"flag": "vigia_telefone"},
+        "escolha": "Falar do telefonema das nove",
+        "fala": ["O telefone daqui tocou às nove em ponto. Quem ligou te contou que a gente vinha. Contou que ia te deixar sozinho?"],
+        "efeito": {"medo": [0.28, -0.06], "orgulho": [0.24, -0.04], "calmo": [0.34, -0.1]}
+      },
+      "patrao": {
+        "com": "nilo",
+        "escolha": "Perguntar onde está o Galego",
+        "fala": ["Cadê o Galego, Nilo? No escritório, com o café na mão. Quem responde pelo que essa máquina fizer hoje é quem está do lado dela."],
+        "efeito": {"medo": [0.24, -0.02], "orgulho": [0.4, 0.0], "calmo": [0.3, -0.06]}
+      }
+    },
+    "avisos": {
+      "espreita": "Chegue ao botão da prensa ou renda quem está de vigia ({count}/{total})",
+      "impasse": "Convença quem está armado de que acabou",
+      "tiros": "Proteja-se e faça com que larguem as armas ({count}/{total})",
+      "depois": "Algeme quem se rendeu e socorra quem se feriu"
+    },
+    "perigo": {
+      "maquina": "prensa_desmanche", "primeiro": 30, "intervalo": 14, "jeito": "menino", "flag": "caue_como",
+      "avisos": {
+        "falta": "PRENSA LIGADA · {n} antes do azul",
+        "vez": "PRENSA LIGADA · É A VEZ DO CARRO AZUL",
+        "conte": "Faça a prensa parar: conte o que há no carro azul",
+        "desligue": "Desligue a prensa"
+      },
+      "falas": {
+        "faltam_1": [["pacheco", "Só mais um antes do azul, Ventura!"]],
+        "faltam_0": [["pacheco", "É o azul! Estão puxando o azul!"]],
+        "rendidos": [["pacheco", "A máquina, Ventura! Ninguém desligou a máquina!"]],
+        "ventura": [["nilo", "Quem mexeu na prensa?"], ["celio", "Ei. Por que parou a prensa?"], ["pacheco", "Parou. Graças a Deus, parou."]],
+        "susto": [["nilo", "Tem gente aí dentro! Desliga! DESLIGA!"], ["pacheco", "Tem gente gritando ali dentro! Para isso! PARA!"]]
+      },
+      "jeitos_depois": {
+        "vivo": {
+          "escolha": "Mostrar que o rapaz está vivo",
+          "fala": ["Escuta. Está ouvindo ele bater na lata? Está vivo. Ainda dá pra ninguém carregar isso nas costas. Larga a arma e me ajuda a tirar ele de lá."],
+          "efeito": {"medo": [0.5, -0.24], "orgulho": [0.36, -0.16], "calmo": [0.5, -0.22]}
+        }
+      }
+    },
+    "conversas": {},
+    "depois": {
+      "npc_pacheco": {"posto": [-1.4, 4.8], "olhar": [2.4, 2.2], "pose": "idle"}
+    },
+    "variantes": {
+      "portao": {
+        "tensao": 0.25, "nervo": 0.0, "junto": true,
+        "aviso": "Vá até o portão da Rua da Alfândega Nova e se anuncie", "alvo": "portao_desmanche",
+        "anuncio": {"em": [-14, 25], "raio": 5.0, "abre": "portao_desmanche",
+          "fala": "Polícia! Aqui é o Ventura, do Carcará! Abre esse portão e desliga a prensa!",
+          "responde": "dirceu", "resposta": "Abre, abre! Eu falei que isso ia dar nisso. Eu falei!"}
+      },
+      "lateral": {
+        "tensao": 0.45, "nervo": 0.0, "junto": false, "entra": 3.5, "primeiro": 48, "espera": [-19.5, 24.7], "espera_olhar": [-14, 24.4],
+        "aviso": "Dê a volta e entre pela porta da Rua do Farol, sem chamar atenção", "alvo": "porta_desmanche"
+      },
+      "feira": {
+        "tensao": 0.55, "nervo": -0.05, "junto": false, "entra": 5.0, "primeiro": 48, "espera": [-21, 35.4], "espera_olhar": [-14, 25],
+        "aviso": "Marlene segura dois no portão: entre pela porta da Rua do Farol", "alvo": "porta_desmanche",
+        "civis": {"npc_marlene": ""},
+        "lugares": {
+          "dirceu": {"posto": [-14.8, 24.6], "olhar": [-13, 25.4], "pose": "idle"},
+          "celio": {"posto": [-11.4, 24.5], "olhar": [-13, 25.4], "pose": "idle", "ronda": []}
+        }
       }
     }
   }

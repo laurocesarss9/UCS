@@ -42,7 +42,7 @@
 #      perseguicao_* rua, praia, centro e morro; rendição, esconderijo, fuga
 #      confronto_*  equipamento, cobertura, impasse conversado, tiroteio com robô, socorro
 #      historia_*   o que a campanha usa na rua: ir de viatura a um lugar, o parceiro na missão, a conversa da viagem; a
-#                   vigia de um portão e a prensa do ferro-velho
+#                   vigia de um portão, a prensa do ferro-velho e a operação com ela ligada
 #      capitulo_*   Capítulo 1: operação nos três planos, queda, desistência, jogo salvo, rejogar
 #   4. joga o Prólogo inteiro com o bot, nos três desfechos, investigando ou não, e termina um que
 #      foi salvo na 0.1.0
@@ -140,6 +140,7 @@ teste confronto_sistemas     combat _equipment _grid_and_cover _player_cover _gu
 teste policia                police
 teste historia_viagem        story _viatura _viagem _parceiro _continua
 teste historia_vigia         story _vigia _vigia_visto _prensa
+teste historia_prensa        story _fala _botao _tarde _volta
 teste capitulo_queda         chapter _rushed _falls _walks_away _saved
 teste capitulo_volta         chapter _replayed _offered _stage
 teste chamados_denuncia      calls denuncia

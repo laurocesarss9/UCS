@@ -56,6 +56,11 @@ func ways() -> Dictionary:
 	return _ways
 
 
+## Os jeitos desta história mudaram (Confrontation.set_way): a lista é refeita na próxima vez.
+func forget_ways() -> void:
+	_ways = {}
+
+
 func is_talking() -> bool:
 	return DialogueManager.active_id == DIALOGUE
 
@@ -129,8 +134,10 @@ func _on_choice(id: String, c: Dictionary) -> void:
 	var way := String(c.get("act", ""))
 	if way == "parar":
 		return
+	var used_way: Dictionary = ways()[way]      # quem ouve o sinal pode tirar o jeito da lista
 	apply(way)
-	var speech: Array = ways()[way].fala
+	fight.argued.emit(way)
+	var speech: Array = used_way.fala
 	_lines["resposta"] = {"speaker": "ventura", "text": foe.person.format(String(speech[_rng.randi() % speech.size()])), "next": "r2"}
 	if way == "baixar":
 		_lines["resposta"]["poses"] = {"ventura": "palms"}
@@ -143,7 +150,10 @@ func _on_choice(id: String, c: Dictionary) -> void:
 		back = "cede/" + temper
 	elif _last_gain < 0.03:
 		back = "piora/" + temper
-	_lines["r2"] = {"speaker": "pessoa", "text": _text(back), "next": "hub" if _how == "parou" else "end"}
+	# um jeito que só esta história tem pode ter resposta própria
+	var answer: Array = used_way.get("resposta", [])
+	_lines["r2"] = {"speaker": "pessoa", "text": _text(back) if answer.is_empty() else String(answer[_rng.randi() % answer.size()]),
+		"next": "hub" if _how == "parou" else "end"}
 	_build_hub()
 
 

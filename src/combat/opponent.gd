@@ -172,9 +172,9 @@ func _notices(p: Player) -> float:
 	to.y = 0.0
 	var d := to.length()
 	var low := p.is_low()
-	if d < BEHIND and not low:
+	if d < lerpf(BEHIND, 1.7, fight.din) and not low:
 		return 2.4
-	if p.sprinting and d < 9.0:
+	if p.sprinting and d < lerpf(9.0, 4.0, fight.din):
 		return 1.4
 	var reach := SIGHT_LOW if low else SIGHT
 	if d > reach:

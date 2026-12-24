@@ -4,7 +4,7 @@ extends Node3D
 ## carros que andam na esteira, a fumaça, o barulho e o botão que desliga. Parada, é só cenário. A história a liga, sabe
 ## por `advanced` quanto falta para a vez do carro que não pode entrar (o último: há alguém no porta-malas) e o que houve
 ## com ele: alguém desligou a tempo (`stopped`) ou a tampa chegou a descer (`too_late`; ela mesma para no susto, antes do
-## pior). Com a prensa parada, o porta-malas se abre com E.
+## pior). Parada, a esteira tira de baixo da tampa o carro que já tinha entrado, e o porta-malas se abre com E.
 
 signal advanced(left: int)           # a fila andou: quantos carros ainda entram antes do último (0: é a vez dele)
 signal stopped(by: String)           # quem desligou
@@ -23,6 +23,7 @@ const OPEN := 1.1                    # quanto a tampa levanta (rad)
 const FOOT := Vector3(1.72, 0.3, -1.1)     # onde nasce cada braço
 const GRIP := 2.3                    # onde ele segura a tampa, a partir da dobradiça (m)
 const TIMES := {Phase.MOVE: 4.2, Phase.CRUSH: 3.4, Phase.HOLD: 0.9, Phase.RAISE: 2.4}
+const BACK := 1.1                    # a esteira de ré (m/s)
 const SCARE := 0.42                  # até onde a tampa desce sobre o último carro
 const KNOCK := Vector2(3.5, 6.5)     # de quanto em quanto tempo quem está preso bate na lataria (s)
 const HEARD := 95.0                  # até onde se ouve (m)
@@ -34,6 +35,10 @@ var line_id := ""
 var phase := Phase.IDLE
 var held := false                    # o tempo parou (conversa, cena)
 var rider := false                   # há alguém dentro do último carro
+var sealed := false:                 # ainda não é hora de abrir o porta-malas (a operação não acabou)
+	set(v):
+		sealed = v
+		_refresh_hatch()
 var cars: Array[StaticBody3D] = []   # na ordem de entrada; o último é o que não pode entrar
 var last: StaticBody3D
 var switch: Interactable
@@ -91,7 +96,7 @@ func reset() -> void:
 		_put(cars[k], FIRST - k * PITCH)
 	_set_lid(1.0)
 	switch.enabled = false
-	hatch.enabled = false
+	sealed = false
 	set_physics_process(false)
 
 
@@ -120,7 +125,7 @@ func leave_stopped(entered: int, with_rider: bool) -> void:
 			_put(cars[k], FIRST - (k - entered) * PITCH)
 	phase = Phase.HALT
 	rider = with_rider
-	hatch.enabled = with_rider
+	_refresh_hatch()
 	_knock_t = KNOCK.x
 	if not with_rider:
 		_boot_open = 1.0
@@ -136,9 +141,14 @@ func stop(by: String) -> bool:
 	AudioManager.play_sfx_3d("prensa_para", global_position + Vector3.UP, 2.0, 1.0, HEARD)
 	phase = Phase.HALT
 	_t = 0.0
-	hatch.enabled = rider
+	_refresh_hatch()
 	stopped.emit(by)
 	return true
+
+
+## O porta-malas se oferece com a prensa parada e o carro fora dela.
+func _refresh_hatch() -> void:
+	hatch.enabled = rider and not sealed and phase == Phase.HALT and last.position.z <= FIRST + 0.01
 
 
 func is_running() -> bool:
@@ -158,9 +168,9 @@ func open_boot() -> void:
 	boot_opened.emit()
 
 
-## Onde fica quem está no porta-malas, e para onde ele olha ao sentar (o lado de fora da esteira).
+## Onde se senta quem estava no porta-malas: na beirada, com as pernas para o lado de fora da esteira.
 func rider_spot() -> Transform3D:
-	return last.global_transform * Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.24, 1.55))
+	return last.global_transform * Transform3D(Basis(Vector3.UP, PI), Vector3(0.0, 0.26, 1.98))
 
 
 ## Quantos carros já entraram.
@@ -214,7 +224,11 @@ func _physics_process(delta: float) -> void:
 	if phase == Phase.HALT:
 		_set_lid(move_toward(_lid_amount(), 1.0, delta * 0.45))
 		_boot.rotation.x = move_toward(_boot.rotation.x, BOOT_OPEN * _boot_open, delta * 3.2)
-		if not rider and _lid_amount() >= 1.0 and is_equal_approx(_boot.rotation.x, BOOT_OPEN * _boot_open):
+		var out := last.position.z > FIRST
+		if out and _lid_amount() > 0.85:
+			_put(last, maxf(FIRST, last.position.z - BACK * delta))
+		_refresh_hatch()
+		if not rider and not out and _lid_amount() >= 1.0 and is_equal_approx(_boot.rotation.x, BOOT_OPEN * _boot_open):
 			set_physics_process(false)
 		return
 	var k := clampf(_t / maxf(_limit, 0.01), 0.0, 1.0)
@@ -414,7 +428,6 @@ func _build(col: Color) -> void:
 	switch = Interactable.create(line_id, "Desligar a prensa", 0.9)
 	switch.position = PANEL + Vector3(0.1, 0.0, 0.0)
 	switch.max_angle_deg = 100.0
-	switch.interact_priority = 2
 	switch.interacted.connect(func(_by: Node) -> void: stop("ventura"))
 	add_child(switch)
 	WorldRegistry.register_entity(line_id, self)
