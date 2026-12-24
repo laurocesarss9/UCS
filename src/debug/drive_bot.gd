@@ -2,7 +2,8 @@ class_name DriveBot
 extends RefCounted
 ## Robô ao volante, para testes e fotos: segue a malha das ruas (RoadNetwork) até um lugar, com os mesmos
 ## comandos de quem joga (Driving.autopilot). Não olha sinal, a não ser que `wait` mande parar; o trânsito, só com
-## `careful`: anda atrás de quem se move, espera na fila do sinal e passa ao lado de quem parou de vez.
+## `careful`: anda atrás de quem se move, espera na fila do sinal, passa ao lado de quem parou de vez e freia para quem
+## está a pé na frente.
 
 const LOOK_EVERY := 0.1                 # de quanto em quanto tempo olha a rua (s)
 const SIDE_STEP := 0.35                  # desvios que tenta: de tanto em tanto, para os dois lados (m)
@@ -144,6 +145,7 @@ func tick(delta: float) -> void:
 			_look(car)
 		_shift = move_toward(_shift, _shift_to, clampf(v * 0.35, 0.4, 2.4) * delta)
 		limit = minf(limit, minf(_free, CREEP) if _tight_t > 0.0 and _shift_to != 0.0 else _free)
+		limit = minf(limit, _for_people(car))
 	if _leader == null and _i >= path.size() - 2 and left < 3.5:
 		done = true
 	var to := car.global_transform.affine_inverse() * aim
@@ -247,6 +249,19 @@ func _look(car: Vehicle) -> void:
 func _is_waiting(m: RoadMover, car: Vehicle) -> bool:
 	var c := m.owner as TrafficCar
 	return c != null and c.why != "sirene" and (c.trip == null or not c.trip.blocks and not c.trip.is_docked()) and m.fwd.dot(-car.global_transform.basis.z) > 0.5
+
+
+## Até que velocidade dá para ir sem pegar quem está a pé na frente (m/s).
+func _for_people(car: Vehicle) -> float:
+	var out := INF
+	for w in (Traffic.current.walkers if Traffic.current != null else []):
+		if not is_instance_valid(w.who) or w.who == driving.player:
+			continue
+		var at := car.mover.local(w.who.global_position)
+		var gap := at.y - car.mover.half.y
+		if gap > -0.5 and gap < 4.0 + car.speed * 2.2 and absf(at.x - car.mover.bend(at.y)) < car.mover.half.x + 0.9:
+			out = minf(out, sqrt(maxf(gap - 2.0, 0.0) * 9.0))
+	return out
 
 
 ## Ainda não chegou ao lado por onde vai passar: devagar o bastante para chegar antes do obstáculo.

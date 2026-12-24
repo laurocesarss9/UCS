@@ -173,6 +173,8 @@ func take_wheel(car: Vehicle) -> bool:
 
 func step_out() -> bool:
 	var car := player.ride
+	if car == null:
+		return fail("Ventura não estava na viatura")
 	session.driving.leave()
 	if not await until(func() -> bool: return session.driving.phase == Driving.Phase.ON_FOOT, 9.0):
 		return fail("Ventura não desceu")
@@ -190,6 +192,16 @@ func drive_to(to: Vector3, limit: float, patience: float = 8.0) -> Dictionary:
 		fail("sem caminho até %s" % to)
 		return trip
 	var last := car.global_position
+	var diary: PackedStringArray = []                # o que aconteceu no caminho, para quem lê o registro de uma viagem que não chegou
+	var hurt := func(amount: float, health: float) -> void: diary.append("%.1f s: Ventura perdeu %.0f (ficou com %.0f)" % [trip.s, amount, health])
+	var hit := func(strength: float, at: Vector3, other: Node) -> void:
+		diary.append("%.1f s: bateu a %.1f m/s em %s, em %s" % [trip.s, strength, other.name if is_instance_valid(other) else "nada", at])
+	var told := func(text: String, _kind: String) -> void: diary.append("%.1f s: %s" % [trip.s, text])
+	var out := func(_car: Vehicle) -> void: diary.append("%.1f s: saiu do volante" % trip.s)
+	EventBus.player_damaged.connect(hurt)
+	EventBus.notification_requested.connect(told)
+	car.crashed.connect(hit)
+	session.driving.left.connect(out)
 	while not wheel.done and trip.s < limit and wheel.stuck < patience:
 		var dt := session.get_physics_process_delta_time()
 		wheel.tick(dt)
@@ -199,7 +211,11 @@ func drive_to(to: Vector3, limit: float, patience: float = 8.0) -> Dictionary:
 		last = car.global_position
 		trip.top = maxf(trip.top, car.speed)
 		trip.met = maxi(trip.met, session.traffic.cars.size())
+	EventBus.player_damaged.disconnect(hurt)
+	EventBus.notification_requested.disconnect(told)
+	car.crashed.disconnect(hit)
+	session.driving.left.disconnect(out)
 	if not wheel.done:
-		fail("a viatura parou no caminho, em %s: %s" % [car.global_position, wheel.report()])
+		fail("a viatura parou no caminho, em %s: %s\n    %s" % [car.global_position, wheel.report(), "\n    ".join(diary)])
 	wheel.stop()
 	return trip

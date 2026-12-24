@@ -544,13 +544,24 @@ func _olha(s: CallCrash, id: String) -> void:
 		if player.interactor.current == it:
 			break
 	var on := player.interactor.current
-	_check(on == it, "%s: o alvo é %s, a %.1f m" % [id, "nada" if on == null else "'%s' (%s, %s)" % [on.get_prompt(), on.interact_id, on.get_parent().name],
-		0.0 if on == null else on.global_position.distance_to(player.global_position)])
+	_check(on == it, "%s: o alvo é %s, a %.1f m%s" % [id, "nada" if on == null else "'%s' (%s, %s)" % [on.get_prompt(), on.interact_id, on.get_parent().name],
+		0.0 if on == null else on.global_position.distance_to(player.global_position), "" if on == it else " (%s)" % _por_que(it)])
 	_check(not it.get_prompt().contains("{"), "aviso: %s" % it.get_prompt())
 	var before := s._seen.size()
 	it.interact(player)
 	await _seconds(0.3)
 	_check(s._seen.size() == before + 1 and not s._clues.has(id), "a pista '%s' não ficou anotada" % id)
+
+
+## Por que a pista não é o alvo, para quem lê o registro.
+func _por_que(it: Interactable) -> String:
+	var i := player.interactor
+	var q := PhysicsRayQueryParameters3D.create(i.global_position, it.get_interaction_point(), 1)
+	q.exclude = [player.get_rid()] if it.ignore_body == null else [player.get_rid(), it.ignore_body.get_rid()]
+	var hit := i.get_world_3d().direct_space_state.intersect_ray(q)
+	return "pode agir: %s, conversa: %s, no alcance: %s, disponível: %s, a %.2f m, Ventura em %s, na frente: %s" % [i.can_act(), DialogueManager.is_active(),
+		i._candidates.has(it), it.is_available(), it.get_interaction_point().distance_to(i.global_position), player.global_position,
+		"nada" if hit.is_empty() else String((hit.collider as Node).name)]
 
 
 ## Os motoristas voltaram para os carros e foram embora, amassados mas inteiros.
