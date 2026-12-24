@@ -32,6 +32,7 @@ var dialogue_director: DialogueDirector
 var police: PoliceDirector
 var driving: Driving
 var ambience: Ambience
+var spots: SpotSounds                  # sons que vêm de um lugar: gaivota, apito de navio
 var next_chapter: StoryOffer
 var guide: RouteGuide
 var water: WaterRescue
@@ -112,6 +113,10 @@ func setup(w: World, u: UIRoot) -> void:
 	ambience = Ambience.new()
 	add_child(ambience)
 	ambience.setup(world)
+	ambience.crowd = crowd
+	spots = SpotSounds.new()
+	add_child(spots)
+	spots.setup(world, crowd, player)
 	next_chapter = StoryOffer.new()
 	add_child(next_chapter)
 	next_chapter.setup(self)

@@ -1,0 +1,20 @@
+{
+	"_doc": [
+		"Sons que vêm de um lugar de tempos em tempos (src/audio/spot_sounds.gd). Os que nunca param são as camadas de Ambience.",
+		"som: um deles, por sorteio (assets/audio). cada: segundos entre um e outro, com quem ouve por perto. horas: só nesse horário.",
+		"de: 'largo' = o mar aberto da baía; 'agua' = por cima da água, em volta de quem ouve; 'peca:<tipo>' = uma peça do mapa;",
+		"'posto:<ofício>' = quem está trabalhando nele agora. entre: a que distância de quem ouve ela pode estar (m).",
+		"altura: do chão (m). db e unidade: volume e até onde ele não cai (m). tom: variação. chuva: false = para quando chove.",
+		"bairro: só para quem está nele."
+	],
+	"sons": [
+		{"id": "apito", "som": ["navio_apito"], "de": "largo", "cada": [150, 340], "horas": [5.5, 23.5], "entre": [0, 950],
+			"altura": [9, 9], "db": 3, "unidade": 110, "tom": [0.93, 1.06]},
+		{"id": "gaivota", "som": ["gaivota_1", "gaivota_2", "gaivota_3"], "de": "agua", "cada": [7, 26], "horas": [5.4, 18.3], "entre": [14, 60],
+			"altura": [6, 15], "db": -4, "unidade": 9, "tom": [0.9, 1.12], "chuva": false, "bairro": "porto"},
+		{"id": "conteiner", "som": ["conteiner"], "de": "peca:container", "cada": [16, 60], "horas": [6.2, 21.8], "entre": [45, 280],
+			"altura": [3, 3], "db": 2, "unidade": 16, "tom": [0.82, 1.12]},
+		{"id": "solda", "som": ["solda"], "de": "posto:soldador", "cada": [3, 9], "entre": [0, 42],
+			"altura": [1, 1], "db": -7, "unidade": 4, "tom": [0.92, 1.12]}
+	]
+}

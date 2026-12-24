@@ -2,7 +2,7 @@
 """Gerador procedural dos sons provisórios de UCS: Rio Underworld.
 
 Sintetiza (só com numpy) passos, porta, trovão, sons de interface, ambientes em loop
-(cidade, praia, morro, noite, chuva) e dois temas musicais originais. Grava WAV temporários
+(cidade, praia, morro, noite, chuva, túnel, cais, gente conversando) e dois temas musicais originais. Grava WAV temporários
 e converte para OGG Vorbis com o ffmpeg em assets/audio/.
 
 Uso:  python3 tools/audio/gen_audio.py            (gera tudo)
@@ -483,6 +483,196 @@ def amb_tunel():
         e = np.where(tt < 0, np.exp(-(tt * 2.6) ** 2), np.exp(-tt * 1.9)) * np.clip((1.6 - tt) / 0.5, 0, 1)
         add_at(x, bandpass(noise(ln), 90, 620) * e * RNG.uniform(0.2, 0.4), st, wrap=True)
     return rms_normalize(x, -20.0)
+
+
+def tail(x, seconds, decay, top=900.0):
+    """O rastro que o som deixa no ar quando vem de longe (convolução com um eco difuso)."""
+    n = len(x)
+    m = int(seconds * SR)
+    ir = lowpass(noise(m) * np.exp(-np.arange(m) / SR / decay), top)
+    size = n + m
+    y = np.fft.irfft(np.fft.rfft(x, size) * np.fft.rfft(ir, size), size)[:n]
+    return y / (np.max(np.abs(y)) + 1e-9)
+
+
+def hollow(peaks, seconds, thud=2.0):
+    """Caixa de aço grande que leva uma pancada: o baque e as chapas que ressoam."""
+    n = int(seconds * SR)
+    t = np.arange(n) / SR
+    x = lowpass(noise(n), 170.0) * np.exp(-t / 0.06) * thud
+    for freq, decay, amp in peaks:
+        x += np.sin(2 * np.pi * freq * t + RNG.uniform(0, 6.28)) * np.exp(-t / decay) * amp
+    return x * np.clip(t / 0.003, 0, 1)
+
+
+STEEL_BOX = ((88, 0.55, 0.9), (137, 0.5, 0.7), (221, 0.42, 0.6), (348, 0.36, 0.42), (517, 0.3, 0.3), (803, 0.2, 0.2),
+             (1240, 0.12, 0.14))
+
+
+def amb_porto():
+    """Beira do cais: a água na pedra e no casco dos barcos, o gerador de um navio e o trabalho ao longe."""
+    dur = 24.0
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    x = lowpass(pink(n), 420) * 0.34 * periodic_env(n, 5, 0.5)
+    x += bandpass(pink(n), 500, 2600) * 0.05 * periodic_env(n, 7, 0.8, 0.6)
+    for _ in range(58):                                       # a água batendo
+        ln = int(RNG.uniform(0.7, 1.5) * SR)
+        k = np.arange(ln) / SR
+        e = np.clip(k / RNG.uniform(0.08, 0.2), 0, 1) ** 1.5 * np.exp(-k / RNG.uniform(0.18, 0.4)) * np.clip((ln / SR - k) / 0.2, 0, 1)
+        slap = bandpass(noise(ln), 220, RNG.uniform(900, 2200)) * e * RNG.uniform(0.1, 0.42)
+        add_at(x, slap, int(RNG.uniform(0, dur) * SR), wrap=True)
+    for _ in range(38):                                       # o gole dela por baixo do cais
+        m = int(RNG.uniform(0.07, 0.18) * SR)
+        k = np.arange(m) / m
+        ph = 2 * np.pi * np.cumsum(RNG.uniform(150, 330) * (1.0 + 0.8 * k)) / SR
+        add_at(x, np.sin(ph) * np.hanning(m) * RNG.uniform(0.06, 0.2), int(RNG.uniform(0, dur) * SR), wrap=True)
+    for _ in range(4):                                        # cabo de amarração rangendo
+        m = int(RNG.uniform(0.5, 0.9) * SR)
+        k = np.arange(m) / m
+        ph = np.cumsum(RNG.uniform(55, 80) * (1.0 + 0.6 * np.sin(np.pi * k))) / SR
+        creak = bandpass(2.0 * (ph % 1.0) - 1.0, 480, 1500) * np.hanning(m) ** 1.5
+        add_at(x, creak * RNG.uniform(0.1, 0.2), int(RNG.uniform(0, dur) * SR), wrap=True)
+    for f0, amp in ((48.0, 0.03), (96.0, 0.022), (144.0, 0.012), (192.0, 0.009)):      # gerador do navio
+        f = round(f0 * dur) / dur                             # número inteiro de voltas: o laço emenda
+        x += np.sin(2 * np.pi * f * t + f0) * amp * (0.85 + 0.15 * np.sin(2 * np.pi * (5 / dur) * t))
+    for _ in range(3):                                        # ferro com ferro, lá no pátio
+        far = lowpass(hollow(STEEL_BOX, 2.4), 700)
+        add_at(x, (far + tail(far, 1.6, 0.5, 500) * 0.8) * RNG.uniform(0.05, 0.1), int(RNG.uniform(0, dur) * SR), wrap=True)
+    return rms_normalize(x, -21.0)
+
+
+VOWELS = ((750, 1300, 2500), (480, 1950, 2600), (300, 2250, 2950), (470, 850, 2500), (320, 750, 2400), (620, 1200, 2400))
+
+
+def murmur(pitch, seconds):
+    """Alguém falando sem que se entenda: tom de voz, vogais que se emendam e um chiado aqui e ali."""
+    n = int(seconds * SR)
+    u = np.arange(n) / n
+    wob = lowpass(noise(n), 2.5)
+    wob /= np.max(np.abs(wob)) + 1e-9
+    ph = np.cumsum(pitch * (1.08 - 0.16 * u + 0.12 * wob)) / SR
+    voice = 2.0 * (ph % 1.0) - 1.0
+    marks, amps = [0.0], [0.0]                                # sílabas: quando cada uma soa, e com que força
+    while marks[-1] < seconds:
+        marks.append(marks[-1] + RNG.uniform(0.11, 0.24))
+        amps.append(RNG.uniform(0.45, 1.0))
+    marks = np.array(marks)
+    s = np.clip(np.searchsorted(marks, np.arange(n) / SR, side="right") - 1, 0, len(marks) - 2)
+    inside = (np.arange(n) / SR - marks[s]) / (marks[s + 1] - marks[s])
+    env = np.array(amps)[s] * (0.25 + 0.75 * np.sin(np.pi * np.clip(inside, 0, 1)) ** 0.7)
+    which = RNG.integers(0, len(VOWELS), len(marks))
+    out = np.zeros(n)
+    for v, peaks in enumerate(VOWELS):
+        w = lowpass((which[s] == v).astype(float), 18.0)
+        def shape(f, peaks=peaks):
+            return sum(a / (1.0 + ((f - fc) / bw) ** 2) for fc, bw, a in zip(peaks, (70, 100, 150), (1.0, 0.5, 0.22)))
+        out += spectral(voice, shape) * w
+    for k in range(1, len(marks) - 1):
+        if RNG.random() < 0.3:                                # s, x, ch
+            m = int(RNG.uniform(0.04, 0.08) * SR)
+            add_at(out, bandpass(noise(m), 2600, 6200) * np.hanning(m) * 0.12, int(marks[k] * SR))
+    return fade(out * env, 0.05, 0.12)
+
+
+def amb_gente():
+    """Burburinho de muita gente conversando na rua: ninguém se entende, e um riso ou um prato se destaca."""
+    dur = 22.0
+    n = int(dur * SR)
+    x = np.zeros(n)
+    for v in range(18):
+        pitch = RNG.uniform(100, 145) if v % 2 == 0 else RNG.uniform(180, 245)
+        gain, top = RNG.uniform(0.25, 1.0), RNG.uniform(1500, 4200)
+        at = RNG.uniform(0, 3.0)
+        while at < dur:
+            length = RNG.uniform(1.1, 3.4)
+            add_at(x, lowpass(murmur(pitch * RNG.uniform(0.94, 1.08), length), top) * gain, int(at * SR), wrap=True)
+            at += length + RNG.uniform(0.3, 2.2)
+    for _ in range(3):                                        # uma risada
+        at, pitch = RNG.uniform(0, dur), RNG.uniform(170, 260)
+        for k in range(int(RNG.integers(4, 7))):
+            m = int(0.13 * SR)
+            u = np.arange(m) / m
+            ph = np.cumsum(pitch * (1.25 - 0.05 * k - 0.25 * u)) / SR
+            ha = spectral(2.0 * (ph % 1.0) - 1.0, lambda f: 1.0 / (1.0 + ((f - 800) / 160) ** 2) + 0.4 / (1.0 + ((f - 1500) / 220) ** 2))
+            add_at(x, ha * np.hanning(m) * 0.55 * 0.9 ** k, int((at + k * 0.19) * SR), wrap=True)
+    for _ in range(7):                                        # copo e talher
+        m = int(0.4 * SR)
+        k = np.arange(m) / SR
+        f = RNG.uniform(2600, 5200)
+        ting = (np.sin(2 * np.pi * f * k) + 0.5 * np.sin(2 * np.pi * f * 2.42 * k)) * np.exp(-k / 0.05)
+        add_at(x, ting * RNG.uniform(0.03, 0.08) * np.std(x) * 6.0, int(RNG.uniform(0, dur) * SR), wrap=True)
+    x += np.roll(lowpass(x, 1400), int(0.043 * SR)) * 0.35    # o eco nas fachadas
+    x += lowpass(pink(n), 300) * np.std(x) * 0.35
+    return rms_normalize(x, -21.0)
+
+
+# ---------------------------------------------------------------- sons de um lugar (data/world/sons.json)
+def navio_apito():
+    """Apito grave de navio ao largo: dois tons, o ar que escapa e a volta que o som dá nos morros."""
+    hold = 3.2
+    n = int((hold + 4.0) * SR)
+    t = np.arange(n) / SR
+    e = np.clip(t / 0.22, 0, 1) ** 0.7 * np.clip((hold - t) / 0.4, 0, 1)
+    x = np.zeros(n)
+    for f0, amp in ((98.0, 1.0), (130.8, 0.55)):
+        ph = 2 * np.pi * np.cumsum(f0 * (1.0 - 0.07 * np.exp(-t / 0.09))) / SR
+        for k in range(1, 15):
+            fk = f0 * k
+            w = k ** -0.7 * (0.35 + np.exp(-((fk - 330) / 260) ** 2) + 0.5 * np.exp(-((fk - 780) / 300) ** 2))
+            x += np.sin(k * ph + RNG.uniform(0, 6.28)) * w * amp
+    x = x / np.max(np.abs(x)) * e + bandpass(noise(n), 250, 1600) * e * 0.05
+    out = lowpass(x, 1700)
+    for late, amp in ((0.62, 0.3), (1.15, 0.16), (1.9, 0.08)):
+        add_at(out, lowpass(x, 700) * amp, int(late * SR))
+    out += tail(x, 2.6, 0.7) * 0.35
+    return normalize(fade(out, 0.01, 0.8), -3)
+
+
+def gull_cry(f0, dur, drop):
+    t = t_axis(dur)
+    u = t / dur
+    f = f0 * (0.8 + 0.36 * np.sin(np.pi * np.clip(u * 1.25, 0, 1) ** 0.55) - drop * u) * (1 + 0.012 * np.sin(2 * np.pi * 31 * t))
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    x = sum(a * np.exp(-((f0 * k - 2600) / 2600) ** 2) * np.sin(k * ph) for k, a in enumerate((1.0, 0.85, 0.6, 0.38, 0.2, 0.1), 1))
+    rough = 1.0 - 0.35 * (0.5 + 0.5 * np.sin(2 * np.pi * 73 * t))
+    return x * rough * np.clip(u / 0.08, 0, 1) * np.clip((1 - u) / 0.3, 0, 1) ** 0.8
+
+
+def gaivota(cries):
+    """Gaivota: [(quando, tom, duração, quanto cai, força)…]."""
+    out = np.zeros(int((cries[-1][0] + cries[-1][2] + 0.7) * SR))
+    for at, f0, dur, drop, amp in cries:
+        add_at(out, gull_cry(f0, dur, drop) * amp, int(at * SR))
+    far = lowpass(out, 5200)
+    add_at(far, lowpass(out, 2400) * 0.16, int(0.11 * SR))
+    return normalize(fade(far, 0.005, 0.2), -4)
+
+
+def conteiner():
+    """Um contêiner encostando no outro: o baque, o caixote que ressoa e a trava."""
+    out = np.zeros(int(3.2 * SR))
+    add_at(out, hollow(STEEL_BOX, 2.4), 0)
+    add_at(out, hollow([(f * 1.04, d * 0.8, a) for f, d, a in STEEL_BOX], 2.0) * 0.45, int(0.27 * SR))
+    add_at(out, metal_click(690, 0.05) * 0.35, int(0.98 * SR))
+    add_at(out, metal_click(840, 0.04) * 0.25, int(1.21 * SR))
+    out += tail(out, 1.8, 0.45, 700) * 0.5
+    return normalize(fade(lowpass(out, 3800), 0.001, 0.5), -3)
+
+
+def solda():
+    """Eletrodo pegando: o estalo, o chiado que falha e o zumbido da máquina."""
+    dur = 2.4
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    step = SR // 45
+    hold = np.repeat(RNG.uniform(0.15, 1.0, n // step + 1), step)[:n]
+    arc = bandpass(noise(n), 1800, 9000) * lowpass(hold, 200) * (0.7 + 0.3 * np.sign(np.sin(2 * np.pi * 120 * t)))
+    arc /= np.max(np.abs(arc))
+    pops = np.clip(bandpass(noise(n) * (RNG.random(n) > 0.9994), 900, 7000) * 4.0, -0.7, 0.7)
+    hum = np.sin(2 * np.pi * 120 * t) * 0.03 + np.sin(2 * np.pi * 240 * t) * 0.02
+    gate = np.clip(t / 0.01, 0, 1) * np.clip((dur - 0.15 - t) / 0.05, 0, 1)
+    return normalize(fade((arc + pops + hum) * gate, 0.001, 0.05), -5)
 
 
 # ---------------------------------------------------------------- música (original)
@@ -1183,6 +1373,14 @@ CATALOG = {
     "amb_noite": (amb_noite, False),
     "amb_chuva": (amb_chuva, False),
     "amb_tunel": (amb_tunel, False),
+    "amb_porto": (amb_porto, False),
+    "amb_gente": (amb_gente, False),
+    "navio_apito": (navio_apito, False),
+    "gaivota_1": (lambda: gaivota([(0.0, 1150, 0.46, 0.2, 1.0), (0.62, 1120, 0.42, 0.22, 0.85), (1.18, 1060, 0.4, 0.25, 0.7)]), False),
+    "gaivota_2": (lambda: gaivota([(i * 0.23, 1240 - i * 28, 0.17, 0.12, 0.9 - i * 0.08) for i in range(7)]), False),
+    "gaivota_3": (lambda: gaivota([(0.0, 980, 0.72, 0.3, 1.0), (0.95, 1020, 0.3, 0.15, 0.5)]), False),
+    "conteiner": (conteiner, False),
+    "solda": (solda, False),
     "music_tema_prologo": (tema_prologo, True),
     "music_tema_menu": (tema_menu, True),
     "music_perseguicao": (tema_perseguicao, True),

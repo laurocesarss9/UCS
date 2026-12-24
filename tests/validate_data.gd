@@ -352,6 +352,18 @@ func _check_sounds() -> void:
 	_expect(found.size() > 15, "só %d sons citados no código: a busca quebrou?" % found.size())
 	for s: String in found:
 		_expect(_audio_exists(s), "%s: som inexistente '%s'" % [found[s], s])
+	for d: Dictionary in Util.load_json(SpotSounds.FILE).sons:
+		var where := "sons.json, %s" % d.get("id", "?")
+		for s: String in d.som:
+			_expect(_audio_exists(s), "%s: som inexistente '%s'" % [where, s])
+		for k: String in d:
+			_expect(k in ["id", "som", "de", "cada", "horas", "entre", "altura", "db", "unidade", "tom", "chuva", "bairro"], "%s: chave desconhecida '%s'" % [where, k])
+		_expect(float(d.cada[0]) > 0.0 and float(d.cada[0]) <= float(d.cada[1]) and float(d.entre[0]) < float(d.entre[1]), "%s: faixa trocada" % where)
+		var from := String(d.de).split(":")
+		match from[0]:
+			"peca": _expect(PieceBuilder.FEET.has(from[1]), "%s: peça desconhecida '%s'" % [where, from[1]])
+			"posto": _expect(Trades.data().oficios.has(from[1]), "%s: ofício desconhecido '%s'" % [where, from[1]])
+			_: _expect(from[0] in ["largo", "agua"], "%s: origem desconhecida '%s'" % [where, from[0]])
 	for id: String in Arsenal.data().equipamentos:
 		for key: String in ["som", "som_recarga"]:
 			var snd := String(Arsenal.item(id).get(key, ""))

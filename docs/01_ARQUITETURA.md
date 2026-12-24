@@ -801,8 +801,10 @@ novo entra no salvamento sem mexer no `SaveSystem`. Há salvamento automático a
 ## 15. Áudio
 
 Barramentos `Music`, `SFX`, `Ambience`, `Voice` e `UI`, cada um com volume próprio nas configurações.
-`Ambience` mistura cinco camadas em loop (cidade, praia, morro, noite e chuva) conforme o lugar, a hora e
-o clima. O carro que se dirige tem motor em duas camadas (o tom acompanha o giro), pneus, sirene, buzina e batidas
+`Ambience` mistura oito camadas em loop (cidade, praia, morro, noite, chuva, túnel, cais e gente conversando) conforme o
+lugar, a hora, o clima e quanta gente há em volta. `SpotSounds` cuida do que vem de um lugar de tempos em tempos e está em
+`data/world/sons.json`: gaivota por cima da água, apito de navio ao largo, contêiner no terminal, solda onde há quem solde.
+Cada som diz de onde vem, de quanto em quanto tempo, em que horas e a que distância de quem ouve. O carro que se dirige tem motor em duas camadas (o tom acompanha o giro), pneus, sirene, buzina e batidas
 (`VehicleAudio`); no trânsito, só os mais próximos são ouvidos, com o tom que cai quando passam (`TrafficSound`).
 Todos os sons foram sintetizados por `tools/audio/gen_audio.py` e podem ser trocados por
 gravações com o mesmo nome de arquivo.
@@ -862,6 +864,7 @@ Ver as seções "Testes" e "Ferramentas" do [`README.md`](../README.md). Tudo ro
 | `police_test`, `calls_test`, `pursuit_test` | abordagem até a entrega na viatura, cada tipo de chamado por todos os caminhos, perseguição em cada bairro |
 | `stop_test`, `chase_test`, `road_calls_test` | mandar encostar e cada desfecho; fuga de carro, cerco, esconderijo e corrida a pé; carro furtado e batida, caso por caso |
 | `partner_test`, `custody_test`, `support_test` | o parceiro em cada situação; o detido do banco de trás ao balcão, à base ou ao hospital; apoio e ambulância pelo trânsito |
+| `sounds_test` | a camada certa em cada lugar, o burburinho da feira, e os sons que vêm de um lugar na hora e de onde devem |
 | `places_test` | quem cai acorda no atendimento mais perto, o curativo, a volta de quem cai na baía |
 | `combat_test`, `chapter_test` | cobertura, impasse, tiroteio e socorro; a operação do Capítulo 1 nos três planos |
 | `vehicle_test` | malha das ruas, entrar e descer, robô ao volante, batida, carros parados que acordam, salvar e voltar, atropelamento, caminho no mapa |
