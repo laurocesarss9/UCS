@@ -215,8 +215,7 @@ func _draw_map() -> void:
 			var kind := str(lab.get("kind", ""))
 			var text := str(lab.get("text", ""))
 			if kind == "district":
-				var fs := int(clampf(30.0 * _zoom, 18.0, 46.0))
-				_shadow_text(f_title, sp, text.to_upper(), fs, Color(1, 1, 1, 0.9), true)
+				_shadow_text(f_title, sp, text.to_upper(), _district_size(), Color(1, 1, 1, 0.9), true)
 			elif _zoom >= 1.2:
 				var fs2 := int(clampf(11.0 * _zoom, 12.0, 20.0))
 				if kind == "street" and float(lab.get("angle", 0.0)) != 0.0:
@@ -254,6 +253,22 @@ func _draw_map() -> void:
 			_canvas.draw_line(c + d * 7.0, c + d * 20.0, Color.WHITE, 2.0)
 
 
+func _district_size() -> int:
+	return int(clampf(30.0 * _zoom, 18.0, 46.0))
+
+
+## Onde está escrito o nome de cada bairro, na tela, com um respiro dos lados.
+func district_boxes() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	var f := UITheme.font(UITheme.FONT_TITLE)
+	var fs := _district_size()
+	for lab: Dictionary in world.layout.map_labels:
+		if str(lab.get("kind", "")) == "district":
+			var w := f.get_string_size(str(lab.text).to_upper(), HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
+			out.append(Rect2(_w2s(lab.pos.x, lab.pos.y) - Vector2(w * 0.5 + 14.0, fs * 0.45), Vector2(w + 28.0, fs * 0.85)))
+	return out
+
+
 ## Os pontos de interesse que o mapa mostra: {name, icon, at (na tela)}.
 func shown_places() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
@@ -270,6 +285,7 @@ func name_boxes(places: Array[Dictionary]) -> Array[Dictionary]:
 	var f := UITheme.font(UITheme.FONT_SEMIBOLD)
 	var order := MapIcons.LEGEND.map(func(r: Array) -> String: return str(r[0]))
 	var taken: Array[Rect2] = []
+	taken.append_array(district_boxes())
 	for p in _panels:
 		taken.append(p.get_rect())
 	for i in places.size():

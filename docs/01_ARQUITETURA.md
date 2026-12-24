@@ -186,15 +186,21 @@ data/world/rio_fase1.json
   vai para o lado em que não cai em cima de outro nome, de um ícone ou da legenda; onde não cabe, espera a aproximação.
 - `CityLayout.roads` são as ruas da malha; a avenida da orla fica em `avenue`, como duas pistas de mão
   única. `is_carriageway(x, z)` diz se um ponto é asfalto de qualquer uma delas.
-- Números da versão atual: 221 ruas, 80 quadras, 1140 lotes, 1139 prédios, 912 casas na comunidade,
-  2994 degraus, 875 postes, 684 árvores, 1008 carros estacionados.
+- Números da versão atual: 316 ruas, 110 quadras, 1467 lotes, 1462 prédios, 912 casas na comunidade,
+  2994 degraus, 634 peças nas quadras com planta, 1409 postes, 894 árvores, 1473 carros estacionados.
+- As contas pesadas do carregamento correm em várias threads (`Util.in_parallel`): os blocos do relevo e as linhas do
+  mapa. Cada tarefa só lê o layout, que já está pronto, e só escreve no que é dela; malha e colisão nascem no thread
+  principal. `TerrainField` guarda os morros, os cortes e as áreas planas em baldes de 32 m, para um ponto só consultar o
+  que chega a ele.
 
 ### Streaming por células
 
 O mapa tem duas camadas. A **base** (relevo, ruas, prédios, casas da comunidade, orla, marcos e a casca
 das lojas) é montada uma vez, no carregamento. O **detalhe** (postes, árvores, objetos, carros parados,
 detalhes das casas do morro, postes e fios, letreiros e a mobília das lojas) é repartido pelo
-`DetailIndex` em células de 128 m e carregado pelo `CellStreamer` em volta do jogador e da câmera:
+`DetailIndex` em células de 128 m e carregado pelo `CellStreamer` em volta do jogador e da câmera. A base não precisa
+disso: com o Porto Novo, a cidade inteira tem 26 MB de malhas nela, menos que os 33 MB do detalhe em volta do jogador
+(`tools/build_world` mede as duas e o tempo de cada etapa do carregamento).
 
 - `DetailBuilder` monta cada célula só com dados, no `WorkerThreadPool`; o thread principal só
   transforma o resultado em malhas, colisão e letreiros, com orçamento de 3 ms por quadro.
@@ -205,7 +211,7 @@ detalhes das casas do morro, postes e fios, letreiros e a mobília das lojas) é
 
 ### Comércio com interior
 
-`ShopLayout` escolhe 85 lotes comerciais pelo letreiro (padaria, botequim, farmácia) e define, só com
+`ShopLayout` escolhe 105 lotes comerciais pelo letreiro (padaria, botequim, farmácia) e define, só com
 dados, a porta de enrolar num vão da fachada, a sala, o horário de funcionamento e os pontos de
 trabalho e de clientela, cada um com o trajeto da porta até ele contornando o balcão. `ShopBuilder`
 monta a casca na camada base e a mobília na de detalhe. `ShopDirector` abre e fecha as portas

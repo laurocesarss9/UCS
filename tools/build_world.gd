@@ -20,8 +20,11 @@ func _ready() -> void:
 	for layer: Node3D in [w.static_root, w.detail_root]:
 		var m := _measure(layer)
 		print("[build_world] %s: nós=%d triângulos≈%d vértices=%d malhas=%.1f MB" % [layer.name, m.nodes, m.tris, m.verts, m.bytes / 1048576.0])
+	var signs := 0
+	for k: Vector2i in w.streamer.index.cells:
+		signs += (DetailBuilder.build_cell(w.layout, w.streamer.index.cells[k]).signs as Array).size()
 	print("[build_world] letreiros=%d cabeças de poste=%d colisão: %d corpos, %d formas" % [
-		w.stats.get("letreiros", 0), w.street_lights.head_count(), w.stats.corpos, w.stats.formas])
+		signs, w.street_lights.head_count(), w.stats.corpos, w.stats.formas])
 	print("[build_world] memória: agora %s, no pico %s" % [_from_system("VmRSS"), _from_system("VmHWM")])
 	get_tree().quit(0)
 

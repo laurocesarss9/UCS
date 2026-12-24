@@ -143,10 +143,10 @@ porta tapada, posto sem caminho e palavra que o jogo não conhece.
 
 ## 4. Comércio e letreiros
 
-Mais de 770 letreiros e placas em português: quiosques da orla (Quiosque do Mar, Coco Gelado, Quiosque
+Mais de 1.400 letreiros e placas em português: quiosques da orla (Quiosque do Mar, Coco Gelado, Quiosque
 Princesa, Bar da Orla, Sucos do Leme), comércio do morro (Bar do Tião, Mercadinho Sabiá, Salão da Kel,
-Lan House, Açougue do Nenê, Depósito, Borracharia, Lanche da Tia), placas de rua e de postos. Todas as
-marcas são inventadas.
+Lan House, Açougue do Nenê, Depósito, Borracharia, Lanche da Tia), casario, armazéns e feira do Porto Novo, placas
+de rua, de postos e de pontos de ônibus. Todas as marcas são inventadas.
 
 ## 5. Diretrizes de representação
 
@@ -180,9 +180,10 @@ O Porto Novo já segue o formato das próximas: um arquivo JSON por região, com
 cidade, quadras e pontos de interesse, e as palavras do bairro (`rumos`: para que lado alguém "fugiu"). Desde a Fase 2, a camada de
 detalhe do mapa (postes, árvores, objetos, fios, letreiros, mobília das lojas) é carregada e
 descarregada em células de 128 m conforme o jogador anda (streaming, ver
-[`01_ARQUITETURA.md`](01_ARQUITETURA.md)). A camada base (relevo, ruas e prédios) ainda é montada
-inteira no carregamento: para o mapa crescer sem estourar a memória do celular, ela também vai
-precisar entrar no streaming (Fase 4).
+[`01_ARQUITETURA.md`](01_ARQUITETURA.md)). A camada base (relevo, ruas e prédios) é montada inteira no
+carregamento. O plano era passá-la também para células, para poupar a memória do celular; medida com o Porto
+Novo pronto, ela pesa 26 MB na cidade toda (`tools/build_world`), menos que o detalhe em volta do jogador.
+Cada região nova custa tempo de carregamento, não memória, e foi o tempo que se cortou.
 
 ## 7. Ferramentas
 

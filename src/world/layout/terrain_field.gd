@@ -9,6 +9,7 @@ extends RefCounted
 const BUCKET := 32.0
 ## Nível do terreno sob a cidade aplainada (abaixo do asfalto, evita z-fighting).
 const FLAT_LEVEL := -0.15
+const NOWHERE: Array = []                        # balde sem morro nenhum
 
 
 class Hill:
@@ -17,6 +18,7 @@ class Hill:
 	var cx := 0.0
 	var cz := 0.0
 	var radius := 100.0
+	var reach := 100.0       ## até onde ele chega, com a irregularidade do contorno
 	var height := 50.0
 	var power := 1.6
 	var noise := 0.05
@@ -67,6 +69,8 @@ class Carve:
 const DIP := 0.08
 ## Malha do relevo na comunidade (m), a mesma em todos os perfis: casas, escadas e gente dependem dela.
 const FINE_STEP := 2.0
+## Quanto a margem da baía foge, no máximo, da linha traçada no mapa (m).
+const BAY_NOISE := 6.0
 
 var water_level := -1.0
 var hills: Array[Hill] = []
@@ -87,6 +91,8 @@ var _detail := FastNoiseLite.new()
 var _flats: Array[Zone] = []
 var _pads: Array[Zone] = []
 var _carves: Array[Carve] = []
+var _bay_from := INF                             # a oeste deste x não há margem da baía
+var _hill_buckets: Dictionary = {}               # balde → os morros que chegam até ele, na ordem de `hills`
 var _flat_buckets: Dictionary = {}
 var _pad_buckets: Dictionary = {}
 var _carve_buckets: Dictionary = {}
@@ -113,6 +119,7 @@ func setup(seed_value: int, data: Dictionary) -> void:
 func add_bay(d: Dictionary) -> void:
 	for p: Array in d.shore:
 		bay.append(Vector2(float(p[0]), float(p[1])))
+		_bay_from = minf(_bay_from, float(p[1]) - BAY_NOISE)
 	quay = Vector2(float(d.quay[0]), float(d.quay[1]))
 	bay_depth = float(d.get("depth", bay_depth))
 
@@ -138,7 +145,16 @@ func add_hills(list: Array) -> void:
 		h.cliff_x = cv.x
 		h.cliff_z = cv.y
 		h.cliff_strength = float(hd.get("cliff_strength", 0.0))
+		h.reach = h.radius * (1.0 + h.noise * 1.2)
 		hills.append(h)
+		var a := _bucket_key(h.cx - h.reach, h.cz - h.reach)
+		var b := _bucket_key(h.cx + h.reach, h.cz + h.reach)
+		for bx in range(a.x, b.x + 1):
+			for bz in range(a.y, b.y + 1):
+				var k := Vector2i(bx, bz)
+				if not _hill_buckets.has(k):
+					_hill_buckets[k] = []
+				(_hill_buckets[k] as Array).append(h)
 
 
 # --- Componentes -------------------------------------------------------------------------
@@ -156,7 +172,7 @@ func bay_x(z: float) -> float:
 	while i < bay.size() - 1 and z > bay[i].x:
 		i += 1
 	var x := remap(clampf(z, bay[i - 1].x, bay[i].x), bay[i - 1].x, bay[i].x, bay[i - 1].y, bay[i].y)
-	return x + _detail.get_noise_2d(z, 900.0) * 6.0 * smoothstep(quay.y + 4.0, quay.y + 40.0, z)
+	return x + _detail.get_noise_2d(z, 900.0) * BAY_NOISE * smoothstep(quay.y + 4.0, quay.y + 40.0, z)
 
 
 func base_height(x: float, z: float) -> float:
@@ -168,7 +184,7 @@ func base_height(x: float, z: float) -> float:
 			out = lerpf(beach_top, water_level - 0.05, pow(t, 1.15))
 		else:
 			out = maxf(water_level - 0.05 - (z - sz) * seabed_slope, seabed_min)
-	if not bay.is_empty():
+	if x > _bay_from - 4.0:
 		var d := x - bay_x(z)
 		if d > -4.0:
 			var bed := -(d + 4.0) * 1.5 if z < quay.y else -(d + 3.0) * 0.35
@@ -179,7 +195,7 @@ func base_height(x: float, z: float) -> float:
 ## Altura dos morros (sem aplainamento). Retorna também, via out_hill, o índice do morro dominante.
 func hill_height(x: float, z: float) -> float:
 	var best := 0.0
-	for h in hills:
+	for h: Hill in _hill_buckets.get(_bucket_key(x, z), NOWHERE):
 		var v := single_hill(h, x, z)
 		if v > best:
 			best = v
@@ -189,7 +205,7 @@ func hill_height(x: float, z: float) -> float:
 func dominant_hill(x: float, z: float) -> Hill:
 	var best := 0.0
 	var found: Hill = null
-	for h in hills:
+	for h: Hill in _hill_buckets.get(_bucket_key(x, z), NOWHERE):
 		var v := single_hill(h, x, z)
 		if v > best:
 			best = v
@@ -201,8 +217,7 @@ func single_hill(h: Hill, x: float, z: float) -> float:
 	var dx := x - h.cx
 	var dz := z - h.cz
 	var d2 := dx * dx + dz * dz
-	var reach := h.radius * (1.0 + h.noise * 1.2)
-	if d2 > reach * reach:
+	if d2 > h.reach * h.reach:
 		return 0.0
 	var d := sqrt(d2)
 	var k := 1.0
@@ -238,7 +253,7 @@ func flat_factor(x: float, z: float) -> float:
 func height_no_carve(x: float, z: float, skip: int = -1) -> float:
 	var h := base_height(x, z)
 	var f := flat_factor(x, z)
-	h += hill_height(x, z) * (1.0 - f) + FLAT_LEVEL * f
+	h += (hill_height(x, z) * (1.0 - f) if f < 1.0 else 0.0) + FLAT_LEVEL * f
 	var plist: Variant = _pad_buckets.get(_bucket_key(x, z))
 	if plist != null:
 		for i: int in plist:
@@ -317,7 +332,7 @@ func is_water(x: float, z: float) -> bool:
 ## Quantidade de rocha forçada (cume de granito) — usada na cor do terreno.
 func rock_amount(x: float, z: float) -> float:
 	var r := 0.0
-	for h in hills:
+	for h: Hill in _hill_buckets.get(_bucket_key(x, z), NOWHERE):
 		if h.rock_from > 1.0:
 			continue
 		var v := single_hill(h, x, z)

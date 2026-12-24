@@ -72,7 +72,7 @@
       "Copiado. O socorro já saiu. Vai ter que explicar isso no papel, Carcará 14."
     ],
     "fuga": [
-      "Carcará 14, estão ligando de {na_rua}. Dizem que uma viatura atropelou uma pessoa e não parou. A Corregedoria bloqueou o seu carro.",
+      "Carcará 14, estão ligando pra cá: uma viatura atropelou uma pessoa {na_rua} e não parou. A Corregedoria bloqueou o seu carro.",
       "Carcará 14, atropelamento {na_rua}, e quem ligou anotou o prefixo. É o seu. A viatura foi bloqueada daqui."
     ],
     "batida_chamado": [
@@ -80,7 +80,7 @@
       "Copiado. Fica anotado que você avisou. Pode seguir."
     ],
     "batida_fuga": [
-      "Carcará 14, um motorista ligou de {na_rua}. Disse que uma viatura bateu no carro dele e foi embora. O prefixo é o seu.",
+      "Carcará 14, um motorista ligou. Disse que uma viatura bateu no carro dele {na_rua} e foi embora. O prefixo é o seu.",
       "Carcará 14, tem batida sem registro {na_rua}, e a placa que me passaram é a da sua viatura. Vai ter que explicar."
     ]
   },
@@ -120,7 +120,7 @@
         "Copiado. O socorro já saiu. Do carro a gente tem a placa."
       ],
       "fuga": [
-        "Carcará 14, ligaram de {na_rua}: o carro que você seguia atropelou uma pessoa. Quem chamou a ambulância foi a vizinhança.",
+        "Carcará 14, ligaram pra cá: o carro que você seguia atropelou uma pessoa {na_rua}. Quem chamou a ambulância foi a vizinhança.",
         "Carcará 14, tem gente ferida {na_rua}, do carro em fuga. Disseram que a viatura passou direto. Vai ter que explicar."
       ]
     }

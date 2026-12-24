@@ -22,6 +22,8 @@ const DEMOTE := 46.0                     # NPC de passagem andando além disso v
 const BLOCK_WEIGHT := 0.4                # calçada de quarteirão × calçadão e avenida (mais gente)
 const FAR_BLOCK_WEIGHT := 0.15           # na figuração de fundo: o que se vê de longe é a orla
 const DESPAWN := 105.0
+const LET_GO := 45.0                     # com gente demais, quem está fora da vista e além disto sai da rua
+const LET_GO_NEAR := 26.0
 const WARM_TIME := 1.5                   # após teleporte/recomeço: pode surgir à vista e perto
 const WARM_SPAWN_MIN := 6.0
 const APPEARANCES_PER_GROUP := 16         # por bairro (com menos, a repetição aparece na calçada)
@@ -214,6 +216,9 @@ func _process(delta: float) -> void:
 	_filler = filler
 	_warm -= TICK
 	var demote := far_enabled()
+	# Depois de um corte de imagem, a multidão de passagem chega antes de quem tem posto ou horário ali (a feira): com
+	# sobra grande, quem está fora da vista sai mais de perto.
+	var spare := LET_GO_NEAR if active.size() > filler + 6 else LET_GO
 	# Reciclagem: longe demais, excesso fora da visão ou bairro em operação policial. Quem anda por
 	# uma rota e se afastou continua como figurante (de longe a troca não aparece).
 	for i in range(active.size() - 1, -1, -1):
@@ -226,7 +231,7 @@ func _process(delta: float) -> void:
 				and n.route_state().size() > 0 and (far.adopt(n) or not seen):
 			_recycle(n)     # (sem vaga na figuração e fora da vista: só sai)
 			continue
-		if d > DESPAWN or (active.size() > filler + 2 and d > 45.0 and not seen) \
+		if d > DESPAWN or (active.size() > filler + 2 and d > spare and not seen) \
 				or (alerts.has(n.district) and d > 20.0 and not seen):
 			_recycle(n)
 	_react_to_sirens()

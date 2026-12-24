@@ -411,6 +411,8 @@ func _map() -> void:
 		for i in names.size():
 			for k in i:
 				_check(not (names[i].box as Rect2).intersects(names[k].box), "no mapa, \"%s\" em cima de \"%s\"" % [names[i].name, names[k].name])
+			for b in map.district_boxes():
+				_check(not (names[i].box as Rect2).intersects(b), "no mapa, \"%s\" em cima do nome do bairro" % names[i].name)
 		print("  mapa a %.1f: %d de %d lugares com nome" % [z, names.size(), places.size()])
 		_check(names.size() > places.size() / 2 and (z < 4.0 or names.size() == places.size()), "faltam nomes no mapa")
 	ui.clear_menus()

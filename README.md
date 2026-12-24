@@ -13,7 +13,8 @@ resolvidos com abordagem, rendição e prisão, sem conteúdo operacional real.
 > fim, e também o plantão livre: abordar, atender chamados da Central, perseguir a pé, investigar, negociar e,
 > quando não há outro jeito, enfrentar. Da Fase 4, já dá para patrulhar de viatura, com um parceiro ao lado, numa cidade
 > com trânsito, sinais e ônibus: mandar um carro encostar, perseguir quem não para, atender chamados mais longe e levar o
-> detido até a delegacia. Detalhes em [`docs/PROGRESSO.md`](docs/PROGRESSO.md).
+> detido até a delegacia. O mapa ganhou um bairro inteiro, o **Porto Novo**, do outro lado de um túnel.
+> Detalhes em [`docs/PROGRESSO.md`](docs/PROGRESSO.md).
 
 ## Capturas
 
@@ -49,6 +50,16 @@ resolvidos com abordagem, rendição e prisão, sem conteúdo operacional real.
 | ![Trânsito na Avenida Oceânica](docs/capturas/24_transito_orla.jpg) | ![Cruzamento com o sinal fechado](docs/capturas/25_sinal.jpg) |
 | ![Ônibus da linha 112 no ponto, à noite](docs/capturas/26_onibus_no_ponto.jpg) | ![Rota até o destino no mapa, respeitando a mão das ruas](docs/capturas/27_rota_no_mapa.jpg) |
 
+**Porto Novo** (Fase 4, em andamento)
+
+| | |
+|---|---|
+| ![A boca do Túnel da Pedra, na saída da Princesa](docs/capturas/34_tunel_da_pedra.jpg) | ![O Elevado Mestre Quirino à noite, sobre o bairro](docs/capturas/35_elevado_noite.jpg) |
+| ![Feira do Elevado, de manhã](docs/capturas/36_feira_do_elevado.jpg) | ![A mesma praça à noite, com a roda de samba](docs/capturas/37_praca_noite.jpg) |
+| ![Largo da Estiva, com o coreto e os sobrados](docs/capturas/38_largo_da_estiva.jpg) | ![Barracão da Unidos do Sabiá: o carro alegórico em construção](docs/capturas/39_barracao.jpg) |
+| ![Terminal de contêineres, com o navio atracado](docs/capturas/40_terminal_conteineres.jpg) | ![Armazéns do Cais e o calçadão](docs/capturas/41_armazens_do_cais.jpg) |
+| ![Hospital Municipal do Porto](docs/capturas/42_hospital_do_porto.jpg) | ![O bairro no mapa, com a rota pelo túnel e pelo elevado](docs/capturas/43_mapa_do_porto.jpg) |
+
 **A cidade**
 
 | | |
@@ -69,18 +80,21 @@ Capturas feitas com renderização por software (sem placa de vídeo), no perfil
 - **Abordagem**: pedir para alguém parar, conversar, revistar, liberar ou conduzir. Cada pessoa reage do
   seu jeito e responde com a própria rotina; bairro, roupa e cor da pele nunca contam. Quem está na rua
   olha, comenta e filma, e a reputação muda com o que foi feito.
-- **Algemas e custódia**: quem é detido vai no banco de trás da viatura até o balcão da Delegacia Distrital ou, sem
-  viatura por perto, com o apoio que vem buscar; quem resiste vira uma disputa de ritmo e de calma, com a opção de
-  acalmar pela conversa. Na delegacia, a escrivã pergunta, e dizer a verdade é uma escolha.
+- **Algemas e custódia**: quem é detido vai no banco de trás da viatura até o balcão da Delegacia Distrital ou da Base
+  Avançada do Porto, a que estiver mais perto, ou, sem viatura por perto, com o apoio que vem buscar; quem resiste vira
+  uma disputa de ritmo e de calma, com a opção de acalmar pela conversa. No balcão, quem registra pergunta, e dizer a
+  verdade é uma escolha.
 - **Rádio e chamados**: a Central oferece dez tipos de ocorrência (som alto, discussão, furto, pessoa
   perdida, mal súbito, ronda a pé, denúncia vaga, assalto, carro com queixa de furto e batida entre dois carros), cada um
-  com mais de um fim. Chamado perdido fica na folha de serviço, e o que Ventura promete a um comerciante ele precisa
-  cumprir.
+  com mais de um fim, e casos que só acontecem no porto. Chamado perdido fica na folha de serviço, e o que Ventura
+  promete a um comerciante ele precisa cumprir.
 - **Perseguição a pé**: quem foge usa calçadas, becos e escadarias e cansa; a multidão abre caminho; fora
   da vista, valem a descrição da roupa e quem viu passar. Correr não prova culpa.
 - **Confronto**: chegar sem ser visto e render em silêncio, conversar com armas apontadas lendo os gestos
   do outro, ou trocar tiros com cobertura, precisão, recarga, ferimentos e socorro. Ninguém morre: quem cai
   é socorrido, e dá para resolver sem disparar. O equipamento é fictício e nada ensina procedimento real.
+- **Socorro**: Ventura se cuida na UPA ou no pronto-socorro do hospital, e pode levar um detido ferido para ser atendido
+  antes do balcão. Se cai do cais, nada até a escada mais próxima; a viatura é içada de volta para a rua.
 - **Carreira**: folha de serviço, XP, patente e reputação com três grupos (comunidade, corporação, imprensa).
 
 **História**
@@ -107,21 +121,26 @@ Capturas feitas com renderização por software (sem placa de vídeo), no perfil
 - **Trânsito**: carros, táxis, furgões, picapes, SUVs e ônibus que respeitam a mão, o sinal e a faixa de pedestres,
   mudam de faixa, desviam do que está na pista e abrem caminho para a sirene. São 18 carros na rua no perfil Baixo e
   até 80 no Ultra, com mais movimento nas horas de pico.
-- **Ônibus**: quatro linhas com pontos, letreiro e passageiros que sobem e descem. Moradores vão e voltam do
-  trabalho neles.
+- **Ônibus**: cinco linhas com pontos, letreiro e passageiros que sobem e descem; a 409 passa pelo túnel. Moradores vão e
+  voltam do trabalho neles.
 - **Consequências**: quem está na frente pula para o lado. Atropelar ou bater pede uma decisão de Ventura: ficar e
   resolver, ou ir embora e responder por isso. Ninguém morre, e carros não explodem.
 - **Caminho no mapa**: marque um destino e a rota aparece no minimapa, com a próxima conversão no painel.
 
 **A cidade**
 
-- Primeiro trecho do mapa (cerca de 1,2 km × 1 km) gerado a partir de `data/world/rio_fase1.json`:
+- Mapa de 1,6 km × 1,1 km, sem tela de carregamento entre os bairros, gerado a partir de `data/world/rio_fase1.json`:
   Princesa (Zona Sul), Praia da Princesa com calçadão de ondas e postos de salva-vidas, Centro Velho
   colonial com a Delegacia Distrital, Arcos, o Pátio da Boa Maré e o Morro do Sabiá, com 912 casas, escadarias, becos e
   fiação.
+- **Porto Novo** (`data/world/porto_novo.json`), do outro lado do Túnel da Pedra: um elevado que cruza o bairro por cima,
+  com feira, pista de skate e terminal de ônibus embaixo; sobrados e o Largo da Estiva; hospital e base de polícia que
+  funcionam; armazéns, guindastes, navio, terminal de contêineres e ferrovia; o barracão de uma escola de samba.
+- **Gente que trabalha no lugar**: 13 ofícios com posto, horário, roupa de serviço e gesto próprio (estivador, feirante,
+  vigia, soldador, aderecista, pescador e outros), que param na chuva quando o serviço para, e falam do que fazem.
 - Ciclo de 24 horas, clima tropical (céu limpo, nublado, garoa, chuva, tempestade com raios, neblina),
   chão molhado e ambiente sonoro que muda com o lugar, a hora e a chuva.
-- 85 lojas com interior (padaria, botequim, farmácia) que abrem e fecham no horário; cerca de 1.080
+- 105 lojas com interior (padaria, botequim, farmácia) que abrem e fecham no horário; cerca de 1.500
   moradores com casa, trabalho e agenda diária; multidão com nível de detalhe (até 220 figurantes no
   perfil Alto e 50 no Baixo), que desvia de quem vem, se assusta, abre caminho e para para olhar.
 
@@ -240,12 +259,12 @@ tests/run_all.sh
 ```
 
 A bateria roda sem janela (serve para servidor de integração contínua), com alguns testes ao mesmo tempo
-(`JOBS=1` roda um de cada vez), e leva uns 15 minutos num computador de 4 núcleos. Primeiro importa o
+(`JOBS=1` roda um de cada vez), e leva uns 25 minutos num computador de 4 núcleos. Primeiro importa o
 projeto e compila todos os scripts; depois:
 
 | Teste | O que confere |
 |---|---|
-| `validate_data` | integridade dos dados: cerca de 7.300 verificações entre missões, diálogos, cinemáticas, itens, exames, chamados, operações, sons, expressões e o mapa montado; toda fala é alcançável e todo alvo existe |
+| `validate_data` | integridade dos dados: cerca de 11.700 verificações entre missões, diálogos, cinemáticas, itens, exames, chamados, operações, sons, expressões e o mapa montado; toda fala é alcançável e todo alvo existe |
 | `save_test` | partidas salvas na 0.1.0, na 0.2.0 e na 0.3.0 abrem nesta versão; arquivo cortado no meio não perde o progresso |
 | `exit_test` | fechar o jogo com trabalho em segundo plano não deixa o programa preso |
 | `streaming_test` | mapa por células: montagem igual em qualquer ordem e em segundo plano, teleporte, descarga |
@@ -254,6 +273,9 @@ projeto e compila todos os scripts; depois:
 | `crowd_test` | multidão: troca sem emenda entre figurante e NPC, perfis, guarda-chuvas, madrugada |
 | `paths_test` | a malha inteira a pé: chão na altura certa no morro, nada no meio do caminho, Ventura nas escadarias |
 | `manners_test` | quem se cruza na calçada desvia, sem passar por dentro do outro, entrar em parede ou descer do meio-fio |
+| `workers_test` | quem trabalha no porto: turnos, feira, carga que vai e volta, chuva, ficha e gente de passagem |
+| `places_test` | lugares que funcionam: pronto-socorro, curativo, quem cai na água, viatura no mar |
+| `sounds_test` | som de cada lugar: camadas do ambiente, burburinho, apito do navio, terminal, solda |
 | `characters_test` | gerador de personagens: malha válida, orçamento de vértices, rosto no lugar, barba e cabelo |
 | `faces_test` | rostos vivos: leitura labial das falas, piscada, olhar, expressões e custo por quadro |
 | `ui_test` | menus, HUD e botões de toque em monitor, 4:3 e celular (com recorte de câmera): nada cortado, nada sobreposto |
@@ -270,7 +292,7 @@ projeto e compila todos os scripts; depois:
 | `combat_test` | confronto: equipamento, cobertura, entrada silenciosa, impasse conversado, tiroteio com um robô, socorro |
 | `vehicle_test` | viatura: entrar e descer, gente de todo tamanho em cada banco de cada modelo, robô ao volante, batida, carros parados que acordam, salvar e voltar, atropelamento, rota no mapa |
 | `traffic_test` | trânsito: ninguém bate, fura o vermelho nem fica preso; pedestre espera a vez; reação a sirene, tiro, batida e rua fechada |
-| `bus_test` | ônibus: as quatro linhas inteiras, parando em cada ponto; quem sobe e desce; batida com passageiros |
+| `bus_test` | ônibus: as cinco linhas inteiras, parando em cada ponto; quem sobe e desce; batida com passageiros |
 | `chapter_test` | Capítulo 1: os três planos, queda com nova tentativa, desistência, jogo salvo, capítulo rejogado |
 
 Por fim, um bot joga o Prólogo três vezes (uma para cada desfecho) e o Capítulo 1 outras três (um plano em
@@ -316,7 +338,7 @@ Capturas de conferência, cada uma com o uso explicado no começo do arquivo `.g
 | `tools/talk_shots.tscn` | as falas de qualquer diálogo, enquadradas como no jogo |
 | `tools/police_shots.tscn`, `tools/call_shots.tscn`, `tools/chase_shots.tscn` | abordagem, disputa da algema, chamados e perseguição |
 | `tools/vehicle_shots.tscn` | cada modelo de veículo, em cada nível de detalhe, por fora e por dentro |
-| `tools/drive_shots.tscn`, `tools/traffic_shots.tscn` | dirigindo (câmeras, rota, fumaça, socorro, parceiro) e o trânsito (sinal, travessia, ônibus, batida, parada, fuga, carro furtado) |
+| `tools/drive_shots.tscn`, `tools/traffic_shots.tscn` | dirigindo (câmeras, rota, túnel, mapa, fumaça, socorro, parceiro) e o trânsito (sinal, travessia, ônibus, batida, parada, fuga, carro furtado) |
 | `tools/custody_shots.tscn` | o detido entrando na viatura, a viagem e o balcão da delegacia |
 | `tools/combat_shots.tscn` | confronto: cobertura, impasse, tiroteio e socorro |
 | `tools/evidence_shots.tscn` | o exame de cada evidência e o mural de ligações |

@@ -53,6 +53,13 @@ static func color(value: Variant, fallback: Color = Color.WHITE) -> Color:
 	return fallback
 
 
+## Faz `work(0)` … `work(count − 1)` em várias threads e espera todas. Cada chamada só lê o que é comum e só escreve no
+## que é dela; nada de nós, de física nem de recursos que vão para a GPU.
+static func in_parallel(count: int, work: Callable, what: String) -> void:
+	if count > 0:
+		WorkerThreadPool.wait_for_group_task_completion(WorkerThreadPool.add_group_task(work, count, -1, true, "UCS: " + what))
+
+
 ## Suavização independente de taxa de quadros (equivalente exponencial do lerp).
 static func damp(current: float, target: float, rate: float, delta: float) -> float:
 	return lerpf(current, target, 1.0 - exp(-rate * delta))

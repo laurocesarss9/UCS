@@ -37,6 +37,7 @@ func _ready() -> void:
 	_check_dialogues()
 	_check_faces()
 	_check_sounds()
+	_check_place_words()
 	_check_battery()
 	_check_chapters()
 	_check_police()
@@ -1019,6 +1020,23 @@ func _check_lines(list: Variant, where: String, limit: int = MAX_LINE) -> void:
 	for t: Variant in list:
 		_expect(str(t) != "" and str(t).length() <= limit, "%s: fala vazia ou longa demais (%d)" % [where, str(t).length()])
 		_expect(not str(t).contains(", {nome_curto}") and not str(t).begins_with("{nome_curto},"), "%s: chama alguém de \"o Fulano\": '%s'" % [where, t])
+
+
+## Palavras de lugar que já trazem a preposição ({na_rua} é "na Rua do Café"): outra antes delas sai "ligou de na Rua…".
+func _check_place_words() -> void:
+	var rx := RegEx.create_from_string("(?i)(?<![\\w-])(de|da|do|em|na|no|para|pra|pro|pela|pelo|até|desde|saindo|vindo) \\{(na_rua|da_rua|na_loja|pro_hospital|de_onde|de_sentido)\\}[^\"]{0,20}")
+	var dirs: Array[String] = ["res://data"]
+	var seen := 0
+	while not dirs.is_empty():
+		var dir: String = dirs.pop_back()
+		for sub in DirAccess.get_directories_at(dir):
+			dirs.append(dir.path_join(sub))
+		for file in DirAccess.get_files_at(dir):
+			if file.ends_with(".json"):
+				seen += 1
+				for m in rx.search_all(FileAccess.get_file_as_string(dir.path_join(file))):
+					_expect(false, "%s: preposição em dobro: '%s'" % [file, m.get_string()])
+	_expect(seen > 20, "as falas não foram lidas (%d arquivos)" % seen)
 
 
 func _check_way(w: Dictionary, where: String) -> void:

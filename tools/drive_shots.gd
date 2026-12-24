@@ -220,25 +220,37 @@ func _rota() -> void:
 
 
 ## Pelo Túnel da Pedra até o Porto Novo: a rota na tela na subida, dentro do túnel e na curva do elevado, e o mapa.
-func _tunel() -> void:
+## A cidade inteira no mapa, com a rota da Princesa ao hospital do porto, e o Porto Novo de perto.
+func _mapa() -> void:
+	await _to_the_port()
+	ui.push(ui.map_screen)
+	for at: Array in [[Vector2(277.0, -85.0), 0.9], [Vector2(700.0, -430.0), 1.6]]:
+		ui.map_screen._center = at[0]
+		ui.map_screen._set_zoom(at[1])
+		await _seconds(0.3)
+		await _shot("mapa_%.1f" % at[1])
+	ui.pop()
+	await _seconds(0.3)
+
+
+## Na rua que leva ao Túnel da Pedra, com o hospital do porto marcado como destino.
+func _to_the_port() -> void:
 	ui.show_hud(true)
 	await _board()
-	var net := world.layout.streets
-	var from := net.nearest(Vector3(430, 0, -60))
+	var from := world.layout.streets.nearest(Vector3(430, 0, -60))
 	world.streamer.ensure_loaded(from.lane.at(from.s))
 	car.place(from.lane.at(from.s) + Vector3(0, 0.15, 0), CityLayout.yaw_from_dir(from.lane.dir))
 	car.release()
 	session.guide.mark(700.0, -352.0)
 	await _seconds(0.8)
-	ui.push(ui.map_screen)
-	for zoom: float in [0.9, 1.6]:
-		ui.map_screen._center = Vector2(700.0, -430.0)
-		ui.map_screen._set_zoom(zoom)
-		await _seconds(0.3)
-		await _shot("tunel_0_mapa_%.1f" % zoom)
-	ui.pop()
-	await _seconds(0.3)
+
+
+## Da Princesa ao Porto Novo: a boca do túnel, dentro, a curva, o elevado e a descida.
+func _tunel() -> void:
+	await _to_the_port()
+	var net := world.layout.streets
 	var bot := DriveBot.new(driving)
+	bot.careful = true
 	bot.go(net, Vector3(700.0, 0.0, -360.0))
 	var way := world.layout.ways[0]
 	var marks := [[12.0, "1_boca"], [130.0, "2_dentro"], [330.0, "3_curva"], [560.0, "4_elevado"]]

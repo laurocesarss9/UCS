@@ -3,7 +3,7 @@
   "a_caminho": {
     "ventura": [
       "Central, Carcará 14 a caminho da {destino} com uma pessoa conduzida.",
-      "Central, Carcará 14. Condução pra {destino}, saindo {na_rua}."
+      "Central, Carcará 14, {na_rua}. Saindo com uma pessoa conduzida pra {destino}."
     ],
     "central": [
       "Copiado, Carcará 14. A {destino} tá avisada.",

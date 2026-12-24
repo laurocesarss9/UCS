@@ -10,8 +10,8 @@ estabelecimentos.* O trabalho está no ramo `fase-4`, e o jogo se identifica com
 | F4.1 Viatura dirigível | **pronta** |
 | F4.2 Trânsito com IA | **pronta** |
 | F4.3 Trabalho policial de viatura: parceiro ao lado, mandar encostar, perseguição de carro, levar o detido até a delegacia, chamados de viatura | **pronta** |
-| F4.4 Porto Novo: ruas e prédios também carregados por células, túnel, galpões, hospital e base | a seguir |
-| F4.5 Capítulo 1, parte 2: o desmanche do Galego | não iniciada (depende do Porto Novo) |
+| F4.4 Porto Novo: o segundo pedaço do mapa, com túnel, elevado, cais, armazéns, hospital e base | **pronta** |
+| F4.5 Capítulo 1, parte 2: o desmanche do Galego | a seguir |
 | F4.6 Motos, garagem e escolha de veículos, atividades secundárias, economia e estabelecimentos | não iniciada |
 | F4.7 Fechamento: medição, builds e versão 0.4.0 | não iniciada |
 
@@ -92,17 +92,23 @@ outro sem tela de carregamento.
 Custo de scripts e física por quadro, medido com `tools/traffic_bench`, sem janela, numa CPU de 4 núcleos. O desenho
 não entra: o ambiente não tem placa de vídeo. A 60 quadros por segundo, cada quadro tem 16,7 ms.
 
-| Perfil (carros na rua) | Sem trânsito | Hora do pico | Patrulha de viatura, de dia | Seis carros soltos de uma vez |
-|---|---|---|---|---|
-| Baixo (18) | 2,3 ms | 3,3 ms | 3,6 ms | 3,9 ms |
-| Médio (34) | 2,8 ms | 4,0 ms | 4,9 ms | 4,8 ms |
-| Alto (56) | 4,0 ms | 6,3 ms | 7,9 ms | 6,8 ms |
-| Ultra (80) | 3,8 ms | 7,5 ms | 9,0 ms | 7,8 ms |
+| Perfil (carros na rua) | Avenida sem trânsito | Hora do pico | Patrulha de viatura | Seis carros soltos de uma vez | Feira do Porto Novo, de manhã | Patrulha no Porto Novo |
+|---|---|---|---|---|---|---|
+| Baixo (18) | 2,1 ms | 2,9 ms | 3,5 ms | 3,6 ms | 2,8 ms | 3,1 ms |
+| Médio (34) | 2,7 ms | 3,7 ms | 5,0 ms | 4,7 ms | 3,4 ms | 4,7 ms |
+| Alto (56) | 3,7 ms | 6,0 ms | 6,1 ms | 6,1 ms | 4,9 ms | 6,3 ms |
+| Ultra (80) | 5,1 ms | 7,7 ms | 8,8 ms | 7,1 ms | 7,1 ms | 8,0 ms |
 
-A máquina de medição é virtual e mudou de ritmo: a prévia 1, que antes marcava 3,7 ms na hora do pico em Alto, marcou
-5,4 ms nela no mesmo dia desta tabela. Lado a lado, o trabalho policial de viatura e as calçadas em que as pessoas desviam
-umas das outras custam perto de 1 ms a mais. Cada carro do trânsito pesa uns 0,05 ms. O pior quadro isolado foi de 43 ms,
-quando seis carros acordaram para a física no mesmo instante; com um ou dois, o normal numa batida, são uns 7 ms por carro.
+Medidas lado a lado no mesmo dia, a prévia 2 e esta versão empatam com trânsito na rua; sem ele, a cidade maior custa
+até 0,5 ms a mais. O Porto Novo pesa o mesmo que o resto. Cada carro do trânsito vale uns 0,05 ms. O pior quadro isolado
+foi de 47 ms, quando seis carros acordaram para a física no mesmo instante; com um ou dois, o normal numa batida, são
+uns 7 ms por carro.
+
+Carregar a cidade leva 6,2 s nesta máquina. Com 40% mais mapa que na prévia 2 (5,7 s), eram 9,4 s, até as contas do
+relevo e do desenho do mapa deixarem de consultar todos os morros em cada ponto e passarem a correr em paralelo; o
+resultado é o mesmo, ponto a ponto. A ideia de carregar também ruas e prédios por células ficou de fora: medidos, eles
+ocupam 26 MB na cidade inteira, menos que os 33 MB do detalhe em volta do jogador, e o jogo todo, sem as imagens, fica
+em 430 MB.
 
 Pista de testes (`tools/vehicle_bench.tscn`), pé no fundo e freada em linha reta no seco:
 
@@ -122,35 +128,38 @@ Pista de testes (`tools/vehicle_bench.tscn`), pé no fundo e freada em linha ret
 
 | Teste | Resultado |
 |---|---|
-| Compilação dos 310 scripts | 0 erros |
-| Validação de dados (`validate_data`) | 7.302 verificações, 0 falhas |
-| Viatura: física, entrar e descer, batidas, atropelamento, socorro e rota (`vehicle_test`) | 42.267 verificações, 0 falhas |
-| Trânsito: fluxo de um dia, sinais, travessias e reações (`traffic_test`) | 6.649 verificações, 0 falhas |
-| Ônibus: linhas inteiras, pontos e embarque (`bus_test`) | 964 verificações, 0 falhas |
+| Compilação dos 350 scripts | 0 erros |
+| Validação de dados (`validate_data`) | 11.669 verificações, 0 falhas |
+| Viatura: física, entrar e descer, batidas, atropelamento, socorro e rota (`vehicle_test`) | 58.855 verificações, 0 falhas |
+| Trânsito: fluxo de um dia, sinais, travessias e reações (`traffic_test`) | 7.869 verificações, 0 falhas |
+| Ônibus: linhas inteiras, pontos e embarque (`bus_test`) | 1.228 verificações, 0 falhas |
 | Viatura de apoio e ambulância pela malha das ruas (`support_test`) | 114 verificações, 0 falhas |
-| Mandar encostar: ordem, conversa e desfechos (`stop_test`) | 2.382 verificações, 0 falhas |
+| Mandar encostar: ordem, conversa e desfechos (`stop_test`) | 2.406 verificações, 0 falhas |
 | Perseguição de carro (`chase_test`) | 6.317 verificações, 0 falhas |
-| Parceiro de patrulha (`partner_test`) | 139 verificações, 0 falhas |
-| Do banco de trás ao balcão da delegacia (`custody_test`) | 408 verificações, 0 falhas |
-| Chamados de viatura: carro furtado e batida (`road_calls_test`) | 1.079 verificações, 0 falhas |
-| Tudo o que se anda a pé, percorrido (`paths_test`), e quem se cruza na calçada (`manners_test`) | 21.469 verificações, 0 falhas |
+| Parceiro de patrulha (`partner_test`) | 151 verificações, 0 falhas |
+| Do banco de trás ao balcão da delegacia (`custody_test`) | 479 verificações, 0 falhas |
+| Chamados de viatura: carro furtado e batida (`road_calls_test`) | 1.077 verificações, 0 falhas |
+| Tudo o que se anda a pé, percorrido (`paths_test`), e quem se cruza na calçada (`manners_test`) | 222.686 verificações, 0 falhas |
+| Quem trabalha no porto: turnos, carga, chuva, ficha (`workers_test`) | 530 verificações, 0 falhas |
+| Pronto-socorro, curativo e quem cai na água (`places_test`) | 69 verificações, 0 falhas |
+| O som de cada lugar (`sounds_test`) | 30 verificações, 0 falhas |
 | Partidas da 0.1.0, da 0.2.0 e da 0.3.0, arquivo cortado (`save_test`) | 1.289 verificações, 0 falhas |
-| Telas, HUD e toque em seis tamanhos (`ui_test`) | 7.587 verificações, 0 falhas |
+| Telas, HUD e toque em seis tamanhos (`ui_test`) | 8.597 verificações, 0 falhas |
 | Trabalho policial (`police_test`) | 83 verificações, 0 falhas |
-| Chamados, por todos os caminhos (`calls_test`) | 933 verificações, 0 falhas |
+| Chamados, por todos os caminhos (`calls_test`) | 1.306 verificações, 0 falhas |
 | Perseguição a pé (`pursuit_test`) | 200 verificações, 0 falhas |
 | Confronto (`combat_test`) | 387 verificações, 0 falhas |
-| Capítulo 1 (`chapter_test`) | 262 verificações, 0 falhas |
+| Capítulo 1 (`chapter_test`) | 268 verificações, 0 falhas |
 | Evidências (`evidence_test`) | 386 verificações, 0 falhas |
-| Rostos vivos (`faces_test`) | 151 verificações, 0 falhas |
-| Gerador de personagens (`characters_test`) | 930 verificações, 0 falhas |
-| Comércio, rotina, multidão e mapa por células (`shops_test`, `routine_test`, `crowd_test`, `streaming_test`) | 599 verificações, 0 falhas |
+| Rostos vivos (`faces_test`) | 160 verificações, 0 falhas |
+| Gerador de personagens (`characters_test`) | 1.044 verificações, 0 falhas |
+| Comércio, rotina, multidão e mapa por células (`shops_test`, `routine_test`, `crowd_test`, `streaming_test`) | 680 verificações, 0 falhas |
 | Fechar com trabalho em segundo plano (`exit_test`) | o programa encerra |
 | Bot: Prólogo nos três desfechos, partida da 0.1.0 continuada, Capítulo 1 nos três planos e plantão com a viatura | sucesso em 8 de 8, 0 erros de engine |
 | Prévia exportada para Linux: Prólogo, Capítulo 1 e plantão com a viatura, jogados pelo bot | sucesso nos três; o plantão também com a tela desenhada |
 | Prévia exportada para Windows: Prólogo e plantão jogados pelo bot no Wine 9.0, sem janela | sucesso nos dois; a cópia de teste recebeu o mesmo ajuste da 0.1.0 que contorna uma falha do Wine, o arquivo entregue é o original |
 
-Tudo roda com `tests/run_all.sh`: 61 etapas em cerca de 18 minutos, sem janela. O robô também dirige: no `vehicle_test`,
+Tudo roda com `tests/run_all.sh`: 67 etapas em cerca de 23 minutos, sem janela. O robô também dirige: no `vehicle_test`,
 leva a viatura da base ao Centro Velho e de lá à orla com as ruas vazias. No plantão, faz uma ocorrência inteira:
 atravessa o trânsito da tarde de sirene ligada, acha um carro com queixa de furto, manda encostar, conversa, detém, leva
 no banco de trás e entrega na delegacia, só com os comandos de quem joga. As cenas foram conferidas em imagens feitas com
@@ -196,6 +205,22 @@ no banco de trás e entrega na delegacia, só com os comandos de quem joga. As c
   perdia confiança nele. Agora só conta como abandono quem se afasta; quem vem chegando encontra o motorista esperando.
 - À noite, o vermelho das lanternas riscava a roda do carro de trás.
 - O nome "Arcos", no mapa da cidade, ficava em cima da pedra, longe do bairro.
+
+Com o Porto Novo:
+
+- Um socorro, uma vez em cada doze, não acontecia: o parceiro escolhia, ao lado da pessoa ferida, um lugar onde cabia,
+  mas do outro lado de uma parede. Agora só serve o lugar a que se chega em linha reta.
+- A viatura de apoio chamada de um trecho sem entrada para carros (a ponta da avenida da praia, o começo da avenida do
+  cais) rodava à toa. Agora para no ponto mais perto a que se chega por dentro da mão das ruas.
+- Quem fugia a pé podia se entregar por engano, achando que não havia saída; agora olha uma segunda vez antes.
+- Uma batida ou um carro encostado dentro do túnel usava o chão da rua de baixo, e o rádio dava o nome da rua errada.
+- Atalhos de pedestre atravessavam muro e grade nas quadras com pátio, e gente saía da loja andando contra a parede.
+- No renderizador de Compatibilidade, o sol riscava de sombra as encostas voltadas para ele.
+- Quem chegava à feira de repente encontrava gente demais: 48 pessoas completas onde o perfil pede 30. Quem só está de
+  passagem agora sai mais cedo, sempre fora da vista.
+- No mapa da cidade, os nomes dos lugares caíam uns em cima dos outros e do nome do bairro.
+- A Central dizia "um motorista ligou de na Avenida Central". Eram quatro falas assim, e agora a validação dos dados
+  recusa preposição em dobro.
 
 ### Limitações conhecidas desta etapa
 
@@ -558,16 +583,15 @@ Tudo roda com `tests/run_all.sh` (cerca de 3 minutos, sem janela).
 | F1 Fundação | personagem, câmera, mapa inicial, interação, missão demonstrativa, UI base | **concluída** |
 | F2 Primeiro bairro | carregamento do mapa por células (streaming), interiores extras, rotinas de NPC (trabalho, casa, comércio), trânsito de pedestres mais denso, arte final dos personagens principais | **concluída** (versão 0.2.0) |
 | F3 Gameplay policial | abordagem e rendição, algemas e condução, rádio e chamados aleatórios, perseguição a pé, combate cinematográfico não operacional, ferimentos e socorro, evidências com análise | **concluída** (versão 0.3.0) |
-| F4 Mundo aberto | veículos dirigíveis, viatura, trânsito com IA, túneis e avenidas, Porto Novo, Zona Oeste, mata, hospitais e bases, atividades secundárias, economia | **em andamento**: viatura, trânsito e trabalho policial de viatura prontos |
+| F4 Mundo aberto | veículos dirigíveis, viatura, trânsito com IA, túneis e avenidas, Porto Novo, Zona Oeste, mata, hospitais e bases, atividades secundárias, economia | **em andamento**: viatura, trânsito, trabalho policial de viatura e Porto Novo prontos |
 | F5 Modo história | Capítulos 1 a 4, cinemáticas, escolhas com efeito entre capítulos, imprensa, dublagem | Prólogo e primeira parte do Capítulo 1 prontos; o resto só como sinopse |
 | F6 Polimento | otimização medida em aparelhos, acessibilidade, localização, arte e áudio finais, lojas | não iniciada |
 
 ## Próximos passos (Fase 4 — Mundo aberto)
 
-1. **Porto Novo** (F4.4): o bairro do ferro-velho do Galego, com túnel, galpões, hospital e base. Para o mapa crescer
-   sem estourar a memória do celular, ruas e prédios também passam a ser carregados por células.
-2. **Capítulo 1, parte 2** (F4.5), lá.
-3. **Motos, garagem, atividades secundárias e economia** (F4.6).
+1. **Capítulo 1, parte 2** (F4.5): o ferro-velho do Galego, no Porto Novo.
+2. **Motos, garagem, atividades secundárias e economia** (F4.6).
+3. **Fechar a versão 0.4.0** (F4.7).
 4. **Medir desempenho em hardware real** (PC médio e um Android intermediário) com o painel F3 e ajustar os
    perfis de qualidade, agora também com trânsito.
 5. **Gerar e testar o APK Android** e ajustar os controles de toque em aparelho.

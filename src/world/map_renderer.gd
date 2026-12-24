@@ -119,32 +119,36 @@ static func render(layout: CityLayout, px_per_m: float = 1.0, debug: bool = fals
 	return img
 
 
-## Camada de relevo: água, areia, mata, chão de comunidade e rocha, com sombreamento.
-static func _terrain_layer(layout: CityLayout, w: int, h: int) -> Image:
-	var b := layout.bounds
-	var step := 4.0
-	var lw := int(ceil(b.size.x / step)) + 1
-	var lh := int(ceil(b.size.y / step)) + 1
+## Uma linha do relevo no mapa: cada uma é medida e pintada numa thread.
+class Row:
+	const STEP := 4.0                    # metros por ponto
+
 	var heights := PackedFloat32Array()
-	heights.resize(lw * lh)
-	for j in lh:
+	var line: Image
+
+	func measure(layout: CityLayout, j: int, lw: int) -> void:
+		var b := layout.bounds
+		heights.resize(lw)
 		for i in lw:
-			heights[j * lw + i] = layout.terrain.height(b.position.x + i * step, b.position.y + j * step)
-	var low := Image.create(lw, lh, false, Image.FORMAT_RGBA8)
-	var light := Vector3(-0.55, 0.75, -0.35).normalized()
-	var wl := layout.water_level
-	for j in lh:
+			heights[i] = layout.terrain.height(b.position.x + i * STEP, b.position.y + j * STEP)
+
+	## `all` = as alturas de todas as linhas: a sombra de um ponto depende dos vizinhos.
+	func paint(layout: CityLayout, all: PackedFloat32Array, j: int, lw: int, lh: int) -> void:
+		var b := layout.bounds
+		var light := Vector3(-0.55, 0.75, -0.35).normalized()
+		var wl := layout.water_level
+		line = Image.create(lw, 1, false, Image.FORMAT_RGBA8)
 		for i in lw:
-			var x := b.position.x + i * step
-			var z := b.position.y + j * step
-			var hh := heights[j * lw + i]
+			var x := b.position.x + i * STEP
+			var z := b.position.y + j * STEP
+			var hh := all[j * lw + i]
 			var c: Color
 			if hh < wl - 0.02:
 				c = C_WATER.lerp(C_WATER_DEEP, clampf((wl - hh) / 7.0, 0.0, 1.0))
 			else:
-				var hx := heights[j * lw + mini(i + 1, lw - 1)] - heights[j * lw + maxi(i - 1, 0)]
-				var hz := heights[mini(j + 1, lh - 1) * lw + i] - heights[maxi(j - 1, 0) * lw + i]
-				var n := Vector3(-hx, 2.0 * step, -hz).normalized()
+				var hx := all[j * lw + mini(i + 1, lw - 1)] - all[j * lw + maxi(i - 1, 0)]
+				var hz := all[mini(j + 1, lh - 1) * lw + i] - all[maxi(j - 1, 0) * lw + i]
+				var n := Vector3(-hx, 2.0 * STEP, -hz).normalized()
 				var shade := clampf(0.55 + 0.6 * n.dot(light), 0.35, 1.25)
 				if z > layout.terrain.sand_z and hh < 0.5:
 					c = C_SAND
@@ -158,6 +162,23 @@ static func _terrain_layer(layout: CityLayout, w: int, h: int) -> Image:
 				else:
 					c = C_URBAN
 				c = Color(c.r * shade, c.g * shade, c.b * shade, 1.0)
-			low.set_pixel(i, j, c)
+			line.set_pixel(i, 0, c)
+
+
+## Camada de relevo: água, areia, mata, chão de comunidade e rocha, com sombreamento.
+static func _terrain_layer(layout: CityLayout, w: int, h: int) -> Image:
+	var lw := int(ceil(layout.bounds.size.x / Row.STEP)) + 1
+	var lh := int(ceil(layout.bounds.size.y / Row.STEP)) + 1
+	var rows: Array[Row] = []
+	for j in lh:
+		rows.append(Row.new())
+	Util.in_parallel(lh, func(j: int) -> void: rows[j].measure(layout, j, lw), "alturas do mapa")
+	var heights := PackedFloat32Array()
+	for row in rows:
+		heights.append_array(row.heights)
+	Util.in_parallel(lh, func(j: int) -> void: rows[j].paint(layout, heights, j, lw, lh), "relevo do mapa")
+	var low := Image.create(lw, lh, false, Image.FORMAT_RGBA8)
+	for j in lh:
+		low.blit_rect(rows[j].line, Rect2i(0, 0, lw, 1), Vector2i(0, j))
 	low.resize(w, h, Image.INTERPOLATE_BILINEAR)
 	return low
