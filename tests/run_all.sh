@@ -41,6 +41,7 @@
 #                   (as pistas, quem errou, quem se machucou, o trânsito que dá a volta)
 #      perseguicao_* rua, praia, centro e morro; rendição, esconderijo, fuga
 #      confronto_*  equipamento, cobertura, impasse conversado, tiroteio com robô, socorro
+#      historia     o que a campanha usa na rua: ir de viatura a um lugar, o parceiro na missão, a conversa da viagem
 #      capitulo_*   Capítulo 1: operação nos três planos, queda, desistência, jogo salvo, rejogar
 #   4. joga o Prólogo inteiro com o bot, nos três desfechos, investigando ou não, e termina um que
 #      foi salvo na 0.1.0
@@ -136,6 +137,7 @@ teste perseguicao_lugares    pursuit _princesa _centro _praia _sabia _surrender 
 teste perseguicao_desfechos  pursuit _hide _escape _warrant _theft _interrupted _curb _void
 teste confronto_sistemas     combat _equipment _grid_and_cover _player_cover _gunplay _sneak _seen _parley
 teste policia                police
+teste historia               story _viatura _viagem _parceiro _continua
 teste capitulo_queda         chapter _rushed _falls _walks_away _saved
 teste capitulo_volta         chapter _replayed _offered _stage
 teste chamados_denuncia      calls denuncia

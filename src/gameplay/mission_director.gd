@@ -1,7 +1,7 @@
 class_name MissionDirector
 extends Node
 ## Executa as ações de mundo pedidas pelas missões e cinemáticas (EventBus.mission_action):
-## cinemáticas, clima, hora, teletransporte, fade, portas, NPCs, viaturas, música e rádio.
+## cinemáticas, clima, hora, teletransporte, fade, portas, NPCs, viaturas, parceiro, música e rádio.
 ## O MissionManager resolve as ações de estado (flags, reputação, XP, itens).
 
 var world: World
@@ -59,9 +59,20 @@ func run_action(a: Dictionary) -> void:
 			if v != null:
 				v.set_siren(bool(a.get("on", true)))
 		"vehicle":
-			var car := entities.vehicle(str(a.get("id", "")))
-			if car != null:
-				car.set_present(bool(a.get("visible", true)))
+			_vehicle(a)
+		"partner":
+			# quem anda com Ventura daqui em diante; sem "id", ninguém
+			var who := entities.npc(str(a.get("id", "")))
+			if who == null:
+				police.partner.leave()
+			elif police.partner.npc != who:
+				police.partner.join(who)
+		"conversa":
+			# conversa escrita ("conversas" da missão) que o parceiro puxa pelo caminho; sem "id", encerra a que houver
+			var key := str(a.get("id", ""))
+			police.partner.talk.drop_story()
+			if key != "":
+				police.partner.talk.tell_story(key, MissionManager.active_mission().get("conversas", {}).get(key, []))
 		"confront":
 			_start_operation(str(a.get("id", "")))
 		"music":
@@ -137,6 +148,27 @@ func _teleport(a: Dictionary) -> void:
 	elif a.has("yaw"):
 		yaw = deg_to_rad(float(a["yaw"]))
 	player.teleport(p, yaw)
+
+
+## {"action":"vehicle","id":..., "visible", "place":[x,z], "yaw"/"face", "locked": motivo ("" libera), "repair"}
+func _vehicle(a: Dictionary) -> void:
+	var car := entities.vehicle(str(a.get("id", "")))
+	if car == null:
+		push_warning("[MissionDirector] Veículo inexistente: %s" % str(a.get("id", "")))
+		return
+	if a.has("place") and not (MissionManager.is_resuming() and car.visible):
+		var v := Util.vec2(a["place"])
+		var yaw := deg_to_rad(float(a["yaw"])) if a.has("yaw") else car.rotation.y
+		if a.has("face"):
+			var f := Util.vec2(a["face"])
+			yaw = CityLayout.yaw_from_dir(Vector3(f.x - v.x, 0, f.y - v.y))
+		if bool(a.get("repair", false)):
+			car.repair()
+		car.place(Vector3(v.x, world.layout.surface_height(v.x, v.y), v.y), yaw)
+		car.park()
+	if a.has("locked"):
+		car.locked = str(a["locked"])
+	car.set_present(bool(a.get("visible", true)))
 
 
 ## {"action":"npc","id":..., "pose", "place":[x,z] | "place_at": alvo, "yaw"/"face", "when_hidden",

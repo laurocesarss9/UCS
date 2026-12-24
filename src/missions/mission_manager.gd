@@ -11,6 +11,9 @@ extends Node
 ## a HUD pede a cada momento (set_hint) e avisa o fim. Se Ventura cair, a missão roda "on_retry", leva o
 ## jogador a "retry_at" e volta ao objetivo "retry"; um jogo salvo no meio da operação também recomeça dali.
 ##
+## "goto" com "car" (id da viatura): longe do destino e a pé, a HUD aponta para ela ("car_text"). Com "on_foot", só vale
+## chegar a pé: quem para na porta recebe "park_text". Dá para ir de qualquer jeito, inclusive andando.
+##
 ## "setup" liga objetivos a um cenário de "setups" ({enter, leave}: portões, quem está em cena,
 ## operação no bairro). Vale para o trecho todo, é refeito ao continuar um jogo salvo e desfeito na saída.
 
@@ -22,6 +25,7 @@ signal mission_completed(mission_id: String, summary: Dictionary)
 
 const DIR := "res://data/missions"
 const STATE_ACTIONS := ["set_flag", "rep", "xp", "item", "evidence", "notify", "set_chapter"]
+const CAR_FROM := 70.0              # destino mais longe que isto: vale a pena ir de viatura (m)
 
 var missions: Dictionary = {}
 var active_id := ""
@@ -32,6 +36,7 @@ var elapsed := 0.0
 
 var _setup := ""                    # cenário em vigor
 var _hint := {}                     # {text, target}: o que a operação em andamento pede agora
+var _leg := ""                      # num "goto" com viatura: "entrar" nela, "descer" dela ou "" (a caminho)
 var _wait_timer := 0.0
 var _poll_accum := 0.0
 var _start_reputation: Dictionary = {}
@@ -64,6 +69,7 @@ func reset() -> void:
 	_wait_timer = 0.0
 	_setup = ""
 	_hint = {}
+	_leg = ""
 
 
 func is_active() -> bool:
@@ -138,6 +144,8 @@ func objective_text(obj: Dictionary = {}) -> String:
 	var text := str(obj.get("text", ""))
 	if obj.get("type") == "confront" and str(_hint.get("text", "")) != "" and obj.get("id") == current_objective().get("id"):
 		return str(_hint["text"])
+	if _leg != "" and obj.get("type") == "goto" and obj.get("id") == current_objective().get("id"):
+		return str(obj.get("car_text", "Entre na viatura")) if _leg == "entrar" else str(obj.get("park_text", "Pare a viatura e desça"))
 	if obj.get("type") == "collect":
 		var total := (obj.get("targets", []) as Array).size()
 		text = text.replace("{count}", str(_collected_count(obj))).replace("{total}", str(total))
@@ -152,7 +160,8 @@ func get_waypoints() -> Array[Dictionary]:
 		return out
 	match str(obj.get("type", "")):
 		"goto", "talk", "interact":
-			var p: Variant = WorldRegistry.get_target_position(str(obj.get("waypoint", obj.get("target", ""))))
+			var to := str(obj.get("waypoint", obj.get("target", "")))
+			var p: Variant = WorldRegistry.get_target_position(to if _leg != "entrar" else str(obj.car))
 			if p != null:
 				out.append({"position": p, "kind": "point", "radius": float(obj.get("radius", 3.0))})
 		"collect":
@@ -205,6 +214,11 @@ func _index_of(objective_id: String) -> int:
 
 
 # ---------------------------------------------------------------- cenário
+## Partida continuada sendo remontada: o que ela já trouxe (a viatura onde ficou) não volta ao começo do trecho.
+func is_resuming() -> bool:
+	return _loading
+
+
 func _apply_setup(setup_id: String) -> void:
 	if setup_id == _setup and not _loading:
 		return
@@ -229,6 +243,7 @@ func _physics_process(delta: float) -> void:
 			_poll_accum += delta
 			if _poll_accum >= 0.15:
 				_poll_accum = 0.0
+				_check_leg(obj)
 				_check_goto(obj)
 		"wait":
 			_wait_timer -= delta
@@ -236,9 +251,35 @@ func _physics_process(delta: float) -> void:
 				_complete_objective()
 
 
+## Mudou o que falta fazer para chegar? A HUD acompanha.
+func _check_leg(obj: Dictionary) -> void:
+	var now := _leg_of(obj)
+	if now != _leg:
+		_leg = now
+		objective_updated.emit(obj)
+
+
+func _leg_of(obj: Dictionary) -> String:
+	var player := WorldRegistry.player as Player
+	var at: Variant = WorldRegistry.get_target_position(str(obj.get("target", "")))
+	if obj.get("type") != "goto" or player == null or at == null:
+		return ""
+	var left := _flat(player.global_position, at)
+	if player.ride != null:
+		return "descer" if obj.get("on_foot", false) and left <= float(obj.get("radius", 4.0)) else ""
+	var car := WorldRegistry.get_entity(str(obj.get("car", ""))) as Vehicle
+	if car == null or not car.visible or car.condition <= 0.0 or left < CAR_FROM:
+		return ""
+	return "entrar" if _flat(player.global_position, car.global_position) < left else ""
+
+
+static func _flat(a: Vector3, b: Vector3) -> float:
+	return Vector2(a.x - b.x, a.z - b.z).length()
+
+
 func _check_goto(obj: Dictionary) -> void:
-	var player := WorldRegistry.player
-	if player == null:
+	var player := WorldRegistry.player as Player
+	if player == null or obj.get("on_foot", false) and player.ride != null:
 		return
 	var target: Variant = WorldRegistry.get_target_position(str(obj.get("target", "")))
 	if target == null:
@@ -264,6 +305,7 @@ func _enter_objective(index: int) -> void:
 	_hint = {}
 	_apply_setup(str(obj.get("setup", "")))
 	_run_actions(obj.get("on_start", []))
+	_leg = _leg_of(obj)
 	objective_started.emit(obj)
 	if obj.get("announce", true) and not _loading and obj.get("type") != "cinematic":
 		EventBus.notify(objective_text(obj), "objective")

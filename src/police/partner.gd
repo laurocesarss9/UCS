@@ -690,8 +690,12 @@ func npc_prompt(_n: NPC) -> String:
 	return "Falar com %s" % first_name if state in [State.JOIN, State.WALK, State.WAIT, State.POST, State.LOST] else ""
 
 
-func npc_interacted(n: NPC, _by: Node) -> void:
+func npc_interacted(n: NPC, by: Node) -> void:
 	if npc_prompt(n) == "":
+		return
+	var story := MissionManager.get_dialogue_for(npc.npc_id)
+	if story != "":
+		npc.start_story_talk(story, by)         # a missão tem o que dizer: vem antes da conversa de patrulha
 		return
 	var me := npc.character_key
 	_wish = ""
@@ -702,7 +706,7 @@ func npc_interacted(n: NPC, _by: Node) -> void:
 	else:
 		var waits := state == State.WAIT
 		var choices := [{"text": "“O que você acha?”", "next": "dica"}]
-		if director.is_idle():
+		if director.is_idle() and not MissionManager.is_active():
 			choices.append({"text": "“Vem comigo.”" if waits else "“Me espera aqui.”", "act": "vem" if waits else "espera", "next": "b"})
 			choices.append({"text": "“Daqui eu sigo sozinho.”", "act": "base", "next": "c"})
 		choices.append({"text": "Deixar para lá", "next": "end"})

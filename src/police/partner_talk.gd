@@ -15,6 +15,7 @@ const PAUSE := Vector2(50.0, 90.0)      # entre uma conversa e outra
 const RESUME := 6.0                     # calmaria até retomar a que foi cortada
 const STALE := 240.0                    # cortada há mais tempo que isto, fica para outro dia
 const CLOSE := 16.0                     # numa perseguição de carro: colado (m)
+const STORY_CALM := 2.5                 # a conversa que a missão pede começa logo (s)
 
 var partner: Partner
 var director: PoliceDirector
@@ -42,6 +43,7 @@ var _topic := {}                        # conversa em andamento
 var _line := 0                          # próxima fala dela
 var _telling := false                   # a legenda de agora é dela
 var _cut := -1.0                        # quando foi cortada (−1: não foi)
+var _story: Array[Dictionary] = []      # conversas que a missão pediu, na ordem
 var _next_topic := 0.0
 
 
@@ -79,6 +81,7 @@ func begin() -> void:
 func stop() -> void:
 	watch.end()
 	_waiting.clear()
+	drop_story()
 	_topic = {}
 	EventBus.subtitle_bark.disconnect(_on_subtitle)
 	EventBus.district_entered.disconnect(_on_district)
@@ -321,9 +324,12 @@ func _on_call_closed(kind: String, outcome: String) -> void:
 		_judge("chamados/%s/%s" % [kind, outcome])
 
 
-## O conselho quando Ventura pergunta: sobre o que está acontecendo ou, se não há nada, sobre o ofício.
+## O conselho quando Ventura pergunta: sobre o que está acontecendo ou, se não há nada, sobre a missão ("dica" do
+## objetivo) ou sobre o ofício.
 func advice() -> String:
-	return line("dica/" + _subject())
+	var about := _subject()
+	var tip := str(MissionManager.current_objective().get("dica", ""))
+	return tip if about == "livre" and tip != "" else line("dica/" + about)
 
 
 func _subject() -> String:
@@ -360,8 +366,31 @@ func heard() -> Array:
 	return list if list is Array else []
 
 
+## Conversa da história, que passa na frente das outras: `lines` traz [quem, fala, condição (opcional)].
+func tell_story(id: String, lines: Array) -> void:
+	var said_now := lines.filter(func(l: Array) -> bool: return l.size() < 3 or Util.check_condition(l[2], GameState.flags))
+	if not said_now.is_empty():
+		_story.append({"id": id, "falas": said_now, "historia": true})
+
+
+## A missão seguiu em frente: o que faltava dizer fica por dizer.
+func drop_story() -> void:
+	_story.clear()
+	if _topic.has("historia"):
+		_topic = {}
+		_telling = false
+
+
 func _converse() -> void:
+	if _topic.is_empty() and not _story.is_empty():
+		if _calm < STORY_CALM or _air > 0.0:
+			return
+		_topic = _story.pop_front()
+		_line = 0
+		_cut = -1.0
 	if _topic.is_empty():
+		if MissionManager.is_active():
+			return                               # numa missão, só o que ela pede
 		if _now < _next_topic or _calm < (CALM.x if partner.is_riding() else CALM.y) or _air > 0.0:
 			return
 		_topic = _pick_topic()
@@ -377,7 +406,8 @@ func _converse() -> void:
 		return
 	var lines: Array = _topic.falas
 	if _line >= lines.size():
-		_remember(topic())
+		if not _topic.has("historia"):
+			_remember(topic())
 		_topic = {}
 		_next_topic = _now + randf_range(PAUSE.x, PAUSE.y)
 		return

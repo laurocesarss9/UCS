@@ -11,7 +11,7 @@ const OBJECTIVE_TYPES := ["cinematic", "talk", "goto", "interact", "collect", "w
 const STATE_ACTIONS := ["set_flag", "rep", "xp", "item", "evidence", "notify", "set_chapter"]
 const WORLD_ACTIONS := ["play_cinematic", "set_weather", "set_time", "teleport_player", "fade", "door",
 	"npc", "siren", "music", "stop_music", "sfx", "crowd", "radio", "dialogue", "title_card",
-	"player_pose", "player_control", "save", "alerta", "vehicle", "confront"]
+	"player_pose", "player_control", "save", "alerta", "vehicle", "confront", "partner", "conversa"]
 const CIVIL_POSES := ["idle", "arms_crossed", "phone", "radio", "talk", "sit", "search", "cower", "tired", "point"]
 const CINEMATIC_DIR := "res://data/cinematics"
 const AUDIO_DIR := "res://assets/audio"
@@ -631,6 +631,8 @@ func _check_missions() -> void:
 		for s: String in (m.get("setups", {}) as Dictionary):
 			for part: String in ["enter", "leave"]:
 				_check_actions(m.setups[s].get(part, []), "%s/cenário %s.%s" % [mid, s, part])
+		for c: String in (m.get("conversas", {}) as Dictionary):
+			_check_trip_talk(m.conversas[c], "%s/conversa %s" % [mid, c])
 		var obj_ids := {}
 		for obj: Dictionary in m.get("objectives", []):
 			var oid := str(obj.get("id", ""))
@@ -649,6 +651,9 @@ func _check_missions() -> void:
 					_expect(WorldRegistry.get_entity(str(obj.get("target", ""))) != null, "%s: personagem-alvo '%s' não existe no mundo" % [where, obj.get("target", "")])
 				"goto", "interact":
 					_expect(WorldRegistry.has_target(str(obj.get("target", ""))), "%s: alvo '%s' não existe no mundo" % [where, obj.get("target", "")])
+					if obj.has("car"):
+						var car := WorldRegistry.get_entity(str(obj.car)) as Vehicle
+						_expect(car != null and car.drivable, "%s: 'car' precisa ser uma viatura que dá para dirigir ('%s')" % [where, obj.car])
 				"collect":
 					for t: Variant in obj.get("targets", []):
 						_expect(GameState.items_db.has(str(t)), "%s: evidência '%s' não existe em items.json" % [where, t])
@@ -681,6 +686,17 @@ func _check_missions() -> void:
 				_expect(flags_set.has(str(entry.get("flag", ""))), "%s: resumo usa a flag '%s', que nenhum dado define" % [mid, entry.get("flag", "")])
 
 
+## Conversa que o parceiro puxa pelo caminho: [[quem, fala, condição (opcional)], …]. Sem a parte que depende de escolha
+## ainda sobra conversa.
+func _check_trip_talk(lines: Array, where: String) -> void:
+	_expect(lines.any(func(l: Array) -> bool: return l.size() < 3), "%s: toda ela depende de condição" % where)
+	for l: Array in lines:
+		_expect(DialogueManager.characters.has(str(l[0])), "%s: personagem inexistente '%s'" % [where, l[0]])
+		_check_lines([l[1]], where)
+		if l.size() > 2:
+			_check_condition_flags(l[2], where)
+
+
 func _given_by_dialogue(item_id: String) -> bool:
 	for did: String in DialogueManager.dialogues.keys():
 		var lines: Dictionary = DialogueManager.dialogues[did].get("lines", {})
@@ -692,6 +708,13 @@ func _given_by_dialogue(item_id: String) -> bool:
 				if str(c.get("evidence", "")) == item_id or str(c.get("item", "")) == item_id:
 					return true
 	return false
+
+
+func _trip_talks() -> Dictionary:
+	var all := {}
+	for mid: String in MissionManager.missions:
+		all.merge(MissionManager.missions[mid].get("conversas", {}))
+	return all
 
 
 func _check_actions(actions: Array, where: String) -> void:
@@ -706,6 +729,10 @@ func _check_actions(actions: Array, where: String) -> void:
 				_expect(str(a.get("id", "")) in _operations(), "%s: operação inexistente '%s'" % [where, a.get("id", "")])
 			"teleport_player":
 				_expect(a.has("pos") or WorldRegistry.has_target(str(a.get("target", ""))), "%s: teletransporte para lugar inexistente '%s'" % [where, a.get("target", "")])
+			"partner":
+				_expect(not a.has("id") or WorldRegistry.get_entity(str(a.id)) is NPC, "%s: parceiro inexistente '%s'" % [where, a.get("id", "")])
+			"conversa":
+				_expect(not a.has("id") or _trip_talks().has(str(a.id)), "%s: conversa inexistente '%s'" % [where, a.get("id", "")])
 			"npc", "door", "siren", "vehicle":
 				_expect(not a.has("mood") or str(a.mood) == "" or FaceRig.has_mood(str(a.mood)), "%s: expressão inexistente '%s'" % [where, a.get("mood", "")])
 				_expect(WorldRegistry.get_entity(str(a.get("id", ""))) != null, "%s: '%s' cita entidade inexistente '%s'" % [where, kind, a.get("id", "")])

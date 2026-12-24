@@ -560,13 +560,18 @@ func _on_interacted(by: Node) -> void:
 	if mode == Mode.STORY:
 		var dlg := MissionManager.get_dialogue_for(npc_id)
 		if dlg != "" and DialogueManager.has_dialogue(dlg):
-			var parts := {character_key: self}
-			if by is Node3D:
-				parts["ventura"] = by
-			_add_company(dlg, parts)
-			DialogueManager.start(dlg, parts)
+			start_story_talk(dlg, by)
 			return
 	say_bark(by as Node3D)
+
+
+## Conversa da missão com esta pessoa.
+func start_story_talk(dialogue: String, by: Node) -> void:
+	var parts := {character_key: self}
+	if by is Node3D:
+		parts["ventura"] = by
+	_add_company(dialogue, parts)
+	DialogueManager.start(dialogue, parts)
 
 
 ## Quem mais da história fala nesta conversa e está ao lado participa dela: a câmera acompanha.
@@ -574,7 +579,7 @@ func _add_company(dialogue: String, parts: Dictionary) -> void:
 	var lines: Dictionary = DialogueManager.dialogues[dialogue].get("lines", {})
 	for id: String in WorldRegistry.entities:
 		var n := WorldRegistry.entities[id] as NPC
-		if n == null or not n.visible or n.busy_by != null or parts.has(n.character_key) \
+		if n == null or not n.visible or n.busy_by != null and not n.busy_by is Partner or parts.has(n.character_key) \
 				or n.global_position.distance_to(global_position) > COMPANY_RANGE:
 			continue
 		if lines.values().any(func(l: Dictionary) -> bool: return l.get("speaker", "") == n.character_key):
