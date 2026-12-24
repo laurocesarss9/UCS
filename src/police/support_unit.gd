@@ -79,7 +79,7 @@ func request(p_layout: CityLayout, p_crowd: Crowd, near: Vector3, p_kind: String
 	traffic = Traffic.current
 	var base := near
 	# no morro, a referência é a saída para o asfalto
-	if layout.ped != null and not layout.is_carriageway(near.x, near.z):
+	if layout.ped != null and not layout.is_road(near):
 		var n := layout.ped.nearest(near, 40.0)
 		if n >= 0:
 			var ex := layout.ped.exit_of(n)
@@ -102,8 +102,11 @@ func _choose_stop(base: Vector3) -> bool:
 	var size := VehicleCatalog.half_size(kind)
 	var half := Vector2(size.x, size.z)
 	var lanes: Array = []
+	var way := layout.way_at(base)
 	for r: float in [SEARCH, SEARCH * 3.0]:
 		for l in layout.streets.lanes_near(base, r, true):
+			if l.road.has("way") and l.road.way != way:
+				continue           # o elevado que passa por cima só serve a quem está nele
 			if l.right == null and l.length > half.y * 2.0 + 6.0:
 				lanes.append([RoadNetwork.flat_gap(l.at(RoadNetwork.project(l, base)), base), l])
 		if not lanes.is_empty():
@@ -128,7 +131,7 @@ func _choose_stop(base: Vector3) -> bool:
 				_meet = stop.beside
 	if best == INF:
 		return false
-	street = String(_lane.road.name)
+	street = _lane.street()
 	_dir = _lane.heading(_at)
 	var right := Vector3(-_dir.z, 0.0, _dir.x)
 	_side = right if _pull >= 0.0 else -right
@@ -264,7 +267,7 @@ func _arrive() -> void:
 	officer.take_over(self)
 	officer.display_name = officer_name
 	var door := vehicle.door_point(0)
-	door.y = layout.surface_height(door.x, door.z)
+	door.y = layout.floor_at(door)
 	officer.place(door, CityLayout.yaw_from_dir(_dir), false)
 	officer.rig.pose = "idle"
 	_officer_path = _way_to_curb()
@@ -352,7 +355,7 @@ func take_all(list: Array[NPC]) -> void:
 		if vehicle.has_rear() and i < SEATS:
 			seat = far if i == 0 and list.size() > 1 else near       # o primeiro dá lugar ao segundo
 			door = vehicle.door_point(near)
-		door.y = layout.surface_height(door.x, door.z)
+		door.y = layout.floor_at(door)
 		var path := _on_foot(n.global_position, door)
 		longest = maxf(longest, n.global_position.distance_to(path[0]) + PedGraph.length_of(path))
 		_passengers.append({"npc": n, "path": path, "i": 0, "wait": 1.6 * i + (0.6 if seated else 0.0), "seat": seat})

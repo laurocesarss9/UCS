@@ -6,7 +6,7 @@ extends "res://tests/game_test.gd"
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/vehicle_test.tscn [-- _malha _passeio ... vezes=N]
 
 const CASES := ["_malha", "_entrar", "_descer", "_tamanhos", "_passeio", "_batida", "_estacionados", "_empurrao", "_interrompido", "_salvar",
-	"_desvio", "_contorno", "_socorro", "_fuga", "_assalto", "_rota"]
+	"_desvio", "_contorno", "_socorro", "_fuga", "_assalto", "_rota", "_tunel"]
 
 var driving: Driving
 var car: Vehicle
@@ -131,7 +131,7 @@ func _malha() -> void:
 			var side := Vector3.UP.cross(l.heading(s)) * -0.95
 			for q: Vector3 in [p, p + side, p - side]:
 				if world.layout.bounds.has_point(Vector2(q.x, q.z)):
-					_check(world.layout.is_carriageway(q.x, q.z), "faixa %d (%s) sobe na calçada em %s" % [l.id, l.road.get("name", "conversão"), str(q)])
+					_check(world.layout.is_road(q), "faixa %d (%s) sobe na calçada em %s" % [l.id, l.road.get("name", "conversão"), str(q)])
 			for c in world.fleet.near(p, 2.6):
 				var to := c.at.affine_inverse() * p
 				_check(absf(to.x) > c.half.x + 0.9 or absf(to.z) > c.half.z + 0.3, "carro estacionado na faixa %d em %s" % [l.id, str(p)])
@@ -219,7 +219,7 @@ func _passeio() -> void:
 			km += car.global_position.distance_to(last)
 			last = car.global_position
 			top = maxf(top, car.speed)
-			if not world.layout.is_carriageway(last.x, last.z):
+			if not world.layout.is_road(last):
 				off += 1
 			if car.global_transform.basis.y.y < 0.7:
 				_fail("o carro tombou em %s" % str(last))
@@ -228,6 +228,61 @@ func _passeio() -> void:
 		_check(bot.done, "parou no caminho de %s: em %s, a %.1f m/s (preso há %.0f s)" % [str(to), str(car.global_position), car.speed, bot.stuck])
 		_check(off < 30, "%d quadros fora da rua" % off)
 	bot.stop()
+
+
+## Pelo Túnel da Pedra e pelo elevado, ida e volta, com chuva: ninguém sai da pista nem raspa nada, o farol acende sozinho e
+## apaga na saída, e lá dentro o asfalto está seco e o som tem eco.
+func _tunel() -> void:
+	var way := world.layout.ways[0]
+	world.weather.set_weather("chuva", 0.0)
+	world.weather.wetness = 1.0
+	var echo := AudioServer.get_bus_index("SFX")
+	for leg: Array in [[Vector3(430, 0, -60), Vector3(905, 0, -440)], [Vector3(905, 0, -440), Vector3(540, 0, -90)]]:
+		if not await _board():
+			return
+		var from := world.layout.streets.nearest(leg[0])
+		var l: RoadNetwork.Lane = from.lane
+		car.place(l.at(from.s) + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir(l.dir))
+		car.release()
+		await _seconds(1.0)
+		var bot := DriveBot.new(driving)
+		if not _check(bot.go(world.layout.streets, leg[1]), "sem caminho até %s" % leg[1]):
+			return
+		var t := 0.0
+		var off := 0
+		var inside := 0.0
+		var wrong_light := 0.0
+		var wrong_echo := 0.0
+		var low := 0.0
+		var low_at := Vector3.ZERO
+		var whole := car.condition
+		while not bot.done and t < 150.0 and bot.stuck < 6.0:
+			bot.tick(get_physics_process_delta_time())
+			await get_tree().physics_frame
+			t += get_physics_process_delta_time()
+			var p := car.global_position
+			off += int(not world.layout.is_road(p))
+			if way.holds(p) and absf(p.y - way.height_at(p.x, p.z)) > low:
+				low = absf(p.y - way.height_at(p.x, p.z))
+				low_at = p
+			var cover := world.layout.cover_at(p)
+			if cover > 0.9:
+				inside += get_physics_process_delta_time()
+				_check(Weather.wet_at(p) < 0.12, "chão molhado dentro do túnel")
+				wrong_echo += get_physics_process_delta_time() * float(not AudioServer.is_bus_effect_enabled(echo, 0))
+			wrong_light += get_physics_process_delta_time() * float(car.headlights != (cover > 0.0))
+		print("  até %s: %.0f s, %.0f s dentro do túnel, lataria %.0f%%" % [leg[1], t, inside, car.condition])
+		_check(bot.done, "parou no caminho: em %s, a %.1f m/s (%s)" % [car.global_position, car.speed, bot.report()])
+		_check(off < 10, "%d quadros fora da rua" % off)
+		_check(inside > 8.0, "não passou pelo túnel (%.0f s dentro dele)" % inside)
+		_check(low < 0.35, "o carro ficou a %.2f m do piso da via, em %s" % [low, low_at])
+		_check(wrong_light < 0.2, "farol errado por %.1f s" % wrong_light)
+		_check(wrong_echo < 1.5, "sem eco dentro do túnel por %.1f s" % wrong_echo)
+		_check(car.condition > whole - 1.0, "a viatura raspou em alguma coisa (%.0f%%)" % car.condition)
+		bot.stop()
+		await _clean()
+	world.weather.set_weather("limpo", 0.0)
+	world.weather.wetness = 0.0
 
 
 ## O guia do minimapa: traça pela mão das ruas, avisa as conversões antes de cada uma, encolhe conforme se anda,
@@ -248,7 +303,7 @@ func _rota() -> void:
 		var n := maxi(int(a.distance_to(b)), 1)
 		for k in n:
 			var q := a.lerp(b, float(k) / n)
-			on_road += a.distance_to(b) / n if world.layout.is_carriageway(q.x, q.z) else 0.0
+			on_road += a.distance_to(b) / n if world.layout.is_road(q) else 0.0
 	_check(on_road < guide.left * 0.35, "a pé, %.0f de %.0f m no meio da rua" % [on_road, guide.left])
 	_check(guide.next_turn().is_empty(), "a pé, sem aviso de conversão")
 	# o chamado e o ponto marcado: vale o que a pessoa marcou
@@ -271,7 +326,7 @@ func _rota() -> void:
 			var n := maxi(int(pts[i].distance_to(pts[i + 1]) / 2.0), 1)
 			for k in n:
 				var q := pts[i].lerp(pts[i + 1], float(k) / n)
-				_check(world.layout.is_carriageway(q.x, q.z), "a rota passa por fora da rua em %s" % str(q))
+				_check(world.layout.is_road(q), "a rota passa por fora da rua em %s" % str(q))
 		print("  %s → %s: %.0f m, %d conversões" % [str(c[0]), str(c[1]), way.length, way.turns.size()])
 	# dirigindo
 	if not await _board():

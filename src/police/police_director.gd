@@ -684,7 +684,7 @@ static func _add(into: Dictionary, more: Dictionary) -> void:
 
 ## "na Rua das Amendoeiras" ou "no Morro do Sabiá" (falas do rádio).
 func where(p: Vector3) -> String:
-	return "no Morro do Sabiá" if world.district_at(p) == "sabia" else "na " + PersonFile.street_near(layout, p)
+	return "no Morro do Sabiá" if world.district_at(p) == "sabia" else PersonFile.in_street(PersonFile.street_near(layout, p))
 
 
 ## Para que lado fica `dir`, como se fala na rua: "praia", "Centro", "morro" ou "UPA".

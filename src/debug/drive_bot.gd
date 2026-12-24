@@ -74,12 +74,12 @@ func go(net: RoadNetwork, to: Vector3) -> bool:
 		if not swaps:
 			s0 = 0.0
 			continue
-		# mudança de faixa: entra na outra adiante de onde saiu desta
+		# mudança de faixa: entra na outra adiante de onde saiu desta, acompanhando a rua se ela faz curva
 		s0 = minf(maxf(s, l.length * 0.5) + 12.0, legs[k + 1].length)
-		var out := l.at(s)
-		var there := legs[k + 1].at(s0)
-		for i in range(1, int(out.distance_to(there) / 1.5)):
-			pts.append(out.lerp(there, i * 1.5 / out.distance_to(there)))
+		var n := int((s0 - s) / 1.5)
+		for i in range(1, n):
+			var q := lerpf(s, s0, float(i) / n)
+			pts.append(l.at(q).lerp(legs[k + 1].at(q), float(i) / n))
 	follow(pts)
 	return true
 
@@ -294,7 +294,7 @@ func _first(near: Array[RoadMover], car: Vehicle, side: float, far: float, besid
 				return {"who": m, "at": maxf(run, 0.0)}
 		if side == 0.0:
 			continue
-		if not layout.is_carriageway(p.x, p.z):
+		if not layout.is_road(p):
 			return {"who": null, "at": maxf(run, 0.0)}
 		if k % 2 == 0 and d.length() > 0.1 and not _hits(car, p, d.normalized()).is_empty():
 			return {"who": null, "at": run + car.mover.half.y}        # aqui `p` é o meio da viatura, não o para-choque

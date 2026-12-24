@@ -365,9 +365,8 @@ func _name_place() -> void:
 	var street := PersonFile.street_near(layout, place)
 	if district == "sabia" and not _near_road(place, 14.0):
 		street = "Morro do Sabiá"
-	var masc := street.get_slice(" ", 0) in ["Beco", "Largo", "Morro"]
 	words.merge({
-		"rua": street, "na_rua": ("no " if masc else "na ") + street, "da_rua": ("do " if masc else "da ") + street,
+		"rua": street, "na_rua": PersonFile.in_street(street), "da_rua": PersonFile.in_street(street, "d"),
 		"ventura_tratamento": "policial", "ventura_nome": "o policial",
 	}, true)
 

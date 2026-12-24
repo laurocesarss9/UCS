@@ -103,7 +103,12 @@ void fragment() {
 	}
 	col *= 1.0 - wetness * 0.12;
 	ALBEDO = paint_out(col);
-	EMISSION = ALBEDO * lamp_fill((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, length(VERTEX)) * (0.65 + 0.35 * dot(NORMAL, VIEW_MATRIX[1].xyz));
+	float far = length(VERTEX);
+	vec4 lamp = shelter_light((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, far);
+	float dark = sun_gone(lamp.a, far);
+	EMISSION = ALBEDO * light_out(lamp.rgb) * (0.65 + 0.35 * dot(NORMAL, VIEW_MATRIX[1].xyz));
+	AO = sky_left(lamp.a, dark);
+	AO_LIGHT_AFFECT = dark;
 	ROUGHNESS = rough;
 	SPECULAR = spec;
 }

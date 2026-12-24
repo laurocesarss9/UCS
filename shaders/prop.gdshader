@@ -15,6 +15,8 @@ uniform float indoor = 0.0;
 uniform float rain = 1.0;
 // Fibra de papel e de tecido nos foscos vistos de perto (UV em metros).
 uniform float grain = 0.0;
+// 1 no material "tunnel_prop": dentro do túnel, sem chuva, com as lâmpadas de lá.
+uniform float buried = 0.0;
 
 void fragment() {
 	float k = COLOR.a;
@@ -52,14 +54,16 @@ void fragment() {
 		col *= 0.88;
 		rough = 0.3;
 	}
-	float wet = wetness * rain * step(k, 0.85) * (1.0 - indoor);
+	float wet = wetness * rain * step(k, 0.85) * (1.0 - indoor) * (1.0 - buried);
 	col *= 1.0 - wet * 0.18;
 	rough = mix(rough, rough * 0.45, wet);
 	ALBEDO = paint_out(col);
 	ROUGHNESS = rough;
 	METALLIC = metal;
 	SPECULAR = spec;
-	vec3 street = lamp_fill((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, length(VERTEX)) * (0.7 + 0.3 * dot(NORMAL, VIEW_MATRIX[1].xyz));
+	vec3 world = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	vec4 lamp = buried > 0.5 ? shelter_light(world, length(VERTEX)) : vec4(lamp_light(world, length(VERTEX)), 0.0);
+	vec3 street = light_out(lamp.rgb) * (0.7 + 0.3 * dot(NORMAL, VIEW_MATRIX[1].xyz));
 	EMISSION = paint_out(emit) + ALBEDO * mix(street * rain, indoor_fill(), indoor);
-	AO = 1.0 - indoor * INDOOR_SHADE;
+	AO = min(1.0 - indoor * INDOOR_SHADE, sky_left(lamp.a, 0.0));
 }

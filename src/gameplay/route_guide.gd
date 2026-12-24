@@ -205,7 +205,7 @@ static func by_street(net: RoadNetwork, from: Vector3, dir: Vector3, to: Vector3
 		var other := net.nearest(from, -dir)
 		way = _shortest(net, other, to)
 		if not way.is_empty():
-			(way.turns as Array).push_front({"at": 0.0, "side": Turn.BACK, "street": String(other.lane.road.get("name", ""))})
+			(way.turns as Array).push_front({"at": 0.0, "side": Turn.BACK, "street": other.lane.street()})
 	return way
 
 
@@ -269,7 +269,7 @@ static func _trace(legs: Array[Lane], s0: float, s1: float) -> Dictionary:
 			continue
 		var end := l.length if on != null else maxf(s1, s)
 		if l.junction != null and l.turn != Turn.STRAIGHT:
-			turns.append({"at": total, "side": l.turn, "street": String(l.next[0].road.get("name", ""))})
+			turns.append({"at": total, "side": l.turn, "street": l.next[0].street()})
 		pts.append(l.at(s))
 		for k in l.pts.size():
 			if l.cum[k] > s + 0.1 and l.cum[k] < end - 0.1:

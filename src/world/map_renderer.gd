@@ -67,10 +67,13 @@ static func render(layout: CityLayout, px_per_m: float = 1.0, debug: bool = fals
 		if lot.get("special_id", "") != "":
 			c = Color("#D7B45A") if lot.special_id in ["loja_conecta", "base_predio"] else c.lightened(0.1)
 		fill.call((lot.rect as Rect2).grow(-0.4), c)
-	# Pátios murados: piso, construções e muro
+	# Quadras com plano: muro, piso e construções
 	for y in layout.yards:
-		fill.call(y.inner, C_BUILDING.darkened(0.25))
-		fill.call(y.inner.grow(-0.8), C_SIDEWALK.darkened(0.12))
+		if y.walled():
+			fill.call(y.inner, C_BUILDING.darkened(0.25))
+			fill.call(y.inner.grow(-0.8), C_SIDEWALK.darkened(0.12))
+		elif y.plan.has("map"):
+			fill.call(y.inner, Util.color(String(y.plan.map)))
 		for s in y.shapes:
 			fill.call(s.rect, s.color)
 	# Comunidade: caminhos e casas

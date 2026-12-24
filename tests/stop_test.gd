@@ -80,8 +80,8 @@ func _costumes() -> void:
 	traffic.restart()
 	var l: RoadNetwork.Lane = null
 	for o in traffic.net.lanes:
-		if o.junction == null and o.open and o.edge == 0 and (l == null or o.length > l.length):
-			l = o
+		if o.junction == null and o.open and o.edge == 0 and o.length < 200.0 and (l == null or o.length > l.length):
+			l = o                                  # (a via do túnel é comprida demais: o carro nasceria longe do jogador)
 	player.teleport(l.at(l.length * 0.5) + Vector3(0, 0.2, 8.0), 0.0)
 	traffic.restart()
 	await _seconds(0.2)

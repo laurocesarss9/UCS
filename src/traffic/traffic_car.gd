@@ -868,7 +868,7 @@ func _signal() -> void:
 	elif trip != null and trip.blinker != 0:
 		blinker = trip.blinker
 	var on := FleetCar.DRIVER | Vehicle.Light.ON
-	var lit := traffic.dark and habit != Motorist.Habit.NO_LIGHTS
+	var lit := (traffic.dark or lane.in_tunnel(s)) and habit != Motorist.Habit.NO_LIGHTS
 	if lit:
 		on |= Vehicle.Light.HEAD
 	if habit == Motorist.Habit.DEAD_LAMP:

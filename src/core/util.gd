@@ -114,6 +114,24 @@ static func truthy(v: Variant) -> bool:
 	return true
 
 
+## O que sobra de um retângulo tirando dele os outros, em pedaços que não se sobrepõem.
+static func rect_minus(r: Rect2, holes: Array[Rect2]) -> Array[Rect2]:
+	var out: Array[Rect2] = [r]
+	for h in holes:
+		var left: Array[Rect2] = []
+		for p in out:
+			var c := p.intersection(h)
+			if c.size.x < 0.01 or c.size.y < 0.01:
+				left.append(p)
+				continue
+			for q: Rect2 in [Rect2(p.position, Vector2(p.size.x, c.position.y - p.position.y)), Rect2(p.position.x, c.end.y, p.size.x, p.end.y - c.end.y),
+					Rect2(p.position.x, c.position.y, c.position.x - p.position.x, c.size.y), Rect2(c.end.x, c.position.y, p.end.x - c.end.x, c.size.y)]:
+				if q.size.x > 0.01 and q.size.y > 0.01:
+					left.append(q)
+		out = left
+	return out
+
+
 ## Gerador aleatório determinístico pela posição: o resultado não depende da ordem em que os
 ## objetos são construídos (necessário para montar células do mapa em qualquer ordem).
 static func pos_rng(p: Vector3, salt: int = 0) -> RandomNumberGenerator:

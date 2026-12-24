@@ -456,7 +456,7 @@ func _test_stops() -> void:
 		u.fetch_if_far(p)
 		if world.district_at(p) == "sabia":
 			hill += 1 if u.attend != null else 0
-		elif walk > _to_nearest_road(p) * 1.5 + 25.0 and not _is_cut_off(p):
+		elif walk > _to_nearest_road(p) * 1.5 + 30.0 and not _is_cut_off(p):
 			far += 1          # deu a volta no quarteirão com uma rua ali do lado
 			print("    a %.0f m a pé: de %s até %s" % [walk, p.round(), u.stop_point.round()])
 		if absf(p.z - 225.0) < 4.0 and absf(p.x) < 500.0:

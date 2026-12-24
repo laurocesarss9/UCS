@@ -111,7 +111,7 @@ func _step_out() -> void:
 	npc.person_seed = person.seed
 	npc.busy_by = self
 	var at := _wreck.door_point(0)
-	at.y = director.layout.surface_height(at.x, at.z)
+	at.y = director.layout.floor_at(at)
 	var side := signf(_wreck.to_local(at).x)
 	npc.place(at, CityLayout.yaw_from_dir(_wreck.global_transform.basis.x * side))
 	_wreck.swing_door(0)
@@ -121,7 +121,7 @@ func _step_out() -> void:
 	var spot := at
 	for z: float in [signf(local.z) * _wreck.dims.z * 0.34, signf(local.z) * _wreck.dims.z * 0.18]:
 		var p := _wreck.global_transform * Vector3((_wreck.dims.x * 0.5 + 0.6) * side, 0.0, z)
-		p.y = director.layout.surface_height(p.x, p.z)
+		p.y = director.layout.floor_at(p)
 		if npc.fits_at(p):
 			spot = p
 			break

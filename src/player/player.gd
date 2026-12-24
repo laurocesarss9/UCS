@@ -457,7 +457,7 @@ func _on_footstep(_left: bool) -> void:
 	var layout: CityLayout = WorldRegistry.layout
 	if layout != null:
 		var p := global_position
-		if layout.is_carriageway(p.x, p.z):
+		if layout.is_road(p):
 			surface = "asfalto"
 		elif p.z > float(layout.coast.get("calcadao_z", [220, 230])[1]) + 0.5 and p.y < 0.5:
 			surface = "areia"

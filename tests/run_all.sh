@@ -94,11 +94,12 @@ teste confronto_reacoes      combat _stun _breaks_free _worsen _pickup _walk_awa
 teste chamados_assalto       calls assalto
 teste capitulo_operacao      chapter _doors _story _talked _silent
 teste chamados_ajuda         calls mal_subito ronda promessa
-teste veiculos_passeio       vehicle _malha _passeio
+teste veiculos_passeio       vehicle _malha _passeio _tunel
 teste veiculos_uso           vehicle _entrar _descer _tamanhos _batida _estacionados _empurrao _interrompido _salvar
 teste veiculos_gente         vehicle _desvio _contorno _socorro _fuga _assalto _rota
 teste transito_reacao        traffic _quase _batida _fuga _a_caminho _imprudente _sirene _estreita _cruzamento _fila _apertado _ziper _tiro _atropelado
 teste transito_fluxo         traffic _sinais _fluxo _madrugada _travessia _na_frente
+teste transito_porto         traffic _porto _andares
 teste onibus_linhas          bus _mapa _volta _contorno _agenda
 teste onibus_paradas         bus _parada _regresso _escala _acidente
 teste apoio_viagem           support _chega _leva _ambulancia _esquerda _sem_volta

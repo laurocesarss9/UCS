@@ -7,6 +7,8 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 #include "res://shaders/lamps.gdshaderinc"
 
 global uniform float wetness;
+// 1 no material "tunnel_ground": dentro do túnel, sem chuva, com as lâmpadas de lá.
+uniform float buried = 0.0;
 
 varying vec3 v_wpos;
 varying float v_up;
@@ -143,7 +145,7 @@ void fragment() {
 
 	// Chuva: escurece, aumenta reflexo e forma poças em superfícies planas
 	float flat_ground = smoothstep(0.85, 0.98, v_up);
-	float wet = wetness * (1.0 - indoor);
+	float wet = wetness * (1.0 - indoor) * (1.0 - buried);
 	float puddle = smoothstep(0.55, 0.62, fbm3(p * 0.11 + 3.0)) * puddle_ok * flat_ground * smoothstep(0.35, 0.9, wet);
 	col *= 1.0 - wet * 0.35;
 	rough = mix(rough, rough * 0.45, wet);
@@ -152,8 +154,9 @@ void fragment() {
 	spec = mix(spec, 0.6, max(wet * 0.5, puddle));
 
 	ALBEDO = paint_out(col);
-	AO = 1.0 - indoor * INDOOR_SHADE;
-	EMISSION = ALBEDO * mix(lamp_fill(v_wpos, length(VERTEX)) * (1.0 + wet * 0.5), indoor_fill(), indoor);
+	vec4 lamp = buried > 0.5 ? shelter_light(v_wpos, length(VERTEX)) : vec4(lamp_light(v_wpos, length(VERTEX)), 0.0);
+	AO = min(1.0 - indoor * INDOOR_SHADE, sky_left(lamp.a, 0.0));
+	EMISSION = ALBEDO * mix(light_out(lamp.rgb) * (1.0 + wet * 0.5), indoor_fill(), indoor);
 	ROUGHNESS = rough;
 	SPECULAR = spec;
 }

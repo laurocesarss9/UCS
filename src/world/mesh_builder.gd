@@ -22,6 +22,8 @@ const STYLE_ROOF_TILE := 10
 const STYLE_PLAIN := 11
 ## Parede interna (lisa, sem chuva nem sujeira, recebe pouca luz do céu).
 const STYLE_INDOOR := 12
+## Tijolo à vista (armazéns do porto), na cor do vértice.
+const STYLE_BRICK := 13
 
 # Tipos de piso (shaders/ground.gdshader)
 const G_ASPHALT := 0

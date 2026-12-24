@@ -59,12 +59,21 @@ class Lane:
 	var blind := false                       # rua sem volta: o trânsito não entra, só quem vai parar nela
 	var edge := 0                            # −1 nasce na borda do mapa, 1 acaba nela
 	var goes_on := true                      # dá para seguir por ela sem nunca sair do mapa
+	var tunnels: Array[Vector2] = []         # trechos dela dentro de um túnel: (entra, sai)
 
 	func at(s: float) -> Vector3:
 		var i := _seg(s)
 		var a := cum[i]
 		var b := cum[i + 1]
 		return pts[i].lerp(pts[i + 1], clampf((s - a) / maxf(b - a, 0.001), 0.0, 1.0))
+
+	func in_tunnel(s: float) -> bool:
+		return tunnels.any(func(t: Vector2) -> bool: return s > t.x and s < t.y)
+
+	## O nome da rua em que se está ao entrar por ela.
+	func street() -> String:
+		var way: RoadWay = road.get("way")
+		return way.name_at(way.project(pts[0])) if way != null else String(road.get("name", ""))
 
 	func heading(s: float) -> Vector3:
 		var i := _seg(s)
@@ -221,7 +230,7 @@ func _link(layout: CityLayout, rd: Dictionary, a: float, b: float) -> void:
 		var j0 := _junction_at(Vector2(start.x, start.z) - Vector2(dir.x, dir.z))
 		var j1 := _junction_at(Vector2(end.x, end.z) + Vector2(dir.x, dir.z))
 		var edge := 0
-		var inside := layout.bounds.grow(-45.0)
+		var inside := layout.regions[int(rd.get("region", 0))].bounds.grow(-45.0)
 		if j0 == null and not inside.has_point(Vector2(start.x, start.z)):
 			edge = -1
 		elif j1 == null and not inside.has_point(Vector2(end.x, end.z)):
@@ -246,7 +255,11 @@ func _link_way(w: RoadWay) -> void:
 		var gaps := [START_OFF if j0 != null else 0.0, STOP_BACK if j1 != null else 0.0]
 		var from: float = gaps[0] if sgn > 0.0 else gaps[1]
 		var to: float = w.length - (gaps[1] if sgn > 0.0 else gaps[0])
+		var made := lanes.size()
 		_abreast(w.road, j0, j1, 0, func(off: float) -> PackedVector3Array: return w.line(sgn, off, from, to), w.marks(sgn, from, to))
+		for span in w.spans(RoadWay.Part.TUNNEL):
+			for l: Lane in lanes.slice(made):
+				l.tunnels.append(Vector2(span.x - from, span.y - from) if sgn > 0.0 else Vector2(to - span.y, to - span.x))
 
 
 ## Cria as faixas de um sentido, lado a lado. `line`: (metros à direita do meio da rua) → por onde ela passa; `marks`: as

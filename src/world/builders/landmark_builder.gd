@@ -404,13 +404,15 @@ static func _far_city(layout: CityLayout, batcher: CellBatcher, parent: Node3D) 
 	var y := -0.25
 	var big := 5200.0
 	var col := Color(0.0, 0.35, 0.3, 0.0)
+	var bay := layout.terrain.bay_x(ext.position.y)                 # a terra acaba na margem da baía, a leste
 	var strips := [
-		Rect2(-big, -big, big * 2.0, big - absf(ext.position.y)),
+		Rect2(-big, -big, big + minf(bay, big), big - absf(ext.position.y)),
 		Rect2(-big, ext.position.y, big - absf(ext.position.x), 250.0 - ext.position.y),
-		Rect2(ext.end.x, ext.position.y, big - ext.end.x, -260.0 - ext.position.y),
 	]
 	for r: Rect2 in strips:
 		land.add_floor(r.position.x, r.position.y, r.end.x, r.end.y, y, col, Vector2.ZERO)
+	if bay < big:
+		land.add_wall(Vector2(bay, -big), Vector2(bay, ext.position.y), -6.0, y, 0.0, Color(0.0, 0.0, 0.0, 1.0), Vector2.ZERO, Vector3.RIGHT)
 	var mi := land.to_instance(Materials.get_material("terrain"), "TerraDistante", false)
 	if mi != null:
 		parent.add_child(mi)
@@ -420,7 +422,7 @@ static func _far_city(layout: CityLayout, batcher: CellBatcher, parent: Node3D) 
 		{"rect": Rect2(-1240, -620, 600, 820), "h": [12.0, 42.0], "styles": [MeshBuilder.STYLE_RES_MODERN, MeshBuilder.STYLE_RES_COMMERCIAL], "palette": "zona_sul"},
 		{"rect": Rect2(560, -1000, 700, 520), "h": [10.0, 38.0], "styles": [MeshBuilder.STYLE_RES_MODERN, MeshBuilder.STYLE_OFFICE], "palette": "zona_sul"},
 	]
-	var bounds := layout.bounds.grow(18.0)
+	var bounds := layout.regions[0].bounds.grow(18.0)
 	var count := 0
 	for reg: Dictionary in regions:
 		var rr: Rect2 = reg.rect
@@ -462,9 +464,13 @@ static func _far_city(layout: CityLayout, batcher: CellBatcher, parent: Node3D) 
 				var styles: Array = reg.styles
 				var style: int = styles[rng.randi() % styles.size()]
 				var wall := Util.color(palette[rng.randi() % palette.size()])
+				var look := rng.randf() * 100.0
+				# por último, para o sorteio dos outros prédios não mudar quando o mapa cresce
+				if r.end.x > layout.terrain.bay_x(c.y) - 12.0 or layout.regions.slice(1).any(func(o: CityLayout.Region) -> bool:
+						return o.bounds.grow(18.0).intersects(r)):
+					continue
 				var f := batcher.mb("facade", Vector3(c.x, 0, c.y))
-				f.add_building(r.position.x, r.position.y, r.end.x, r.end.y, base - 0.3, base + hgt, base, wall,
-					rng.randf() * 100.0, style)
+				f.add_building(r.position.x, r.position.y, r.end.x, r.end.y, base - 0.3, base + hgt, base, wall, look, style)
 				count += 1
 			gx += cell
 	return count

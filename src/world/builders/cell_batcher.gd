@@ -8,12 +8,13 @@ extends RefCounted
 ## de fundo (streaming de células, ver CellStreamer).
 
 const CELL := 128.0
+const TUNNEL_LAYER := 4                  # camada visual do que está dentro de um túnel (1 é a de tudo, 2 a dos rostos)
 
 ## Alcance de visibilidade (0 = sempre) e sombras por material. O alcance conta do meio da célula, que
 ## pode estar a 90 m do que ela tem de mais perto. "fixed": alcance que não muda com o perfil de
 ## qualidade. Um grupo "nome@id" usa a configuração de "nome" e vira uma malha própria (ex.:
 ## "interior@padaria_12": a mobília de cada loja some sozinha a 60 m). "indoor": tetos e mobília de
-## interiores na camada base (material "interior", sem alcance).
+## interiores na camada base (material "interior", sem alcance). "layers": camada visual própria (o sol não acende a dos túneis).
 const MATERIAL_CFG := {
 	"facade": {"range": 0.0, "shadow": true},
 	"ground": {"range": 0.0, "shadow": false},
@@ -23,6 +24,9 @@ const MATERIAL_CFG := {
 	"wires": {"range": 200.0, "shadow": false, "material": "prop", "fixed": true},
 	"interior": {"range": 60.0, "shadow": false, "fixed": true},
 	"indoor": {"range": 0.0, "shadow": false, "material": "interior"},
+	"tunnel_ground": {"range": 0.0, "shadow": false, "layers": TUNNEL_LAYER},
+	"tunnel_facade": {"range": 0.0, "shadow": false, "layers": TUNNEL_LAYER},
+	"tunnel_prop": {"range": 0.0, "shadow": false, "layers": TUNNEL_LAYER},
 }
 
 ## Modo célula única: toda a geometria vai para o mesmo grupo (montagem de uma célula de detalhe).
@@ -121,6 +125,7 @@ static func configure_instance(mi: MeshInstance3D, mat: String, range_scale: flo
 	var cfg := cfg_for(mat)
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if cfg.get("shadow", true) \
 		else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.layers = int(cfg.get("layers", 1))
 	var r := float(cfg.get("range", 0.0)) * (1.0 if cfg.get("fixed", false) else range_scale)
 	if r > 0.0:
 		mi.visibility_range_end = r

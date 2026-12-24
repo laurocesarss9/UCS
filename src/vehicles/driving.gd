@@ -28,6 +28,8 @@ var _steer := 0.0
 var _hints_left := 3
 var _door := -1
 var _view := DriveCamera.View.NEAR
+var _in_tunnel := false
+var _lit_by_tunnel := false
 
 
 func setup(p: Player, cam: CameraRig, pd: PoliceDirector) -> void:
@@ -103,6 +105,8 @@ func _take_wheel() -> void:
 	AudioManager.play_sfx_3d("carro_porta", car.door_point(0), -4.0)
 	car.set_engine(true)
 	car.headlights = TimeOfDay.night > 0.35
+	_in_tunnel = false
+	_lit_by_tunnel = false
 	car.release()
 	player.set_control(true)
 	hint_t = HINT_TIME if _hints_left > 0 else 0.0
@@ -233,6 +237,7 @@ func _show_driver(head: bool, body: bool) -> void:
 
 func _drive(delta: float) -> void:
 	hint_t = maxf(0.0, hint_t - delta)
+	_tunnel_lights()
 	var inside := camera_rig.drive.is_cabin() and camera_rig.mode == "follow"
 	_show_driver(not inside, not (inside and camera_rig.drive.is_facing_back()))
 	if police.partner.is_sitting_down() and absf(car.speed) < 3.0:
@@ -275,7 +280,22 @@ func _unhandled_input(event: InputEvent) -> void:
 		_view = camera_rig.drive.view
 	elif event.is_action_pressed("drive_lights"):
 		car.headlights = not car.headlights
+		_lit_by_tunnel = false
 		AudioManager.play_ui("hover")
+
+
+## No túnel o farol acende sozinho; na saída, se foi o túnel que acendeu, volta a ser como estava.
+func _tunnel_lights() -> void:
+	var inside: bool = WorldRegistry.layout != null and WorldRegistry.layout.cover_at(car.global_position) > 0.0
+	if inside == _in_tunnel:
+		return
+	_in_tunnel = inside
+	if inside and not car.headlights:
+		car.headlights = true
+		_lit_by_tunnel = true
+	elif not inside and _lit_by_tunnel:
+		car.headlights = TimeOfDay.night > 0.35
+		_lit_by_tunnel = false
 
 
 ## Batida: quem dirige também sente.

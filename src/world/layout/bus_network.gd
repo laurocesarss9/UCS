@@ -225,7 +225,7 @@ func _in_the_way(layout: CityLayout, st: Stop, door: float, curb: float) -> Arra
 	var out: Array = []
 	for entry: Array in [["tree", layout.trees], ["lamp", layout.lamps], ["", layout.props]]:
 		for it: Dictionary in entry[1]:
-			if is_same(it, st.prop):
+			if is_same(it, st.prop) or it.has("raised"):
 				continue
 			var p: Vector3 = it.pos - o
 			var u := p.dot(l.dir)

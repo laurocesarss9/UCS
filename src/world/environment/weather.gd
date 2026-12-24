@@ -28,7 +28,7 @@ var sun_factor := 1.0
 var wetness := 0.0
 var flash := 0.0
 
-## Quanto o chão está molhado agora (aderência dos pneus), para quem não conhece a cena.
+## Quanto o chão da rua está molhado agora, para quem não conhece a cena. Num ponto certo, wet_at.
 static var ground_wet := 0.0
 
 var _target: Dictionary = PRESETS["limpo"]
@@ -63,6 +63,24 @@ func set_weather(id: String, transition_seconds: float = 20.0) -> void:
 		sun_factor = _target.sun
 		wetness = maxf(wetness, rain * 0.9)
 	EventBus.weather_changed.emit(id)
+
+
+## Quanto o chão está molhado em `p` (aderência e som dos pneus): dentro do túnel, a chuva não entra.
+static func wet_at(p: Vector3) -> float:
+	if ground_wet < 0.01 or WorldRegistry.layout == null:
+		return ground_wet
+	return ground_wet * (1.0 - (WorldRegistry.layout as CityLayout).cover_at(p))
+
+
+## O que segura a chuva: caixas {xf, size} em que os pingos param (WayLayout.roofs).
+func set_roofs(roofs: Array[Dictionary]) -> void:
+	if _rain_fx == null:
+		return
+	for r in roofs:
+		var box := GPUParticlesCollisionBox3D.new()
+		box.size = r.size
+		box.transform = r.xf
+		add_child(box)
 
 
 func label() -> String:
@@ -144,6 +162,7 @@ func _make_rain(amount: int) -> GPUParticles3D:
 	pm.initial_velocity_min = 15.0
 	pm.initial_velocity_max = 19.0
 	pm.gravity = Vector3(0, -9.8, 0)
+	pm.collision_mode = ParticleProcessMaterial.COLLISION_HIDE_ON_CONTACT
 	p.process_material = pm
 	var quad := QuadMesh.new()
 	quad.size = Vector2(0.018, 0.62)

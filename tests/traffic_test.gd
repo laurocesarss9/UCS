@@ -5,7 +5,7 @@ extends "res://tests/game_test.gd"
 ## O fluxo é simulado sem esperar os quadros (Traffic.advance direto): minutos de cidade em segundos.
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/traffic_test.tscn [-- _fluxo minutos=3 carros=54 vezes=5 semente=100 ...]
 
-const CASES := ["_sinais", "_fluxo", "_madrugada", "_travessia", "_na_frente", "_quase", "_batida", "_fuga", "_a_caminho",
+const CASES := ["_sinais", "_fluxo", "_porto", "_andares", "_madrugada", "_travessia", "_na_frente", "_quase", "_batida", "_fuga", "_a_caminho",
 	"_imprudente", "_sirene", "_estreita", "_cruzamento", "_fila", "_apertado", "_ziper", "_tiro", "_atropelado"]
 const STEP := 1.0 / 60.0
 
@@ -62,7 +62,7 @@ class Watch:
 		for i in traffic.cars.size():
 			var a := traffic.cars[i]
 			var p := a.position()
-			if a.lane.edge == 0 and not layout.is_carriageway(p.x, p.z) and off.size() < 20:
+			if a.lane.edge == 0 and not layout.is_road(p) and off.size() < 20:
 				off.append("carro %d em %s" % [a.number, p])
 			for k in range(i + 1, traffic.cars.size()):
 				var b := traffic.cars[k]
@@ -164,6 +164,46 @@ func _light_over(w: Crosswalks.Walk) -> int:
 func _fluxo() -> void:
 	for at: Vector3 in [Vector3(-178, 0.2, 20), Vector3(-240, 0.2, -140), Vector3(-200, 0.2, 226)]:
 		await _simulate(at, 17.5, minutes)
+
+
+## No Porto Novo: na boca do túnel, no meio das ruas de mão única e na avenida do cais, onde o elevado chega.
+func _porto() -> void:
+	for at: Vector3 in [Vector3(475.4, 0.3, -172), Vector3(609, 0.2, -471), Vector3(905, 0.2, -530)]:
+		await _simulate(at, 17.5, minutes)
+
+
+## Rua embaixo do elevado e pista em cima dele: gente parada numa não segura os carros da outra.
+func _andares() -> void:
+	var way := world.layout.ways[0]
+	var on_deck := way.at(way.project(Vector3(600, 7.6, -510)), 2.05)
+	for up: bool in [true, false]:
+		player.teleport(Vector3(on_deck.x - 22.0, 0.2, on_deck.z - 14.0), 0.0)
+		await _seconds(0.4)
+		for c in traffic.cars.duplicate():
+			traffic.drop(c)
+		traffic.enabled = false
+		player.global_position = on_deck + Vector3(0, 0.05, 0) if up else Vector3(on_deck.x, 0.05, on_deck.z)
+		player.reset_physics_interpolation()
+		await _seconds(0.3)
+		var gone := {}
+		for where: Vector3 in [on_deck, Vector3(on_deck.x, 0.0, on_deck.z)]:
+			var hit := traffic.net.nearest(where)
+			var l: RoadNetwork.Lane = hit.lane
+			_check(absf(l.at(hit.s).y - where.y) < 0.5, "a faixa mais perto de %s é a do outro andar" % where)
+			var c := traffic.spawn("sedan", l, float(hit.s) - 32.0)
+			if not _check(c != null, "não surgiu carro em %s" % where):
+				continue
+			c.v = 6.0
+			gone[c] = where
+		await _seconds(9.0)
+		for c: TrafficCar in gone:
+			var same := absf((gone[c] as Vector3).y - player.global_position.y) < 2.0
+			var gap := c.mover.gap(player.global_position)
+			var past := c.mover.local(player.global_position).y < 0.0 or c.lane.junction != null
+			_check(same != past, "Ventura %s, carro %s: %s (a %.1f m)" % ["em cima" if up else "embaixo", "de cima" if (gone[c] as Vector3).y > 3.0 else "de baixo",
+				"passou" if past else "parou", gap])
+			_check(not same or gap > 0.4, "encostou em Ventura")
+		traffic.enabled = true
 
 
 func _madrugada() -> void:

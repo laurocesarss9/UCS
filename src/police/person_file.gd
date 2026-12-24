@@ -9,6 +9,7 @@ extends RefCounted
 ## entram na conta (tests/police_test confere trocando a aparência e o bairro da mesma semente).
 
 const DATA_PATH := "res://data/police/pessoas.json"
+const MASCULINE := ["Beco", "Largo", "Morro", "Túnel", "Elevado"]        # "no Largo", mas "na Rua"
 
 static var _data: Dictionary = {}
 
@@ -174,8 +175,16 @@ func _some_street(layout: CityLayout) -> String:
 	return String(pick(names, seed, "rua")) if not names.is_empty() else "Rua das Amendoeiras"
 
 
-## Nome da rua mais próxima de um ponto.
+## "na Rua do Café", "no Elevado Mestre Quirino". `prep`: "n" (em) ou "d" (de).
+static func in_street(street: String, prep: String = "n") -> String:
+	return prep + ("o " if street.get_slice(" ", 0) in MASCULINE else "a ") + street
+
+
+## Nome da rua mais próxima de um ponto, ou da via por trajeto em que ele está.
 static func street_near(layout: CityLayout, p: Vector3) -> String:
+	var way := layout.way_at(p)
+	if way != null:
+		return way.name_at(way.locate(p.x, p.z).x)
 	var best := "Rua das Amendoeiras"
 	var best_d := INF
 	var q := Vector2(p.x, p.z)

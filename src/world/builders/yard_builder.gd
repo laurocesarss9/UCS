@@ -11,12 +11,15 @@ const C_DARK := Color(0.13, 0.13, 0.14, Materials.K_MATTE)
 static func build(layout: CityLayout, batcher: CellBatcher) -> Dictionary:
 	var stats := {"patios": 0, "objetos": 0}
 	for yard in layout.yards:
-		_wall_trim(batcher, yard)
-		_warehouse(layout, batcher, yard)
-		_office(layout, batcher, yard)
+		if yard.walled():
+			_wall_trim(batcher, yard)
+		for w: Dictionary in yard.sheds():
+			_warehouse(layout, batcher, yard, w)
+		if yard.plan.has("office"):
+			_office(layout, batcher, yard)
 		if yard.plan.has("crane"):
 			_crane(batcher, yard)
-		for it: Dictionary in yard.plan.items:
+		for it: Dictionary in yard.plan.get("items", []):
 			YardProps.build(batcher, yard, it)
 			if it.has("id"):
 				layout.anchors["%s:%s" % [yard.id, it.id]] = Transform3D(Basis(Vector3.UP, deg_to_rad(float(it.get("yaw", 0.0)))),
@@ -49,7 +52,7 @@ static func _wall_trim(b: CellBatcher, yard: YardLayout) -> void:
 			if bool(w.get("wire", false)):
 				_wire(b, p0 - out * 0.11, p1 - out * 0.11, top, out)
 	# pilares nos vãos dos portões
-	for g: Dictionary in yard.plan.gates:
+	for g: Dictionary in yard.gates():
 		var out: Vector2 = YardLayout.SIDES[String(g.side)].out
 		var along := Vector2(absf(out.y), absf(out.x))
 		var c := yard.on_side(String(g.side), float(g.at)) - out * 0.11
@@ -62,7 +65,9 @@ static func _wall_trim(b: CellBatcher, yard: YardLayout) -> void:
 			var size := Vector3(t, h, t)
 			b.mb("prop", center).add_box(center - size * 0.5, center + size * 0.5, YardProps.paint(Util.color(String(w.color)).darkened(0.12), Materials.K_MATTE))
 			b.box_shape(center, size)
-		if tall:
+		if String(g.get("kind", "")) == "vao" and tall:
+			pass
+		elif tall:
 			_gate_track(b, yard, c, along, out, float(g.width))
 		else:
 			# verga por cima da porta: o muro continua
@@ -104,8 +109,7 @@ static func _wire(b: CellBatcher, a: Vector2, z: Vector2, y: float, out: Vector2
 
 ## Galpão aberto para o sul: base de alvenaria, telha ondulada por cima, tesouras de aço e telhado
 ## de duas águas com faixas translúcidas.
-static func _warehouse(layout: CityLayout, b: CellBatcher, yard: YardLayout) -> void:
-	var w: Dictionary = yard.plan.warehouse
+static func _warehouse(layout: CityLayout, b: CellBatcher, yard: YardLayout, w: Dictionary) -> void:
 	var r := yard.rect_of(w.rect)
 	var g := yard.ground
 	var x0 := r.position.x
@@ -177,7 +181,7 @@ static func _warehouse(layout: CityLayout, b: CellBatcher, yard: YardLayout) -> 
 				m.add_cylinder(Vector3(lx, y, lz), 0.3, 0.08, 0.3, 10, Color(0.2, 0.32, 0.28, Materials.K_PLASTIC))
 				m.add_cylinder(Vector3(lx, y - 0.02, lz), 0.2, 0.2, 0.02, 10, Color(1.0, 0.94, 0.8, Materials.K_EMISSIVE), Vector2(5.0, 2.2), true, true)
 	m.add_box(Vector3(x0, g + h - 0.18, z1 - 0.2), Vector3(x1, g + h + 0.06, z1 - 0.02), steel, Vector2.ZERO, true)
-	layout.anchors[yard.id + ":galpao"] = Transform3D(Basis.IDENTITY, Vector3(c3.x, g, c3.z))
+	layout.anchors["%s:%s" % [yard.id, w.get("id", "galpao")]] = Transform3D(Basis.IDENTITY, Vector3(c3.x, g, c3.z))
 
 
 ## Duas águas de telha ondulada com beiral; uma telha translúcida a cada poucas.

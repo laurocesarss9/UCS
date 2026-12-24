@@ -53,7 +53,7 @@ func _text(v: Variant) -> String:
 		TYPE_DICTIONARY:
 			var out := "{"
 			for k: Variant in v:
-				if not (str(k) in ["index", "block", "lot", "shop_index", "lot_index", "region"]):       # posições nas listas, que podem andar
+				if not (str(k) in ["index", "block", "lot", "shop_index", "lot_index", "junction", "region"]):       # posições nas listas, que podem andar
 					out += "%s:%s " % [k, _text(v[k])]
 			return out + "}"
 		TYPE_ARRAY, TYPE_PACKED_VECTOR2_ARRAY, TYPE_PACKED_VECTOR3_ARRAY, TYPE_PACKED_FLOAT32_ARRAY:

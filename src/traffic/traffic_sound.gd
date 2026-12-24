@@ -139,6 +139,7 @@ func _play(v: Voice, ear: Vector3, delta: float) -> void:
 	v.motor.global_position = at
 	v.motor.pitch_scale = clampf(v.rpm / RECORDED * (0.62 if v.heavy else 1.0) * shift, 0.3, 2.4)
 	v.motor.volume_db = linear_to_db(maxf(v.k * lerpf(0.2, 0.5, pull) * (1.7 if v.heavy else 1.0), 0.001))
+	var wet := Weather.wet_at(at)
 	v.roll.global_position = at
-	v.roll.pitch_scale = clampf((0.6 + c.v / 38.0) * (1.0 + Weather.ground_wet * 0.25) * shift, 0.4, 2.0)
-	v.roll.volume_db = linear_to_db(maxf(v.k * clampf(c.v / 24.0, 0.0, 1.0) * (0.5 + Weather.ground_wet * 0.35), 0.001))
+	v.roll.pitch_scale = clampf((0.6 + c.v / 38.0) * (1.0 + wet * 0.25) * shift, 0.4, 2.0)
+	v.roll.volume_db = linear_to_db(maxf(v.k * clampf(c.v / 24.0, 0.0, 1.0) * (0.5 + wet * 0.35), 0.001))

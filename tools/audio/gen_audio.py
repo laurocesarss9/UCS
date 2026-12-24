@@ -463,6 +463,28 @@ def amb_chuva():
     return rms_normalize(x, -18.0)
 
 
+def amb_tunel():
+    dur = 18.0
+    n = int(dur * SR)
+    t = np.arange(n) / SR
+    # o ar parado do túnel: ronco grave que cresce e some, com a ressonância da abóbada
+    x = lowpass(pink(n), 150, 2) * periodic_env(n, 2, 0.35)
+    x += bandpass(pink(n), 95, 210) * 0.5 * periodic_env(n, 3, 0.6, 0.7)
+    # os ventiladores do teto: o tom das pás e o chiado do ar
+    for k, amp in ((1, 0.03), (2, 0.018), (3, 0.008)):
+        f = round(97.0 * k * dur) / dur                       # número inteiro de voltas: o laço emenda
+        x += np.sin(2 * np.pi * f * t + k) * amp * (0.8 + 0.2 * np.sin(2 * np.pi * (3 / dur) * t))
+    x += bandpass(pink(n), 700, 2400) * 0.05
+    # carros longe, um atrás do outro, com o rastro comprido que o túnel dá
+    for _ in range(5):
+        st = int(RNG.uniform(0, dur) * SR)
+        ln = int(RNG.uniform(5.0, 8.0) * SR)
+        tt = np.linspace(-1, 1.6, ln)
+        e = np.where(tt < 0, np.exp(-(tt * 2.6) ** 2), np.exp(-tt * 1.9)) * np.clip((1.6 - tt) / 0.5, 0, 1)
+        add_at(x, bandpass(noise(ln), 90, 620) * e * RNG.uniform(0.2, 0.4), st, wrap=True)
+    return rms_normalize(x, -20.0)
+
+
 # ---------------------------------------------------------------- música (original)
 NOTE = {"C": 0, "C#": 1, "D": 2, "D#": 3, "E": 4, "F": 5, "F#": 6, "G": 7, "G#": 8, "A": 9, "A#": 10, "B": 11}
 
@@ -1143,6 +1165,7 @@ CATALOG = {
     "amb_morro": (amb_morro, False),
     "amb_noite": (amb_noite, False),
     "amb_chuva": (amb_chuva, False),
+    "amb_tunel": (amb_tunel, False),
     "music_tema_prologo": (tema_prologo, True),
     "music_tema_menu": (tema_menu, True),
     "music_perseguicao": (tema_perseguicao, True),

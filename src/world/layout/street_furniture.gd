@@ -31,7 +31,7 @@ static func populate(layout: CityLayout) -> void:
 					_praca_block(layout, blk)
 				"praca_small":
 					_largo_block(layout, blk)
-				"patio":
+				"patio", "plano":
 					yard = YardLayout.place(layout, blk)
 			for s in 4:
 				var rd := _faces_road(layout, blk, _side(blk, s))
@@ -41,6 +41,7 @@ static func populate(layout: CityLayout) -> void:
 					_block_edge(layout, blk, s, rd)
 			if yard != null:
 				yard.clear_curb(layout)
+				PlanLayout.place(layout, yard, blk)
 			_walk_loop(layout, blk)
 		for side in later:
 			if int(side[2].region) == reg.index:
@@ -50,6 +51,7 @@ static func populate(layout: CityLayout) -> void:
 			_coast(layout)
 		_fixed_props(layout, reg)
 	_clear_fixed_cars(layout)
+	_way_ends(layout)
 
 
 # --- Lados das quadras -------------------------------------------------------------------------
@@ -103,8 +105,9 @@ static func _block_edge(layout: CityLayout, blk: Dictionary, s: int, rd: Diction
 	var out: Vector2 = sd.out
 	var length: float = sd.len
 	if rd.is_empty():
-		layout.walls.append({"a": a, "b": sd.b, "y0": y - 0.3, "y1": y + 2.2, "kind": "muro",
-			"normal": out})
+		if not (YardLayout.plan_of(blk).get("sides", {}) as Dictionary).has("nesw"[s]):       # o plano cuida deste lado
+			layout.walls.append({"a": a, "b": sd.b, "y0": y - 0.3, "y1": y + 2.2, "kind": "muro",
+				"normal": out})
 		return
 	var special: String = blk.special
 	var yaw_out := CityLayout.yaw_from_dir(Vector3(out.x, 0, out.y))
@@ -158,11 +161,16 @@ static func _block_edge(layout: CityLayout, blk: Dictionary, s: int, rd: Diction
 			if _rng.randf() < 0.55:
 				var p := a + dir * tc + out * 1.15
 				var car := _make_car(Vector3(p.x, 0.0, p.y), yaw_car)
-				if RoadNetwork.parks(rd):
+				if RoadNetwork.parks(rd) and not _in_junction(layout, p):
 					layout.cars.append(car)
 			tc += 5.8
 	# Letreiros das lojas voltadas para este lado
 	_shop_signs(layout, blk, s, sd)
+
+
+## Cruzamento, ou a menos de um carro dele? Uma quadra comprida pode ter bocas de rua no meio do seu lado.
+static func _in_junction(layout: CityLayout, p: Vector2) -> bool:
+	return layout.streets.junctions.any(func(j: RoadNetwork.Junction) -> bool: return j.rect.grow(5.0).has_point(p))
 
 
 static func _make_car(pos: Vector3, yaw: float) -> Dictionary:
@@ -228,8 +236,69 @@ static func _walk_loop(layout: CityLayout, blk: Dictionary) -> void:
 	var pts := PackedVector3Array([
 		Vector3(r.position.x, y, r.position.y), Vector3(r.end.x, y, r.position.y),
 		Vector3(r.end.x, y, r.end.y), Vector3(r.position.x, y, r.end.y)])
-	layout.walk_loops.append({"points": pts, "closed": true, "district": blk.district, "block": int(blk.index),
+	var open := _open_loop(pts, layout.openings(blk.rect))
+	if YardLayout.plan_of(blk).has("walk"):                  # só alguns lados têm calçada
+		open = _some_sides(pts, String(YardLayout.plan_of(blk).walk))
+		if open.is_empty():
+			return
+	layout.walk_loops.append({"points": pts if open.is_empty() else open, "closed": open.is_empty(), "district": blk.district, "block": int(blk.index),
 		"width": clampf(float(Array(blk.sw).min()) - 2.2, 0.8, 1.4)})
+
+
+## A volta da quadra aberta onde a boca de uma via a corta: de um lado da boca até o outro (vazia se nenhuma a corta).
+static func _open_loop(pts: PackedVector3Array, holes: Array[Rect2]) -> PackedVector3Array:
+	for hole in holes:
+		var box := hole.grow(1.2)
+		for i in 4:
+			var a := pts[i]
+			var b := pts[(i + 1) % 4]
+			var d := (b - a).normalized()
+			var from := INF
+			var to := -INF
+			for s in ceili(a.distance_to(b) * 4.0):
+				var p := a + d * (s * 0.25)
+				if box.has_point(Vector2(p.x, p.z)):
+					from = minf(from, s * 0.25)
+					to = maxf(to, s * 0.25)
+			if from < to:
+				return PackedVector3Array([a + d * to, pts[(i + 1) % 4], pts[(i + 2) % 4], pts[(i + 3) % 4], a, a + d * from])
+	return PackedVector3Array()
+
+
+## A calçada só nos lados `sides` ("sw"…), que têm de ser vizinhos.
+static func _some_sides(pts: PackedVector3Array, sides: String) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	for i in 4:
+		if sides.contains("nesw"[i]) and not sides.contains("nesw"[(i + 3) % 4]):
+			out.append(pts[i])
+			for k in 3:
+				if not sides.contains("nesw"[(i + k) % 4]):
+					break
+				out.append(pts[(i + k + 1) % 4])
+			break
+	return out
+
+
+## Onde uma via por trajeto chega à rua: faixa de pedestres, se há calçada dos dois lados, e nada parado na boca.
+static func _way_ends(layout: CityLayout) -> void:
+	for w in layout.ways:
+		for s: float in [0.0, w.length]:
+			var out := w.heading(s) * (-1.0 if s == 0.0 else 1.0)
+			var right := Vector3(-out.z, 0.0, out.x)
+			var c := w.at(s) - out * 2.3
+			var sides := [c + right * (w.width * 0.5 + 1.5), c - right * (w.width * 0.5 + 1.5)]
+			if sides.all(func(p: Vector3) -> bool: return bool(layout.block_at(p.x, p.z).get("city", false))):
+				var size := Vector2(3.0, w.width - 0.8) if absf(out.x) > 0.5 else Vector2(w.width - 0.8, 3.0)
+				layout.crossings.append({"rect": Rect2(Vector2(c.x, c.z) - size * 0.5, size), "stripes_along": "z" if absf(out.x) > 0.5 else "x"})
+			var mouth := Rect2(c.x, c.z, 0.0, 0.0)
+			for p: Vector3 in [w.at(s, -w.width * 0.5) - out * 9.0, w.at(s, w.width * 0.5) - out * 9.0, w.at(s, -w.width * 0.5) + out * 4.0, w.at(s, w.width * 0.5) + out * 4.0]:
+				mouth = mouth.expand(Vector2(p.x, p.z))
+			mouth = mouth.grow(0.8)
+			for list: Array in [layout.lamps, layout.trees, layout.props, layout.cars]:
+				for i in range(list.size() - 1, -1, -1):
+					var p: Vector3 = list[i].pos
+					if mouth.has_point(Vector2(p.x, p.z)) and list[i].get("type", "") not in ["traffic_light", "street_sign"]:
+						list.remove_at(i)
 
 
 # --- Cruzamentos: faixas, semáforos, placas -----------------------------------------------------

@@ -431,7 +431,7 @@ func _walk_on() -> void:
 ## Ponto no chão, a partir do espaço do carro.
 func _ground(local: Vector3) -> Vector3:
 	var p := car.to_global(local)
-	p.y = director.layout.surface_height(p.x, p.z)
+	p.y = director.layout.floor_at(p)
 	return p
 
 

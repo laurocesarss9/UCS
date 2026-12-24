@@ -349,7 +349,7 @@ func _catch_up(delta: float) -> void:
 func _waits_on_curb() -> bool:
 	var a := npc.global_position
 	var b := player.global_position
-	return distance() < CURB and not director.layout.is_carriageway(a.x, a.z) and director.layout.is_carriageway(b.x, b.z)
+	return distance() < CURB and not director.layout.is_road(a) and director.layout.is_road(b)
 
 
 func _walk(delta: float) -> void:

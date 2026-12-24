@@ -50,6 +50,7 @@ func _ready() -> void:
 	_check(tot.lamps == layout.lamps.size(), "postes no índice %d ≠ %d" % [tot.lamps, layout.lamps.size()])
 	_check(tot.trees == layout.trees.size(), "árvores no índice %d ≠ %d" % [tot.trees, layout.trees.size()])
 	_check(tot.props == layout.props.size(), "objetos no índice %d ≠ %d" % [tot.props, layout.props.size()])
+	_check(tot.pieces == layout.pieces.size(), "peças no índice %d ≠ %d" % [tot.pieces, layout.pieces.size()])
 	_check(tot.signs == layout.signs.size(), "letreiros no índice %d ≠ %d" % [tot.signs, layout.signs.size()])
 	_check(tot.houses == layout.favela.houses.size(), "casas no índice %d ≠ %d" % [tot.houses, layout.favela.houses.size()])
 	_check(tot.wires == layout.favela.wires.size(), "fios no índice %d ≠ %d" % [tot.wires, layout.favela.wires.size()])

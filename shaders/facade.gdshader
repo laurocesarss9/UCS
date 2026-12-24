@@ -12,6 +12,8 @@ render_mode cull_back, diffuse_burley, specular_schlick_ggx;
 
 global uniform float wetness;
 global uniform float world_hour;
+// 1 no material "tunnel_facade": dentro do túnel, sem chuva, com as lâmpadas de lá.
+uniform float buried = 0.0;
 
 varying vec3 v_wpos;
 // A semente entra em sorteios (hash): interpolada, o último bit muda de um pixel para o outro e o que
@@ -139,8 +141,12 @@ void fragment() {
 		col = mix(vec3(0.48, 0.2, 0.12), vec3(0.72, 0.36, 0.2), tile) * (0.85 + 0.3 * hash12(floor(t)));
 		rough = 0.8;
 	} else if (style >= 11 || uv.y < 0.0) {
-		// Muro liso / fundação / parede interna (12)
+		// Muro liso / fundação / parede interna (12) / tijolo à vista (13)
 		col = wall * (0.86 + 0.2 * fbm3(uv * 0.8 + seed * 7.0) * (style == 12 ? 0.35 : 1.0));
+		if (style == 13) {
+			float joint;
+			col *= brick_color(uv * vec2(1.6, 2.2), seed, joint) / vec3(0.63, 0.36, 0.25);
+		}
 		if (uv.y < 0.0) {
 			col = mix(col, vec3(0.5, 0.49, 0.46), 0.6);
 		}
@@ -310,7 +316,7 @@ void fragment() {
 		col *= 1.0 - smoothstep(0.62, 0.95, streak) * 0.16 * (1.0 - glass);
 	}
 
-	float wet = wetness * (1.0 - glass * 0.5) * (1.0 - indoor);
+	float wet = wetness * (1.0 - glass * 0.5) * (1.0 - indoor) * (1.0 - buried);
 	col *= 1.0 - wet * 0.22;
 	rough = mix(rough, rough * 0.5, wet);
 	rough = mix(rough, 0.14, glass);
@@ -320,7 +326,8 @@ void fragment() {
 	ROUGHNESS = rough;
 	SPECULAR = spec;
 	// os postes clareiam o térreo e um pouco do primeiro andar
-	vec3 street = lamp_fill(v_wpos, length(VERTEX)) * (0.6 - 0.6 * smoothstep(3.5, 12.0, uv.y));
+	vec4 lamp = buried > 0.5 ? shelter_light(v_wpos, length(VERTEX)) : vec4(lamp_light(v_wpos, length(VERTEX)), 0.0);
+	vec3 street = light_out(lamp.rgb) * mix(0.6 - 0.6 * smoothstep(3.5, 12.0, uv.y), 1.0, buried);
 	EMISSION = paint_out(emit) + ALBEDO * mix(street, indoor_fill(), indoor);
-	AO = 1.0 - indoor * INDOOR_SHADE;
+	AO = min(1.0 - indoor * INDOOR_SHADE, sky_left(lamp.a, 0.0));
 }

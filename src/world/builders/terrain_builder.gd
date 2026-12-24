@@ -1,32 +1,73 @@
 class_name TerrainBuilder
 extends RefCounted
-## Malha do terreno em blocos de 128 m (2 m de resolução na comunidade, 4 m no resto),
+## Malha do terreno em blocos de 128 m (2 m de resolução na comunidade e nos cortes na rocha, 4 m no resto),
 ## com cores por vértice (areia, mata, chão de comunidade, rocha) e colisão côncava por bloco.
 ## Blocos totalmente planos viram um único quadrilátero; blocos submersos fundos são omitidos.
+## Num corte na rocha (TerrainField.cuts) a malha sobe a prumo, e no paredão fica aberta a boca do túnel.
 
 const CHUNK := 128.0
-const EXTENT := Rect2(-640, -640, 1536, 1152)
+const EXTENT := Rect2(-640, -640, 1664, 1152)
+const SHORE_ROCK := 12.0                 # faixa de pedra junto à água da baía (m)
 
 
 static func build(layout: CityLayout, parent: Node3D, colliders: StaticColliders, detail: float = 1.0) -> Dictionary:
 	var mat := Materials.get_material("terrain") as ShaderMaterial
 	mat.set_shader_parameter("water_level", layout.water_level)
-	var fine := Rect2()
+	var fine: Array[Rect2] = []
 	if layout.favela != null and layout.favela.hill != null:
-		fine = layout.favela.bbox.grow(24.0)
+		fine.append(layout.favela.bbox.grow(24.0))
+	var cuts := layout.terrain.cuts()
+	for c in cuts:
+		fine.append(c.rect)
+	var coarse := 4.0 / maxf(detail, 0.25)
 	var stats := {"chunks": 0, "flat": 0, "verts": 0}
 	var nx := int(EXTENT.size.x / CHUNK)
 	var nz := int(EXTENT.size.y / CHUNK)
 	for cz in nz:
 		for cx in nx:
 			var r := Rect2(EXTENT.position + Vector2(cx, cz) * CHUNK, Vector2(CHUNK, CHUNK))
-			var step := TerrainField.FINE_STEP if r.intersects(fine) else 4.0 / maxf(detail, 0.25)
-			_build_chunk(layout, r, step, parent, colliders, mat, stats)
+			var around: Array[float] = []                # o passo dos blocos vizinhos: norte, leste, sul, oeste
+			for to: Vector2 in [Vector2(0, -CHUNK), Vector2(CHUNK, 0), Vector2(0, CHUNK), Vector2(-CHUNK, 0)]:
+				around.append(_step_of(Rect2(r.position + to, r.size), fine, coarse))
+			_build_chunk(layout, r, _step_of(r, fine, coarse), around, cuts, parent, colliders, mat, stats)
 	return stats
 
 
-static func _build_chunk(layout: CityLayout, r: Rect2, step: float, parent: Node3D,
-		colliders: StaticColliders, mat: Material, stats: Dictionary) -> void:
+static func _step_of(r: Rect2, fine: Array[Rect2], coarse: float) -> float:
+	return minf(TerrainField.FINE_STEP, coarse) if fine.any(func(f: Rect2) -> bool: return f.intersects(r)) else coarse
+
+
+## Na divisa com um bloco de passo maior, os pontos ficam nas retas que ele desenha: sem isso, abre uma fresta.
+static func _match_neighbours(t: TerrainField, r: Rect2, hs: PackedFloat32Array, w: int, n: int, step: float, around: Array[float]) -> void:
+	for side in 4:
+		var wide := around[side]
+		if wide < step + 0.01:
+			continue
+		var from := Vector2(r.position.x if side != 1 else r.end.x, r.position.y if side != 2 else r.end.y)
+		var way := Vector2(1, 0) if side % 2 == 0 else Vector2(0, 1)
+		var line := PackedFloat32Array()
+		for k in int(round(CHUNK / wide)) + 1:
+			var p := from + way * k * wide
+			line.append(t.height(p.x, p.y))
+		for k in n + 1:
+			var at := k * step / wide
+			var i := mini(int(at), line.size() - 2)
+			hs[_edge(w, n, side, k)] = lerpf(line[i], line[i + 1], at - i)
+
+
+static func _edge(w: int, n: int, side: int, k: int) -> int:
+	match side:
+		0:
+			return w + k + 1
+		1:
+			return (k + 1) * w + n + 1
+		2:
+			return (n + 1) * w + k + 1
+	return (k + 1) * w + 1
+
+
+static func _build_chunk(layout: CityLayout, r: Rect2, step: float, around: Array[float], cuts: Array[Dictionary],
+		parent: Node3D, colliders: StaticColliders, mat: Material, stats: Dictionary) -> void:
 	var t := layout.terrain
 	var n := int(round(r.size.x / step))
 	var w := n + 3  # borda de 1 amostra para as normais
@@ -45,6 +86,7 @@ static func _build_chunk(layout: CityLayout, r: Rect2, step: float, parent: Node
 				hmax = maxf(hmax, h)
 	if hmax < layout.water_level - 3.0:
 		return  # mar aberto: coberto pela água opaca
+	_match_neighbours(t, r, hs, w, n, step, around)
 	var mi := MeshInstance3D.new()
 	mi.name = "Terrain_%d_%d" % [int(r.position.x), int(r.position.y)]
 	mi.material_override = mat
@@ -109,6 +151,8 @@ static func _build_chunk(layout: CityLayout, r: Rect2, step: float, parent: Node
 				indices[k + 4] = d
 				indices[k + 5] = c
 				k += 6
+		for c in cuts:
+			_open_cut(layout, c, r, step, n, verts, normals, colors, uvs, indices)
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = verts
@@ -131,6 +175,60 @@ static func _build_chunk(layout: CityLayout, r: Rect2, step: float, parent: Node
 	stats.chunks += 1
 
 
+## O paredão de um corte: a fileira de quadrados atrás dele passa a começar na altura do morro, e o desnível é fechado com
+## uma face a prumo, com a boca do túnel aberta nela. As medidas do corte caem na grade (múltiplos do passo).
+static func _open_cut(layout: CityLayout, c: Dictionary, r: Rect2, step: float, n: int, verts: PackedVector3Array,
+		normals: PackedVector3Array, colors: PackedColorArray, uvs: PackedVector2Array, indices: PackedInt32Array) -> void:
+	var t := layout.terrain
+	var z: float = c.z
+	var face: int = c.face
+	var row := int(round((z - r.position.y) / step)) - (1 if face < 0 else 0)      # a fileira do lado do morro
+	if row < 0 or row >= n:
+		return
+	var span: Rect2 = c.rect
+	var i0 := maxi(0, int(round((span.position.x - r.position.x) / step)))
+	var i1 := mini(n, int(round((span.end.x - r.position.x) / step)))
+	if i1 <= i0:
+		return
+	var up := {}                                 # coluna → vértice novo, na altura do morro
+	for i in range(i0, i1 + 1):
+		var x := r.position.x + i * step
+		var h := t.height_no_carve(x, z, c.pad)
+		up[i] = verts.size()
+		verts.append(Vector3(x, h, z))
+		normals.append(Vector3(t.height_no_carve(x - step, z, c.pad) - t.height_no_carve(x + step, z, c.pad), 2.0 * step,
+			t.height_no_carve(x, z - step, c.pad) - t.height_no_carve(x, z + step, c.pad)).normalized())
+		colors.append(Color(0, 0, 0, 1))
+		uvs.append(Vector2(x, z))
+	for i in range(i0, i1):
+		var q := (row * n + i) * 6
+		var line := (row + (1 if face < 0 else 0)) * (n + 1)          # a linha de vértices do paredão
+		for k in range(q, q + 6):
+			if indices[k] == line + i:
+				indices[k] = up[i]
+			elif indices[k] == line + i + 1:
+				indices[k] = up[i + 1]
+	var out := Vector3(0, 0, -face)              # para onde o paredão olha: o lado do corte
+	var mouth: Array = c.mouth
+	for i in range(i0, i1):
+		var top0 := verts[up[i]]
+		var top1 := verts[up[i + 1]]
+		var low0 := t.height(top0.x, z)
+		var low1 := t.height(top1.x, z)
+		if not mouth.is_empty() and top0.x > float(mouth[0]) - 0.1 and top1.x < float(mouth[1]) + 0.1:
+			low0 = float(mouth[2])
+			low1 = low0
+		var base := verts.size()
+		for p: Vector3 in [Vector3(top0.x, minf(low0, top0.y), z), Vector3(top1.x, minf(low1, top1.y), z), top1, top0]:
+			verts.append(p)
+			normals.append(out)
+			colors.append(Color(0, 0, 0, 1))
+			uvs.append(Vector2(p.x, p.y))
+		var turn := [0, 1, 2, 0, 2, 3] if out.z < 0.0 else [0, 2, 1, 0, 3, 2]
+		for k: int in turn:
+			indices.append(base + k)
+
+
 ## r = areia · g = mata · b = chão de comunidade · a = rocha forçada
 static func _vertex_color(layout: CityLayout, x: float, z: float, h: float, n: Vector3) -> Color:
 	var t := layout.terrain
@@ -138,6 +236,8 @@ static func _vertex_color(layout: CityLayout, x: float, z: float, h: float, n: V
 	if z > t.sand_z - 2.0:
 		sand = clampf((z - t.sand_z + 2.0) / 4.0, 0.0, 1.0) * (1.0 - clampf((h - 0.3) / 2.0, 0.0, 1.0))
 	var rock := t.rock_amount(x, z)
+	if x > t.bay_x(z) - SHORE_ROCK:
+		rock = maxf(rock, smoothstep(4.0, 1.5, h))
 	var veg := 0.0
 	var fav := 0.0
 	if h > 0.15:

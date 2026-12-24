@@ -63,12 +63,12 @@ func _flank(key: String, at: Vector3, beyond: bool) -> Dictionary:
 	if (partner.npc.global_position - me).dot(side) < 0.0:
 		side = -side
 	var space := _space()
-	var in_road := director.layout.is_carriageway(me.x, me.z)
+	var in_road := director.layout.is_road(me)
 	var alone := me.distance_to(at) > ALONE            # Ventura ainda vem vindo: fica com a pessoa
 	for from: Vector3 in ([at] if alone else ([at, me] if beyond else [me, at])):
 		for o in (THERE if from == at else HERE):
 			var p := from + dir * o.x + side * o.y
-			if (in_road or not director.layout.is_carriageway(p.x, p.z)) and WalkProbe.clear(space, from, p):
+			if (in_road or not director.layout.is_road(p)) and WalkProbe.clear(space, from, p):
 				return {"key": key, "pos": _floor(p), "look": at, "ref": at}
 	return {"key": key, "pos": at - dir if alone else me - dir * 0.9, "look": at, "ref": at}         # apertado: junto de um deles
 
@@ -96,7 +96,7 @@ func _at_door(car: Vehicle) -> Dictionary:
 	for s: float in [1.0, -1.0]:
 		at = car.to_global(Vector3(s * (car.dims.x * 0.5 + 0.55), 0.0, car.seat(Vehicle.REAR_RIGHT).z))
 		side = s
-		if not director.layout.is_carriageway(at.x, at.z):
+		if not director.layout.is_road(at):
 			break
 	return {"key": "custodia_carro", "pos": _floor(at), "look": at + car.global_transform.basis.x * side * 5.0, "ref": car.global_position, "pose": "arms_crossed"}
 

@@ -98,7 +98,7 @@ static func _red_from(group: int) -> float:
 
 func _on_sidewalk(at: Vector3) -> bool:
 	var block := director.layout.block_at(at.x, at.z)
-	return not block.is_empty() and bool(block.city) and not director.layout.is_carriageway(at.x, at.z)
+	return not block.is_empty() and bool(block.city) and not director.layout.is_road(at)
 
 
 func _at_base(at: Vector3) -> bool:

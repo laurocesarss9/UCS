@@ -72,6 +72,8 @@ var map_labels: Array[Dictionary] = []
 var walk_loops: Array[Dictionary] = []
 ## O que é grande e fica por onde se anda (banca, quiosque, pilares dos Arcos), em planta: ver WalkLines.
 var solids: Array[Rect2] = []
+## Pilares dos elevados (WayLayout): {pos, yaw, top (altura da face de baixo do tabuleiro), way, s}.
+var pillars: Array[Dictionary] = []
 ## Rede de pedestres (calçadas, faixas, calçadão, caminhos da comunidade e entradas).
 var ped: PedGraph
 ## Malha das ruas para quem dirige (faixas, mão, cruzamentos).
@@ -89,7 +91,8 @@ var special_lots: Dictionary = {}
 ## Pontos nomeados criados pelos builders (ex.: "loja_conecta:dvr" → Transform3D, ":room" → AABB).
 var anchors: Dictionary = {}
 var block_lots: Dictionary = {}  # índice da quadra -> Array[int] de lotes
-var yards: Array[YardLayout] = []  # pátios murados (quadras especiais "patio")
+var yards: Array[YardLayout] = []  # quadras com plano em JSON ("patio", "plano")
+var pieces: Array[Dictionary] = []  # peças dos planos: {type, pos, yaw, ...} (PieceBuilder)
 var coast: Dictionary = {}
 ## As duas pistas da avenida da orla, no formato das ruas e com `oneway` (o sentido em x). Ficam fora de
 ## `roads`, que é a malha das quadras.
@@ -135,6 +138,8 @@ func build(d: Dictionary) -> void:
 		districts.append_array(regions[i].data.get("districts", []))
 	terrain.setup(seed_value, d)
 	for reg in regions:
+		if reg.data.has("bay"):
+			terrain.add_bay(reg.data.bay)
 		terrain.add_hills(reg.data.get("hills", []))
 		for sl: Dictionary in reg.data.get("special_lots", []):
 			special_lots[sl.id] = sl
@@ -154,6 +159,7 @@ func build(d: Dictionary) -> void:
 	_open_median()
 	streets = RoadNetwork.build(self)
 	StreetFurniture.populate(self)
+	WayLayout.populate(self)
 	streets.link_crossings(crossings)
 	var doorways := ShopLayout.assign(self)
 	bus = BusNetwork.build(self)
@@ -247,9 +253,8 @@ func _register_city_flats() -> void:
 	var cz: Array = coast.get("calcadao_z", [220, 230])
 	terrain.add_flat(Rect2(float(xr[0]), float(az[0]) - 8.0, float(xr[1]) - float(xr[0]), float(cz[1]) - float(az[0]) + 8.0),
 		FLAT_BLEND)
-	for reg in regions:
-		for p: Dictionary in reg.data.get("pads", []):          # platôs e cortes na rocha
-			terrain.add_pad(rect_from(p.rect), float(p.level), float(p.get("blend", 3.0)))
+	for p: Dictionary in entries("cuts"):
+		terrain.add_cut(rect_from(p.rect), float(p.level), float(p.get("blend", 2.0)), p.face, p.get("mouth", []))
 
 
 ## Registra um lote (índices espaciais e agrupamento por quadra).
@@ -320,27 +325,26 @@ static func yaw_from_dir(dir: Vector3) -> float:
 
 ## Nome de cada bairro no mapa: no meio dele ou onde o arquivo diz ("label"), quando o meio cai longe das ruas.
 func _build_map_labels() -> void:
-	for d in districts:
-		var pos := Vector2.ZERO
-		if d.has("label"):
-			pos = Util.vec2(d.label)
-		elif d.get("favela", false) and favela != null:
-			pos = favela.label_position()
-		elif d.has("rect"):
-			var r := rect_from(d.rect)
-			var clipped := r.intersection(bounds)
-			pos = clipped.get_center()
-		else:
-			continue
-		map_labels.append({"text": d.get("name", ""), "pos": pos, "kind": "district"})
+	for reg in regions:
+		for d: Dictionary in reg.data.get("districts", []):
+			var pos := Vector2.ZERO
+			if d.has("label"):
+				pos = Util.vec2(d.label)
+			elif d.get("favela", false) and favela != null:
+				pos = favela.label_position()
+			elif d.has("rect"):
+				pos = rect_from(d.rect).intersection(reg.bounds).get_center()
+			else:
+				continue
+			map_labels.append({"text": d.get("name", ""), "pos": pos, "kind": "district"})
 	var best: Dictionary = {}
 	for rd in roads:
 		if rd.kind != "segment" or rd.name == "":
 			continue
 		var r: Rect2 = rd.rect
 		var length := maxf(r.size.x, r.size.y)
-		if not best.has(rd.name) or length > best[rd.name].len:
-			best[rd.name] = {"len": length, "pos": r.get_center(), "axis": rd.axis}
+		if not best.has(rd.name) or length > best[rd.name].len and rd.region == best[rd.name].region:
+			best[rd.name] = {"len": length, "pos": r.get_center(), "axis": rd.axis, "region": rd.region}
 	for n: String in best:
 		map_labels.append({"text": n, "pos": best[n].pos, "kind": "street",
 			"angle": 0.0 if best[n].axis == "x" else -PI * 0.5})
@@ -414,6 +418,25 @@ func floor_at(p: Vector3) -> float:
 	return w.height_at(p.x, p.z) if w != null else surface_height(p.x, p.z)
 
 
+## Por onde uma via por trajeto passa rente ao chão dentro deste retângulo: ali a quadra não tem piso nem calçada.
+func openings(r: Rect2) -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	for w in ways:
+		for f in w.flats:
+			if f.intersects(r):
+				out.append(f.intersection(r))
+	return out
+
+
+## Quanto `p` está dentro de um túnel: 0 a céu aberto, quase nada logo depois da boca, 1 onde a luz do dia já não chega.
+func cover_at(p: Vector3) -> float:
+	for w in ways:
+		var c := w.cover_at(p)
+		if c > 0.0:
+			return c
+	return 0.0
+
+
 ## Passa carro onde está `p`, no andar dele?
 func is_road(p: Vector3) -> bool:
 	return way_at(p) != null or is_carriageway(p.x, p.z)
@@ -454,7 +477,7 @@ func district_at(x: float, z: float) -> Dictionary:
 		if d.get("favela", false):
 			if favela != null and favela.in_district(x, z):
 				return d
-		elif d.has("rect") and rect_from(d.rect).has_point(Vector2(x, z)):
+		elif (d.get("rects", [d.rect] if d.has("rect") else []) as Array).any(func(r: Array) -> bool: return rect_from(r).has_point(Vector2(x, z))):
 			return d
 	return {}
 

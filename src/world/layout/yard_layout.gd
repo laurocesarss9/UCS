@@ -1,10 +1,10 @@
 class_name YardLayout
 extends RefCounted
-## Quadra que virou pátio murado (ferro-velho, galpão, depósito), descrita num plano em JSON
-## (data/world/patio_*.json) com medidas locais: u = leste, v = sul, origem no centro da quadra.
-## Aqui fica o que o resto do mapa precisa saber: muros com os vãos dos portões, letreiros, postes,
+## Quadra descrita num plano em JSON (data/world/patio_*.json e data/world/porto/): pátio murado, largo, terminal,
+## cais. Medidas locais: u = leste, v = sul, origem no centro da quadra.
+## Aqui fica o que o resto do mapa precisa saber dos muros: vãos dos portões, letreiros, postes,
 ## calçada livre em frente às entradas, pontos nomeados e o desenho do mapa. A geometria (galpão,
-## contêineres, sucata) é do YardBuilder.
+## contêineres, sucata) é do YardBuilder. O que não é muro nem galpão (prédios, árvores, bancos, peças) é do PlanLayout.
 
 const SIDES := {
 	"n": {"a": Vector2(-1, -1), "b": Vector2(1, -1), "out": Vector2(0, -1)},
@@ -14,28 +14,50 @@ const SIDES := {
 }
 const PILLAR := 0.42                 # pilares que arrematam o muro nos vãos
 
+static var _plans: Dictionary = {}   # caminho → plano já lido
+
 var id := ""
 var name := ""
+var district := ""
 var plan: Dictionary = {}
 var inner := Rect2()                 # por dentro da calçada, no mundo
 var center := Vector2.ZERO
 var ground := 0.16
 var shapes: Array[Dictionary] = []   # construções para o mapa: {rect, color}
+var solids: Array[Rect2] = []        # peças que barram quem anda por dentro ("walks")
 
 
-## Lê o plano e registra no mapa o que não é geometria. Chamado pelo StreetFurniture.
-static func place(layout: CityLayout, blk: Dictionary) -> YardLayout:
-	var d: Variant = Util.load_json(String(blk.plan))
-	if not (d is Dictionary):
-		push_error("YardLayout: plano inválido em %s" % blk.plan)
-		return null
+## O plano de uma quadra (vazio, se ela não tem um).
+static func plan_of(blk: Dictionary) -> Dictionary:
+	var path := String(blk.get("plan", ""))
+	if path == "":
+		return {}
+	if not _plans.has(path):
+		var d: Variant = Util.load_json(path)
+		if not (d is Dictionary):
+			push_error("YardLayout: plano inválido em %s" % path)
+			d = {}
+		_plans[path] = d
+	return _plans[path]
+
+
+static func of_block(layout: CityLayout, blk: Dictionary) -> YardLayout:
 	var y := YardLayout.new()
 	y.id = String(blk.special_id)
 	y.name = String(blk.name)
-	y.plan = d
+	y.district = String(blk.district)
+	y.plan = plan_of(blk)
 	y.inner = blk.inner
 	y.center = y.inner.get_center()
 	y.ground = layout.sidewalk_h
+	return y
+
+
+## Registra no mapa o que não é geometria. Chamado pelo StreetFurniture.
+static func place(layout: CityLayout, blk: Dictionary) -> YardLayout:
+	if plan_of(blk).is_empty():
+		return null
+	var y := of_block(layout, blk)
 	y._walls(layout)
 	y._gates(layout)
 	y._signs(layout)
@@ -63,9 +85,24 @@ func on_side(side: String, at: float) -> Vector2:
 	return center + out * half + along * at
 
 
+func walled() -> bool:
+	return plan.has("wall")
+
+
+func gates() -> Array:
+	return plan.get("gates", [])
+
+
+## Os galpões abertos do plano ("warehouse", ou vários em "warehouses").
+func sheds() -> Array:
+	return ([plan.warehouse] if plan.has("warehouse") else []) + (plan.get("warehouses", []) as Array)
+
+
 # ------------------------------------------------------------------ registro no mapa
 
 func _walls(layout: CityLayout) -> void:
+	if not walled():
+		return
 	var w: Dictionary = plan.wall
 	var half := inner.size * 0.5
 	for side: String in SIDES:
@@ -78,12 +115,15 @@ func _walls(layout: CityLayout) -> void:
 				"kind": "muro_patio", "normal": sd.out, "color": Util.color(String(w.color))})
 
 
-## Trechos de muro de um lado, descontados os portões (distâncias a partir da ponta `a`).
+## Trechos de muro de um lado, descontados os portões (distâncias a partir da ponta `a`). Nenhum, se o muro do plano só
+## fecha outros lados ("sides").
 func _solid_spans(side: String, length: float) -> Array[Vector2]:
 	var out: Array[Vector2] = []
+	if not (plan.wall.get("sides", [side]) as Array).has(side):
+		return out
 	var from := 0.0
 	var gaps: Array[Vector2] = []
-	for g: Dictionary in plan.gates:
+	for g: Dictionary in gates():
 		if String(g.side) == side:
 			var c := length * 0.5 + float(g.at)
 			gaps.append(Vector2(c - float(g.width) * 0.5, c + float(g.width) * 0.5))
@@ -97,7 +137,9 @@ func _solid_spans(side: String, length: float) -> Array[Vector2]:
 
 ## Portões e portas do muro: abertura (WorldEntities cria a folha) e um ponto na calçada em frente.
 func _gates(layout: CityLayout) -> void:
-	for g: Dictionary in plan.gates:
+	for g: Dictionary in gates():
+		if String(g.get("kind", "")) == "vao":            # só o vão, sem folha
+			continue
 		var side := String(g.side)
 		var out: Vector2 = SIDES[side].out
 		var along := Vector2(absf(out.y), absf(out.x))
@@ -126,14 +168,21 @@ func _signs(layout: CityLayout) -> void:
 
 func _lamps(layout: CityLayout) -> void:
 	for l: Dictionary in plan.get("lamps", []):
-		var yaw := deg_to_rad(float(l.yaw))
-		var p := to_world(float(l.at[0]), float(l.at[1]))
-		layout.lamps.append(StreetFurniture.yard_lamp(p, Vector3(-sin(yaw), 0.0, -cos(yaw))))
+		var yaw := deg_to_rad(float(l.get("yaw", 0.0)))
+		var to := Vector3(-sin(yaw), 0.0, -cos(yaw))
+		var type := String(l.get("type", "yard"))
+		for at in PlanLayout.spread(l):
+			var p := to_world(at.x, at.y)
+			if type == "yard":
+				layout.lamps.append(StreetFurniture.yard_lamp(p, to))
+			else:
+				var arm: Vector2 = StreetFurniture.LAMP_HEAD[type]
+				layout.lamps.append({"pos": p, "yaw": yaw, "type": type, "head": p + to * arm.x + Vector3(0.0, arm.y, 0.0)})
 
 
 ## Tira da calçada o que ficaria na frente das entradas (carros, árvores, lixeiras, postes).
 func clear_curb(layout: CityLayout) -> void:
-	for g: Dictionary in plan.gates:
+	for g: Dictionary in gates():
 		var out: Vector2 = SIDES[String(g.side)].out
 		var along := Vector2(absf(out.y), absf(out.x))
 		var c := on_side(String(g.side), float(g.at))
@@ -148,9 +197,11 @@ func clear_curb(layout: CityLayout) -> void:
 
 
 func _map_shapes() -> void:
-	shapes.append({"rect": rect_of(plan.warehouse.rect), "color": Util.color(String(plan.warehouse.roof))})
-	shapes.append({"rect": rect_of(plan.office.rect), "color": Util.color(String(plan.office.color))})
-	for it: Dictionary in plan.items:
+	for w: Dictionary in sheds():
+		shapes.append({"rect": rect_of(w.rect), "color": Util.color(String(w.roof))})
+	if plan.has("office"):
+		shapes.append({"rect": rect_of(plan.office.rect), "color": Util.color(String(plan.office.color))})
+	for it: Dictionary in plan.get("items", []):
 		if int(it.get("level", 0)) > 0:
 			continue
 		var size := Vector2.ZERO

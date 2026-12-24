@@ -3,8 +3,8 @@ extends RefCounted
 ## Campo de altura determinístico do mapa. Fonte única para a malha do terreno,
 ## a colisão, o posicionamento de objetos e o minimapa.
 ##
-## altura = base (praia/mar) + morros × (1 − aplainamento urbano)
-##          → platôs (lotes especiais) → cortes de caminhos (becos/escadarias)
+## altura = base (praia/mar/baía) + morros × (1 − aplainamento urbano)
+##          → platôs (lotes especiais, cortes na rocha) → cortes de caminhos (becos/escadarias)
 
 const BUCKET := 32.0
 ## Nível do terreno sob a cidade aplainada (abaixo do asfalto, evita z-fighting).
@@ -35,8 +35,12 @@ class Zone:
 	var z1 := 0.0
 	var blend := 3.0
 	var level := 0.0
+	var face := 0              # corte na rocha: o lado que fica a prumo (−1 norte, +1 sul), sem transição; 0 = nenhum
+	var mouth: Array = []      # a boca do túnel nesse paredão: [de x, até x, altura de cima dela]
 
 	func weight(x: float, z: float) -> float:
+		if face < 0 and z < z0 or face > 0 and z > z1:
+			return 0.0
 		var dx := maxf(maxf(x0 - x, x - x1), 0.0)
 		var dz := maxf(maxf(z0 - z, z - z1), 0.0)
 		var d := sqrt(dx * dx + dz * dz)
@@ -73,6 +77,10 @@ var shore_curve := 18.0
 var shore_half := 600.0
 var seabed_slope := 0.07
 var seabed_min := -9.0
+## A baía a leste do porto: a água fica a leste da margem (ver bay_x). No cais (`quay`, trecho em z) a margem é a prumo.
+var bay := PackedVector2Array()                  # (z, x), do norte para o sul
+var quay := Vector2.ZERO
+var bay_depth := -6.0
 
 var _noise := FastNoiseLite.new()
 var _detail := FastNoiseLite.new()
@@ -100,6 +108,13 @@ func setup(seed_value: int, data: Dictionary) -> void:
 	shore_base = float(coast.get("shore_base", 290.0))
 	shore_curve = float(coast.get("shore_curve", 18.0))
 	shore_half = float(coast.get("shore_half", 600.0))
+
+
+func add_bay(d: Dictionary) -> void:
+	for p: Array in d.shore:
+		bay.append(Vector2(float(p[0]), float(p[1])))
+	quay = Vector2(float(d.quay[0]), float(d.quay[1]))
+	bay_depth = float(d.get("depth", bay_depth))
 
 
 func add_hills(list: Array) -> void:
@@ -133,14 +148,32 @@ func shore_z(x: float) -> float:
 	return shore_base + shore_curve * u * u
 
 
+## A margem da baía neste z (INF: não há baía): reta no cais e irregular no resto.
+func bay_x(z: float) -> float:
+	if bay.is_empty():
+		return INF
+	var i := 1
+	while i < bay.size() - 1 and z > bay[i].x:
+		i += 1
+	var x := remap(clampf(z, bay[i - 1].x, bay[i].x), bay[i - 1].x, bay[i].x, bay[i - 1].y, bay[i].y)
+	return x + _detail.get_noise_2d(z, 900.0) * 6.0 * smoothstep(quay.y + 4.0, quay.y + 40.0, z)
+
+
 func base_height(x: float, z: float) -> float:
-	if z <= sand_z:
-		return 0.0
-	var sz := shore_z(x)
-	if z <= sz:
-		var t := (z - sand_z) / maxf(sz - sand_z, 1.0)
-		return lerpf(beach_top, water_level - 0.05, pow(t, 1.15))
-	return maxf(water_level - 0.05 - (z - sz) * seabed_slope, seabed_min)
+	var out := 0.0
+	if z > sand_z:
+		var sz := shore_z(x)
+		if z <= sz:
+			var t := (z - sand_z) / maxf(sz - sand_z, 1.0)
+			out = lerpf(beach_top, water_level - 0.05, pow(t, 1.15))
+		else:
+			out = maxf(water_level - 0.05 - (z - sz) * seabed_slope, seabed_min)
+	if not bay.is_empty():
+		var d := x - bay_x(z)
+		if d > -4.0:
+			var bed := -(d + 4.0) * 1.5 if z < quay.y else -(d + 3.0) * 0.35
+			out = minf(out, maxf(bed, bay_depth))
+	return out
 
 
 ## Altura dos morros (sem aplainamento). Retorna também, via out_hill, o índice do morro dominante.
@@ -200,15 +233,16 @@ func flat_factor(x: float, z: float) -> float:
 	return f
 
 
-## Altura sem os cortes de caminhos (usada para traçar o perfil dos próprios caminhos).
-func height_no_carve(x: float, z: float) -> float:
+## Altura sem os cortes de caminhos (usada para traçar o perfil dos próprios caminhos). `skip` = platô a ignorar: é o
+## morro atrás de um paredão (ver cuts).
+func height_no_carve(x: float, z: float, skip: int = -1) -> float:
 	var h := base_height(x, z)
 	var f := flat_factor(x, z)
 	h += hill_height(x, z) * (1.0 - f) + FLAT_LEVEL * f
 	var plist: Variant = _pad_buckets.get(_bucket_key(x, z))
 	if plist != null:
 		for i: int in plist:
-			var w := _pads[i].weight(x, z)
+			var w := _pads[i].weight(x, z) if i != skip else 0.0
 			if w > 0.0:
 				h = lerpf(h, _pads[i].level, w)
 	return h
@@ -319,6 +353,26 @@ func add_pad(rect: Rect2, level: float, blend: float) -> float:
 	_pads.append(z)
 	_register(_pad_buckets, rect.grow(blend), _pads.size() - 1)
 	return level
+
+
+## Corte na rocha: um platô com um lado a prumo ("n" ou "s"), onde o morro continua inteiro por trás. É por esse
+## paredão que um túnel entra (`mouth`).
+func add_cut(rect: Rect2, level: float, blend: float, face: String, mouth: Array) -> void:
+	add_pad(rect, level, blend)
+	var z := _pads[_pads.size() - 1]
+	z.face = {"n": -1, "s": 1}[face]
+	z.mouth = mouth
+
+
+## Os cortes na rocha: {pad, rect (com a transição), z do paredão, face, mouth}.
+func cuts() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i in _pads.size():
+		var p := _pads[i]
+		if p.face != 0:
+			out.append({"pad": i, "rect": Rect2(p.x0 - p.blend, p.z0, p.x1 - p.x0 + p.blend * 2.0, p.z1 - p.z0),
+				"z": p.z0 if p.face < 0 else p.z1, "face": p.face, "mouth": p.mouth})
+	return out
 
 
 ## Abre no relevo um trecho do caminho `path`: plano até `half` metros do meio dele, e emendando com o morro em mais `blend`.

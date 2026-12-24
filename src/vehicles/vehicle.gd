@@ -83,6 +83,7 @@ var _query := PhysicsShapeQueryParameters3D.new()
 var _steer := 0.0
 var _wheelbase := 2.6
 var _before := Vector3.ZERO           # velocidade esperada no próximo passo, para medir batidas
+var _wet := 0.0                       # quanto o chão está molhado onde ele está
 var _surface_t := 0.0
 var _firm_t := 0.0
 var _flipped := 0.0
@@ -430,6 +431,7 @@ func _physics_process(delta: float) -> void:
 	var push := engine.step(delta, throttle, road_speed / maxi(driven, 1), back) if engine_on else 0.0
 	push /= maxi(driven, 1)
 	slip = 0.0
+	_wet = Weather.wet_at(global_position)
 	for w in wheels:
 		_wheel_forces(w, xf, push if w.driven else 0.0, brake, throttle <= 0.0, delta)
 		slip = maxf(slip, w.slip)
@@ -480,7 +482,7 @@ func _wheel_forces(w: WheelSim, xf: Transform3D, push: float, brake: float, idle
 	var v := linear_velocity + angular_velocity.cross(w.contact - xf * center_of_mass) - w.ground_velocity
 	var vl := v.dot(long)
 	var vs := v.dot(side)
-	var grip := float(model.mechanics.grip) * float(SURFACES[surface].grip) * lerpf(1.0, 0.78, Weather.ground_wet)
+	var grip := float(model.mechanics.grip) * float(SURFACES[surface].grip) * lerpf(1.0, 0.78, _wet)
 	var share := mass * 0.25
 	var weight := get_gravity() * share
 	var lock := handbrake and not w.front

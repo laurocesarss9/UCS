@@ -83,13 +83,21 @@ static func _slab(batcher: CellBatcher, r: Rect2, h: float, kind: int, curbs: bo
 	batcher.box_shape(Vector3(c3.x, (h - 0.6) * 0.5, c3.z), Vector3(r.size.x, h + 0.6, r.size.y))
 
 
-## Paredes invisíveis: bordas do mapa e linha de mergulho no mar.
+## Paredes invisíveis: bordas do mapa (abertas onde uma região encosta na outra) e linha de mergulho no mar.
 static func _boundaries(layout: CityLayout, batcher: CellBatcher) -> void:
-	var b := layout.bounds
 	var hgt := 60.0
-	batcher.box_shape(Vector3(b.position.x - 1.0, hgt * 0.5 - 5.0, b.get_center().y), Vector3(2.0, hgt, b.size.y + 40.0))
-	batcher.box_shape(Vector3(b.end.x + 1.0, hgt * 0.5 - 5.0, b.get_center().y), Vector3(2.0, hgt, b.size.y + 40.0))
-	batcher.box_shape(Vector3(b.get_center().x, hgt * 0.5 - 5.0, b.position.y - 1.0), Vector3(b.size.x + 40.0, hgt, 2.0))
+	for reg in layout.regions:
+		for out: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
+			if out.y > 0.0 and reg.index == 0:
+				continue                         # ao sul da primeira é o mar
+			for run in _open_runs(layout, reg, out):
+				var c := reg.bounds.get_center() + out * (reg.bounds.size * 0.5 + Vector2.ONE)
+				var mid := (run.x + run.y) * 0.5
+				if out.x != 0.0:
+					batcher.box_shape(Vector3(c.x, hgt * 0.5 - 5.0, mid), Vector3(2.0, hgt, run.y - run.x))
+				else:
+					batcher.box_shape(Vector3(mid, hgt * 0.5 - 5.0, c.y), Vector3(run.y - run.x, hgt, 2.0))
+	var b := layout.regions[0].bounds
 	var t := layout.terrain
 	var x := b.position.x
 	while x < b.end.x:
@@ -97,3 +105,24 @@ static func _boundaries(layout: CityLayout, batcher: CellBatcher) -> void:
 		var zm := t.shore_z((x + xe) * 0.5) + 7.0
 		batcher.box_shape(Vector3((x + xe) * 0.5, 0.0, zm), Vector3(xe - x + 2.0, 8.0, 1.0))
 		x = xe
+
+
+## Os trechos do lado `out` da região que dão para fora do mapa, como (de, até) ao longo dele. Onde o mapa acaba na ponta
+## do lado, a parede passa 20 m dela; onde outra região continua, só 1 m.
+static func _open_runs(layout: CityLayout, reg: CityLayout.Region, out: Vector2) -> Array[Vector2]:
+	var b := reg.bounds
+	var along := 1 if out.x != 0.0 else 0
+	var edge := b.get_center() + out * (b.size * 0.5 + Vector2.ONE * 0.5)
+	var runs: Array[Vector2] = [Vector2(b.position[along] - 20.0, b.end[along] + 20.0)]
+	for other in layout.regions:
+		var o := other.bounds
+		if other == reg or edge[1 - along] <= o.position[1 - along] or edge[1 - along] >= o.end[1 - along]:
+			continue
+		var left: Array[Vector2] = []
+		for r in runs:
+			if o.position[along] - r.x > 1.0:
+				left.append(Vector2(r.x, minf(r.y, o.position[along] + 1.0)))
+			if r.y - o.end[along] > 1.0:
+				left.append(Vector2(maxf(r.x, o.end[along] - 1.0), r.y))
+		runs = left
+	return runs

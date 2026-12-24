@@ -89,7 +89,12 @@ void fragment() {
 	float wet = wetness * step(k, 0.75);
 	col *= 1.0 - wet * 0.15;
 	rough = mix(rough, rough * 0.5, wet);
-	emit += col * lamp_light((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, length(VERTEX)) * (0.65 + 0.35 * dot(NORMAL, VIEW_MATRIX[1].xyz));
+	float far = length(VERTEX);
+	vec4 lamp = shelter_light((INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz, far);
+	float dark = sun_gone(lamp.a, far);
+	emit += col * lamp.rgb * (0.65 + 0.35 * dot(NORMAL, VIEW_MATRIX[1].xyz));
+	AO = sky_left(lamp.a, dark);
+	AO_LIGHT_AFFECT = dark;
 	ALBEDO = light_out(col);
 	ROUGHNESS = rough;
 	METALLIC = metal;

@@ -18,10 +18,11 @@ const SCRAP_COLORS := ["#6B4632", "#7D8285", "#54402F", "#8C3A2E", "#3E5A78", "#
 
 
 static func build(b: CellBatcher, yard: YardLayout, it: Dictionary) -> void:
+	build_at(b, yard.to_world(float(it.at[0]), float(it.at[1])), deg_to_rad(float(it.get("yaw", 0.0))), it)
+
+
+static func build_at(b: CellBatcher, pos: Vector3, yaw: float, it: Dictionary) -> void:
 	var level := int(it.get("level", 0))
-	var at := Vector2(float(it.at[0]), float(it.at[1]))
-	var pos := yard.to_world(at.x, at.y)
-	var yaw := deg_to_rad(float(it.get("yaw", 0.0)))
 	var rng := Util.pos_rng(pos + Vector3(0, level, 0), 911)
 	var col := Util.color(String(it.get("color", "#8A8F92")))
 	match String(it.type):

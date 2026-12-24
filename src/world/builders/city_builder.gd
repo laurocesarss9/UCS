@@ -64,6 +64,14 @@ static func _road(layout: CityLayout, batcher: CellBatcher, rd: Dictionary) -> v
 		_raised(batcher, mrect, layout.sidewalk_h, MeshBuilder.G_CONCRETE)
 		for side: float in [-1.0, 1.0]:
 			_dashes(g, r, along_x, side * (mw * 0.5 + 3.4), length, y, WHITE)
+	elif rd.has("lanes") and rd.has("oneway"):
+		# larga e de mão única: uma linha entre cada duas faixas e as vagas dos lados
+		var offs := RoadNetwork.lane_offsets(rd)
+		for i in offs.size() - 1:
+			_dashes(g, r, along_x, (offs[i] + offs[i + 1]) * 0.5, length, y, WHITE)
+		if RoadNetwork.parks(rd):
+			for side: float in [-1.0, 1.0]:
+				_dashes(g, r, along_x, side * (width * 0.5 - 2.25), length, y, WHITE, 1.2, 3.6)
 	elif width >= 14.0:
 		_line(g, r, along_x, -0.14, length, y, YELLOW)
 		_line(g, r, along_x, 0.14, length, y, YELLOW)
@@ -101,9 +109,9 @@ static func _dashes(g: MeshBuilder, r: Rect2, along_x: bool, offset: float, leng
 static func _lane_paint(layout: CityLayout, batcher: CellBatcher, l: RoadNetwork.Lane) -> void:
 	var end := l.pts[l.pts.size() - 1]
 	var paint := Vector2(0, MeshBuilder.G_PAINT)
-	var right := Vector3(-l.dir.z, 0, l.dir.x)
+	var right := Vector3(-l.end_dir.z, 0, l.end_dir.x)                 # o que se pinta fica nas retas das pontas
 	var place := func(at: Vector3, u: float, v: float) -> Vector3:     # u = para a frente, v = para a direita
-		return at + l.dir * u + right * v + Vector3(0, 0.0125, 0)
+		return at + l.end_dir * u + right * v + Vector3(0, 0.0125, 0)
 	var quad := func(g: MeshBuilder, at: Vector3, u0: float, u1: float, v0: float, v1: float) -> void:
 		var a: Vector3 = place.call(at, u0, v0)
 		var b: Vector3 = place.call(at, u1, v1)
@@ -117,7 +125,7 @@ static func _lane_paint(layout: CityLayout, batcher: CellBatcher, l: RoadNetwork
 	var turns := {}
 	for t in l.next:
 		turns[t.turn] = true
-	for at: Vector3 in ([end - l.dir * 9.0, l.pts[0] + l.dir * 7.0] if l.count == 1 else [end - l.dir * 12.0]):
+	for at: Vector3 in ([end - l.end_dir * 9.0, l.pts[0] + l.dir * 7.0] if l.count == 1 else [end - l.end_dir * 12.0]):
 		var g := batcher.mb("ground", at)
 		var ways: Dictionary = turns if at.distance_to(end) < 14.0 else {RoadNetwork.Turn.STRAIGHT: true}
 		quad.call(g, at, -1.6, 0.4, -0.08, 0.08)
@@ -159,16 +167,19 @@ static func _raised(batcher: CellBatcher, r: Rect2, h: float, kind: int) -> void
 	batcher.box_shape(Vector3(c3.x, (h - 0.3) * 0.5, c3.z), Vector3(r.size.x, h + 0.3, r.size.y))
 
 
-static func _curbs(g: MeshBuilder, r: Rect2, h: float) -> void:
+## O degrau em volta da calçada. `holes`: por onde uma via passa rente ao chão (CityLayout.openings).
+static func _curbs(g: MeshBuilder, r: Rect2, h: float, holes: Array[Rect2] = []) -> void:
 	var uv := Vector2(0, MeshBuilder.G_CURB)
-	var x0 := r.position.x
-	var x1 := r.end.x
-	var z0 := r.position.y
-	var z1 := r.end.y
-	g.add_wall(Vector2(x0, z1), Vector2(x1, z1), -0.2, h, 0.0, Color.WHITE, uv, Vector3.BACK)
-	g.add_wall(Vector2(x1, z1), Vector2(x1, z0), -0.2, h, 0.0, Color.WHITE, uv, Vector3.RIGHT)
-	g.add_wall(Vector2(x1, z0), Vector2(x0, z0), -0.2, h, 0.0, Color.WHITE, uv, Vector3.FORWARD)
-	g.add_wall(Vector2(x0, z0), Vector2(x0, z1), -0.2, h, 0.0, Color.WHITE, uv, Vector3.LEFT)
+	for piece in Util.rect_minus(r, holes):
+		var x0 := piece.position.x
+		var x1 := piece.end.x
+		var z0 := piece.position.y
+		var z1 := piece.end.y
+		for side: Array in [[Vector2(x0, z1), Vector2(x1, z1), Vector3.BACK], [Vector2(x1, z1), Vector2(x1, z0), Vector3.RIGHT],
+				[Vector2(x1, z0), Vector2(x0, z0), Vector3.FORWARD], [Vector2(x0, z0), Vector2(x0, z1), Vector3.LEFT]]:
+			var mid: Vector2 = ((side[0] as Vector2) + side[1]) * 0.5 + Vector2(side[2].x, side[2].z) * 0.05
+			if not r.has_point(mid) or holes.any(func(o: Rect2) -> bool: return o.has_point(mid)):
+				g.add_wall(side[0], side[1], -0.2, h, 0.0, Color.WHITE, uv, side[2])
 
 
 ## Vaga reservada, junto ao meio-fio: contorno amarelo e listras nas pontas. {rect: [x0, z0, x1, z1]}
@@ -207,6 +218,8 @@ static func _block(layout: CityLayout, batcher: CellBatcher, blk: Dictionary) ->
 			center_kind = MeshBuilder.G_CONCRETE
 		"patio":
 			center_kind = MeshBuilder.G_YARD
+		"plano":
+			center_kind = PlanBuilder.KINDS[String(YardLayout.plan_of(blk).get("floor", "concrete"))]
 	var uvw := Vector2(0, walk)
 	var e := 0.2  # faixa de granito do meio-fio
 	# Faixa externa (meio-fio) e calçada
@@ -215,17 +228,16 @@ static func _block(layout: CityLayout, batcher: CellBatcher, blk: Dictionary) ->
 	var z0 := r.position.y
 	var z1 := r.end.y
 	var curb := Vector2(0, MeshBuilder.G_CURB)
-	g.add_floor(x0, z0, x1, z0 + e, h, Color.WHITE, curb)
-	g.add_floor(x0, z1 - e, x1, z1, h, Color.WHITE, curb)
-	g.add_floor(x0, z0 + e, x0 + e, z1 - e, h, Color.WHITE, curb)
-	g.add_floor(x1 - e, z0 + e, x1, z1 - e, h, Color.WHITE, curb)
-	g.add_floor(x0 + e, z0 + e, x1 - e, inner.position.y, h, Color.WHITE, uvw)
-	g.add_floor(x0 + e, inner.end.y, x1 - e, z1 - e, h, Color.WHITE, uvw)
-	g.add_floor(x0 + e, inner.position.y, inner.position.x, inner.end.y, h, Color.WHITE, uvw)
-	g.add_floor(inner.end.x, inner.position.y, x1 - e, inner.end.y, h, Color.WHITE, uvw)
-	g.add_floor(inner.position.x, inner.position.y, inner.end.x, inner.end.y, h, Color.WHITE, Vector2(0, center_kind))
-	_curbs(g, r, h)
-	batcher.box_shape(Vector3(c3.x, (h - 0.3) * 0.5, c3.z), Vector3(r.size.x, h + 0.3, r.size.y))
+	var holes := layout.openings(r)
+	for part: Array in [[x0, z0, x1, z0 + e, curb], [x0, z1 - e, x1, z1, curb], [x0, z0 + e, x0 + e, z1 - e, curb], [x1 - e, z0 + e, x1, z1 - e, curb],
+			[x0 + e, z0 + e, x1 - e, inner.position.y, uvw], [x0 + e, inner.end.y, x1 - e, z1 - e, uvw],
+			[x0 + e, inner.position.y, inner.position.x, inner.end.y, uvw], [inner.end.x, inner.position.y, x1 - e, inner.end.y, uvw],
+			[inner.position.x, inner.position.y, inner.end.x, inner.end.y, Vector2(0, center_kind)]]:
+		for p in Util.rect_minus(Rect2(part[0], part[1], float(part[2]) - float(part[0]), float(part[3]) - float(part[1])), holes):
+			g.add_floor(p.position.x, p.position.y, p.end.x, p.end.y, h, Color.WHITE, part[4])
+	_curbs(g, r, h, holes)
+	for p in Util.rect_minus(r, holes):
+		batcher.box_shape(Vector3(p.get_center().x, (h - 0.3) * 0.5, p.get_center().y), Vector3(p.size.x, h + 0.3, p.size.y))
 	if blk.special == "praca":
 		# canteiros de grama nas laterais do largo
 		for side in 2:

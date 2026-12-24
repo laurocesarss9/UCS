@@ -133,6 +133,9 @@ static func _lamp(batcher: CellBatcher, lamp: Dictionary) -> void:
 			p.box(Vector3(0, 9.55, -3.1), Vector3(0.38, 0.15, 0.8), C_METAL_DARK)
 			p.box(Vector3(0, 9.47, -3.1), Vector3(0.3, 0.03, 0.64), C_WARM, glow)
 			batcher.cylinder_shape(pos, 0.15, 9.0)
+		"underdeck":
+			p.box(Vector3(0, -0.06, 0), Vector3(0.42, 0.12, 1.3), C_METAL_DARK)
+			p.box(Vector3(0, -0.13, 0), Vector3(0.32, 0.03, 1.16), C_WHITE_LIGHT, glow)
 		"colonial":
 			p.box(Vector3(0, 0.25, 0), Vector3(0.34, 0.5, 0.34), Color(0.08, 0.08, 0.09, 0.6))
 			p.cyl(Vector3(0, 0.5, 0), 0.08, 0.06, 3.1, 8, Color(0.08, 0.08, 0.09, 0.6))

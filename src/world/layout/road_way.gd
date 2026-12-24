@@ -4,7 +4,8 @@ extends RefCounted
 ## acesso). Vem do arquivo da região ("ways"):
 ##   plan     vértices do eixo, [x, z] ou [x, z, raio da curva]
 ##   profile  alturas, [metros do começo, altura]; as mudanças de rampa são arredondadas (EASE)
-##   parts    o que ela é em cada trecho, [até quantos metros, "surface" | "tunnel" | "viaduct"]
+##   parts    o que ela é em cada trecho, [até quantos metros, "surface" | "tunnel" | "viaduct", nome, se for outro]
+##   pier     onde cai um dos pilares do elevado, em metros do começo: os outros se contam dele (WayLayout)
 ## As duas pontas encostam em cruzamentos no nível da rua. Quem anda nela são as faixas que RoadNetwork tira daqui;
 ## quem a constrói é WayBuilder; e quem está em cima dela pisa em `height_at`, não no que há embaixo.
 
@@ -16,6 +17,8 @@ const EASE := 44.0           # comprimento da concordância entre duas rampas (m
 const CELL := 16.0           # índice dos trechos em planta
 const HEADROOM := 3.2        # acima do piso até esta altura, ainda é quem está nela
 const BELOW := 1.1           # e um pouco abaixo (tabuleiro)
+const CROWN := 6.4           # no túnel, do piso ao ponto mais alto do teto
+const MOUTH := 26.0          # da boca do túnel até onde a luz do dia já não chega
 
 var id := ""
 var name := ""
@@ -23,14 +26,16 @@ var width := 16.0            # de mureta a mureta
 var lanes := PackedFloat32Array([2.05, 5.8])     # do eixo ao meio de cada faixa, para a direita de quem anda
 var speed := 14.5
 var group := 1               # fase do sinal de quem chega por ela às pontas
+var pier := 0.0
 var pts := PackedVector3Array()
 var cum := PackedFloat32Array()
 var side := PackedVector3Array()                 # em cada ponto, para a direita do eixo (a bissetriz, nas curvas)
 var length := 0.0
 var bounds := Rect2()
-var parts: Array[Dictionary] = []                # {kind, from, to}
+var parts: Array[Dictionary] = []                # {kind, from, to, name}
 var data: Dictionary = {}
 var road: Dictionary = {}                        # como RoadNetwork e quem lê uma rua a veem
+var flats: Array[Rect2] = []                     # em planta, onde ela é rua rente ao chão
 
 var _profile: Array = []
 var _cells: Dictionary = {}                      # Vector2i → PackedInt32Array (trechos do eixo)
@@ -44,6 +49,7 @@ static func from_data(d: Dictionary) -> RoadWay:
 	w.width = float(d.get("width", w.width))
 	w.speed = float(d.get("speed", w.speed))
 	w.group = int(d.get("group", w.group))
+	w.pier = float(d.get("pier", w.pier))
 	if d.has("lanes"):
 		w.lanes = PackedFloat32Array(d.lanes)
 	w._profile = d.profile
@@ -51,7 +57,12 @@ static func from_data(d: Dictionary) -> RoadWay:
 	var from := 0.0
 	for p: Array in d.parts:
 		var to := minf(float(p[0]), w.length)
-		w.parts.append({"kind": PARTS[String(p[1])], "from": from, "to": to})
+		w.parts.append({"kind": PARTS[String(p[1])], "from": from, "to": to, "name": String(p[2]) if p.size() > 2 else w.name})
+		if PARTS[String(p[1])] == Part.SURFACE:
+			var flat := Rect2(w.at(from).x, w.at(from).z, 0.0, 0.0)
+			for corner: Vector3 in [w.at(from, -w.width * 0.5), w.at(from, w.width * 0.5), w.at(to, -w.width * 0.5), w.at(to, w.width * 0.5)]:
+				flat = flat.expand(Vector2(corner.x, corner.z))
+			w.flats.append(flat)
 		from = to
 	w.road = {"kind": "way", "way": w, "name": w.name, "axis": "", "rect": w.bounds, "width": w.width, "district": String(d.get("district", "")),
 		"lanes": w.lanes, "group": w.group, "speed": w.speed, "parks": false, "region": 0}
@@ -161,10 +172,19 @@ func heading(s: float) -> Vector3:
 
 
 func part_at(s: float) -> Part:
+	return _part(s).kind
+
+
+## Como se chama o trecho a `s` metros do começo.
+func name_at(s: float) -> String:
+	return _part(s).name
+
+
+func _part(s: float) -> Dictionary:
 	for p in parts:
 		if s <= float(p.to):
-			return p.kind
-	return parts[parts.size() - 1].kind
+			return p
+	return parts[parts.size() - 1]
 
 
 ## Os trechos deste tipo, como (de, até).
@@ -174,6 +194,24 @@ func spans(kind: Part) -> Array[Vector2]:
 		if p.kind == kind:
 			out.append(Vector2(p.from, p.to))
 	return out
+
+
+## Quanto se está dentro do túnel a `s` metros do começo: 0 fora dele, quase nada na boca, 1 onde a luz do dia já não chega.
+func cover(s: float) -> float:
+	var p := _part(s)
+	if p.kind != Part.TUNNEL:
+		return 0.0
+	return 0.02 + 0.98 * smoothstep(0.0, MOUTH, minf(s - float(p.from), float(p.to) - s))
+
+
+func cover_at(p: Vector3) -> float:
+	if not bounds.has_point(Vector2(p.x, p.z)):
+		return 0.0
+	var hit := locate(p.x, p.z)
+	if hit == Vector2.INF:
+		return 0.0
+	var up := p.y - at(hit.x).y
+	return cover(hit.x) if up > -BELOW and up < CROWN + 0.6 else 0.0
 
 
 ## Uma linha paralela ao eixo, de `from` a `to` metros, `off` à direita dele (`way` −1: de trás para a frente, com

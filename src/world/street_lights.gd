@@ -15,6 +15,8 @@ const TYPE_LIGHT := {
 	"favela_wall": {"color": Color(1.0, 0.74, 0.45), "energy": 1.5, "range": 7.5, "height": 3.2, "force": 0.4},
 	"yard": {"color": Color(0.9, 0.94, 1.0), "energy": 3.0, "range": 17.0, "height": 9.0, "force": 0.55},
 	"shelter": {"color": Color(0.93, 0.97, 1.0), "energy": 1.0, "range": 5.5, "height": 2.4, "force": 0.4},
+	"underdeck": {"color": Color(0.95, 0.97, 1.0), "energy": 3.0, "range": 13.0, "height": 6.0, "force": 0.5},
+	"tunnel": {"color": Color(1.0, 0.95, 0.86), "energy": 4.0, "range": 14.0, "height": 9.5, "force": 0.42, "always": true},
 }
 const NEAR := 0.6                        # força do LampMap perto da câmera, onde há lâmpadas de verdade
 const UPDATE_EVERY := 0.25
@@ -23,6 +25,7 @@ const MAX_DIST := 70.0
 var time_of_day: Node = null
 var _heads := PackedVector3Array()
 var _types: Array[String] = []
+var _always := PackedInt32Array()        # as que não apagam de dia (túnel)
 var _lights: Array[OmniLight3D] = []
 var _assigned: PackedInt32Array = PackedInt32Array()
 var _fade: PackedFloat32Array = PackedFloat32Array()
@@ -32,17 +35,25 @@ var _timer := 0.0
 
 func setup(layout: CityLayout, count: int, tod: Node) -> void:
 	time_of_day = tod
+	var looks: Array = []
 	for lamp in layout.lamps:
+		var look: Dictionary = TYPE_LIGHT.get(lamp.type, TYPE_LIGHT.street)
+		if lamp.has("way"):
+			look = look.merged({"way": lamp.way, "s": lamp.s})
 		for key: String in ["head", "head2"]:
 			if lamp.has(key):
+				if look.has("always"):
+					_always.append(_heads.size())
 				_heads.append(lamp[key])
 				_types.append(lamp.type)
+				looks.append(look)
 	for pr in layout.props:
 		if pr.type == "bus_stop":
 			_heads.append(pr.pos + Basis(Vector3.UP, float(pr.yaw)) * BusShelter.LAMP)
 			_types.append("shelter")
+			looks.append(TYPE_LIGHT.shelter)
 	var map := LampMap.new()
-	map.setup(layout, _heads, _types.map(func(t: String) -> Dictionary: return TYPE_LIGHT.get(t, TYPE_LIGHT.street)))
+	map.setup(layout, _heads, looks)
 	add_child(map)
 	RenderingServer.global_shader_parameter_set("lamp_near", NEAR if count > 0 else 1.0)
 	for i in count:
@@ -74,7 +85,8 @@ func _process(delta: float) -> void:
 	for i in _lights.size():
 		var l := _lights[i]
 		var idx := _assigned[i]
-		var target := 1.0 if idx >= 0 and _wanted.has(idx) and night > 0.03 else 0.0
+		var always: bool = idx >= 0 and TYPE_LIGHT.get(_types[idx], TYPE_LIGHT.street).has("always")
+		var target := 1.0 if idx >= 0 and _wanted.has(idx) and (night > 0.03 or always) else 0.0
 		_fade[i] = move_toward(_fade[i], target, delta * 2.5)
 		if _fade[i] <= 0.001:
 			l.visible = false
@@ -83,7 +95,7 @@ func _process(delta: float) -> void:
 			continue
 		var cfg: Dictionary = TYPE_LIGHT.get(_types[idx], TYPE_LIGHT.street)
 		l.visible = true
-		l.light_energy = float(cfg.energy) * _fade[i] * night
+		l.light_energy = float(cfg.energy) * _fade[i] * (1.0 if always else night)
 
 
 func _choose() -> void:
@@ -93,7 +105,8 @@ func _choose() -> void:
 	var cp := cam.global_position
 	var cand: Array = []
 	var max2 := MAX_DIST * MAX_DIST
-	for i in _heads.size():
+	var night: float = time_of_day.night_factor if time_of_day != null else 0.0
+	for i: int in (range(_heads.size()) if night > 0.03 else _always):
 		var d2 := _heads[i].distance_squared_to(cp)
 		if d2 < max2:
 			cand.append(Vector2(d2, i))

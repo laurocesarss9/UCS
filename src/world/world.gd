@@ -66,6 +66,7 @@ func build_async(map_path: String = MAP_PATH) -> bool:
 	await _step(0.34, "Erguendo a cidade")
 	var batcher := CellBatcher.new()
 	stats.cidade = CityBuilder.build(layout, batcher)
+	stats.vias = WayBuilder.build(layout, batcher)
 
 	await _step(0.5, "Subindo o morro")
 	stats.comunidade = FavelaBuilder.build(layout, batcher)
@@ -74,6 +75,7 @@ func build_async(map_path: String = MAP_PATH) -> bool:
 	CoastBuilder.build(layout, batcher)
 	stats.marcos = LandmarkBuilder.build(layout, batcher, static_root)
 	stats.patios = YardBuilder.build(layout, batcher)
+	stats.planos = PlanBuilder.build(layout, batcher)
 
 	await _step(0.72, "Otimizando a geometria")
 	var range_scale := clampf(float(q.get("detail_distance", 200.0)) / 200.0, 0.3, 1.5)
@@ -208,6 +210,8 @@ func _setup_environment(q: Dictionary) -> void:
 	sun.shadow_normal_bias = 1.2
 	sun.light_angular_distance = 0.6
 	sun.sky_mode = DirectionalLight3D.SKY_MODE_LIGHT_ONLY
+	sun.light_cull_mask &= ~CellBatcher.TUNNEL_LAYER
+	_set_shade_reach()
 	add_child(sun)
 
 	time_of_day = TimeOfDay.new()
@@ -219,6 +223,7 @@ func _setup_environment(q: Dictionary) -> void:
 	weather.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	add_child(weather)
 	weather.setup(int(q.get("rain_particles", 1500)))
+	weather.set_roofs(WayLayout.roofs(layout))
 	time_of_day.weather = weather
 	time_of_day.setup(sun, environment, sky_mat)
 
@@ -249,8 +254,14 @@ func apply_quality() -> void:
 				sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
 			_:
 				sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS
+		_set_shade_reach()
 	if time_of_day != null:
 		time_of_day.game_minutes_per_second = 24.0 / maxf(1.0, float(Settings.get_value("game/day_length_min")))
+
+
+## Diz aos sombreadores até onde a sombra do sol vai: dentro do túnel, dali em diante quem se move fica no escuro sozinho.
+func _set_shade_reach() -> void:
+	RenderingServer.global_shader_parameter_set("shade_reach", sun.directional_shadow_max_distance if sun.shadow_enabled else 0.1)
 
 
 ## Distrito (id) numa posição do mundo.

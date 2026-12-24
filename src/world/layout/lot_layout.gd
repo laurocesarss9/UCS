@@ -11,6 +11,8 @@ static func populate(l: CityLayout) -> void:
 		reg.lots.x = l.lots.size()
 		for bi in range(reg.blocks.x, reg.blocks.y):
 			var blk := l.blocks[bi]
+			if blk.special == "plano":
+				PlanLayout.lots(l, bi, blk)
 			if not blk.city or (blk.special != "" and blk.special != "patio"):
 				continue
 			var first := l.lots.size()

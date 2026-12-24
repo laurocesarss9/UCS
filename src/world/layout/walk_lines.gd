@@ -1,7 +1,7 @@
 class_name WalkLines
 extends RefCounted
 ## Por onde se anda, dando a volta no que fica no caminho. O que é grande (banca, quiosque, posto de salva-vidas, pilar dos
-## Arcos) está em `layout.solids`, em planta; postes, troncos e lixeiras, em `thin_things`.
+## Arcos ou do elevado) está em `layout.solids`, em planta; postes, troncos e lixeiras, em `thin_things`.
 ##
 ## `settle` ajeita as calçadas quando tudo já está no lugar: elas correm entre as árvores e os prédios e só contornam o que
 ## é grande e as filas dos pontos de ônibus. PedGraph usa o resto para as faixas de pedestre (`free_middle`) e para ligar
@@ -36,16 +36,31 @@ static func settle(layout: CityLayout) -> void:
 				if not layout.lot_at(p.x + side.x, p.y + side.y).is_empty():
 					return false
 			return true
+		var reach := _reach(pts)
 		for solid in blocked:
+			if not reach.intersects(solid):
+				continue
 			var way := _around(pts, room, bool(loop.get("closed", false)), solid, open)
 			pts = way[0]
 			room = way[1]
+			reach = _reach(pts)
 		loop.points = pts
 		loop.room = room
 
 
+## O retângulo em que uma linha pode encostar em alguma coisa.
+static func _reach(pts: PackedVector3Array) -> Rect2:
+	var out := Rect2(_flat(pts[0]), Vector2.ZERO)
+	for p in pts:
+		out = out.expand(_flat(p))
+	return out.grow(ROOM + 0.1)
+
+
 static func _solids(layout: CityLayout) -> Array[Rect2]:
 	var out := Aqueduct.footprints(layout)
+	out.append_array(WayLayout.footprints(layout))
+	for y in layout.yards:
+		out.append_array(y.solids)
 	for pr in layout.props:
 		if SIZES.has(pr.type):
 			var size: Vector2 = SIZES[pr.type]
@@ -86,7 +101,7 @@ static func thin_things(layout: CityLayout) -> Dictionary:
 	for entry: Array in [["tree", layout.trees], ["lamp", layout.lamps], ["", layout.props]]:
 		for it: Dictionary in entry[1]:
 			var half := float(THIN.get(entry[0] if entry[0] != "" else it.type, 0.0))
-			if half > 0.0:
+			if half > 0.0 and not it.has("raised"):
 				var p := Vector2(it.pos.x, it.pos.z)
 				(out.get_or_add(Vector2i((p / CELL).floor()), []) as Array).append(Rect2(p - Vector2.ONE * half, Vector2.ONE * half * 2.0))
 	return out

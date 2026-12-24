@@ -106,9 +106,10 @@ static func add(l: CityLayout, g: Dictionary, reg: CityLayout.Region) -> void:
 					(z_names[r + 1] if r + 1 < z_names.size() else l.coast.get("avenue_name", "")),
 					x_names[i] if i < x_names.size() else ""],
 			}
+			var reach := l.rect_from(g.merge[whole]) if whole >= 0 else rect
 			for sb: Dictionary in reg.data.get("special_blocks", []):
 				var at := Util.vec2(sb.get("at", [0, 0]))
-				if rect.has_point(at):
+				if reach.has_point(at):
 					blk.special = sb.get("type", "")
 					blk.special_id = sb.get("id", "")
 					blk.name = sb.get("name", "")

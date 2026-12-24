@@ -2,6 +2,7 @@
   "_doc": "Fatia 1 do Rio fictício. Eixos: x = leste, z = sul (o mar fica ao sul). Medidas em metros. Ver docs/02_MAPA_RIO.md.",
   "id": "rio_fase1",
   "name": "Rio de Janeiro — Princesa, Centro Velho, Arcos e Morro do Sabiá",
+  "regions": ["res://data/world/porto_novo.json"],
   "seed": 20261217,
   "bounds": [-600, -560, 620, 470],
   "water_level": -1.0,
@@ -131,7 +132,7 @@
   },
 
   "backdrop": [
-    {"id": "pao_de_acucar", "type": "dome", "center": [1520, -80], "radius": 230, "height": 395, "stretch": [1.0, 0.72], "rot": 25},
+    {"id": "pao_de_acucar", "type": "dome", "center": [1880, -150], "radius": 284, "height": 488, "stretch": [1.0, 0.72], "rot": 25},
     {"id": "urca", "type": "dome", "center": [1250, -20], "radius": 210, "height": 215, "stretch": [1.0, 0.8], "rot": 10},
     {"id": "dois_irmaos_a", "type": "peak", "center": [-1780, 140], "radius": 340, "height": 530},
     {"id": "dois_irmaos_b", "type": "peak", "center": [-1540, 40], "radius": 300, "height": 470},
