@@ -145,7 +145,8 @@ func _clean(test: String) -> void:
 		police.reset()
 	await _seconds(1.0)
 	_move_away()
-	await _until(func() -> bool: return calls._closing.is_empty() and get_tree().get_nodes_in_group("apoio").is_empty(), 75.0)
+	# a viatura pode ter dois sinais no caminho antes de chegar e levar quem foi detido
+	await _until(func() -> bool: return calls._closing.is_empty() and get_tree().get_nodes_in_group("apoio").is_empty(), SUPPORT)
 	var units := ""
 	for u: SupportUnit in get_tree().get_nodes_in_group("apoio"):
 		units += " %s: %s, espera %.1f, policial em %s, passo %d/%d, %d a bordo" % [u.kind, SupportUnit.Phase.keys()[u.phase], u._timer,
@@ -378,7 +379,7 @@ func _theft_arrest() -> void:
 	_check(police.custody != null and police.custody.justified, "a vítima apontou: condução com motivo")
 	if police.custody == null:
 		return
-	await _until(func() -> bool: return police.custody.support != null and police.custody.support.is_ready(), 60.0)
+	await _until(func() -> bool: return police.custody.support != null and police.custody.support.is_ready(), SUPPORT)
 	var u := police.custody.support
 	if u == null or not u.is_ready():
 		_fail("a viatura não chegou")

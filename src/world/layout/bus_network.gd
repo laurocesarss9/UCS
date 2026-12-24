@@ -62,7 +62,7 @@ var company := ""
 var half := Vector3(1.25, 1.5, 5.7)
 var front_door := 4.5                   # do meio do ônibus à porta da frente (para a frente)
 var mid_door := -0.6                    # e à do meio
-var stats := {"vagas": 0, "abrigos_movidos": 0, "sem_lugar": 0}
+var stats := {"vagas": 0, "esquinas": 0, "abrigos_movidos": 0, "sem_lugar": 0}
 
 var _net: RoadNetwork
 
@@ -81,6 +81,7 @@ static func build(layout: CityLayout) -> BusNetwork:
 	for at: Array in d.get("pontos", []):
 		n._new_shelter(layout, Vector3(float(at[0]), 0.0, float(at[1])))
 	n._place_stops(layout)
+	n._clear_corners(layout)
 	n._link()
 	return n
 
@@ -256,6 +257,30 @@ func _clear_bay(layout: CityLayout, st: Stop, curb: float) -> void:
 			continue
 		layout.cars.remove_at(i)
 		stats.vagas += 1
+
+
+## Nas esquinas em que um ônibus vira, sai o carro estacionado em que ele encostaria.
+func _clear_corners(layout: CityLayout) -> void:
+	var axles: Array = VehicleCatalog.model(MODEL).form.axles
+	var base := absf(float(axles[1]) - float(axles[0]))
+	for l in lines:
+		for i in l.path.size():
+			var t := l.path[i]
+			if t.junction == null or t.turn == RoadNetwork.Turn.STRAIGHT:
+				continue
+			var mid := t.at(t.length * 0.5)
+			var near := layout.cars.filter(func(c: Dictionary) -> bool: return not c.has("id") and (c.pos as Vector3).distance_squared_to(mid) < 900.0)
+			var d := l.cum[i] - half.z
+			while d < l.cum[i] + t.length + half.z + base and not near.is_empty():
+				var front := l.place(d + base * 0.5)
+				var back := l.place(d - base * 0.5)
+				var xf := Transform3D(Basis(Vector3.UP, CityLayout.yaw_from_dir(front - back)), (front + back) * 0.5)
+				for c: Dictionary in near.duplicate():
+					if Fleet.touching(xf, half, Transform3D(Basis(Vector3.UP, float(c.yaw)), c.pos), VehicleCatalog.half_size(String(c.get("kind", "sedan"))), 0.0):
+						near.erase(c)
+						layout.cars.erase(c)
+						stats.esquinas += 1
+				d += 0.5
 
 
 ## Os pontos de cada linha, na ordem em que ela passa.

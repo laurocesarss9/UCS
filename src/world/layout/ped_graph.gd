@@ -13,6 +13,7 @@ const HILL_STRAY := 0.12     # ... e quanto a linha pode se afastar do piso: que
 const LINK_CROSS := 8.0      # alcance para prender a ponta de uma faixa na calçada
 const LINK_HILL := 12.0      # alcance para prender a ponta de um caminho da comunidade
 const LINK_SIDE := 4.0       # calçadas abertas (orla) encostadas em outras calçadas
+const LINK_AROUND := 14.0    # até onde procurar outro ponto da rede quando o mais perto está atrás de alguma coisa
 const CROSS_WEIGHT := 1.5    # atravessar a rua custa um pouco mais que andar na calçada
 const HILL_SIDE := 7.0       # becos do morro a menos disso (sem casa no meio) se ligam
 const HILL_SIDE_DY := 2.0    # ... se o desnível for de no máximo alguns degraus...
@@ -34,6 +35,7 @@ var passages: Array[PackedVector3Array] = []
 
 var _solids: Array[Rect2] = []   # o que é grande e fica no caminho (WalkLines)
 var _thin: Dictionary = {}       # e o que é fino: poste, tronco, lixeira
+var _barriers: Array[Rect2] = [] # muros e cercas das quadras com plano
 var _ground: Callable            # altura do chão em (x, z)
 var _buckets: Dictionary = {}  # Vector2i → PackedInt32Array (nós de caminhada, sem entradas)
 var _group_count := 0
@@ -48,6 +50,8 @@ static func build(layout: CityLayout) -> PedGraph:
 	var g := PedGraph.new()
 	g._solids = layout.solids + WalkLines.shelter_backs(layout)
 	g._thin = WalkLines.thin_things(layout)
+	for y in layout.yards:
+		g._barriers.append_array(y.barriers)
 	g._ground = layout.surface_height
 	var open_nodes: Array[int] = []
 	var gates: Array[int] = []            # pontas dos caminhos por dentro das quadras que ainda não chegaram à calçada
@@ -150,10 +154,16 @@ func nodes_near(p: Vector3, radius: float) -> PackedInt32Array:
 	return out
 
 
-## Cria uma entrada (porta, banco, ponto de ônibus) presa ao ponto de caminhada mais próximo.
+## Cria uma entrada (porta, banco, ponto de ônibus) presa ao ponto de caminhada mais próximo ou, se há uma barraca ou uma
+## mesa no meio que não dá para contornar, ao mais próximo a que se chega.
 ## Devolve o id do nó (sem ligação se não houver caminho por perto).
 func add_entrance(p: Vector3, link_max: float = 25.0) -> int:
 	var n := nearest(p, link_max)
+	if n >= 0 and not _reaches(p, position(n)):
+		for other in nodes_near(p, minf(link_max, LINK_AROUND)):
+			if _reaches(p, position(other)):
+				n = other
+				break
 	var id := _new_point(p, Kind.ENTRANCE, _group_count)
 	_group_count += 1
 	if n >= 0:
@@ -164,14 +174,32 @@ func add_entrance(p: Vector3, link_max: float = 25.0) -> int:
 ## Liga dois nós: em linha reta ou, com um quiosque ou um poste no meio, em volta dele.
 func join(a: int, b: int) -> void:
 	var last := a
-	var from := position(a)
-	var to := position(b)
-	var box := Rect2(from.x, from.z, 0.0, 0.0).expand(Vector2(to.x, to.z)).grow(1.0)
-	for p in WalkLines.way_round(from, to, _things_in(box)):
+	for p: Vector2 in WalkLines.way(position(a), position(b), _things_between(position(a), position(b)))[1]:
 		var id := _new_point(Vector3(p.x, _ground.call(p.x, p.y), p.y), Kind.ENTRANCE, groups[a])
 		astar.connect_points(last, id)
 		last = id
 	astar.connect_points(last, b)
+
+
+## Vai-se de `a` a `b` sem atravessar nada, reto ou com um desvio?
+func _reaches(a: Vector3, b: Vector3) -> bool:
+	return WalkLines.way(a, b, _things_between(a, b))[0]
+
+
+## O que pode atrapalhar quem vai de `a` a `b`, com o que há em volta de cada obstáculo.
+func _things_between(a: Vector3, b: Vector3) -> Array[Rect2]:
+	var box := Rect2(a.x, a.z, 0.0, 0.0).expand(Vector2(b.x, b.z)).grow(1.0)
+	var near := box.grow(WalkLines.DETOUR)
+	var things := _things_in(box) + _barriers_in(box)
+	if things.is_empty():
+		return things
+	for thing in things:
+		box = box.merge(thing.grow(WalkLines.ROOM + 0.5).intersection(near))
+	return _things_in(box) + _barriers_in(box)
+
+
+func _barriers_in(box: Rect2) -> Array[Rect2]:
+	return _barriers.filter(func(s: Rect2) -> bool: return s.intersects(box))
 
 
 ## O que pode atrapalhar quem passa por ali, em planta.

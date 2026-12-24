@@ -708,7 +708,14 @@ func _step_path(delta: float, player: Node3D) -> void:
 		if _blocked <= 0.0:
 			_around = 0.0
 	if dist < 0.25:
-		_advance_point()
+		if not _is_aside(target):
+			_advance_point()
+			return
+		# desviou de alguém na chegada: ainda falta o passo de lado até o lugar
+		_speed = move_toward(_speed, SIDE_PACE, delta * 2.5)
+		var rest := _off.move_toward(Vector3.ZERO, _speed * delta)
+		global_position += rest - _off
+		_off = rest
 		return
 	if _curb != null and not _may_cross(delta):
 		_speed = move_toward(_speed, 0.0, delta * 6.0)
@@ -733,6 +740,11 @@ func _step_path(delta: float, player: Node3D) -> void:
 	_shift(delta, dir, dist)
 	global_position = next + _off
 	_face_yaw = CityLayout.yaw_from_dir(global_position - pos if step > 0.004 else dir)
+
+
+## Chegou ao fim do caminho, mas ao lado do lugar, e o lugar está livre?
+func _is_aside(target: Vector3) -> bool:
+	return _off.length() > 0.1 and not _route_mode and _path_i == _path.size() - 1 and (manners == null or not manners.is_taken(target, self))
 
 
 ## Sai da linha para passar por alguém, e volta a ela; quem está chegando aonde ia já não desvia.

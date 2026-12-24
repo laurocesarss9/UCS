@@ -21,6 +21,7 @@ const STYLES := {"sobrado": MeshBuilder.STYLE_COLONIAL, "sobrado_loja": MeshBuil
 	"publico": MeshBuilder.STYLE_INSTITUTIONAL, "liso": MeshBuilder.STYLE_PLAIN, "tijolo": MeshBuilder.STYLE_BRICK}
 const FRONTS := {"s": 1, "e": 2, "n": 4, "w": 8}
 const FENCE := 20.0                  # maior lance de cerca (m): cada um carrega com a célula dele
+const TABLES := {"bar_table": 0.42}  # meia largura das mesas que quem anda por dentro contorna (m)
 ## Assentos de cada coisa: [para o lado, para trás, giro] (m e rad), com a frente dela em −Z.
 const SHIFT_SPREAD := 0.35          # quanto cada posto adianta ou atrasa os turnos do plano (h)
 const SEATS := {
@@ -41,7 +42,10 @@ static func lots(l: CityLayout, bi: int, blk: Dictionary) -> void:
 	for it: Dictionary in y.plan.get("lots", []):
 		var r := y.rect_of(it.rect)
 		var n := int(it.get("split", 1))
-		var along := Vector2.RIGHT if r.size.x >= r.size.y else Vector2.DOWN
+		# uma fileira de casas anda ao longo da rua para onde elas dão; com frente para todo lado, ao longo do lado maior
+		var faces := String(it.get("front", "s"))
+		var x_front := "n" in faces or "s" in faces
+		var along := Vector2.RIGHT if (r.size.x >= r.size.y if x_front == ("e" in faces or "w" in faces) else x_front) else Vector2.DOWN
 		var step := r.size * along / n
 		var from := 0.0
 		for k in n:
@@ -99,8 +103,11 @@ static func place(l: CityLayout, y: YardLayout, blk: Dictionary) -> void:
 	people.seed = hash(y.id + ":gente")
 	for it: Dictionary in y.plan.get("props", []):
 		for p in spread(it):
-			l.props.append(_thing(y, it, p))
-			_seats(l, it, l.props[l.props.size() - 1], district, people)
+			var prop := _thing(y, it, p)
+			l.props.append(prop)
+			_seats(l, it, prop, district, people)
+			if y.plan.has("walks") and TABLES.has(String(it.type)):
+				y.solids.append(Rect2(Vector2(prop.pos.x, prop.pos.z) - Vector2.ONE * float(TABLES[it.type]), Vector2.ONE * 2.0 * float(TABLES[it.type])))
 	for it: Dictionary in y.plan.get("notices", []):
 		for p in spread(it):
 			var bg := String(it.get("bg", ""))
@@ -138,6 +145,7 @@ static func place(l: CityLayout, y: YardLayout, blk: Dictionary) -> void:
 			var a := Util.vec2(pts[i])
 			var b := Util.vec2(pts[i + 1])
 			var n := ceili(a.distance_to(b) / FENCE)
+			y.bar(y.center + a, y.center + b)
 			for k in n:
 				var c := a.lerp(b, (k + 0.5) / n)
 				l.pieces.append({"type": "fence", "kind": String(it.kind), "height": float(it.get("height", 1.05)), "length": a.distance_to(b) / n,

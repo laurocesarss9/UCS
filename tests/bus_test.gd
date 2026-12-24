@@ -6,6 +6,9 @@ extends "res://tests/game_test.gd"
 
 const CASES := ["_mapa", "_volta", "_contorno", "_parada", "_agenda", "_regresso", "_escala", "_acidente"]
 const STEP := 1.0 / 60.0
+const ARCOS := Vector3(-245, 0.2, -415)          # abrigos: na Rua dos Arcos, no calçadão e no Terminal do Porto
+const SEAFRONT := Vector3(-285, 0.2, 222)
+const TERMINAL := Vector3(606, 0.2, -512)
 ## Raio do que pode estar no caminho de um ônibus que sobe na calçada: o tronco, o poste (m).
 const TRUNK := {"tree": 0.22, "lamp": 0.1, "traffic_light": 0.1, "bin": 0.25, "street_sign": 0.05, "orelhao": 0.4, "bench": 0.6, "bar_table": 0.6, "banca": 1.4}
 
@@ -102,7 +105,7 @@ func _things() -> Dictionary:
 		var k := Vector2i(floori(p.x / 16.0), floori(p.z / 16.0))
 		if not out.has(k):
 			out[k] = []
-		(out[k] as Array).append([Vector3(p.x, 0.0, p.z), float(TRUNK[kind]), kind])
+		(out[k] as Array).append([p, float(TRUNK[kind]), kind])
 	for t: Dictionary in world.layout.trees:
 		add.call(t.pos, "tree")
 	for t: Dictionary in world.layout.lamps:
@@ -238,6 +241,8 @@ func _look_around(l: BusNetwork.Line, car: TrafficCar, things: Dictionary, touch
 		for z in range(floori(p.z / 16.0) - 1, floori(p.z / 16.0) + 2):
 			for th: Array in things.get(Vector2i(x, z), []):
 				var q: Vector3 = inv * (th[0] as Vector3)
+				if absf(q.y) > 2.0:
+					continue                     # embaixo do elevado, ou em cima do túnel
 				if absf(q.x) < net.half.x + float(th[1]) and absf(q.z) < net.half.z + float(th[1]) and not touched.has(th[0]):
 					touched[th[0]] = "%s em %s (faixa %d, s %.1f)" % [th[2], th[0], car.lane.id, car.s]
 	for cx: float in [-1.0, 1.0]:
@@ -245,7 +250,7 @@ func _look_around(l: BusNetwork.Line, car: TrafficCar, things: Dictionary, touch
 			var out := 0.0
 			while out < 2.0:
 				var q := xf * Vector3(cx * (net.half.x - out), 0.0, cz * net.half.z)
-				if world.layout.is_carriageway(q.x, q.z) or not world.layout.bounds.grow(-2.0).has_point(Vector2(q.x, q.z)):
+				if world.layout.is_road(q) or not world.layout.bounds.grow(-2.0).has_point(Vector2(q.x, q.z)):
 					break
 				out += 0.05
 			if out > float(over.get(car.lane.id, [0.0])[0]):
@@ -288,8 +293,9 @@ func _wait_there(st: BusNetwork.Stop, i: int, l: BusNetwork.Line) -> NPC:
 ## Quem espera aquela linha sobe, um de cada vez, sem sumir antes de entrar; quem chegou desce e segue pela calçada; quem
 ## espera outra linha fica; o ônibus só anda de portas fechadas e volta para a faixa.
 func _parada() -> void:
-	for id: int in [9, 14]:
-		var st := net.stops[id]
+	for shelter: Vector3 in [ARCOS, SEAFRONT, TERMINAL]:
+		var st := net.stop_near(shelter, 15.0)
+		var id := st.id
 		await _stage(st)
 		var l := st.lines[0]
 		var who: Array[NPC] = []
@@ -475,7 +481,7 @@ func _escala() -> void:
 
 ## Batem no ônibus com gente nos degraus: as portas fecham e todos continuam na calçada, livres.
 func _acidente() -> void:
-	var st := net.stops[9]
+	var st := net.stop_near(ARCOS, 15.0)
 	await _stage(st)
 	var l := st.lines[0]
 	var who: Array[NPC] = [_wait_there(st, 0, l), _wait_there(st, 3, l), _wait_there(st, 4, l)]

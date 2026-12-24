@@ -175,6 +175,16 @@ func _porto() -> void:
 ## Rua embaixo do elevado e pista em cima dele: gente parada numa não segura os carros da outra.
 func _andares() -> void:
 	var way := world.layout.ways[0]
+	# de mureta a mureta, do começo ao fim, há piso: também nas emendas da curva
+	var gaps: Array[Vector3] = []
+	var along := 0.0
+	while along < way.length:
+		for i in 33:
+			var p := way.at(along, lerpf(-0.495, 0.495, i / 32.0) * way.width)
+			if absf(world.layout.floor_at(p) - p.y) > 0.1:
+				gaps.append(p)
+		along += 0.5
+	_check(gaps.is_empty(), "%d lugares da via sem piso, como %s" % [gaps.size(), gaps[0] if not gaps.is_empty() else Vector3.ZERO])
 	var on_deck := way.at(way.project(Vector3(600, 7.6, -510)), 2.05)
 	for up: bool in [true, false]:
 		player.teleport(Vector3(on_deck.x - 22.0, 0.2, on_deck.z - 14.0), 0.0)

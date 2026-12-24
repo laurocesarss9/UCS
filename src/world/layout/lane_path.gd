@@ -55,6 +55,12 @@ func spot(d: float) -> Array:
 	return [path[i], clampf(d - cum[i], 0.0, path[i].length)]
 
 
+## O lugar a `d` metros do começo do caminho.
+func place(d: float) -> Vector3:
+	var on := spot(d)
+	return (on[0] as Lane).at(float(on[1]))
+
+
 ## Metros do começo do caminho até `s` metros da faixa `l` (que tem de estar nele).
 func at(l: Lane, s: float) -> float:
 	return float(start[l.id]) + s

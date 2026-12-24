@@ -16,6 +16,7 @@ const CELL := 16.0           # casas do índice das coisas finas
 const QUEUE := Vector2(5.2, 0.8)     # quem espera o ônibus, no abrigo e ao lado dele
 const ROOM := 0.5            # da linha ao que ela contorna (m)
 const BODY := 0.22           # meia pessoa: com menos que isto, a linha atravessa
+const DETOUR := 8.0          # quanto uma volta pode alongar o caminho (m)
 const TIGHT := 0.3           # nos desvios, quanto da largura da calçada se usa: um atrás do outro
 const LANDING := 1.6         # calçada livre em cada ponta de uma faixa de pedestre
 
@@ -221,7 +222,29 @@ static func free_middle(band: Rect2, along_z: bool, solids: Array[Rect2]) -> flo
 	return (best.x + best.y) * 0.5 if best.y > best.x else (from + to) * 0.5
 
 
-## Quinas por onde passar para ir de `a` a `b` sem atravessar nada (vazio: dá para ir direto, ou não há volta).
+## Dá para ir reto de `a` a `b`?
+static func is_free(a: Vector3, b: Vector3, solids: Array[Rect2]) -> bool:
+	return not solids.any(func(s: Rect2) -> bool: return _crosses(_flat(a), _flat(b), s))
+
+
+## Por onde ir de `a` a `b` sem atravessar nada: [dá para chegar?, os pontos do meio do caminho]. Quem está sentado a uma
+## mesa ou num banco de dentro dela sai primeiro pelo lado dele.
+static func way(a: Vector3, b: Vector3, solids: Array[Rect2]) -> Array:
+	var from := a
+	var points := PackedVector2Array()
+	for s in solids:
+		if s.has_point(_flat(a)):
+			points.append(_way_out(_flat(a), s.grow(ROOM)))
+			from = Vector3(points[0].x, a.y, points[0].y)
+			break
+	if is_free(from, b, solids):
+		return [true, points]
+	var turns := way_round(from, b, solids)
+	points.append_array(turns)
+	return [not turns.is_empty(), points]
+
+
+## Quinas por onde passar para ir de `a` a `b` sem atravessar nada (vazio: dá para ir direto, ou não há volta curta).
 static func way_round(a: Vector3, b: Vector3, solids: Array[Rect2]) -> PackedVector2Array:
 	var from := _flat(a)
 	var to := _flat(b)
@@ -230,7 +253,7 @@ static func way_round(a: Vector3, b: Vector3, solids: Array[Rect2]) -> PackedVec
 		if not _crosses(from, to, solid):
 			continue
 		var corners := _corners(solid.grow(ROOM))
-		var best_len := INF
+		var best_len := from.distance_to(to) + DETOUR
 		for i in 4:
 			for j: int in [i, (i + 1) % 4, (i + 3) % 4]:
 				var way := PackedVector2Array([from, corners[i], corners[j], to])
@@ -250,6 +273,15 @@ static func way_round(a: Vector3, b: Vector3, solids: Array[Rect2]) -> PackedVec
 
 static func _flat(p: Vector3) -> Vector2:
 	return Vector2(p.x, p.z)
+
+
+## Saída mais curta de dentro de `r`.
+static func _way_out(p: Vector2, r: Rect2) -> Vector2:
+	var out := Vector2(r.position.x, p.y)
+	for q: Vector2 in [Vector2(r.end.x, p.y), Vector2(p.x, r.position.y), Vector2(p.x, r.end.y)]:
+		if q.distance_to(p) < out.distance_to(p):
+			out = q
+	return out
 
 
 static func _corners(r: Rect2) -> PackedVector2Array:

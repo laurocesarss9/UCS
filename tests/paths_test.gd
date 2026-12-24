@@ -85,6 +85,11 @@ func _livre() -> void:
 	var bad := []
 	var seen := [0]
 	var bounds := world.layout.bounds.grow(-4.0)
+	var barriers: Array[Rect2] = []                      # muro ou cerca é fina: de um lado ao outro não chega a 1 m dentro dela
+	for y in world.layout.yards:
+		for b in y.barriers:
+			barriers.append(b.grow(-0.08))
+	var walls := []
 	await _walk_map([], func(id: int) -> void:
 		var a := g.position(id)
 		for other: int in _edges(id):
@@ -92,6 +97,10 @@ func _livre() -> void:
 			if not bounds.has_point(Vector2(a.x, a.z)) or not bounds.has_point(Vector2(b.x, b.z)):
 				continue                                 # na borda do mapa há uma parede que não se vê
 			seen[0] += 1
+			for wall in barriers:
+				var cut := WalkLines._clip(Vector2(a.x, a.z), Vector2(b.x, b.z), wall)
+				if cut.x < cut.y:
+					walls.append("de %s a %s" % [_spot(a), _spot(b)])
 			var steps := maxi(1, ceili(a.distance_to(b) / 0.5))
 			var run := 0
 			var most := 0
@@ -108,6 +117,8 @@ func _livre() -> void:
 				bad.append([most * 0.5, "%.1f m em %s, trecho %d-%d de %s a %s" % [most * 0.5, _spot(at), id, other, _spot(a), _spot(b)]]))
 	bad.sort_custom(func(x: Array, y: Array) -> bool: return x[0] > y[0])
 	_check(int(seen[0]) > 5000, "só %d trechos da rede foram percorridos" % seen[0])
+	_check(barriers.size() > 30, "só %d muros e cercas de quadra no mapa" % barriers.size())
+	_check(walls.is_empty(), "%d trechos atravessam um muro ou uma cerca: %s" % [walls.size(), "; ".join(walls.slice(0, 12))])
 	_check(bad.is_empty(), "%d de %d trechos atravessam alguma coisa: %s" % [bad.size(), seen[0],
 		"; ".join(bad.slice(0, 300 if verbose else 6).map(func(e: Array) -> String: return e[1]))])
 

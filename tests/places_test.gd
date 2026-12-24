@@ -6,7 +6,8 @@ extends "res://tests/game_test.gd"
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/places_test.tscn [-- _socorro _curativo _nada ...]
 
 const CASES := ["_socorro", "_curativo", "_nada", "_carro_na_agua"]
-const EDGES := [Vector3(997, 0.3, -610), Vector3(997, 0.3, -406.5), Vector3(998, 0.3, -445), Vector3(998, 0.3, -349)]   # terminal, o vão entre os
+const EDGE_Z := -401.6                               # aqui a viatura vai reto até a água: entre a picape do peixe e um banco
+const EDGES := [Vector3(997, 0.3, -610), Vector3(997, 0.3, EDGE_Z), Vector3(998, 0.3, -445), Vector3(998, 0.3, -349)]   # terminal, o vão entre os
                                                      # barcos e duas escadas: onde o cais não tem grade
 
 var car: Vehicle
@@ -122,9 +123,9 @@ func _nada() -> void:
 
 ## A viatura passa reto pelo cais: afunda, volta ao último chão firme com o motor ligado e mais gasta. Vazia, também volta.
 func _carro_na_agua() -> void:
-	player.teleport(Vector3(970, 0.3, -409.5), -PI * 0.5)
+	player.teleport(Vector3(970, 0.3, EDGE_Z - 3.0), -PI * 0.5)
 	await _seconds(0.6)
-	car.place(Vector3(970, 0.3, -406.5), -PI * 0.5)
+	car.place(Vector3(970, 0.3, EDGE_Z), -PI * 0.5)
 	await _seconds(0.4)
 	player.global_position = car.door_point(0) + Vector3(0, 0.05, -0.4)
 	await _seconds(0.3)
@@ -151,8 +152,8 @@ func _carro_na_agua() -> void:
 	# vazia, empurrada para a água
 	session.driving.abandon()
 	await _seconds(0.3)
-	player.teleport(Vector3(970, 0.3, -409.5), 0.0)
-	car.place(Vector3(988, 0.3, -406.5), -PI * 0.5)
+	player.teleport(Vector3(970, 0.3, EDGE_Z - 3.0), 0.0)
+	car.place(Vector3(988, 0.3, EDGE_Z), -PI * 0.5)
 	await _seconds(0.4)
 	car.release()
 	car.linear_velocity = Vector3(14, 0, 0)
@@ -163,10 +164,10 @@ func _carro_na_agua() -> void:
 	_check(car.global_position.y > -0.5 and car.global_position.x < 1000.0, "vazia, a viatura ficou na água: %s" % car.global_position)
 	_check(not session.water.is_busy(), "a tela escureceu por um carro vazio")
 	# com as rodas da frente para fora da borda, não sai sozinha: volta também
-	car.place(Vector3(994.0, 0.3, -406.5), -PI * 0.5)
+	car.place(Vector3(994.0, 0.3, EDGE_Z), -PI * 0.5)
 	car.release()
 	await _seconds(0.7)
-	car.global_position = Vector3(999.2, 0.4, -406.5)
+	car.global_position = Vector3(999.2, 0.4, EDGE_Z)
 	car.reset_physics_interpolation()
 	await _seconds(7.0)
 	_check(car.global_position.y > -0.5 and car.global_transform.basis.y.y > 0.9 and car.wheels[0].grounded and car.wheels[1].grounded,

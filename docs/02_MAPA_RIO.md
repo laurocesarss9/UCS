@@ -59,14 +59,18 @@ As avenidas (Central, Oceânica e a Rua dos Arcos) têm duas faixas por sentido.
 
 Dos 91 cruzamentos, os 27 com avenida têm sinal. De madrugada (da meia-noite às 5h), eles piscam em amarelo.
 
-A Viação Três Morros, também inventada, tem quatro linhas e 23 abrigos:
+A Viação Três Morros, também inventada, tem quatro linhas e 30 abrigos:
 
 | Linha | Percurso | Pontos | Carros (dia / noite) |
 |---|---|---|---|
 | 112 Princesa × Centro Velho | circular: Avenida Central, Aqueduto, Arcos, Quitanda Velha | 7 | 3 / 1 |
 | 208 Orla × Princesa | Avenida Oceânica, Guanabara, Avenida Central, Ipaúna, Avenida Oceânica | 10 | 4 / 1 |
 | 331 Lapa Velha × Centro Velho | circular: Arcos, Joaquim Nova, Alfândega Nova, Quitanda Velha | 3 | 2 / 1 |
-| 409 Orla × Porto Novo | Avenida Oceânica, ida e volta; o Porto Novo ainda fica fora do mapa | 10 | 3 / 1 |
+| 409 Orla × Porto Novo | Avenida Oceânica, Anita Prado, Túnel da Pedra, Cais Novo, Trapiche, Terminal do Porto (Rua da Batucada), Armazéns e volta pelo túnel | 16 | 6 / 2 |
+
+A 409 é a única que troca de bairro por dentro do morro: 5,6 km e cerca de 20 minutos de volta, com seis pontos no Porto
+Novo e dois perto da boca do túnel. O caminho de cada linha é só uma lista de passagens (`data/world/onibus.json`); a malha
+das ruas acha o resto, e nas esquinas em que o ônibus vira não fica carro estacionado no raio dele.
 
 ## 3. Pontos de interesse
 

@@ -107,11 +107,11 @@ func _feira() -> void:
 		_check(absf(angle_difference(n.rotation.y, float(post.yaw))) < 0.1 or n.is_noticing(), "feirante de lado para a barraca")
 		_check(n.rig.appearance.get("trade", "") == "feirante" and n.rig.pose == "work", "feirante sem a roupa ou parado (%s)" % n.rig.pose)
 		_check(n.barks == Trades.lines("feirante"), "feirante com as falas de outra pessoa")
-	# a troca do turno, com o relógio andando: sai um, entra o outro, no mesmo lugar, e a feira nunca fica às moscas
+	# a troca do turno, com o relógio andando: quem sai espera quem vem render, e a feira nunca fica às moscas
 	world.time_of_day.set_hour(12.6)
 	world.time_of_day.paused = false
 	var fewest := there.size()
-	while world.time_of_day.hour < 13.55:
+	while world.time_of_day.hour < 14.7:
 		await _seconds(1.0)
 		var now := _manned()
 		fewest = mini(fewest, there.filter(func(i: int) -> bool: return now.has(i)).size())
@@ -119,8 +119,8 @@ func _feira() -> void:
 	var second := _manned()
 	var swapped := there.filter(func(i: int) -> bool: return second.has(i) and second[i].cid != first[i].cid)
 	print("[trabalho] feira: %d barracas com gente às 10 h, no mínimo %d na troca, %d trocaram" % [there.size(), fewest, swapped.size()])
-	_check(swapped.size() >= there.size() - 2, "das 12h36 às 13h33 só %d de %d trocaram" % [swapped.size(), there.size()])
-	_check(fewest >= there.size() / 2, "na troca, só %d barracas com gente" % fewest)
+	_check(swapped.size() >= there.size() - 1, "das 12h36 às 14h42 só %d de %d trocaram" % [swapped.size(), there.size()])
+	_check(fewest >= there.size() - 4, "na troca, só %d barracas com gente" % fewest)
 	for i: int in swapped:
 		var off: float = (second[i].npc as NPC).global_position.distance_to(world.layout.work_posts[i].pos)
 		_check(off < 0.4, "quem entrou no segundo turno ficou a %.1f m do posto" % off)

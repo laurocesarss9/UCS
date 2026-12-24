@@ -3,6 +3,8 @@ extends Node
 ## gestos de quem testa (esperar, chegar perto, conversar, andar). O salvamento vai para uma pasta à
 ## parte, apagada no fim.
 
+const SUPPORT := SupportUnit.LATE + 45.0     # quanto esperar pelo apoio (s): o trânsito o segura, e só depois de LATE vem outro
+
 var tag := "teste"
 var failures: PackedStringArray = []
 var checks := 0

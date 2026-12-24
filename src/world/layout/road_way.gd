@@ -19,6 +19,7 @@ const HEADROOM := 3.2        # acima do piso até esta altura, ainda é quem est
 const BELOW := 1.1           # e um pouco abaixo (tabuleiro)
 const CROWN := 6.4           # no túnel, do piso ao ponto mais alto do teto
 const MOUTH := 26.0          # da boca do túnel até onde a luz do dia já não chega
+const JOINT := 0.1           # sobra de um trecho sobre o vizinho nas emendas do eixo (m)
 
 var id := ""
 var name := ""
@@ -252,13 +253,14 @@ func locate(x: float, z: float, margin: float = 0.0) -> Vector2:
 	var p := Vector2(x, z)
 	for i: int in list:
 		var a := Vector2(pts[i].x, pts[i].z)
-		var d := Vector2(pts[i + 1].x, pts[i + 1].z) - a
-		var len2 := maxf(d.length_squared(), 0.0001)
-		var t := (p - a).dot(d) / len2
-		if t < -0.04 or t > 1.04:
+		var b := Vector2(pts[i + 1].x, pts[i + 1].z)
+		# entre as emendas com os vizinhos: nas curvas elas se abrem em leque, e do lado de fora não sobra fresta
+		if (p - a).dot(Vector2(side[i].z, -side[i].x)) < -JOINT or (p - b).dot(Vector2(side[i + 1].z, -side[i + 1].x)) > JOINT:
 			continue
-		t = clampf(t, 0.0, 1.0)
-		var off := (p - a - d * t).dot(Vector2(-d.y, d.x)) / sqrt(len2)
+		var d := b - a
+		var len2 := maxf(d.length_squared(), 0.0001)
+		var t := clampf((p - a).dot(d) / len2, 0.0, 1.0)
+		var off := (p - a).dot(Vector2(-d.y, d.x)) / sqrt(len2)
 		if absf(off) <= width * 0.5 + margin and absf(off) < absf(best.y):
 			best = Vector2(cum[i] + sqrt(len2) * t, off)
 	return best

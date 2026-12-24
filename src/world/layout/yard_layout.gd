@@ -13,6 +13,7 @@ const SIDES := {
 	"w": {"a": Vector2(-1, -1), "b": Vector2(-1, 1), "out": Vector2(-1, 0)},
 }
 const PILLAR := 0.42                 # pilares que arrematam o muro nos vãos
+const THICK := 0.22                  # espessura de um muro
 
 static var _plans: Dictionary = {}   # caminho → plano já lido
 
@@ -25,6 +26,7 @@ var center := Vector2.ZERO
 var ground := 0.16
 var shapes: Array[Dictionary] = []   # construções para o mapa: {rect, color}
 var solids: Array[Rect2] = []        # peças que barram quem anda por dentro ("walks")
+var barriers: Array[Rect2] = []      # muros, cercas e paredes de galpão, em planta: só se passa pela ponta deles
 
 
 ## O plano de uma quadra (vazio, se ela não tem um).
@@ -113,6 +115,12 @@ func _walls(layout: CityLayout) -> void:
 			var dir := (b - a).normalized()
 			layout.walls.append({"a": a + dir * iv.x, "b": a + dir * iv.y, "y0": ground - 0.25, "y1": ground + float(w.height),
 				"kind": "muro_patio", "normal": sd.out, "color": Util.color(String(w.color))})
+			bar(a + dir * iv.x, a + dir * iv.y)
+
+
+## Anota uma barreira reta de `a` a `b` (no mundo).
+func bar(a: Vector2, b: Vector2) -> void:
+	barriers.append(Rect2(a, Vector2.ZERO).expand(b).grow(THICK * 0.5))
 
 
 ## Trechos de muro de um lado, descontados os portões (distâncias a partir da ponta `a`). Nenhum, se o muro do plano só
@@ -198,7 +206,11 @@ func clear_curb(layout: CityLayout) -> void:
 
 func _map_shapes() -> void:
 	for w: Dictionary in sheds():
-		shapes.append({"rect": rect_of(w.rect), "color": Util.color(String(w.roof))})
+		var r := rect_of(w.rect)
+		shapes.append({"rect": r, "color": Util.color(String(w.roof))})
+		for side: String in ["n", "e", "w"]:              # o galpão é aberto para o sul
+			var half := r.size * 0.5
+			bar(r.get_center() + (SIDES[side].a as Vector2) * half, r.get_center() + (SIDES[side].b as Vector2) * half)
 	if plan.has("office"):
 		shapes.append({"rect": rect_of(plan.office.rect), "color": Util.color(String(plan.office.color))})
 	for it: Dictionary in plan.get("items", []):

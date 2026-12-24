@@ -1153,7 +1153,7 @@ func _check_work_posts(world: World) -> void:
 		var at: Vector3 = post.pos
 		var where := "plano '%s', posto de '%s' em (%.1f, %.1f)" % [post.yard, post.trade, at.x - yard.center.x, at.z - yard.center.y]
 		_expect(not Trades.of(str(post.trade)).is_empty(), "%s: ofício desconhecido" % where)
-		_expect(str(post.pose) in HumanoidRig.UPPER_POSES, "%s: pose desconhecida '%s'" % [where, post.pose])
+		_expect(post.pose == "idle" or str(post.pose) in HumanoidRig.UPPER_POSES, "%s: pose desconhecida '%s'" % [where, post.pose])
 		_expect(str(post.load) == "" or str(post.load) in HandProp.LOADS, "%s: carga desconhecida '%s'" % [where, post.load])
 		_expect((post.beat as PackedVector3Array).is_empty() == (str(post.load) == ""), "%s: percurso sem carga, ou carga sem percurso" % where)
 		_expect(str(post.tool) in ["", "prancheta"], "%s: ferramenta desconhecida '%s'" % [where, post.tool])

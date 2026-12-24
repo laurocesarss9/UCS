@@ -26,7 +26,7 @@
 	"props": [
 		{"type": "bench", "at": [-24, -13], "to": [-24, -17], "every": 4, "yaw": -90, "sit": 0.5}, {"type": "bench", "at": [4, -13], "to": [4, -17], "every": 4, "yaw": 90, "sit": 0.5},
 		{"type": "bench", "at": [43.2, -6], "to": [56.8, -6], "every": 13.6, "yaw": 0, "sit": 0.7},
-		{"type": "bin", "at": [-24.2, -10.2], "yaw": -90}, {"type": "flagpole", "at": [-13, -20], "color": "#1E7A3E"}, {"type": "flagpole", "at": [-10, -20], "color": "#2F62A8"}, {"type": "flagpole", "at": [-7, -20], "color": "#E8E4D8"}
+		{"type": "bin", "at": [-24.2, -10.2], "yaw": -90}, {"type": "flagpole", "at": [-20, -20], "color": "#1E7A3E"}, {"type": "flagpole", "at": [-17, -20], "color": "#2F62A8"}, {"type": "flagpole", "at": [-14, -20], "color": "#E8E4D8"}
 	],
 	"pieces": [
 		{"type": "entry", "id": "portaria", "at": [-10, -9], "size": [6.4, 1.2], "height": 3.3, "color": "#2C6A9A", "text": "PORTARIA"},

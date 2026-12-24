@@ -52,6 +52,7 @@ var stats := {}
 
 var _reg: CityLayout.Region           # a região que está sendo povoada
 var _rng := RandomNumberGenerator.new()
+var _who := 0                         # semente do morador que está sendo criado
 var _place_key: Dictionary = {}       # chave → id do lugar (−1: não dá para chegar)
 var _resv: Dictionary = {}            # id do lugar → Array[Vector2] (janelas ocupadas)
 var _homes: Array = []                # [chave, Vector3 pos, peso, distrito, distância até o asfalto, saída]
@@ -85,7 +86,6 @@ static func build(l: CityLayout) -> Citizens:
 
 ## Povoa uma região: quem mora nela trabalha, compra e passeia nela (para o resto da cidade, vai de ônibus).
 func _populate() -> void:
-	_rng.seed = _reg.seed_value + 4242
 	_homes.clear()
 	_home_buckets.clear()
 	_home_weight = 0.0
@@ -103,6 +103,16 @@ func _populate() -> void:
 ## O ponto é da região que está sendo povoada?
 func _here(p: Vector3) -> bool:
 	return layout.region_at(p.x, p.z) == _reg
+
+
+## Cada morador tem o seu sorteio: um ponto de ônibus ou uma loja a mais na cidade só muda a vida de quem for a eles.
+func _deal(key: Array) -> void:
+	_rng.seed = hash([_reg.seed_value, key])
+
+
+## O sorteio dele para um lugar, na visita das `t`: não depende de quantos outros há para escolher.
+func _draw(q: Vector3, t: float, salt: int) -> int:
+	return hash(Vector4i(roundi(q.x * 10.0), roundi(q.z * 10.0), _who, roundi(t * 60.0) * 2 + salt))
 
 
 # ------------------------------------------------------------------ consultas
@@ -527,7 +537,7 @@ func _pick_free(list: String, origin: int, t0: float, t1: float, max_d: float = 
 				continue
 			var d := walk_len(o, rep) + absf(q.y - near.y)
 			if d <= max_d:
-				score.append(d + _rng.randf() * 50.0)
+				score.append(d + _draw(q, t0, 0) % 1000 * 0.05)
 				sites.append(site)
 	# seleção do melhor por vez: quase sempre o primeiro já serve
 	while not sites.is_empty():
@@ -536,7 +546,7 @@ func _pick_free(list: String, origin: int, t0: float, t1: float, max_d: float = 
 			if score[k] < score[best]:
 				best = k
 		var ids: PackedInt32Array = sites[best][1]
-		var start := _rng.randi() % ids.size()
+		var start := _draw(places[int(sites[best][0])].pos, t0, 1) % ids.size()
 		for j in ids.size():
 			var id := ids[(start + j) % ids.size()]
 			if _is_free(id, t0 - 0.3, t1 + 0.1):
@@ -579,6 +589,7 @@ func _new_person(profile: String, home: int) -> Dictionary:
 	var p := {"id": people.size(), "seed": _rng.randi(), "profile": profile, "home": home, "job": -1,
 		"district": places[home].district, "plan": [], "bbox": Rect2()}
 	p.group = p.district if p.district in Crowd.GROUPS else "princesa"
+	_who = p.seed
 	return p
 
 
@@ -597,6 +608,7 @@ func _staff() -> void:
 		if work < 0:
 			continue
 		for sh: Vector2 in _shifts(shop):
+			_deal([shop.door_c, sh.x])
 			var home := _pick_home(work, STAFF_RADIUS)
 			if home < 0:
 				continue
@@ -620,6 +632,7 @@ func _post_staff() -> void:
 		if work < 0:
 			continue
 		for sh: Vector2 in post.shifts:
+			_deal([post.pos, sh.x])
 			var home := _pick_home(work, STAFF_RADIUS)
 			if home < 0:
 				continue
@@ -656,6 +669,7 @@ func _birosca_owners() -> void:
 		var home := _home_place("casa:%d" % hi)
 		if home < 0:
 			continue
+		_deal(["birosca", hi])
 		var door: Dictionary = places[home]
 		# na porta, de costas para a casa (de frente para o caminho)
 		var counter := _add_place("birosca:%d" % hi, {"kind": "banco", "pos": door.pos, "yaw": fposmod(float(door.yaw) + PI, TAU),
@@ -670,6 +684,7 @@ func _birosca_owners() -> void:
 ## quem trabalha à noite.
 func _residents() -> void:
 	for n in int(_reg.data.get("residents", RESIDENTS)):
+		_deal([n])
 		var home := _pick_home()
 		if home < 0:
 			continue

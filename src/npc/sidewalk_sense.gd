@@ -64,6 +64,11 @@ func has_room(n: NPC) -> bool:
 	return not _people.any(func(o: Variant) -> bool: return is_instance_valid(o) and o != n and (o as NPC).global_position.distance_squared_to(n.global_position) < 6.0)
 
 
+## Outra pessoa já está neste lugar?
+func is_taken(p: Vector3, by: NPC) -> bool:
+	return _people.any(func(o: Variant) -> bool: return is_instance_valid(o) and o != by and (o as NPC).global_position.distance_to(p) < SPACE)
+
+
 func _look_around(center: Vector3) -> void:
 	_people = crowd.people_near(center, REACH)
 	for id: String in WorldRegistry.entities:

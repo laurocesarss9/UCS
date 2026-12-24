@@ -16,12 +16,12 @@
 	],
 	"lamps": [
 		{"type": "tall", "at": [26, -96], "to": [26, 94], "every": 27, "yaw": 90},
-		{"type": "colonial", "at": [4, -92], "to": [4, 88], "every": 30},
-		{"type": "colonial", "at": [-22, -50], "to": [-22, 46], "every": 48}
+		{"type": "colonial", "at": [4, -86], "to": [4, 94], "every": 30},
+		{"type": "colonial", "at": [-22, -51.5], "to": [-22, 44.5], "every": 48}
 	],
 	"props": [
 		{"type": "bench", "at": [36, -90], "to": [36, 90], "every": 15, "yaw": -90, "sit": 0.35},
-		{"type": "bench", "at": [4, -74], "to": [4, 70], "every": 24, "yaw": -90, "sit": 0.3},
+		{"type": "bench", "at": [4, -70], "to": [4, 74], "every": 24, "yaw": -90, "sit": 0.3},
 		{"type": "bar_table", "at": [10, -30], "to": [10, -21], "every": 3, "sit": 0.4}, {"type": "bar_table", "at": [13, -28.4], "yaw": 40, "sit": 0.4}, {"type": "bar_table", "at": [12.8, -23], "yaw": 20, "sit": 0.4},
 		{"type": "bar_table", "at": [10, 20], "to": [10, 26], "every": 3, "yaw": 50, "sit": 0.4},
 		{"type": "bin", "at": [34.6, -52], "to": [34.6, 53], "every": 35, "yaw": -90}

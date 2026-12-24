@@ -208,7 +208,7 @@ func _test_custody() -> void:
 	_check(police.custody.justified, "mandado dá motivo para conduzir")
 	_check(player.speed_cap < 3.0, "escoltando alguém não dá para correr")
 	_check(not session.crowd.people_near(n.global_position, 5.0).has(n), "quem está sob custódia sai da multidão")
-	await _until(func() -> bool: return police.custody.support != null and police.custody.support.is_ready(), 40.0)
+	await _until(func() -> bool: return police.custody.support != null and police.custody.support.is_ready(), SUPPORT)
 	var s := police.custody.support
 	_check(s != null and s.is_ready(), "a viatura não chegou")
 	if s == null or not s.is_ready():

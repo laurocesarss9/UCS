@@ -293,7 +293,9 @@ câmera e chão que molha e seca aos poucos.
 
 - **O que fica parado**: `WalkLines` ajeita as calçadas quando o mapa já está montado. Elas correm entre as árvores e os
   prédios e dão a volta no que é grande (bancas, quiosques, pilares dos Arcos) e nas filas de ônibus. `PedGraph` liga
-  cada porta à rede sem atravessar nada. O `paths_test` percorre a malha inteira a pé, com o corpo de uma pessoa.
+  cada porta, banco e posto à rede sem atravessar nada: se há uma barraca, um muro ou uma cerca (`YardLayout.barriers`)
+  entre o lugar e o ponto mais perto, ele se prende a outro a que se chegue. O `paths_test` percorre a malha inteira a pé,
+  com o corpo de uma pessoa.
 - **Quem vem**: `SidewalkSense` faz quem se cruza chegar para o lado. Cada pessoa olha 3 m adiante e combina o lado com a
   outra por uma conta que as duas fazem igual, sem conversar; passa e volta à linha em que andava. Não entra em parede,
   não desce do meio-fio e, numa escadaria, fica no mesmo degrau. Sem espaço, anda mais devagar. Custa de 0,02 ms (Baixo)
@@ -325,7 +327,8 @@ Crowd (tique de 0,5 s; lotação = perfil de qualidade × hora × clima)
   a pé pela rede, não em linha reta. A agenda inclui padaria antes do trabalho, almoço no botequim,
   praça, praia, ônibus para outro bairro e bar à noite.
   Os lugares têm lotação e reserva, então duas pessoas nunca ocupam a mesma cadeira na mesma hora.
-  Tudo é montado em cerca de 0,3 s, no carregamento.
+  Cada morador tem o seu sorteio (`_deal`, `_draw`): um ponto de ônibus ou uma loja a mais na cidade só muda a vida de
+  quem for a eles, e os outros continuam os mesmos. Tudo é montado em menos de 1 s, no carregamento.
 - `CityRoutine`: quem está a caminho surge no ponto certo do trajeto (fora da visão, ou longe) e segue
   andando; quem está num lugar visível (balcão, mesa do bar, banco, ponto de ônibus) fica lá com a pose
   do lugar. Ao entrar numa porta ou ficar longe, o NPC volta para o pool da `Crowd`. Na tela, as
@@ -336,8 +339,9 @@ Crowd (tique de 0,5 s; lotação = perfil de qualidade × hora × clima)
   (`Citizens._post_staff`). `Trades` lê `data/narrative/oficios.json` e veste a pessoa para o serviço (`Workwear`: colete,
   avental; `Headwear`: capacete) sem mexer em corpo, rosto ou temperamento. `Labor` é o que ela faz ali: mãos na bancada,
   prancheta, ou a carga nos braços até o fim do percurso e a volta. Chamada para uma conversa ou uma abordagem, larga o
-  que leva e depois retoma. Com a lotação cheia, quem está num posto toma o lugar de alguém que ninguém está vendo, até
-  60% da lotação (`POST_SHARE`). Os turnos de cada posto são um pouco desencontrados: a feira não troca de gente de uma vez.
+  que leva e depois retoma. Com a lotação cheia, quem está num posto, ou a caminho de um, toma o lugar de alguém que
+  ninguém está vendo, até 60% da lotação (`POST_SHARE`). Os turnos de cada posto são um pouco desencontrados, e quem acaba
+  o seu só sai quando chega quem vem render (`_waits_relief`): a feira nunca fica às moscas.
 - Chuva: quem estaria em lugar aberto vai para casa com passo apressado; debaixo do elevado ou de um galpão, o serviço
   continua. Operação policial (ação `alerta`): os moradores do bairro vão para casa e ninguém novo aparece por lá.
 - O painel de desempenho (F3) mostra quantos NPCs estão na tela e quantos deles têm agenda.
@@ -503,7 +507,8 @@ espera.
 ### Ônibus
 
 - `BusNetwork` monta quatro linhas a partir de `data/world/onibus.json`, que só diz por onde cada uma passa. Cada
-  abrigo vai para onde o ônibus consegue encostar: longe da esquina, sem árvore nem poste na frente das portas.
+  abrigo vai para onde o ônibus consegue encostar: longe da esquina, sem árvore nem poste na frente das portas. Nas
+  esquinas em que ele vira, sai o carro estacionado em que a carroceria encostaria (`_clear_corners`).
 - Um ônibus longe do jogador é só uma conta (`BusTrip.drift`); perto, vira um `TrafficCar` que consulta a viagem para
   saber a faixa e o ponto. Ele para com a porta junto do totem, abre, espera quem sobe e quem desce, fecha e sai
   quando há brecha.
