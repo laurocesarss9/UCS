@@ -8,6 +8,7 @@ extends RefCounted
 const CHUNK := 128.0
 const EXTENT := Rect2(-640, -640, 1664, 1152)
 const SHORE_ROCK := 12.0                 # faixa de pedra junto à água da baía (m)
+const SKIRT := 3.0                       # quanto desce a saia na divisa entre blocos de passos diferentes (m)
 
 
 static func build(layout: CityLayout, parent: Node3D, colliders: StaticColliders, detail: float = 1.0) -> Dictionary:
@@ -153,6 +154,9 @@ static func _build_chunk(layout: CityLayout, r: Rect2, step: float, around: Arra
 				k += 6
 		for c in cuts:
 			_open_cut(layout, c, r, step, n, verts, normals, colors, uvs, indices)
+		for side in 4:
+			if absf(around[side] - step) > 0.01:
+				_skirt(side, n, verts, normals, colors, uvs, indices)
 		var arrays := []
 		arrays.resize(Mesh.ARRAY_MAX)
 		arrays[Mesh.ARRAY_VERTEX] = verts
@@ -227,6 +231,28 @@ static func _open_cut(layout: CityLayout, c: Dictionary, r: Rect2, step: float, 
 		var turn := [0, 1, 2, 0, 2, 3] if out.z < 0.0 else [0, 2, 1, 0, 3, 2]
 		for k: int in turn:
 			indices.append(base + k)
+
+
+## Os pontos de um passo caem entre os do outro, e no morro íngreme sobra uma fresta de um a outro: a borda ganha uma saia,
+## que fica por baixo do vizinho e fecha o vão.
+static func _skirt(side: int, n: int, verts: PackedVector3Array, normals: PackedVector3Array, colors: PackedColorArray,
+		uvs: PackedVector2Array, indices: PackedInt32Array) -> void:
+	var out: Vector3 = [Vector3.FORWARD, Vector3.RIGHT, Vector3.BACK, Vector3.LEFT][side]
+	var row := n + 1
+	var base := verts.size()
+	for k in row:
+		var v: int = [k, k * row + n, n * row + k, k * row][side]
+		for drop: float in [0.0, SKIRT]:
+			verts.append(verts[v] - Vector3(0, drop, 0))
+			normals.append(normals[v])
+			colors.append(colors[v])
+			uvs.append(uvs[v])
+	for k in n:
+		var a := base + k * 2
+		if (verts[a + 2] - verts[a]).cross(verts[a + 3] - verts[a]).dot(out) > 0.0:
+			indices.append_array(PackedInt32Array([a, a + 3, a + 2, a, a + 1, a + 3]))
+		else:
+			indices.append_array(PackedInt32Array([a, a + 2, a + 3, a, a + 3, a + 1]))
 
 
 ## r = areia · g = mata · b = chão de comunidade · a = rocha forçada

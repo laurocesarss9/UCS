@@ -1,0 +1,56 @@
+{
+	"_doc": "Hospital Municipal do Porto: bloco principal com heliponto, ala do pronto-socorro com marquise para as ambulâncias, estacionamento e jardim. Metros a partir do centro da quadra: u = leste, v = sul. Ver PlanLayout.",
+	"floor": "concrete", "map": "#454D52",
+	"lots": [
+		{"id": "hospital_bloco", "rect": [-48, -9, 28, 17], "front": "nsew", "style": "publico", "floors": 5, "color": "#E4E1D6", "roof": "flat"},
+		{"id": "hospital_ps", "rect": [28, -5, 74, 15], "front": "nse", "style": "publico", "floors": 2, "color": "#CFE0E4", "roof": "flat"}
+	],
+	"floors": [
+		{"kind": "asphalt", "rect": [-92, -23, -54, 23], "map": "#4A5058"},
+		{"kind": "asphalt", "rect": [30, -23, 80, -7], "map": "#4A5058"},
+		{"kind": "granite", "rect": [-26, -23, 6, -9], "map": "#7C7F80"},
+		{"kind": "grass", "rect": [-50, -21.6, -28, -11.4], "raise": 0.03, "curb": 0.1, "map": "#4F6B45"},
+		{"kind": "grass", "rect": [8, -21.6, 27, -11.4], "raise": 0.03, "curb": 0.1, "map": "#4F6B45"},
+		{"kind": "grass", "rect": [-50, 19, 28, 22], "raise": 0.03, "curb": 0.1, "map": "#4F6B45"},
+		{"kind": "grass", "rect": [80, -21.6, 92, 21.6], "raise": 0.03, "curb": 0.1, "map": "#4F6B45"}
+	],
+	"trees": [
+		{"type": "palmeira_imperial", "at": [-46, -16.5], "to": [-32, -16.5], "every": 7}, {"type": "palmeira_imperial", "at": [12, -16.5], "to": [23, -16.5], "every": 5.5},
+		{"type": "oiti", "at": [86, -17], "to": [86, 17], "every": 8.5}, {"type": "oiti", "at": [-73, -20], "to": [-73, 20], "every": 10}
+	],
+	"lamps": [
+		{"type": "street", "at": [-24, -22], "to": [4, -22], "every": 28, "yaw": 180},
+		{"type": "tall", "at": [-91, -12], "to": [-91, 14], "every": 26, "yaw": -90},
+		{"type": "tall", "at": [32, -22.4], "to": [78, -22.4], "every": 23, "yaw": 180}
+	],
+	"props": [
+		{"type": "bench", "at": [-24, -13], "to": [-24, -17], "every": 4, "yaw": -90, "sit": 0.5}, {"type": "bench", "at": [4, -13], "to": [4, -17], "every": 4, "yaw": 90, "sit": 0.5},
+		{"type": "bin", "at": [-24.2, -10.2], "yaw": -90}, {"type": "flagpole", "at": [-13, -20], "color": "#1E7A3E"}, {"type": "flagpole", "at": [-10, -20], "color": "#2F62A8"}, {"type": "flagpole", "at": [-7, -20], "color": "#E8E4D8"}
+	],
+	"pieces": [
+		{"type": "canopy", "id": "entrada", "at": [-10, -12.4], "size": [16, 6.6], "height": 4.0, "columns": [3, 1], "color": "#2C6A9A"},
+		{"type": "canopy", "id": "emergencia", "at": [50, -11.4], "size": [26, 10], "height": 4.6, "columns": [4, 2], "color": "#C62F2B"},
+		{"type": "helipad", "at": [-10, 4], "lift": 18.3, "size": [19, 19]},
+		{"type": "lines", "kind": "bay", "at": [-85.6, 0], "yaw": 90, "size": [41.6, 5.4]},
+		{"type": "lines", "kind": "bay", "at": [-61, 0], "yaw": -90, "size": [41.6, 5.4]},
+		{"type": "planter", "at": [-20, -10.2], "to": [0, -10.2], "every": 20},
+		{"type": "bush", "at": [-46, 20.5], "to": [24, 20.5], "every": 5}
+	],
+	"cars": [
+		{"kind": "ambulancia", "color": "#F1F1ED", "at": [42, -13.6], "yaw": 90, "chance": 1.0}, {"kind": "ambulancia", "color": "#F1F1ED", "at": [51, -13.6], "yaw": 90, "chance": 1.0},
+		{"at": [-85.6, -19.5], "grid": [1, 16, 0, 2.6], "yaw": -90, "chance": 0.55}, {"at": [-61, -19.5], "grid": [1, 16, 0, 2.6], "yaw": 90, "chance": 0.5}
+	],
+	"notices": [
+		{"text": "HOSPITAL MUNICIPAL DO PORTO", "at": [-10, -9.12], "h": 17.4, "width": 25, "height": 1.9, "yaw": 0, "bg": "#2C6A9A"},
+		{"text": "HOSPITAL MUNICIPAL DO PORTO", "at": [-10, 17.12], "h": 17.4, "width": 25, "height": 1.9, "yaw": 180, "bg": "#2C6A9A"},
+		{"text": "H", "at": [-48.12, 4], "h": 15.6, "width": 5, "height": 5, "yaw": 90, "bg": "#2C6A9A"},
+		{"text": "EMERGÊNCIA", "at": [50, -16.3], "h": 5.75, "width": 11, "height": 1.5, "yaw": 0, "bg": "#C62F2B"},
+		{"text": "ENTRADA", "at": [-10, -15.6], "h": 4.95, "width": 6, "height": 1.0, "yaw": 0, "bg": "#2C6A9A"}
+	],
+	"fences": [
+		{"kind": "low", "height": 0.7, "line": [[-52, -23], [-27, -23]]}, {"kind": "low", "height": 0.7, "line": [[7, -23], [29, -23]]}
+	],
+	"walks": [
+		{"points": [[-10, -23], [-10, -17]]}, {"points": [[-52, -22.5], [-52, 22.5]]}
+	]
+}

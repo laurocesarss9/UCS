@@ -1,0 +1,83 @@
+{
+	"_doc": "Largo da Estiva: praça com coreto, sobrados de comércio em ruas de pedestre e a escadaria que sobe ao mirante no pé do morro. Metros a partir do centro da quadra: u = leste, v = sul. Ver PlanLayout.",
+	"floor": "granite", "map": "#4E5A4A",
+	"sides": {"s": "escadaria"}, "walk": "ne",
+	"floors": [
+		{"kind": "mosaic", "rect": [-43, -83, 43, -40], "map": "#6E716C"},
+		{"kind": "mosaic", "rect": [-29, 62, 29, 83], "map": "#6E716C"},
+		{"kind": "grass", "rect": [-40, -80, -18, -74], "raise": 0.03, "curb": 0.12, "map": "#4F6B45"},
+		{"kind": "grass", "rect": [18, -80, 40, -74], "raise": 0.03, "curb": 0.12, "map": "#4F6B45"},
+		{"kind": "grass", "rect": [24, -68, 40, -46], "raise": 0.03, "curb": 0.12, "map": "#4F6B45"},
+		{"kind": "grass", "rect": [-26, 70, -10, 80], "raise": 0.03, "curb": 0.12, "map": "#4F6B45"},
+		{"kind": "grass", "rect": [10, 70, 26, 80], "raise": 0.03, "curb": 0.12, "map": "#4F6B45"}
+	],
+	"lots": [
+		{"rect": [-43, -37, -31, 72], "split": 14, "front": "e", "style": ["sobrado_loja", "sobrado_loja", "sobrado"], "floors": [2, 3],
+			"shops": ["BOTEQUIM DA ESTIVA", "ARMARINHO", "", "PADARIA DO LARGO", "SEBO DO CAIS", "", "BAR DO APITO", "RELOJOEIRO", "", "FARMÁCIA DA ESTIVA", "", "CHAVEIRO", "BOTEQUIM DO SOBRADO", ""]},
+		{"rect": [29, -37, 43, -13], "split": 3, "front": "we", "style": "sobrado_loja", "floors": [2, 3], "shops": ["CAFÉ DO LARGO", "TECIDOS", "SAPATARIA"]},
+		{"rect": [29, -8, 43, 24], "split": 4, "front": "we", "style": ["sobrado_loja", "sobrado"], "floors": [2, 3]},
+		{"rect": [29, 29, 43, 41], "split": 2, "front": "we", "style": ["sobrado_loja", "sobrado"], "floors": [2, 3]},
+		{"rect": [29, 47, 43, 62], "split": 2, "front": "we", "style": ["sobrado_loja", "sobrado"], "floors": [2, 3]},
+		{"id": "casa_estiva", "rect": [-13, -9, 13, 3], "front": "nswe", "style": "publico", "floors": 2, "color": "#C9A35B", "roof": "hip"},
+		{"rect": [-13, 3, 0, 38], "split": 5, "front": "w", "style": ["sobrado_loja", "sobrado", "sobrado_loja"], "floors": [2, 3],
+			"shops": ["LUTHIER", "", "BAR DA RODA", "BRECHÓ", ""]},
+		{"rect": [0, 3, 13, 38], "split": 5, "front": "e", "style": ["sobrado_loja", "sobrado", "sobrado_loja"], "floors": [2, 3],
+			"shops": ["ATELIÊ", "BARBEARIA", "", "CHAPELARIA", ""]}
+	],
+	"trees": [
+		{"type": "oiti", "at": [-36, -77], "to": [-22, -77], "every": 7}, {"type": "oiti", "at": [22, -77], "to": [36, -77], "every": 7},
+		{"type": "oiti", "at": [28, -65], "to": [28, -49], "every": 8}, {"type": "oiti", "at": [36, -62], "to": [36, -52], "every": 10},
+		{"type": "oiti", "at": [-22, -4], "to": [-22, 50], "every": 13.5}, {"type": "oiti", "at": [21, 2], "to": [21, 54], "every": 13},
+		{"type": "palmeira_imperial", "at": [-18, 75], "to": [18, 75], "every": 36}, {"type": "oiti", "at": [-24, 78]}, {"type": "oiti", "at": [24, 78]}
+	],
+	"lamps": [
+		{"type": "colonial", "at": [-14, -70], "to": [18, -70], "every": 32}, {"type": "colonial", "at": [-14, -46], "to": [18, -46], "every": 32},
+		{"type": "colonial", "at": [-29.6, -30], "to": [-29.6, 58], "every": 22, "yaw": -90},
+		{"type": "colonial", "at": [15, 8], "to": [15, 34], "every": 26, "yaw": -90},
+		{"type": "colonial", "at": [-8, 68], "to": [8, 68], "every": 16},
+		{"type": "colonial", "at": [-9, 88], "to": [9, 88], "every": 18, "lift": 4.6}
+	],
+	"props": [
+		{"type": "bench", "at": [-9, -72.4], "to": [13, -72.4], "every": 11, "yaw": 180, "sit": 0.5},
+		{"type": "bench", "at": [-9, -47.4], "yaw": 0, "sit": 0.5}, {"type": "bench", "at": [13, -47.4], "yaw": 0, "sit": 0.5},
+		{"type": "bench", "at": [-13, -60], "yaw": -90, "sit": 0.5}, {"type": "bench", "at": [17, -60], "yaw": 90, "sit": 0.5},
+		{"type": "bench", "at": [-22, 2.8], "to": [-22, 43.2], "every": 13.5, "yaw": 90, "sit": 0.3},
+		{"type": "bench", "at": [21, 8.5], "to": [21, 47.5], "every": 13, "yaw": -90, "sit": 0.3},
+		{"type": "bench", "at": [-18, 68.8], "yaw": 0, "sit": 0.4}, {"type": "bench", "at": [18, 68.8], "yaw": 0, "sit": 0.4},
+		{"type": "bench", "at": [-6.4, 88], "yaw": 0, "lift": 4.6}, {"type": "bench", "at": [6.4, 88], "yaw": 0, "lift": 4.6},
+		{"type": "bar_table", "at": [-25.4, -33], "to": [-25.4, -27], "every": 3, "sit": 0.5},
+		{"type": "bar_table", "at": [-22.6, -31.6], "yaw": 35, "sit": 0.4}, {"type": "bar_table", "at": [-22.8, -25.4], "yaw": 60, "sit": 0.4},
+		{"type": "bar_table", "at": [-25.2, 14], "yaw": 20, "sit": 0.5}, {"type": "bar_table", "at": [-19, 18], "yaw": 65, "sit": 0.4},
+		{"type": "bar_table", "at": [25, -33], "to": [25, -27], "every": 3, "yaw": 15, "sit": 0.4},
+		{"type": "banca", "at": [-38, -44], "yaw": 180},
+		{"type": "bin", "at": [-15, -44], "yaw": 0}, {"type": "bin", "at": [16, 42], "yaw": 0}, {"type": "bin", "at": [-29, 66], "yaw": -90},
+		{"type": "orelhao", "at": [22, -43], "yaw": 180}
+	],
+	"pieces": [
+		{"type": "bandstand", "id": "coreto", "at": [2, -60], "yaw": 180, "color": "#2F6B5A"},
+		{"type": "samba_table", "id": "roda", "at": [-26, -55], "yaw": 90, "sit": 0.5},
+		{"type": "stairs", "id": "escadaria", "at": [0, 81.2], "yaw": 180, "size": [8, 9.6], "rise": 4.6, "color": "#B8B1A2"},
+		{"type": "terrace", "id": "mirante", "at": [0, 91], "yaw": 0, "size": [92, 10], "height": 4.6, "gap": 9.2, "color": "#9C9486"},
+		{"type": "obelisk", "at": [0, 92.4], "lift": 4.6, "height": 7.5},
+		{"type": "planter", "at": [-16, -30], "to": [16, -30], "every": 8, "skip": [2]},
+		{"type": "bush", "at": [-20, 78], "to": [-13, 78], "every": 3.5}, {"type": "bush", "at": [13, 78], "to": [20, 78], "every": 3.5}
+	],
+	"notices": [
+		{"text": "CASA DA ESTIVA", "at": [0, -9.12], "h": 6.95, "width": 9, "height": 0.8, "yaw": 0, "color": "#3A2C1C"},
+		{"text": "ESCADARIA DO APITO", "at": [-7.4, 85.92], "h": 2.4, "width": 5, "height": 0.5, "yaw": 0, "color": "#F2EBD8"}
+	],
+	"walks": [
+		{"points": [[-28, -82], [-28, -42], [-28, -15], [-28, 44], [-28, 66]]},
+		{"points": [[24.6, -42], [24.6, -15], [24.6, 26.5], [24.6, 44], [24.6, 66]]},
+		{"points": [[-28, -42], [2, -42], [24.6, -42]]},
+		{"points": [[-28, -15], [0, -15], [24.6, -15]]},
+		{"points": [[-28, 44], [24.6, 44]]},
+		{"points": [[-28, 66], [0, 66], [24.6, 66]]},
+		{"points": [[0, -82], [0, -70.6], [-10.6, -66], [-10.6, -52], [2, -44]]},
+		{"points": [[24.6, -42], [44, -42]]},
+		{"points": [[24.6, -10.5], [44, -10.5]]},
+		{"points": [[24.6, 26.5], [44, 26.5]]},
+		{"points": [[24.6, 44], [44, 44]]},
+		{"points": [[24.6, 66], [44, 66]]}
+	]
+}

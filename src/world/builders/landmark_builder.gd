@@ -7,6 +7,7 @@ const PLASTER := Color(0.94, 0.92, 0.87)
 const STONE := Color(0.6, 0.58, 0.54, 0.0)
 const DARK_WOOD := Color(0.24, 0.15, 0.09, 0.0)
 const OPENING := Color(0.05, 0.05, 0.06, 0.0)
+const ACROSS := 16                       # faixas da malha de uma serra, de um pé ao outro
 
 
 static func build(layout: CityLayout, batcher: CellBatcher, parent: Node3D) -> Dictionary:
@@ -261,12 +262,7 @@ static func _mirante(layout: CityLayout, batcher: CellBatcher, cfg: Dictionary) 
 
 static func _backdrop(layout: CityLayout, parent: Node3D) -> int:
 	var mb := MeshBuilder.new()
-	var noise := FastNoiseLite.new()
-	noise.seed = layout.seed_value + 77
-	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	noise.frequency = 1.0 / 240.0
-	noise.fractal_type = FastNoiseLite.FRACTAL_FBM
-	noise.fractal_octaves = 4
+	var noise := _hill_noise(layout)
 	var count := 0
 	for m: Dictionary in layout.data.get("backdrop", []):
 		if m.type == "ridge":
@@ -279,6 +275,16 @@ static func _backdrop(layout: CityLayout, parent: Node3D) -> int:
 		mi.gi_mode = GeometryInstance3D.GI_MODE_DISABLED
 		parent.add_child(mi)
 	return count
+
+
+static func _hill_noise(layout: CityLayout) -> FastNoiseLite:
+	var noise := FastNoiseLite.new()
+	noise.seed = layout.seed_value + 77
+	noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
+	noise.frequency = 1.0 / 240.0
+	noise.fractal_type = FastNoiseLite.FRACTAL_FBM
+	noise.fractal_octaves = 4
+	return noise
 
 
 static func _profile(kind: String, t: float) -> float:
@@ -325,6 +331,12 @@ static func _radial_mountain(mb: MeshBuilder, m: Dictionary, noise: FastNoiseLit
 
 
 static func _ridge(mb: MeshBuilder, m: Dictionary, noise: FastNoiseLite) -> void:
+	var pts := _ridge_points(m, noise)
+	_grid(mb, pts, ACROSS + 1, pts.size() / (ACROSS + 1), false)
+
+
+## Os pontos da malha de uma serra: uma fila de ACROSS + 1 pontos, de um pé ao outro, por passo ao longo da crista.
+static func _ridge_points(m: Dictionary, noise: FastNoiseLite) -> PackedVector3Array:
 	var a := Util.vec2(m.a)
 	var b := Util.vec2(m.b)
 	var width := float(m.width)
@@ -333,7 +345,7 @@ static func _ridge(mb: MeshBuilder, m: Dictionary, noise: FastNoiseLite) -> void
 	var side := Vector2(-dir.y, dir.x)
 	var length := a.distance_to(b)
 	var along := maxi(24, int(length / 55.0))
-	var across := 16
+	var across := ACROSS
 	var pts := PackedVector3Array()
 	for i in along + 1:
 		var s := float(i) / along
@@ -349,7 +361,21 @@ static func _ridge(mb: MeshBuilder, m: Dictionary, noise: FastNoiseLite) -> void
 			if j == 0 or j == across:
 				hgt = -12.0
 			pts.append(Vector3(p.x, maxf(hgt, -12.0), p.y))
-	_grid(mb, pts, across + 1, along + 1, false)
+	return pts
+
+
+## Altura da encosta de uma serra (`pts` de _ridge_points) em `p`; −INF fora dela.
+static func _ridge_height(m: Dictionary, pts: PackedVector3Array, p: Vector2) -> float:
+	var a := Util.vec2(m.a)
+	var b := Util.vec2(m.b)
+	var dir := (b - a).normalized()
+	var rows := pts.size() / (ACROSS + 1)
+	var s := (p - a).dot(dir) / a.distance_to(b) * (rows - 1)
+	var u := ((p - a).dot(Vector2(-dir.y, dir.x)) / (float(m.width) * 0.62) + 1.0) * 0.5 * ACROSS
+	if s < 0.0 or s >= rows - 1 or u < 0.0 or u >= ACROSS:
+		return -INF
+	var i := int(s) * (ACROSS + 1) + int(u)
+	return lerpf(lerpf(pts[i].y, pts[i + 1].y, u - int(u)), lerpf(pts[i + ACROSS + 1].y, pts[i + ACROSS + 2].y, u - int(u)), s - int(s))
 
 
 ## Malha suave (vértices compartilhados, normais por vértice) a partir de uma grade rows×cols.
@@ -423,6 +449,8 @@ static func _far_city(layout: CityLayout, batcher: CellBatcher, parent: Node3D) 
 		{"rect": Rect2(560, -1000, 700, 520), "h": [10.0, 38.0], "styles": [MeshBuilder.STYLE_RES_MODERN, MeshBuilder.STYLE_OFFICE], "palette": "zona_sul"},
 	]
 	var bounds := layout.regions[0].bounds.grow(18.0)
+	var ridges: Array = (layout.data.get("backdrop", []) as Array).filter(func(m: Dictionary) -> bool: return m.type == "ridge")
+	var slopes := ridges.map(func(m: Dictionary) -> PackedVector3Array: return _ridge_points(m, _hill_noise(layout)))
 	var count := 0
 	for reg: Dictionary in regions:
 		var rr: Rect2 = reg.rect
@@ -469,6 +497,18 @@ static func _far_city(layout: CityLayout, batcher: CellBatcher, parent: Node3D) 
 				if r.end.x > layout.terrain.bay_x(c.y) - 12.0 or layout.regions.slice(1).any(func(o: CityLayout.Region) -> bool:
 						return o.bounds.grow(18.0).intersects(r)):
 					continue
+				# no pé da serra o prédio assenta na encosta; onde ela é alta ou íngreme, não há prédio
+				var low := INF
+				var high := -INF
+				for q: Vector2 in [r.position, Vector2(r.end.x, r.position.y), r.end, Vector2(r.position.x, r.end.y)]:
+					for k in ridges.size():
+						var th := maxf(_ridge_height(ridges[k], slopes[k], q), base)
+						low = minf(low, th)
+						high = maxf(high, th)
+				if not ridges.is_empty():
+					if high - low > 7.0 or low > 40.0:
+						continue
+					base = low
 				var f := batcher.mb("facade", Vector3(c.x, 0, c.y))
 				f.add_building(r.position.x, r.position.y, r.end.x, r.end.y, base - 0.3, base + hgt, base, wall, look, style)
 				count += 1

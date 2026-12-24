@@ -297,7 +297,7 @@ static func _way_ends(layout: CityLayout) -> void:
 			for list: Array in [layout.lamps, layout.trees, layout.props, layout.cars]:
 				for i in range(list.size() - 1, -1, -1):
 					var p: Vector3 = list[i].pos
-					if mouth.has_point(Vector2(p.x, p.z)) and list[i].get("type", "") not in ["traffic_light", "street_sign"]:
+					if mouth.has_point(Vector2(p.x, p.z)) and list[i].get("type", "") not in ["traffic_light", "street_sign", "stop_sign"]:
 						list.remove_at(i)
 
 
@@ -305,11 +305,13 @@ static func _way_ends(layout: CityLayout) -> void:
 
 ## As faixas de uma esquina entram na vez da região mais nova que passa por ela.
 static func _intersections(layout: CityLayout, region: int) -> void:
+	var apart := layout.entries("unsigned").filter(func(it: Dictionary) -> bool: return not it.get("cross", true))
 	for rd in layout.roads:
 		if rd.kind != "intersection" or int(rd.region) > region:
 			continue
 		var r: Rect2 = rd.rect
 		var c := r.get_center()
+		var no_cross := apart.any(func(it: Dictionary) -> bool: return r.has_point(Vector2(it.at[0], it.at[1])))
 		var names := {"x": "", "z": ""}
 		for d: Vector2 in [Vector2(1, 0), Vector2(-1, 0), Vector2(0, 1), Vector2(0, -1)]:
 			var half := r.size * 0.5
@@ -319,7 +321,7 @@ static func _intersections(layout: CityLayout, region: int) -> void:
 				continue
 			if seg.name != "":
 				names[seg.axis] = seg.name
-			if maxi(rd.region, seg.region) != region:
+			if maxi(rd.region, seg.region) != region or no_cross and RoadNetwork.is_avenue(seg):
 				continue
 			# faixa de pedestre no início do segmento
 			var band: Rect2
@@ -353,17 +355,20 @@ static func _intersections(layout: CityLayout, region: int) -> void:
 
 
 ## Semáforos: um poste para cada sentido que chega a um cruzamento com avenida, na calçada da direita de quem
-## chega. Nas vias largas o poste tem braço sobre a pista. Quem acende é TrafficLights.
+## chega. Nas vias largas o poste tem braço sobre a pista. Quem acende é TrafficLights. Sem sinal, a rua tem placa de pare.
 static func _signals(layout: CityLayout, region: int) -> void:
 	for j in layout.streets.junctions:
-		if not j.lights or layout.region_at(j.center.x, j.center.z).index != region:
+		if not (j.lights or j.stop_sign) or layout.region_at(j.center.x, j.center.z).index != region:
 			continue
 		for l in j.into:
-			if l.index != l.count - 1:
+			if l.index != l.count - 1 or j.stop_sign and l.group == 0:
 				continue
 			var right := Vector3(-l.end_dir.z, 0, l.end_dir.x)
 			var curb := RoadNetwork.width_of(l.road) * 0.5 - RoadNetwork.lane_offsets(l.road)[l.index]
 			var p := l.pts[l.pts.size() - 1] + right * (curb + 0.55) + l.end_dir * 0.7
+			if j.stop_sign:
+				layout.props.append({"type": "stop_sign", "pos": Vector3(p.x, layout.sidewalk_h, p.z), "yaw": CityLayout.yaw_from_dir(-l.end_dir)})
+				continue
 			layout.props.append({"type": "traffic_light", "pos": Vector3(p.x, layout.sidewalk_h, p.z),
 				"yaw": CityLayout.yaw_from_dir(-l.end_dir), "arm": 0.0 if l.count == 1 else curb + 1.6, "junction": j.id, "group": l.group})
 

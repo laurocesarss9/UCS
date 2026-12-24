@@ -287,7 +287,7 @@ static func food_truck(b: CellBatcher, xf: Transform3D, col: Color, name: String
 	p.tube(Vector3(-2.5, 0.5, 0), Vector3(-3.3, 0.45, 0), 0.05, 0.05, 6, DARK)
 	for x: float in [-0.55, 0.55]:
 		for s: float in [-1.0, 1.0]:
-			p.tube(Vector3(x, 0.33, s * 0.9), Vector3(x, 0.33, s * 1.08), 0.33, 0.33, 12, DARK)
+			PropBuilder._wheel(p, Vector3(x, 0.33, s * 1.05), Vector3(0, 0, s))
 	if name != "":
 		b.add_sign({"text": name, "pos": xf * Vector3(-0.3, 2.28, -1.075), "yaw": xf.basis.get_euler().y, "width": 3.0, "height": 0.26,
 			"color": Color(1, 0.96, 0.85), "bg": Color(0, 0, 0, 0), "kind": "shop"})
@@ -430,7 +430,7 @@ static func gym(b: CellBatcher, xf: Transform3D, kind: int) -> void:
 # ------------------------------------------------------------------ barracão e canteiro
 
 ## Carro alegórico quase pronto: chassi com saia, degraus dourados e um sabiá gigante de asas abertas.
-static func parade_float(b: CellBatcher, xf: Transform3D, col: Color, rng: RandomNumberGenerator) -> void:
+static func parade_float(b: CellBatcher, xf: Transform3D, col: Color, rng: RandomNumberGenerator, bare: bool = false) -> void:
 	var p := _p(b, xf)
 	var gold := Color(0.92, 0.7, 0.2, Materials.K_METAL)
 	var c := Color(col.r, col.g, col.b, Materials.K_PAINT)
@@ -443,6 +443,20 @@ static func parade_float(b: CellBatcher, xf: Transform3D, col: Color, rng: Rando
 	p.box(Vector3(0, 1.22, 0), Vector3(6.1, 0.08, 12.7), gold)
 	for k in 4:
 		p.box(Vector3(0, 1.45 + k * 0.42, 2.6 + k * 0.75), Vector3(5.2 - k * 0.7, 0.42, 5.6 - k * 1.2), c.lightened(0.08 * k) if k % 2 else pink)
+	b.box_shape(xf * Vector3(0, 0.65, 0), Vector3(6.0, 1.3, 12.6), xf.basis)
+	b.box_shape(xf * Vector3(0, 2.6, 1.0), Vector3(4.4, 3.0, 8.0), xf.basis)
+	if bare:                                                  # ainda na armação de ferro
+		for k in 7:
+			var z := -4.6 + k * 1.3
+			var r := 2.3 * sin(PI * (k + 0.8) / 7.6)
+			for i in 6:
+				var a0 := PI * i / 6.0
+				var a1 := PI * (i + 1) / 6.0
+				p.tube(Vector3(cos(a0) * r, 1.3 + sin(a0) * r * 1.5, z), Vector3(cos(a1) * r, 1.3 + sin(a1) * r * 1.5, z), 0.035, 0.035, 4, STEEL)
+		for i in 5:
+			var a := PI * (i + 1) / 6.0
+			p.tube(Vector3(cos(a) * 1.5, 1.3 + sin(a) * 2.2, -4.2), Vector3(cos(a) * 1.5, 1.3 + sin(a) * 2.2, 2.8), 0.03, 0.03, 4, STEEL)
+		return
 	# o pássaro: corpo, peito laranja, cabeça, bico, cauda e asas em leque
 	var brown := Color(0.46, 0.31, 0.18, Materials.K_MATTE)
 	var orange := Color(0.9, 0.42, 0.12, Materials.K_MATTE)
@@ -467,8 +481,6 @@ static func parade_float(b: CellBatcher, xf: Transform3D, col: Color, rng: Rando
 		var a := rng.randf() * TAU
 		p.quad2(Vector3(cos(a) * 2.6, 1.3, sin(a) * 5.8), Vector3(cos(a) * 2.6 + 0.1, 1.3, sin(a) * 5.8), Vector3(cos(a) * 2.9 + 0.3, 2.0, sin(a) * 6.0),
 			Vector3(cos(a) * 2.9 - 0.1, 2.0, sin(a) * 6.0), pink if k % 2 else gold)
-	b.box_shape(xf * Vector3(0, 0.65, 0), Vector3(6.0, 1.3, 12.6), xf.basis)
-	b.box_shape(xf * Vector3(0, 2.6, 1.0), Vector3(4.4, 3.0, 8.0), xf.basis)
 
 
 ## Módulo de escritório (contêiner habitável) com porta, janelas e aparelho de ar, de frente para −Z.

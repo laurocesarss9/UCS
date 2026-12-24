@@ -1,0 +1,40 @@
+{
+	"_doc": "Barracão da Unidos do Sabiá: o galpão da escola de samba, com um carro alegórico quase pronto. Metros a partir do centro da quadra: u = leste, v = sul. Ver YardLayout e PlanLayout.",
+	"floor": "yard", "map": "#4A4F56",
+	"wall": {"height": 2.5, "color": "#EFE4CC", "band": "#1F8A84", "band_height": 1.0, "wire": false},
+	"gates": [
+		{"id": "portao_barracao", "side": "s", "at": 0, "width": 12, "height": 3.0, "kind": "vao"},
+		{"id": "saida_barracao", "side": "w", "at": 12, "width": 7, "height": 3.0, "kind": "vao"}
+	],
+	"signs": [
+		{"side": "s", "at": -23, "h": 1.75, "width": 22, "height": 1.0, "text": "G.R.E.S. UNIDOS DO SABIÁ", "color": "#C4561E"},
+		{"side": "s", "at": 24, "h": 1.75, "width": 20, "height": 0.8, "text": "AQUI SE FAZ CARNAVAL O ANO INTEIRO", "color": "#1F6E69"},
+		{"side": "e", "at": 0, "h": 1.75, "width": 24, "height": 0.9, "text": "QUEM CANTA ACORDA A CIDADE", "color": "#C4561E"},
+		{"side": "n", "at": 10, "h": 1.75, "width": 22, "height": 0.9, "text": "BARRACÃO · ENTRADA PELA RUA DE TRÁS", "color": "#1F6E69"}
+	],
+	"lamps": [
+		{"at": [-30, 21.4], "to": [30, 21.4], "every": 20, "yaw": 0}
+	],
+	"warehouses": [
+		{"id": "galpao", "rect": [-30, -20, 22, 11], "height": 9.0, "rise": 3.0, "base": 2.4, "bays": 7, "color": "#E0A83A", "roof": "#8F938D", "base_color": "#1F8A84"}
+	],
+	"pieces": [
+		{"type": "float", "id": "carro", "at": [-14, -2], "yaw": 180, "color": "#1F8A84"},
+		{"type": "float", "bare": true, "at": [8, -5], "yaw": 180, "color": "#B8332A"},
+		{"type": "module", "at": [32, -14], "yaw": 90, "color": "#E7DCC2"},
+		{"type": "boxes", "count": 7, "at": [-2, -17], "yaw": 0}, {"type": "boxes", "count": 5, "at": [18, -16], "yaw": 20},
+		{"type": "shelf", "at": [-26, -18.6], "to": [-20, -18.6], "every": 3, "yaw": 180},
+		{"type": "drum", "color": "#B8332A", "at": [-4, 8], "to": [-1.6, 8], "every": 0.8}, {"type": "drum", "color": "#E0A83A", "at": [16.4, 7.4]},
+		{"type": "pallets", "count": 6, "at": [28, 4], "yaw": 5}, {"type": "pallets", "count": 3, "at": [30.4, 4.4], "yaw": -8},
+		{"type": "crate", "at": [27, 8.4], "yaw": 12}, {"type": "crate", "at": [28.6, 8.2], "yaw": -5}
+	],
+	"trees": [
+		{"type": "oiti", "at": [37, 16]}, {"type": "oiti", "at": [38, 5]}, {"type": "oiti", "at": [-38, -14]}
+	],
+	"cars": [
+		{"kind": "picape", "color": "#D8D5CC", "at": [-37, 0], "yaw": 180}, {"kind": "van", "color": "#E9E6DE", "at": [36, -4], "yaw": 0}
+	],
+	"notices": [
+		{"text": "UNIDOS DO SABIÁ", "at": [-4, 11.14], "h": 9.35, "width": 13, "height": 1.7, "yaw": 180, "color": "#FFF2CF", "bg": "#B8332A"}
+	]
+}

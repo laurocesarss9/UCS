@@ -134,6 +134,8 @@
   "backdrop": [
     {"id": "pao_de_acucar", "type": "dome", "center": [1880, -150], "radius": 284, "height": 488, "stretch": [1.0, 0.72], "rot": 25},
     {"id": "urca", "type": "dome", "center": [1250, -20], "radius": 210, "height": 215, "stretch": [1.0, 0.8], "rot": 10},
+    {"id": "pao_de_acucar_pe", "type": "peak", "center": [1880, -150], "radius": 450, "height": 90},
+    {"id": "urca_pe", "type": "peak", "center": [1250, -20], "radius": 335, "height": 74},
     {"id": "dois_irmaos_a", "type": "peak", "center": [-1780, 140], "radius": 340, "height": 530},
     {"id": "dois_irmaos_b", "type": "peak", "center": [-1540, 40], "radius": 300, "height": 470},
     {"id": "gavea", "type": "mesa", "center": [-2700, 220], "radius": 560, "height": 840},

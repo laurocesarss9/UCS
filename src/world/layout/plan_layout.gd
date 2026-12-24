@@ -10,7 +10,8 @@ extends RefCounted
 ##   sides   os lados sem rua em que o plano dispensa o muro ({"e": "cais"})      walk   os lados com calçada ("sw")
 ##
 ## Um item vale por vários: com "to" e "every" ele se repete numa linha desde "at"; com "grid": [n, m, du, dv], numa malha a
-## partir de "at". "skip" pula alguns deles. "colors" e "levels": [de, até] dão a cada um uma cor e uma altura de pilha.
+## partir de "at". "skip" pula alguns deles. "colors" e "levels": [de, até] dão a cada um uma cor e uma altura de pilha; em
+## "kind", "goods" e "load" uma lista também vale por um sorteio.
 
 const STYLES := {"sobrado": MeshBuilder.STYLE_COLONIAL, "sobrado_loja": MeshBuilder.STYLE_COLONIAL_COMMERCIAL,
 	"predio": MeshBuilder.STYLE_RES_MODERN, "predio_loja": MeshBuilder.STYLE_RES_COMMERCIAL, "escritorio": MeshBuilder.STYLE_OFFICE,
@@ -76,6 +77,9 @@ static func place(l: CityLayout, y: YardLayout, blk: Dictionary) -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = hash(y.id + ":coisas")
 	var district := String(blk.district)
+	for f: Dictionary in y.plan.get("floors", []):
+		if f.has("map"):
+			y.shapes.append({"rect": y.rect_of(f.rect), "color": Util.color(String(f.map))})
 	for it: Dictionary in y.plan.get("trees", []):
 		for p in spread(it):
 			l.trees.append({"pos": y.to_world(p.x, p.y), "type": String(it.type), "scale": rng.randf_range(0.88, 1.12) * float(it.get("scale", 1.0)),
@@ -119,9 +123,6 @@ static func place(l: CityLayout, y: YardLayout, blk: Dictionary) -> void:
 				var c := a.lerp(b, (k + 0.5) / n)
 				l.pieces.append({"type": "fence", "kind": String(it.kind), "height": float(it.get("height", 1.05)), "length": a.distance_to(b) / n,
 					"pos": y.to_world(c.x, c.y, float(it.get("lift", 0.0))), "yaw": atan2(a.y - b.y, b.x - a.x), "level": 0})
-	for f: Dictionary in y.plan.get("floors", []):
-		if f.has("map"):
-			y.shapes.append({"rect": y.rect_of(f.rect), "color": Util.color(String(f.map))})
 
 
 ## Uma peça no lugar dela, com cor e altura próprias. Uma pilha ("levels") vira uma peça por andar.
@@ -133,6 +134,9 @@ static func _piece(l: CityLayout, y: YardLayout, it: Dictionary, p: Vector2, rng
 		piece.level = level
 		if it.has("colors"):
 			piece.color = String(_pick(it.colors, rng))
+		for k in ["kind", "goods", "load"]:
+			if piece.has(k):
+				piece[k] = _pick(piece[k], rng)
 		l.pieces.append(piece)
 		if level > 0:
 			continue

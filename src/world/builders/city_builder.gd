@@ -116,7 +116,7 @@ static func _lane_paint(layout: CityLayout, batcher: CellBatcher, l: RoadNetwork
 		var a: Vector3 = place.call(at, u0, v0)
 		var b: Vector3 = place.call(at, u1, v1)
 		g.add_floor(minf(a.x, b.x), minf(a.z, b.z), maxf(a.x, b.x), maxf(a.z, b.z), a.y, WHITE, paint)
-	if l.to != null and l.open:
+	if l.to != null and l.open and not (l.to.stop_sign and l.group == 0):      # a avenida não para onde a rua tem placa de pare
 		var half := 1.9 if l.count > 1 else 1.7
 		quad.call(batcher.mb("ground", end), end, 0.35, 0.75, -half, half)
 	if l.length < 26.0 or not l.open:

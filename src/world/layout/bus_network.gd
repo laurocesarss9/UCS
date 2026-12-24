@@ -25,7 +25,7 @@ const JUST_PASSED := 30.0               # até esta distância, um ponto que fic
 const SEATS := [[1.18, 0.12, "phone"], [-0.62, 0.32, "sit"], [0.3, 0.32, "sit"], [-1.32, 0.14, "arms_crossed"], [2.3, 0.25, "idle"], [-2.35, 0.2, "phone"]]
 ## Espaço de cada objeto da calçada, para não ficar na frente de uma porta (raio, m).
 const GIRTH := {"tree": 0.45, "lamp": 0.35, "bin": 0.45, "orelhao": 0.6, "bench": 1.1, "banca": 1.9, "bar_table": 0.9, "kiosk": 4.0,
-	"traffic_light": 0.3, "street_sign": 0.3, "bus_stop": 3.2}
+	"traffic_light": 0.3, "street_sign": 0.3, "stop_sign": 0.3, "bus_stop": 3.2}
 
 
 class Stop:

@@ -1,0 +1,35 @@
+{
+	"_doc": "Baixada do Elevado, quadra 4: onde a rampa desce. Estacionamento ao norte e jardim ao sul. Metros a partir do centro da quadra: u = leste, v = sul. Ver PlanLayout.",
+	"floor": "concrete", "map": "#4E5A4A",
+	"floors": [
+		{"kind": "asphalt", "rect": [-41, -23, 26, -9.8], "map": "#4A5058"},
+		{"kind": "grass", "rect": [-39, 11.6, -15, 21.4], "raise": 0.03, "curb": 0.1, "map": "#4F6B45"},
+		{"kind": "grass", "rect": [-11, 11.6, 13, 21.4], "raise": 0.03, "curb": 0.1, "map": "#4F6B45"},
+		{"kind": "grass", "rect": [17, 11.6, 39, 21.4], "raise": 0.03, "curb": 0.1, "map": "#4F6B45"},
+		{"kind": "grass", "rect": [28, -21.6, 39, -11.4], "raise": 0.03, "curb": 0.1, "map": "#4F6B45"}
+	],
+	"trees": [
+		{"type": "palmeira_imperial", "at": [-35, 14.4], "to": [35, 14.4], "every": 10},
+		{"type": "oiti", "at": [-33, 19], "to": [33, 19], "every": 11},
+		{"type": "oiti", "at": [31, -18]}, {"type": "oiti", "at": [36, -14]}
+	],
+	"lamps": [
+		{"type": "tall", "at": [-28, -10.4], "to": [20, -10.4], "every": 24, "yaw": 0},
+		{"type": "colonial", "at": [-13, 12.6], "to": [15, 12.6], "every": 28}
+	],
+	"props": [
+		{"type": "bench", "at": [-30, 10.6], "to": [30, 10.6], "every": 12, "yaw": 0, "sit": 0.3},
+		{"type": "bin", "at": [-13, 10.6], "yaw": 0}
+	],
+	"pieces": [
+		{"type": "lines", "kind": "bay", "at": [-7.5, -19.4], "size": [62.4, 5.4]},
+		{"type": "bush", "at": [-36, 17], "to": [36, 17], "every": 6, "skip": [4, 8]}
+	],
+	"cars": [
+		{"at": [-37.4, -19.2], "grid": [24, 1, 2.6, 0], "yaw": 0, "chance": 0.5}
+	],
+	"walks": [
+		{"points": [[-40, -9], [40, -9]]},
+		{"points": [[-40, 9.4], [40, 9.4]]}
+	]
+}

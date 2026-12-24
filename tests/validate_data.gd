@@ -58,6 +58,7 @@ func _ready() -> void:
 	_check_partner(world.layout)
 	_check_station(world.layout)
 	_check_operations(world.layout)
+	_check_plans(world.layout)
 	_check_buses(world.layout)
 	for w in warnings:
 		print("  aviso: " + w)
@@ -1025,6 +1026,43 @@ func _check_operations(layout: CityLayout) -> void:
 
 
 ## Um lugar [u, v] do pátio onde cabe uma pessoa em pé (e a ronda, se houver, sem nada no caminho).
+## Quadras com plano: só peças, pisos, fachadas e carros que existem; prédio dentro da quadra e sem outro por cima; nada
+## plantado dentro de prédio; e todo caminho ligado às calçadas da cidade.
+func _check_plans(layout: CityLayout) -> void:
+	var main := {}
+	for id: int in layout.ped.components()[0]:
+		main[id] = true
+	var things := layout.trees + layout.lamps + layout.props + layout.pieces + layout.cars
+	for y in layout.yards:
+		var where := "plano '%s'" % y.id
+		for it: Dictionary in y.plan.get("pieces", []):
+			_expect(PieceBuilder.knows(str(it.type)), "%s: peça desconhecida '%s'" % [where, it.type])
+		for it: Dictionary in y.plan.get("floors", []):
+			_expect(PlanBuilder.KINDS.has(str(it.kind)), "%s: piso desconhecido '%s'" % [where, it.kind])
+			_expect(y.inner.grow(3.1).encloses(y.rect_of(it.rect)), "%s: piso %s fora da quadra" % [where, it.rect])
+		var lots: Array[Rect2] = []
+		for it: Dictionary in y.plan.get("lots", []):
+			for style: Variant in (it.get("style", "sobrado") if it.get("style") is Array else [it.get("style", "sobrado")]):
+				_expect(PlanLayout.STYLES.has(str(style)), "%s: fachada desconhecida '%s'" % [where, style])
+			var r := y.rect_of(it.rect)
+			_expect(y.inner.grow(0.1).encloses(r), "%s: prédio %s fora da quadra" % [where, it.rect])
+			_expect(not lots.any(func(o: Rect2) -> bool: return o.grow(-0.05).intersects(r)), "%s: prédio %s por cima de outro" % [where, it.rect])
+			lots.append(r)
+		for it: Dictionary in y.plan.get("cars", []):
+			for kind: Variant in (it.get("kind", "sedan") if it.get("kind") is Array else [it.get("kind", "sedan")]):
+				_expect(VehicleCatalog.models().has(str(kind)), "%s: veículo desconhecido '%s'" % [where, kind])
+		for it in things:
+			var p: Vector3 = it.pos
+			if y.inner.has_point(Vector2(p.x, p.z)) and p.y < y.ground + 1.0 and str(it.get("type", "")) != "hall":
+				var lot := layout.lot_at(p.x, p.z)
+				_expect(lot.is_empty() or bool(lot.get("collision_only", false)), "%s: '%s' dentro de um prédio, em (%.1f, %.1f)" % [
+					where, it.get("type", it.get("kind", "carro")), p.x - y.center.x, p.z - y.center.y])
+		for it: Dictionary in y.plan.get("walks", []):
+			for p: Array in it.points:
+				var n := layout.ped.nearest(y.to_world(float(p[0]), float(p[1])), 3.0)
+				_expect(n >= 0 and main.has(n), "%s: o caminho por %s não se liga às calçadas da cidade" % [where, p])
+
+
 func _check_spot(yard: YardLayout, d: Dictionary, where: String) -> void:
 	if not d.has("posto"):
 		return

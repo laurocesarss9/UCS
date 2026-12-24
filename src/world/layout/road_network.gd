@@ -106,6 +106,7 @@ class Junction:
 	var rect := Rect2()
 	var center := Vector3.ZERO
 	var lights := false
+	var stop_sign := false                   # avenida sem sinal: quem vem da rua para na placa e espera a vez
 	var turns: Array[Lane] = []              # conversões que passam por aqui
 	var into: Array[Lane] = []               # faixas que chegam
 	var out: Array[Lane] = []                # e que saem
@@ -129,6 +130,10 @@ static func build(layout: CityLayout) -> RoadNetwork:
 	n.ways = layout.ways
 	for w in n.ways:
 		n._link_way(w)
+	for it: Dictionary in layout.entries("unsigned"):
+		var j := n._junction_at(Vector2(it.at[0], it.at[1]))
+		j.lights = false
+		j.stop_sign = j.streets and j.into.any(func(l: Lane) -> bool: return l.group == 0)
 	for j in n.junctions:
 		n._turns(j)
 	n._close_dead_ends()

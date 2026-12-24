@@ -1,0 +1,51 @@
+{
+	"_doc": "Baixada do Elevado, quadra 3: a feira debaixo do viaduto e a roda de samba. Metros a partir do centro da quadra: u = leste, v = sul. Ver PlanLayout.",
+	"floor": "concrete", "map": "#4E5A4A",
+	"floors": [
+		{"kind": "mosaic", "rect": [-13, -21.6, 13, -10.6], "map": "#8E8B85"},
+		{"kind": "grass", "rect": [-41, -21.6, -17, -16], "raise": 0.03, "curb": 0.1, "map": "#4F6B45"},
+		{"kind": "grass", "rect": [17, -21.6, 41, -16], "raise": 0.03, "curb": 0.1, "map": "#4F6B45"},
+		{"kind": "grass", "rect": [-10, 15.6, 14, 21.6], "raise": 0.03, "curb": 0.1, "map": "#4F6B45"}
+	],
+	"trees": [
+		{"type": "oiti", "at": [-37, -18.8], "to": [-20, -18.8], "every": 8.5},
+		{"type": "oiti", "at": [20, -18.8], "to": [37, -18.8], "every": 8.5},
+		{"type": "oiti", "at": [-6, 18.6], "to": [10, 18.6], "every": 8}
+	],
+	"lamps": [
+		{"type": "colonial", "at": [-38, -14.6], "to": [-15, -14.6], "every": 11.5},
+		{"type": "colonial", "at": [15, -14.6], "to": [38, -14.6], "every": 11.5},
+		{"type": "colonial", "at": [-36, 13.8], "to": [36, 13.8], "every": 18}
+	],
+	"props": [
+		{"type": "bar_table", "at": [-8.6, -13.2], "sit": 0.5}, {"type": "bar_table", "at": [-9.4, -18.4], "yaw": 25, "sit": 0.5},
+		{"type": "bar_table", "at": [8.8, -13], "yaw": 60, "sit": 0.5}, {"type": "bar_table", "at": [9.2, -18.6], "yaw": 10, "sit": 0.5},
+		{"type": "bar_table", "at": [-4.4, -20], "yaw": 70, "sit": 0.3}, {"type": "bar_table", "at": [4.8, -20.2], "yaw": 45, "sit": 0.3},
+		{"type": "bench", "at": [-34, -13.2], "to": [-22, -13.2], "every": 6, "yaw": 180, "sit": 0.4},
+		{"type": "bench", "at": [22, -13.2], "to": [34, -13.2], "every": 6, "yaw": 180, "sit": 0.4},
+		{"type": "bench", "at": [-4, 14.2], "to": [8, 14.2], "every": 6, "yaw": 0, "sit": 0.4},
+		{"type": "bin", "at": [-14.6, -10], "yaw": 0}, {"type": "bin", "at": [14.6, 10.8], "yaw": 180}
+	],
+	"pieces": [
+		{"type": "stall", "goods": ["fruta", "verdura", "fruta", "peixe", "pastel"], "at": [-34, -4.7], "to": [-17, -4.7], "every": 3.4, "yaw": 0},
+		{"type": "stall", "goods": ["fruta", "verdura", "flor"], "at": [-8.5, -4.7], "to": [8.5, -4.7], "every": 3.4, "yaw": 0},
+		{"type": "stall", "goods": ["roupa", "roupa", "fruta"], "at": [17, -4.7], "to": [34, -4.7], "every": 3.4, "yaw": 0},
+		{"type": "stall", "goods": ["verdura", "fruta", "peixe"], "at": [-34, 4.7], "to": [-17, 4.7], "every": 3.4, "yaw": 180},
+		{"type": "stall", "goods": ["flor", "fruta", "pastel"], "at": [-8.5, 4.7], "to": [8.5, 4.7], "every": 3.4, "yaw": 180},
+		{"type": "stall", "goods": ["roupa", "verdura", "fruta"], "at": [17, 4.7], "to": [34, 4.7], "every": 3.4, "yaw": 180},
+		{"type": "samba_table", "id": "roda", "at": [0, -15.6], "yaw": 0, "sit": 0.7},
+		{"type": "food_truck", "at": [-24, 15.4], "yaw": 0, "color": "#C23B2E", "name": "PASTEL DA FEIRA"},
+		{"type": "food_truck", "at": [26, 15.4], "yaw": 0, "color": "#3C7A4E", "name": "CALDO DE CANA"},
+		{"type": "planter", "at": [-34, 15.4], "to": [-30, 15.4], "every": 4}, {"type": "planter", "at": [33, 15.4], "to": [37, 15.4], "every": 4}
+	],
+	"notices": [
+		{"text": "FEIRA DO ELEVADO", "at": [0, -8.36], "h": 6.82, "width": 10, "height": 1.15, "yaw": 0, "bg": "#B8332A"},
+		{"text": "FEIRA DO ELEVADO", "at": [0, 8.36], "h": 6.82, "width": 10, "height": 1.15, "yaw": 180, "bg": "#B8332A"}
+	],
+	"walks": [
+		{"points": [[-42, -8.3], [-14.4, -8.3], [14.4, -8.3], [42, -8.3]]},
+		{"points": [[-42, 8.3], [-14.4, 8.3], [14.4, 8.3], [42, 8.3]]},
+		{"points": [[-14.4, -8.3], [-14.4, 8.3]]},
+		{"points": [[14.4, -8.3], [14.4, 8.3]]}
+	]
+}

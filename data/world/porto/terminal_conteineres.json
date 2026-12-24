@@ -1,0 +1,54 @@
+{
+	"_doc": "Terminal de Contêineres: pilhas, guindaste de cais e um cargueiro atracado. Metros a partir do centro da quadra: u = leste, v = sul; a beira do cais fica em u = 41. Ver PlanLayout.",
+	"floor": "asphalt", "map": "#4A5058",
+	"sides": {"e": "cais"}, "walk": "w",
+	"gates": [
+		{"id": "entrada_terminal", "side": "w", "at": 30, "width": 12, "height": 3.0, "kind": "vao"}
+	],
+	"floors": [
+		{"kind": "concrete", "rect": [21, -53, 41, 53], "color": "#D6D2C8", "map": "#7E7C77"},
+		{"kind": "granite", "rect": [40, -56, 41, 56], "level": 2, "map": "#B9B3A6"},
+		{"kind": "paint", "rect": [38.9, -53, 39.1, 53], "color": "#E3B326", "level": 2},
+		{"kind": "yard", "rect": [24.8, -53, 25.2, 53], "color": "#5A5654", "level": 2},
+		{"kind": "yard", "rect": [38.8, -53, 39.2, 53], "color": "#5A5654", "level": 2},
+		{"kind": "paint", "rect": [-20.2, -52, -20, 14], "color": "#E8E6DC", "level": 2},
+		{"kind": "paint", "rect": [-6.7, -52, -6.5, 14], "color": "#E8E6DC", "level": 2},
+		{"kind": "paint", "rect": [6.8, -52, 7, 14], "color": "#E8E6DC", "level": 2}
+	],
+	"lamps": [
+		{"type": "tall", "at": [-36.6, -44], "to": [-36.6, 46], "every": 30, "yaw": -90},
+		{"type": "tall", "at": [20, -46], "to": [20, 44], "every": 30, "yaw": -90}
+	],
+	"props": [
+		{"type": "guard_booth", "at": [-34, 21.4], "yaw": 90}
+	],
+	"pieces": [
+		{"type": "container", "at": [-27.6, -48.4], "grid": [2, 10, 2.62, 6.36], "colors": ["#8A3B2A", "#2E5E7E", "#4B6B4F", "#A8782C", "#B9B2A0", "#6E2F3A", "#35516B", "#C46A2B", "#2F7F86"], "levels": [1, 4]},
+		{"type": "container", "at": [-14.2, -48.4], "grid": [2, 10, 2.62, 6.36], "colors": ["#8A3B2A", "#2E5E7E", "#4B6B4F", "#A8782C", "#B9B2A0", "#6E2F3A", "#35516B", "#C46A2B", "#2F7F86"], "levels": [1, 4]},
+		{"type": "container", "at": [-0.8, -48.4], "grid": [2, 10, 2.62, 6.36], "colors": ["#8A3B2A", "#2E5E7E", "#4B6B4F", "#A8782C", "#B9B2A0", "#6E2F3A", "#35516B", "#C46A2B", "#2F7F86"], "levels": [1, 4]},
+		{"type": "container", "at": [12.4, -48.4], "grid": [2, 6, 2.62, 6.36], "colors": ["#8A3B2A", "#2E5E7E", "#A8782C", "#6E2F3A", "#35516B", "#D8D5CC"], "levels": [1, 3]},
+		{"type": "quay_crane", "id": "portico", "at": [32, -14], "yaw": 0, "color": "#2B6CA3"},
+		{"type": "quay_crane", "at": [32, 30], "yaw": 0, "color": "#2B6CA3"},
+		{"type": "ship", "id": "navio", "at": [53.6, 2], "lift": -1.16, "yaw": 0, "color": "#1F3F5B"},
+		{"type": "stacker", "at": [16, 6], "yaw": 30, "color": "#D2622A"},
+		{"type": "trailer", "at": [-13, 24], "yaw": 90, "color": "#C8CCCF", "load": "#2E5E7E"},
+		{"type": "trailer", "at": [6, 32], "yaw": -90, "color": "#8C2F2A", "load": ""},
+		{"type": "trailer", "at": [-10, 42], "yaw": 90, "color": "#2F5E8C", "load": "#A8782C"},
+		{"type": "module", "at": [-28, 47], "yaw": 0, "color": "#DADFE2"},
+		{"type": "module", "at": [-20, 47], "yaw": 0, "color": "#C9D3D8"},
+		{"type": "skip", "color": "#4B6B4F", "at": [14, 48], "yaw": 90},
+		{"type": "bollard", "at": [40.2, -50], "to": [40.2, 50], "every": 12.5},
+		{"type": "fender", "at": [41, -47], "to": [41, 47], "every": 9.4, "yaw": -90},
+		{"type": "ladder", "id": "escada_mar_1", "at": [41, 44.4], "yaw": -90}
+	],
+	"cars": [
+		{"kind": ["picape", "sedan", "hatch"], "at": [-33, 50], "to": [-33, 40], "every": 2.8, "yaw": 90, "chance": 0.7}
+	],
+	"notices": [
+		{"text": "TERMINAL DE CONTÊINERES", "at": [-37.9, 12], "h": 3.4, "width": 14, "height": 0.9, "yaw": 90, "bg": "#1F3F5B"},
+		{"text": "ESTRELA DO CAIS", "at": [44.4, 47], "h": 4.0, "width": 11, "height": 1.1, "yaw": 90}
+	],
+	"fences": [
+		{"kind": "mesh", "height": 3.0, "line": [[-38, -53], [-38, 24]]}, {"kind": "mesh", "height": 3.0, "line": [[-38, 36], [-38, 53]]}
+	]
+}

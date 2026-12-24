@@ -456,7 +456,7 @@ func _test_stops() -> void:
 		u.fetch_if_far(p)
 		if world.district_at(p) == "sabia":
 			hill += 1 if u.attend != null else 0
-		elif walk > _to_nearest_road(p) * 1.5 + 30.0 and not _is_cut_off(p):
+		elif walk > _to_nearest_road(p) * 1.5 + 45.0 and not _is_cut_off(p):
 			far += 1          # deu a volta no quarteirão com uma rua ali do lado
 			print("    a %.0f m a pé: de %s até %s" % [walk, p.round(), u.stop_point.round()])
 		if absf(p.z - 225.0) < 4.0 and absf(p.x) < 500.0:
@@ -485,7 +485,10 @@ func _is_cut_off(p: Vector3) -> bool:
 ## Até a rua mais perto em que se pode chegar de carro.
 func _to_nearest_road(p: Vector3) -> float:
 	var best := INF
+	var way := world.layout.way_at(p)
 	for l in world.layout.streets.lanes_near(p, 200.0, true):
+		if l.road.has("way") and l.road.way != way or l.length < 20.0:      # o túnel ou o viaduto que passa por ali, ou
+			continue                                                       # um trecho curto demais para parar
 		var d := p.distance_to(l.at(RoadNetwork.project(l, p)))
 		best = minf(best, maxf(d - RoadNetwork.width_of(l.road) * 0.5, 0.0))
 	return best

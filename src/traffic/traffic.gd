@@ -30,6 +30,7 @@ const LIMP_AWAY := 70.0                  # amassado, longe e fora da vista: volt
 const JAM := Vector2(40.0, 40.0)         # preso há tantos segundos, a mais de tantos metros e fora da vista: some
 const LAST_ONE := 4.2                    # quem está na calçada conta com o último carro a cruzar até este tempo antes (s)
 const NOBODY := 4.5                      # quem avança o sinal só vai se ninguém chegar nestes segundos
+const SHORT_LINK := 25.0                 # quarteirão tão curto que quem vem pelo anterior já conta como chegando (m)
 const WRECK := 25.0                      # com menos que isto de estado, não anda mais (Vehicle.condition)
 
 static var current: Traffic
@@ -555,8 +556,8 @@ func claim(c: TrafficCar, t: Lane, d: float) -> bool:
 					return false
 	if not box.queue.has(c):
 		box.queue.append(c)
-	if j.lights and plan.asleep and t.group == 1 and not urgent and (c.line_t < 0.5 or _avenue_coming(t)) and c.line_t < 15.0:
-		return false                          # sinal piscando: quem vem da rua para e espera a avenida
+	if (plan.asleep if j.lights else j.stop_sign) and t.group == 1 and not urgent and (c.line_t < 0.5 or _avenue_coming(t)) and c.line_t < 15.0:
+		return false                          # sinal piscando ou placa de pare: quem vem da rua para e espera a avenida
 	if not urgent and not _room_beyond(c, t, box):
 		return false
 	for o: TrafficCar in box.claims:
@@ -597,7 +598,7 @@ func _sneaks_by(c: TrafficCar, t: Lane, box: Box) -> bool:
 ## Quem vai por esta conversão tem a preferência agora?
 func is_clear_way(t: Lane) -> bool:
 	if not t.junction.lights:
-		return false
+		return t.junction.stop_sign and t.group == 0
 	return t.group == 0 if plan.asleep else plan.aspect(t.junction, t.group) == SignalPlan.Aspect.GREEN
 
 
@@ -661,16 +662,16 @@ func _room_beyond(c: TrafficCar, t: Lane, box: Box) -> bool:
 
 ## Alguém da avenida chega a este cruzamento nos próximos segundos?
 func _avenue_coming(t: Lane) -> bool:
-	for l in t.junction.into:
-		if l.group != 0:
-			continue
-		var list := _on[l.id]
-		if list.is_empty():
-			continue
+	return t.junction.into.any(func(l: Lane) -> bool: return l.group == 0 and _is_coming(l, 0.0))
+
+
+## Vem alguém por esta faixa, que acaba a `beyond` metros dali? Num quarteirão curto e vazio, olha também o anterior.
+func _is_coming(l: Lane, beyond: float) -> bool:
+	var list := _on[l.id]
+	if not list.is_empty():
 		var c: TrafficCar = list[list.size() - 1]
-		if c.v > 2.0 and c.to_line() / c.v < 3.6:
-			return true
-	return false
+		return c.v > 2.0 and (c.to_line() + beyond) / c.v < 3.6
+	return l.length + beyond < SHORT_LINK and l.prev.any(func(p: Lane) -> bool: return _is_coming(p, beyond + l.length))
 
 
 # ------------------------------------------------------------------ pedestres

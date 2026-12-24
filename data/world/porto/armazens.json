@@ -1,0 +1,54 @@
+{
+	"_doc": "Armazéns do Cais: quatro armazéns de tijolo e o passeio na beira da baía, com os guindastes antigos. Metros a partir do centro da quadra: u = leste, v = sul; a beira do cais fica em u = 41. Ver PlanLayout.",
+	"floor": "granite", "map": "#6A6C6A",
+	"sides": {"e": "cais", "n": "praca"}, "walk": "nws",
+	"floors": [
+		{"kind": "mosaic", "rect": [24, -103, 40, 100], "map": "#8E8B85"},
+		{"kind": "granite", "rect": [40, -103, 41, 100], "map": "#B9B3A6"},
+		{"kind": "yard", "rect": [16.8, -98, 17.2, 98], "color": "#5A5654"}, {"kind": "yard", "rect": [22.4, -98, 22.8, 98], "color": "#5A5654"},
+		{"kind": "grass", "rect": [-6, -90, 2, -58], "raise": 0.03, "curb": 0.12, "map": "#4F6B45"}, {"kind": "grass", "rect": [-6, -42, 2, -10], "raise": 0.03, "curb": 0.12, "map": "#4F6B45"},
+		{"kind": "grass", "rect": [-6, 6, 2, 38], "raise": 0.03, "curb": 0.12, "map": "#4F6B45"}, {"kind": "grass", "rect": [-6, 54, 2, 86], "raise": 0.03, "curb": 0.12, "map": "#4F6B45"}
+	],
+	"trees": [
+		{"type": "oiti", "at": [-2, -86], "to": [-2, -62], "every": 8}, {"type": "oiti", "at": [-2, -38], "to": [-2, -14], "every": 8},
+		{"type": "oiti", "at": [-2, 10], "to": [-2, 34], "every": 8}, {"type": "oiti", "at": [-2, 58], "to": [-2, 82], "every": 8},
+		{"type": "palmeira_imperial", "at": [30, -86], "to": [30, 82], "every": 24}
+	],
+	"lamps": [
+		{"type": "tall", "at": [26, -96], "to": [26, 94], "every": 27, "yaw": 90},
+		{"type": "colonial", "at": [4, -92], "to": [4, 88], "every": 30},
+		{"type": "colonial", "at": [-22, -50], "to": [-22, 46], "every": 48}
+	],
+	"props": [
+		{"type": "bench", "at": [36, -90], "to": [36, 90], "every": 15, "yaw": -90, "sit": 0.35},
+		{"type": "bench", "at": [4, -74], "to": [4, 70], "every": 24, "yaw": -90, "sit": 0.3},
+		{"type": "bar_table", "at": [10, -30], "to": [10, -21], "every": 3, "sit": 0.4}, {"type": "bar_table", "at": [13, -28.4], "yaw": 40, "sit": 0.4}, {"type": "bar_table", "at": [12.8, -23], "yaw": 20, "sit": 0.4},
+		{"type": "bar_table", "at": [10, 20], "to": [10, 26], "every": 3, "yaw": 50, "sit": 0.4},
+		{"type": "bin", "at": [34.6, -52], "to": [34.6, 53], "every": 35, "yaw": -90}
+	],
+	"pieces": [
+		{"type": "hall", "id": "armazem_1", "number": "1", "at": [-22, -74], "size": [24, 44], "color": "#B4583D", "doors": "#2F5B4C"},
+		{"type": "hall", "id": "armazem_2", "number": "2", "at": [-22, -26], "size": [24, 44], "color": "#A95139", "doors": "#8A3B2A"},
+		{"type": "hall", "id": "armazem_3", "number": "3", "at": [-22, 22], "size": [24, 44], "color": "#BC6446", "doors": "#2F4F6B"},
+		{"type": "hall", "id": "armazem_4", "number": "4", "at": [-22, 70], "size": [24, 44], "color": "#AD553B", "doors": "#6B5A2C"},
+		{"type": "old_crane", "id": "guindaste_1", "at": [19.8, -56], "yaw": 0, "color": "#C9962B"},
+		{"type": "old_crane", "id": "guindaste_2", "at": [19.8, 35], "yaw": 0, "color": "#3C6E63"},
+		{"type": "food_truck", "at": [12, -34], "yaw": 180, "color": "#2E7F8C", "name": "MARIA DO MAR"},
+		{"type": "food_truck", "at": [12, 15], "yaw": 180, "color": "#D9822B", "name": "TAPIOCA DO PORTO"},
+		{"type": "planter", "at": [32.6, -82], "to": [32.6, 82], "every": 41},
+		{"type": "bollard", "at": [39.4, -95], "to": [39.4, 95], "every": 19},
+		{"type": "fender", "at": [41, -88], "to": [41, 88], "every": 16, "yaw": -90},
+		{"type": "ladder", "id": "escada_mar_2", "at": [41, -46], "yaw": -90}, {"type": "ladder", "id": "escada_mar_3", "at": [41, 50], "yaw": -90},
+		{"type": "boat", "at": [43.6, -78], "lift": -1.16, "yaw": 0, "color": "#2F6FA3"}, {"type": "boat", "at": [43.4, -62], "lift": -1.16, "yaw": 4, "color": "#C8452F"},
+		{"type": "boat", "at": [43.6, -20], "lift": -1.16, "yaw": -3, "color": "#E5E0D2"}, {"type": "boat", "at": [43.5, 8], "lift": -1.16, "yaw": 2, "color": "#3E7F58"},
+		{"type": "boat", "at": [43.6, 28], "lift": -1.16, "yaw": 180, "color": "#D9A22B"}, {"type": "boat", "at": [43.5, 74], "lift": -1.16, "yaw": 0, "color": "#5A3E7A"}
+	],
+	"fences": [
+		{"kind": "rail", "line": [[40.6, -102.9], [40.6, -46.6]]}, {"kind": "rail", "line": [[40.6, -45.4], [40.6, 49.4]]}, {"kind": "rail", "line": [[40.6, 50.6], [40.6, 99.6]]}
+	],
+	"walks": [
+		{"points": [[34, -102], [34, -98], [34, -50], [34, -2], [34, 46], [34, 98]]},
+		{"points": [[7, -100], [7, -50], [7, -2], [7, 46], [7, 98]]},
+		{"points": [[-40, -50], [7, -50], [34, -50]]}, {"points": [[-40, -2], [7, -2], [34, -2]]}, {"points": [[-40, 46], [7, 46], [34, 46]]}
+	]
+}

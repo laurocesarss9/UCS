@@ -1,0 +1,45 @@
+{
+	"_doc": "Base Avançada do Porto: a base policial do bairro, com pátio de viaturas. Metros a partir do centro da quadra: u = leste, v = sul. Ver YardLayout e PlanLayout.",
+	"floor": "concrete", "map": "#4A4F56",
+	"wall": {"height": 2.3, "color": "#D8D3C5", "band": "#2A3B52", "band_height": 0.8, "wire": false},
+	"gates": [
+		{"id": "portao_base_porto", "side": "n", "at": 16, "width": 9, "height": 3.0, "kind": "vao"}
+	],
+	"signs": [
+		{"side": "n", "at": -14, "h": 1.6, "width": 20, "height": 0.8, "text": "BASE AVANÇADA DO PORTO", "color": "#2A3B52"},
+		{"side": "e", "at": 0, "h": 1.6, "width": 18, "height": 0.8, "text": "BASE AVANÇADA DO PORTO", "color": "#2A3B52"}
+	],
+	"lots": [
+		{"id": "base_porto_predio", "rect": [-37, -3, 3, 18], "front": "ne", "style": "publico", "floors": 2, "color": "#D9D6CC", "roof": "flat"}
+	],
+	"floors": [
+		{"kind": "asphalt", "rect": [6, -23, 41, 23], "map": "#4A5058"},
+		{"kind": "grass", "rect": [-39, -21.6, 2, -13], "raise": 0.03, "curb": 0.1, "map": "#4F6B45"}
+	],
+	"trees": [
+		{"type": "palmeira_imperial", "at": [-34, -17.4], "to": [-26, -17.4], "every": 8}, {"type": "oiti", "at": [-6, -17.4]}
+	],
+	"lamps": [
+		{"type": "tall", "at": [8, -8], "yaw": -90}, {"type": "tall", "at": [8, 14], "yaw": -90}, {"type": "street", "at": [-18, -12], "yaw": 180}
+	],
+	"props": [
+		{"type": "guard_booth", "at": [9.4, -20], "yaw": 90}, {"type": "flagpole", "at": [-19, -15.4], "color": "#1E7A3E"}, {"type": "flagpole", "at": [-16, -15.4], "color": "#2F62A8"},
+		{"type": "flagpole", "at": [-13, -15.4], "color": "#E8E4D8"}, {"type": "bench", "at": [-28, -6], "yaw": 0}, {"type": "bin", "at": [-8, -4], "yaw": 0}
+	],
+	"pieces": [
+		{"type": "canopy", "id": "vagas", "at": [30, 12], "size": [20, 18], "height": 3.6, "columns": [3, 2], "color": "#2A3B52"},
+		{"type": "mast", "at": [-32, 12], "lift": 7.8, "height": 17},
+		{"type": "module", "at": [35.4, -18.4], "yaw": 180, "color": "#D9DDE0"}
+	],
+	"cars": [
+		{"id": "viatura_porto_1", "kind": "viatura", "color": "#E9ECEF", "at": [23.4, 11], "yaw": 0, "drive": true},
+		{"id": "viatura_porto_2", "kind": "viatura", "color": "#E9ECEF", "at": [30, 11], "yaw": 0, "drive": true},
+		{"id": "viatura_porto_3", "kind": "viatura", "color": "#E9ECEF", "at": [36.6, 11], "yaw": 0, "drive": true}
+	],
+	"notices": [
+		{"text": "BASE AVANÇADA DO PORTO", "at": [-17, -3.12], "h": 7.1, "width": 22, "height": 0.9, "yaw": 0, "bg": "#2A3B52"}
+	],
+	"walks": [
+		{"points": [[16, -24.5], [16, -10], [-16, -7.5]]}
+	]
+}

@@ -283,6 +283,7 @@ static func wagon(b: CellBatcher, xf: Transform3D, kind: String, col: Color, rng
 		for x: float in [-0.9, 0.9]:
 			for s: float in [-1.0, 1.0]:
 				p.tube(Vector3(sx * 4.2 + x, 0.62, s * 0.68), Vector3(sx * 4.2 + x, 0.62, s * 0.82), 0.43, 0.43, 14, Color(0.24, 0.2, 0.18, Materials.K_METAL))
+				p.disc(Vector3(sx * 4.2 + x, 0.62, s * 0.82), Vector3(0, 0, s), 0.43, 14, Color(0.2, 0.17, 0.15, Materials.K_METAL))
 	var top := 1.15
 	match kind:
 		"tank":
@@ -360,6 +361,7 @@ static func stacker(b: CellBatcher, xf: Transform3D, col: Color) -> void:
 	for z: float in [-1.6, 3.2]:
 		for s: float in [-1.0, 1.0]:
 			p.tube(Vector3(s * 1.2, 0.85, z), Vector3(s * 1.95, 0.85, z), 0.85, 0.85, 14, DARK)
+			p.disc(Vector3(s * 1.95, 0.85, z), Vector3(s, 0, 0), 0.85, 14, DARK)
 			p.disc(Vector3(s * 1.96, 0.85, z), Vector3(s, 0, 0), 0.4, 10, YELLOW)
 	p.tube(Vector3(0, 3.2, 3.6), Vector3(0, 5.4, -4.2), 0.34, 0.26, 6, c.darkened(0.15))
 	for s: float in [-1.0, 1.0]:

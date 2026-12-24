@@ -17,6 +17,7 @@
     {"id": "estiva", "name": "Morro da Estiva", "center": [616, -222], "radius": 86, "height": 70, "power": 0.75, "noise": 0.04, "rock_from": 0.35},
     {"id": "farol", "name": "Morro do Farol", "center": [706, -168], "radius": 118, "height": 98, "power": 1.0, "noise": 0.05, "rock_from": 0.7},
     {"id": "telegrafo", "name": "Morro do Telégrafo", "center": [826, -160], "radius": 128, "height": 112, "power": 0.9, "noise": 0.05, "rock_from": 0.55},
+    {"id": "mirante", "name": "Pedra do Apito", "center": [552, -262], "radius": 40, "height": 34, "power": 0.7, "noise": 0.04, "detail": 0.5, "rock_from": 0.12},
     {"id": "ponta", "name": "Ponta do Porto", "center": [930, -140], "radius": 148, "height": 92, "power": 0.8, "noise": 0.05, "cliff_dir": [1.0, 0.0], "cliff_strength": 1.5, "rock_from": 0.3}
   ],
 
@@ -39,7 +40,7 @@
       "wide": {"x:905": 26, "z:-640": 0}, "cut": true,
       "flow": {"x:600": "n", "x:700": "s", "x:800": "n", "z:-600": "e", "z:-540": "w", "z:-480": "e", "z:-420": "w", "z:-360": "e", "z:-300": "w"},
       "skip_x_lines": [500],
-      "spans": {"x:600": [[-600, -300]], "x:700": [[-600, -300]], "x:800": [[-600, -300]],
+      "spans": {"x:600": [[-600, -300]], "x:700": [[-600, -360]], "x:800": [[-600, -300]],
         "z:-420": [[600, 905]], "z:-360": [[600, 905]], "z:-300": [[600, 905]]},
       "skip_blocks": [[550, -620], [650, -620], [750, -620], [850, -620]],
       "merge": [[500, -480, 600, -300], [600, -360, 800, -300]],
@@ -60,6 +61,11 @@
 
   "joins": [[477, -158, 493, -142], [892, -518, 918, -502]],
 
+  "unsigned": [
+    {"at": [430, -150]}, {"at": [540, -150]},
+    {"at": [905, -540], "cross": false}, {"at": [905, -480], "cross": false}
+  ],
+
   "ways": [
     {"id": "mestre_quirino", "name": "Elevado Mestre Quirino", "width": 16, "lanes": [2.05, 5.8], "speed": 14.5, "group": 1, "pier": 422.7, "district": "porto",
       "plan": [[485, -158], [485, -510, 74], [892, -510]],
@@ -73,19 +79,19 @@
   ],
 
   "special_blocks": [
-    {"id": "praca_elevado_1", "at": [550, -510], "type": "aberto", "name": "Baixada do Elevado"},
-    {"id": "praca_elevado_2", "at": [650, -510], "type": "aberto", "name": "Baixada do Elevado"},
-    {"id": "praca_elevado_3", "at": [750, -510], "type": "aberto", "name": "Terminal do Porto"},
-    {"id": "praca_elevado_4", "at": [850, -510], "type": "aberto", "name": "Baixada do Elevado"},
-    {"id": "largo_estiva", "at": [550, -390], "type": "aberto", "name": "Largo da Estiva"},
-    {"id": "barracao", "at": [650, -570], "type": "aberto", "name": "Barracão da Unidos do Sabiá"},
-    {"id": "desmanche", "at": [750, -570], "type": "aberto", "name": "Ferro-velho do Galego"},
-    {"id": "hospital_porto", "at": [650, -330], "type": "aberto", "name": "Hospital Municipal do Porto"},
-    {"id": "base_porto", "at": [848, -330], "type": "aberto", "name": "Base Avançada do Porto"},
-    {"id": "terminal_conteineres", "at": [960, -580], "type": "aberto", "name": "Terminal de Contêineres"},
-    {"id": "praca_cais", "at": [960, -515], "type": "aberto", "name": "Praça do Cais"},
-    {"id": "armazens", "at": [960, -400], "type": "aberto", "name": "Armazéns do Cais"},
-    {"id": "ferrovia", "at": [540, -620], "type": "aberto", "name": "Pátio da Ferrovia"},
+    {"id": "praca_elevado_1", "at": [550, -510], "type": "plano", "name": "Baixada do Elevado", "plan": "res://data/world/porto/praca_elevado_1.json"},
+    {"id": "praca_elevado_2", "at": [650, -510], "type": "plano", "name": "Terminal do Porto", "plan": "res://data/world/porto/praca_elevado_2.json"},
+    {"id": "praca_elevado_3", "at": [750, -510], "type": "plano", "name": "Feira do Elevado", "plan": "res://data/world/porto/praca_elevado_3.json"},
+    {"id": "praca_elevado_4", "at": [850, -510], "type": "plano", "name": "Baixada do Elevado", "plan": "res://data/world/porto/praca_elevado_4.json"},
+    {"id": "largo_estiva", "at": [550, -390], "type": "plano", "name": "Largo da Estiva", "plan": "res://data/world/porto/largo_estiva.json"},
+    {"id": "barracao", "at": [650, -570], "type": "plano", "name": "Barracão da Unidos do Sabiá", "plan": "res://data/world/porto/barracao.json"},
+    {"id": "desmanche", "at": [750, -570], "type": "plano", "name": "Ferro-velho do Galego", "plan": "res://data/world/porto/desmanche.json"},
+    {"id": "hospital_porto", "at": [650, -330], "type": "plano", "name": "Hospital Municipal do Porto", "plan": "res://data/world/porto/hospital_porto.json"},
+    {"id": "base_porto", "at": [848, -330], "type": "plano", "name": "Base Avançada do Porto", "plan": "res://data/world/porto/base_porto.json"},
+    {"id": "terminal_conteineres", "at": [960, -580], "type": "plano", "name": "Terminal de Contêineres", "plan": "res://data/world/porto/terminal_conteineres.json"},
+    {"id": "praca_cais", "at": [960, -515], "type": "plano", "name": "Praça do Cais", "plan": "res://data/world/porto/praca_cais.json"},
+    {"id": "armazens", "at": [960, -400], "type": "plano", "name": "Armazéns do Cais", "plan": "res://data/world/porto/armazens.json"},
+    {"id": "ferrovia", "at": [540, -620], "type": "plano", "name": "Pátio da Ferrovia", "plan": "res://data/world/porto/ferrovia.json"},
     {"id": "encosta_senado", "at": [345, -473], "type": "aberto", "name": ""},
     {"id": "encosta_estiva", "at": [760, -293], "type": "aberto", "name": ""}
   ]

@@ -1,0 +1,50 @@
+{
+	"_doc": "Pátio da Ferrovia: duas linhas de carga, vagões parados, o muro com pinturas e a antiga Estação Marítima. Metros a partir do centro da quadra: u = leste, v = sul. Ver YardLayout e PlanLayout.",
+	"floor": "dirt", "map": "#554E45",
+	"walk": "s",
+	"wall": {"height": 2.2, "color": "#CFC6B0", "band": "#7A4E3A", "band_height": 0.7, "wire": false, "sides": ["s"]},
+	"gates": [
+		{"id": "largo_estacao", "side": "s", "at": 0, "width": 52, "height": 3.0, "kind": "vao"},
+		{"id": "entrada_ferrovia", "side": "s", "at": 226, "width": 8, "height": 3.0, "kind": "vao"}
+	],
+	"signs": [
+		{"side": "s", "at": -300, "h": 1.5, "width": 30, "height": 1.2, "text": "O TREM PASSOU. A MEMÓRIA FICOU.", "color": "#1E6E8C"},
+		{"side": "s", "at": -205, "h": 1.5, "width": 28, "height": 1.2, "text": "PORTO DE GENTE", "color": "#C4561E"},
+		{"side": "s", "at": -110, "h": 1.5, "width": 30, "height": 1.2, "text": "QUEM ERGUEU ESTE CAIS TEM NOME", "color": "#7B3F8C"},
+		{"side": "s", "at": 90, "h": 1.5, "width": 30, "height": 1.2, "text": "TODO MURO JÁ FOI PEDRA", "color": "#2E7D4F"},
+		{"side": "s", "at": 170, "h": 1.5, "width": 28, "height": 1.2, "text": "O MAR TAMBÉM É RUA", "color": "#1E6E8C"},
+		{"side": "s", "at": 295, "h": 1.5, "width": 30, "height": 1.2, "text": "PORTO NOVO, RAIZ ANTIGA", "color": "#C4561E"}
+	],
+	"lots": [
+		{"id": "estacao_maritima", "rect": [-20, 4, 20, 13], "front": "sn", "style": "sobrado", "floors": 2, "color": "#D9A441", "roof": "hip"}
+	],
+	"floors": [
+		{"kind": "dirt", "rect": [-350, -10.4, 350, -0.4], "color": "#A59C90", "map": "#6E665C"},
+		{"kind": "granite", "rect": [-34, 0, 34, 15], "map": "#7C7F80"}
+	],
+	"trees": [
+		{"type": "oiti", "at": [-340, 9], "to": [-60, 9], "every": 21}, {"type": "oiti", "at": [60, 9], "to": [210, 9], "every": 21}, {"type": "oiti", "at": [245, 9], "to": [340, 9], "every": 21}
+	],
+	"lamps": [
+		{"type": "tall", "at": [-330, 3], "to": [330, 3], "every": 60, "yaw": 0, "skip": [5, 6]},
+		{"type": "colonial", "at": [-26, 12], "to": [26, 12], "every": 52}
+	],
+	"props": [
+		{"type": "bench", "at": [-26, 3], "to": [26, 3], "every": 52, "yaw": 0}, {"type": "bench", "at": [-28, 9], "yaw": 180, "sit": 0.4}, {"type": "bench", "at": [28, 9], "yaw": 180, "sit": 0.4}
+	],
+	"pieces": [
+		{"type": "track", "at": [-342, -7.6], "to": [342, -7.6], "every": 16}, {"type": "track", "at": [-342, -3], "to": [342, -3], "every": 16},
+		{"type": "wagon", "kind": ["box", "box", "tank", "gondola", "flat"], "colors": ["#7A3B2C", "#4B5A4E", "#5E6468", "#8A6A2C", "#35516B"], "at": [-318, -7.6], "to": [-222, -7.6], "every": 13.7},
+		{"type": "wagon", "kind": ["flat", "gondola", "box"], "colors": ["#7A3B2C", "#5E6468", "#35516B"], "at": [-140, -3], "to": [-85, -3], "every": 13.7},
+		{"type": "wagon", "kind": ["box", "tank", "box"], "colors": ["#7A3B2C", "#4B5A4E", "#D0CBBD"], "at": [30, -7.6], "to": [112, -7.6], "every": 13.7},
+		{"type": "wagon", "kind": ["flat", "flat", "gondola"], "colors": ["#5E6468", "#8A6A2C"], "at": [180, -3], "to": [262, -3], "every": 13.7},
+		{"type": "container", "at": [300, 1.4], "to": [326, 1.4], "every": 6.6, "yaw": 90, "colors": ["#8A3B2A", "#2E5E7E", "#A8782C", "#4B6B4F"], "levels": [1, 2]}
+	],
+	"fences": [
+		{"kind": "grille", "height": 2.2, "line": [[349.4, -15], [349.4, 15]]}
+	],
+	"notices": [
+		{"text": "ESTAÇÃO MARÍTIMA", "at": [0, 13.12], "h": 8.3, "width": 13, "height": 0.9, "yaw": 180, "color": "#5B3A1E"},
+		{"text": "ESTAÇÃO MARÍTIMA", "at": [0, 3.88], "h": 8.3, "width": 13, "height": 0.9, "yaw": 0, "color": "#5B3A1E"}
+	]
+}

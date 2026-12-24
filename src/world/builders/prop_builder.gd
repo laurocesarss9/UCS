@@ -37,15 +37,15 @@ class P:
 	func tube(a: Vector3, b: Vector3, r0: float, r1: float, seg: int, col: Color, uv2: Vector2 = Vector2.ZERO) -> void:
 		m.add_tube(xf * a, xf * b, r0, r1, seg, col, uv2)
 
-	## Disco com a face para `n` (calota, tampa).
-	func disc(center: Vector3, n: Vector3, r: float, seg: int, col: Color, uv2: Vector2 = Vector2.ZERO) -> void:
+	## Disco com a face para `n` (calota, tampa); com poucos lados, `turn` gira o polígono.
+	func disc(center: Vector3, n: Vector3, r: float, seg: int, col: Color, uv2: Vector2 = Vector2.ZERO, turn: float = 0.0) -> void:
 		var u := (Vector3.UP if absf(n.y) < 0.95 else Vector3.RIGHT).cross(n).normalized()
 		var v := n.cross(u)
 		var wc := xf * center
 		var wn := (xf.basis * n).normalized()
 		for i in seg:
-			var a0 := TAU * float(i) / seg
-			var a1 := TAU * float(i + 1) / seg
+			var a0 := TAU * float(i) / seg + turn
+			var a1 := TAU * float(i + 1) / seg + turn
 			m.add_tri(wc, xf * (center + (u * cos(a0) + v * sin(a0)) * r), xf * (center + (u * cos(a1) + v * sin(a1)) * r), wn, col,
 				Vector2(0.5, 0.5), Vector2(cos(a0), sin(a0)) * 0.5, Vector2(cos(a1), sin(a1)) * 0.5, uv2)
 
@@ -283,6 +283,13 @@ static func _prop(layout: CityLayout, batcher: CellBatcher, pr: Dictionary, rng:
 				for k in 3:
 					p.box(head + Vector3(0, 0.44 - k * 0.3, -0.1), Vector3(0.24, 0.02, 0.18), Color(0.07, 0.07, 0.07, 0.2))
 			batcher.cylinder_shape(pos, 0.1, 3.0)
+		"stop_sign":
+			p.cyl(Vector3.ZERO, 0.035, 0.035, 2.7, 6, C_METAL)
+			p.disc(Vector3(0, 2.4, 0.03), Vector3.BACK, 0.36, 8, C_METAL, Vector2.ZERO, PI / 8.0)
+			p.disc(Vector3(0, 2.4, -0.045), Vector3.FORWARD, 0.36, 8, Color(0.93, 0.93, 0.92, 0.2), Vector2.ZERO, PI / 8.0)
+			p.disc(Vector3(0, 2.4, -0.05), Vector3.FORWARD, 0.33, 8, Color(0.75, 0.06, 0.07, 0.2), Vector2.ZERO, PI / 8.0)
+			batcher.add_sign({"text": "PARE", "pos": xf * Vector3(0, 2.4, -0.06), "yaw": yaw, "width": 0.52, "height": 0.2,
+				"color": Color(1, 1, 1), "bg": Color(0, 0, 0, 0), "kind": "street"})
 		"street_sign":
 			p.cyl(Vector3.ZERO, 0.04, 0.04, 2.9, 6, C_METAL)
 			var blue := Color(0.08, 0.27, 0.6, 0.2)

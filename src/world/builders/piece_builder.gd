@@ -10,9 +10,9 @@ const FEET := {
 	"crate": Vector2(1.05, 1.05), "bale": Vector2(1.15, 1.05), "tyres": Vector2(0.7, 0.7), "drum": Vector2(0.6, 0.6),
 	"pallets": Vector2(1.2, 1.0), "barrier": Vector2(2.0, 0.5),
 	"quay_crane": Vector2(16.0, 20.0), "old_crane": Vector2(6.4, 6.4), "ship": Vector2(18.0, 112.0), "boat": Vector2(3.4, 10.0),
-	"wagon": Vector2(2.9, 13.0), "trailer": Vector2(2.5, 14.6), "stacker": Vector2(4.2, 8.6), "bollard": Vector2(0.6, 0.6),
+	"wagon": Vector2(13.0, 2.9), "trailer": Vector2(2.5, 14.6), "stacker": Vector2(4.2, 8.6), "bollard": Vector2(0.6, 0.6),
 	"anchor": Vector2(4.4, 4.4), "track": Vector2(2.4, 16.0),
-	"bandstand": Vector2(8.6, 8.6), "stall": Vector2(3.0, 1.9), "food_truck": Vector2(2.3, 5.4), "goal": Vector2(3.2, 1.0),
+	"bandstand": Vector2(8.6, 8.6), "stall": Vector2(3.0, 1.9), "food_truck": Vector2(5.4, 2.3), "goal": Vector2(3.2, 1.0),
 	"quarter_pipe": Vector2(5.0, 2.6), "funbox": Vector2(2.6, 6.0), "gym": Vector2(1.6, 1.4), "game_table": Vector2(1.9, 1.9),
 	"samba_table": Vector2(5.2, 3.0), "bush": Vector2(1.4, 1.4), "planter": Vector2(2.4, 1.0), "float": Vector2(6.0, 13.0),
 	"press": Vector2(3.2, 5.4), "car_lift": Vector2(3.4, 4.6), "board": Vector2(1.6, 0.3), "obelisk": Vector2(2.6, 2.6),
@@ -20,9 +20,15 @@ const FEET := {
 }
 const UNMAPPED := ["track", "bollard", "fence", "bush", "goal", "gym", "game_table", "board", "ladder", "fender", "lines"]
 ## Peças que não barram o caminho de quem anda.
-const FLAT := ["track", "ladder", "fender", "lines", "fence", "ship", "boat", "canopy", "helipad", "stairs", "hall"]
+const FLAT := ["track", "ladder", "fender", "lines", "fence", "ship", "boat", "canopy", "helipad", "stairs", "terrace", "hall"]
+## As que não têm planta fixa: ou são finas ou trazem "size".
+const LOOSE := ["fence", "ladder", "fender", "lines", "canopy", "helipad", "mast", "stairs", "terrace", "hall"]
 const YARD := ["container", "shell", "truck", "tyres", "barrier", "bale", "crate", "skip", "drum", "pallets", "shelf", "bench", "boxes",
 	"scrap", "scale"]
+
+
+static func knows(type: String) -> bool:
+	return FEET.has(type) or YARD.has(type) or LOOSE.has(type)
 
 
 static func foot(it: Dictionary) -> Vector2:
@@ -75,7 +81,7 @@ static func near(b: CellBatcher, it: Dictionary) -> void:
 		"obelisk":
 			SquareProps.obelisk(b, xf, float(it.get("height", 5.0)))
 		"float":
-			SquareProps.parade_float(b, xf, col, rng)
+			SquareProps.parade_float(b, xf, col, rng, bool(it.get("bare", false)))
 		"module":
 			SquareProps.module(b, xf, col)
 		"press":
@@ -100,7 +106,7 @@ static func near(b: CellBatcher, it: Dictionary) -> void:
 			PortProps.boat(b, xf, col, rng)
 		"anchor":
 			PortProps.anchor(b, xf)
-		"quay_crane", "old_crane", "ship", "hall", "canopy", "helipad", "mast", "stairs":
+		"quay_crane", "old_crane", "ship", "hall", "canopy", "helipad", "mast", "stairs", "terrace":
 			pass                               # inteiros em `far`
 		_:
 			push_warning("PieceBuilder: peça desconhecida: %s" % type)
@@ -132,3 +138,5 @@ static func far(b: CellBatcher, it: Dictionary) -> void:
 			PlanBuilder.mast(b, xf, float(it.get("height", 24.0)))
 		"stairs":
 			PlanBuilder.stairs(b, xf, it)
+		"terrace":
+			PlanBuilder.terrace(b, xf, it)

@@ -58,6 +58,15 @@ static func render(layout: CityLayout, px_per_m: float = 1.0, debug: bool = fals
 			fill.call(blk.inner, C_SIDEWALK.lightened(0.08))
 	for rd in layout.roads:
 		fill.call(rd.rect, C_ROAD_MAIN if float(rd.width) >= 16.0 else C_ROAD)
+	# Quadras com plano: muro, piso e peças
+	for y in layout.yards:
+		if y.walled():
+			fill.call(y.inner, C_BUILDING.darkened(0.25))
+			fill.call(y.inner.grow(-0.8), C_SIDEWALK.darkened(0.12))
+		elif y.plan.has("map"):
+			fill.call(y.inner, Util.color(String(y.plan.map)))
+		for s in y.shapes:
+			fill.call(s.rect, s.color)
 	# Edificações (tom pela altura)
 	for lot in layout.lots:
 		if lot.get("collision_only", false) and lot.get("special_id", "") != "igreja":
@@ -67,15 +76,6 @@ static func render(layout: CityLayout, px_per_m: float = 1.0, debug: bool = fals
 		if lot.get("special_id", "") != "":
 			c = Color("#D7B45A") if lot.special_id in ["loja_conecta", "base_predio"] else c.lightened(0.1)
 		fill.call((lot.rect as Rect2).grow(-0.4), c)
-	# Quadras com plano: muro, piso e construções
-	for y in layout.yards:
-		if y.walled():
-			fill.call(y.inner, C_BUILDING.darkened(0.25))
-			fill.call(y.inner.grow(-0.8), C_SIDEWALK.darkened(0.12))
-		elif y.plan.has("map"):
-			fill.call(y.inner, Util.color(String(y.plan.map)))
-		for s in y.shapes:
-			fill.call(s.rect, s.color)
 	# Comunidade: caminhos e casas
 	if layout.favela != null:
 		for p in layout.favela.paths:

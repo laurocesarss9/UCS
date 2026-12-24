@@ -1,0 +1,49 @@
+{
+	"_doc": "Baixada do Elevado, quadra 1: pista de skate e quadra de futebol debaixo do viaduto, com mesas de jogo e ginástica ao ar livre. Metros a partir do centro da quadra: u = leste, v = sul. Ver PlanLayout.",
+	"floor": "concrete", "map": "#4E5A4A",
+	"floors": [
+		{"kind": "grass", "rect": [-41, -21.6, -23, -16.4], "raise": 0.03, "curb": 0.1, "map": "#4F6B45"},
+		{"kind": "grass", "rect": [-19, -21.6, -1, -16.4], "raise": 0.03, "curb": 0.1, "map": "#4F6B45"},
+		{"kind": "grass", "rect": [3, -21.6, 21, -16.4], "raise": 0.03, "curb": 0.1, "map": "#4F6B45"},
+		{"kind": "grass", "rect": [25, -21.6, 41, -16.4], "raise": 0.03, "curb": 0.1, "map": "#4F6B45"},
+		{"kind": "concrete", "rect": [-10, -6.6, 11.4, 6.6], "color": "#E9E5DA", "map": "#8E8B85"},
+		{"kind": "grass", "rect": [2, 16.4, 20, 21.6], "raise": 0.03, "curb": 0.1, "map": "#4F6B45"},
+		{"kind": "grass", "rect": [24, 16.4, 41, 21.6], "raise": 0.03, "curb": 0.1, "map": "#4F6B45"}
+	],
+	"trees": [
+		{"type": "oiti", "at": [-37, -19], "to": [37, -19], "every": 9.2},
+		{"type": "oiti", "at": [6, 19], "to": [37, 19], "every": 10}
+	],
+	"lamps": [
+		{"type": "colonial", "at": [-32, -15.4], "to": [32, -15.4], "every": 16},
+		{"type": "colonial", "at": [2, 15.4], "to": [38, 15.4], "every": 18}
+	],
+	"props": [
+		{"type": "bench", "at": [-34, -9.8], "to": [-22, -9.8], "every": 6, "yaw": 180, "sit": 0.4},
+		{"type": "bench", "at": [17, -9.8], "to": [25, -9.8], "every": 4, "yaw": 180, "sit": 0.5},
+		{"type": "bench", "at": [-18, -4], "yaw": -90},
+		{"type": "bin", "at": [13.6, -10.2], "yaw": 0},
+		{"type": "bin", "at": [31, 11.6], "yaw": 180},
+		{"type": "bar_table", "at": [30.5, 13.2], "sit": 0.4},
+		{"type": "bar_table", "at": [40.4, 13.2], "yaw": 30, "sit": 0.4}
+	],
+	"pieces": [
+		{"type": "lines", "kind": "court", "at": [25, 0], "size": [20, 12.6], "color": "#2C6E8F"},
+		{"type": "goal", "at": [15.7, 0], "yaw": -90},
+		{"type": "goal", "at": [34.3, 0], "yaw": 90},
+		{"type": "quarter_pipe", "at": [-8.4, 0], "yaw": -90, "size": [7, 2.8], "height": 1.5, "color": "#BDB7AA"},
+		{"type": "quarter_pipe", "at": [9.8, 0], "yaw": 90, "size": [7, 2.8], "height": 1.3, "color": "#BDB7AA"},
+		{"type": "funbox", "at": [0.8, -2.4], "yaw": 90, "size": [2.6, 6], "height": 0.6, "color": "#C66A3E"},
+		{"type": "gym", "kind": 0, "at": [28.6, -12]}, {"type": "gym", "kind": 1, "at": [32, -12]},
+		{"type": "gym", "kind": 2, "at": [35.2, -12]}, {"type": "gym", "kind": 3, "at": [38.4, -12]},
+		{"type": "game_table", "at": [6, 13], "to": [22, 13], "every": 4, "sit": 0.3},
+		{"type": "food_truck", "at": [35.4, 13.6], "yaw": 0, "color": "#D9822B", "name": "LANCHE DO VIADUTO"}
+	],
+	"fences": [
+		{"kind": "mesh", "height": 3.6, "line": [[22.4, 6.9], [14.4, 6.9], [14.4, -6.9], [35.6, -6.9], [35.6, 6.9], [25.4, 6.9]]}
+	],
+	"walks": [
+		{"points": [[-42, -13.8], [42, -13.8]]},
+		{"points": [[-10, 22], [-8, 10.2], [42, 10.2]]}
+	]
+}

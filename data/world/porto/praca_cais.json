@@ -1,0 +1,33 @@
+{
+	"_doc": "Praça do Cais: no fim da rampa do elevado, de frente para a baía. Metros a partir do centro da quadra: u = leste, v = sul; a beira do cais fica em u = 41. Ver PlanLayout.",
+	"floor": "waves", "map": "#8E8B85",
+	"sides": {"e": "cais", "n": "terminal", "s": "armazens"}, "walk": "sw",
+	"floors": [
+		{"kind": "granite", "rect": [40, -13, 41, 13], "map": "#B9B3A6"},
+		{"kind": "grass", "rect": [-34, -10, -8, -6], "raise": 0.03, "curb": 0.12, "map": "#4F6B45"}, {"kind": "grass", "rect": [-34, 7, -8, 10.4], "raise": 0.03, "curb": 0.12, "map": "#4F6B45"}
+	],
+	"trees": [
+		{"type": "palmeira_imperial", "at": [-32, -8], "to": [-10, -8], "every": 7.3}, {"type": "palmeira_imperial", "at": [-32, 8.7], "to": [-10, 8.7], "every": 7.3},
+		{"type": "palmeira_imperial", "at": [28, -8]}, {"type": "palmeira_imperial", "at": [28, 8.7]}
+	],
+	"lamps": [
+		{"type": "colonial", "at": [-36, -5], "to": [36, -5], "every": 18}, {"type": "colonial", "at": [-36, 5.8], "to": [36, 5.8], "every": 18}
+	],
+	"props": [
+		{"type": "bench", "at": [-28, -5], "to": [-14, -5], "every": 7, "yaw": 180, "sit": 0.4}, {"type": "bench", "at": [-28, 5.9], "to": [-14, 5.9], "every": 7, "yaw": 0, "sit": 0.4},
+		{"type": "bench", "at": [37, -9], "to": [37, 9], "every": 6, "yaw": -90, "sit": 0.4},
+		{"type": "bin", "at": [24, -7], "yaw": 0}, {"type": "coffee_cart", "at": [22, 7.4], "yaw": 0, "name": "CAFÉ DO CAIS"}
+	],
+	"pieces": [
+		{"type": "anchor", "id": "ancora", "at": [12, 0.6], "yaw": 90},
+		{"type": "board", "at": [-37, -8.6], "yaw": 90, "title": "PORTO NOVO", "text": "PRAÇA DO CAIS"},
+		{"type": "bollard", "at": [39.6, -11], "to": [39.6, 11], "every": 22}
+	],
+	"fences": [
+		{"kind": "rail", "line": [[40.6, -12.9], [40.6, 12.9]]},
+		{"kind": "grille", "height": 2.6, "line": [[-38, -12.6], [40, -12.6]]}
+	],
+	"walks": [
+		{"points": [[-40, 0], [6, -3.6], [17, -3.6], [34, 0], [34, 12]]}
+	]
+}

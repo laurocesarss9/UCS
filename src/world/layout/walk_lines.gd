@@ -11,7 +11,7 @@ extends RefCounted
 const SIZES := {"banca": Vector2(2.6, 1.6), "kiosk": Vector2(6.0, 3.8), "lifeguard": Vector2(2.6, 2.2),
 	"coffee_cart": Vector2(4.4, 1.2)}
 ## Meia largura do que é fino.
-const THIN := {"tree": 0.28, "lamp": 0.16, "bin": 0.28, "orelhao": 0.45, "traffic_light": 0.14, "street_sign": 0.08}
+const THIN := {"tree": 0.28, "lamp": 0.16, "bin": 0.28, "orelhao": 0.45, "traffic_light": 0.14, "street_sign": 0.08, "stop_sign": 0.08}
 const CELL := 16.0           # casas do índice das coisas finas
 const QUEUE := Vector2(5.2, 0.8)     # quem espera o ônibus, no abrigo e ao lado dele
 const ROOM := 0.5            # da linha ao que ela contorna (m)

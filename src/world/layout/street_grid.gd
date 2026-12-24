@@ -44,9 +44,12 @@ static func add(l: CityLayout, g: Dictionary, reg: CityLayout.Region) -> void:
 		if skip_z.has(zs[j]):
 			continue
 		var zc := float(zs[j])
-		for i in xs.size() - 1:
+		var i := 0
+		while i < xs.size() - 1:
+			var next := _next_line(spans, "x", xs, i, zc)
 			var x0 := float(xs[i]) + wxs[i] * 0.5
-			var x1 := float(xs[i + 1]) - wxs[i + 1] * 0.5
+			var x1 := float(xs[next]) - wxs[next] * 0.5
+			i = next
 			if _spans_over(spans, "z", zs[j], (x0 + x1) * 0.5):
 				_road(l, Rect2(x0, zc - wzs[j] * 0.5, x1 - x0, wzs[j]), "x",
 					z_names[j] if j < z_names.size() else "", wzs[j], district, gid, "segment", _flow_of(flow, "z", zs[j], wzs[j], j), reg, cut)
@@ -55,9 +58,12 @@ static func add(l: CityLayout, g: Dictionary, reg: CityLayout.Region) -> void:
 		if skip_x.has(xs[i]):
 			continue
 		var xc := float(xs[i])
-		for r in zb.size() - 1:
+		var r := 0
+		while r < zb.size() - 1:
+			var next := _next_line(spans, "z", zb, r, xc)
 			var z0 := zb[r] + wzs[r] * 0.5
-			var z1 := zb[r + 1] - (wzs[r + 1] * 0.5 if r + 1 < zs.size() else 0.0)
+			var z1 := zb[next] - (wzs[next] * 0.5 if next < zs.size() else 0.0)
+			r = next
 			if _spans_over(spans, "x", xs[i], (z0 + z1) * 0.5):
 				_road(l, Rect2(xc - wxs[i] * 0.5, z0, wxs[i], z1 - z0), "z",
 					x_names[i] if i < x_names.size() else "", wxs[i], district, gid, "segment", _flow_of(flow, "x", xs[i], wxs[i], i), reg, cut)
@@ -133,6 +139,14 @@ static func _grow(l: CityLayout, bi: int, rect: Rect2) -> void:
 static func _spans_over(spans: Dictionary, axis: String, line: Variant, at: float) -> bool:
 	var runs: Variant = spans.get("%s:%d" % [axis, int(line)])
 	return runs == null or (runs as Array).any(func(r: Array) -> bool: return at >= float(r[0]) - 0.1 and at <= float(r[1]) + 0.1)
+
+
+## A linha onde acaba o trecho de rua que sai da linha `from`: a seguinte, ou uma mais adiante se a seguinte não chega ali.
+static func _next_line(spans: Dictionary, axis: String, lines: Array, from: int, at: float) -> int:
+	var k := from + 1
+	while k < lines.size() - 1 and not _spans_over(spans, axis, lines[k], at):
+		k += 1
+	return k
 
 
 ## Sentido de uma rua (+1 leste ou sul, −1 oeste ou norte; 0 = mão dupla). Sem indicação no mapa, as estreitas alternam e

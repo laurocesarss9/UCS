@@ -1,0 +1,49 @@
+{
+	"_doc": "Ferro-velho do Galego: pátio murado com oficina, escritório, prensa e pilhas de carcaças. Fechado fora da história (Capítulo 1, parte 2). Metros a partir do centro da quadra: u = leste, v = sul. Ver YardLayout e PlanLayout.",
+	"floor": "yard", "map": "#4A4F56",
+	"wall": {"height": 3.0, "color": "#A7A294", "band": "#7A3B2C", "band_height": 1.1, "wire": true},
+	"gates": [
+		{"id": "portao_desmanche", "side": "s", "at": -14, "width": 7.0, "height": 2.9, "kind": "correr", "color": "#6E3527", "label": "portão", "masc": true, "locked": true},
+		{"id": "porta_desmanche", "side": "e", "at": -12, "width": 1.15, "height": 2.15, "kind": "abrir", "color": "#5A5F58", "label": "porta lateral", "locked": true}
+	],
+	"signs": [
+		{"side": "s", "at": 8, "h": 2.1, "width": 17, "height": 1.0, "text": "GALEGO AUTOPEÇAS USADAS", "color": "#F4E9CC", "bg": "#7A3B2C"},
+		{"side": "s", "at": 8, "h": 0.85, "width": 13, "height": 0.5, "text": "COMPRO CARRO BATIDO · PAGO NA HORA", "color": "#F1E9D2"},
+		{"side": "s", "at": -27, "h": 1.75, "width": 7, "height": 0.6, "text": "NÃO ESTACIONE", "color": "#2B2A26"},
+		{"side": "n", "at": 0, "h": 1.9, "width": 20, "height": 0.9, "text": "GALEGO AUTOPEÇAS USADAS", "color": "#7A3B2C"},
+		{"side": "w", "at": 4, "h": 1.9, "width": 16, "height": 0.8, "text": "MOTOR · LATARIA · VIDRO", "color": "#2B2A26"}
+	],
+	"lamps": [
+		{"at": [-20, 21.4], "yaw": 0}, {"at": [6, 21.4], "yaw": 0}, {"at": [41.4, 8], "yaw": 90}, {"at": [-4, -21.4], "yaw": 180}, {"at": [24, -21.4], "yaw": 180}
+	],
+	"warehouse": {
+		"id": "oficina", "rect": [-41, -21, -11, -7], "height": 5.8, "rise": 1.6, "base": 1.4, "bays": 5, "color": "#8C8F88", "roof": "#7C6E62", "base_color": "#A89A84"
+	},
+	"office": {
+		"id": "escritorio_desmanche", "rect": [27, -21, 35, -16], "color": "#CFC6AE",
+		"door": {"id": "porta_escritorio_desmanche", "side": "south", "at": 29, "width": 1.0, "height": 2.1, "color": "#5B4A3A", "label": "porta do escritório"},
+		"window": {"at": 32.4, "width": 2.2, "height": 1.1}, "sign": "BALCÃO"
+	},
+	"pieces": [
+		{"type": "press", "id": "prensa", "at": [22, 2], "yaw": 90, "color": "#B8541F"},
+		{"type": "car_lift", "id": "elevador", "at": [-35, -14], "yaw": 180, "color": "#8C3A2E"},
+		{"type": "car_lift", "at": [-27, -14], "yaw": 180, "color": "#3E5A78"},
+		{"type": "bench", "at": [-19.4, -19.8], "yaw": 180}, {"type": "shelf", "at": [-15, -19.9], "yaw": 180}, {"type": "shelf", "at": [-12.4, -16], "yaw": 90},
+		{"type": "container", "at": [12, -17.6], "yaw": 90, "color": "#6E2F3A"}, {"type": "container", "at": [12, -14.8], "yaw": 90, "color": "#2E5E7E", "open": true},
+		{"type": "container", "at": [12.4, -17.5], "yaw": 90, "color": "#A8782C", "level": 1},
+		{"type": "container", "at": [2, -4], "yaw": 12, "color": "#4B6B4F"},
+		{"type": "shell", "at": [-38.6, 16.4], "to": [-26.8, 16.4], "every": 2.4, "yaw": 0, "colors": ["#7E8C8F", "#8C3A2E", "#3E5A78", "#B7B19E", "#9A7B33"], "levels": [2, 4]},
+		{"type": "shell", "at": [-38.4, 9.6], "to": [-31.2, 9.6], "every": 2.4, "yaw": 0, "colors": ["#5C6A5A", "#6D6F73", "#C9C6BC", "#35516B"], "levels": [1, 3]},
+		{"type": "shell", "at": [38, 18], "to": [38, 8], "every": 2.5, "yaw": 90, "colors": ["#7E8C8F", "#8C3A2E", "#D0CABA", "#9A7B33"], "levels": [1, 3]},
+		{"type": "shell", "at": [27, 13.6], "yaw": 24, "color": "#8C3A2E"}, {"type": "shell", "at": [14, 12.4], "yaw": 78, "color": "#4A5A66"},
+		{"type": "shell", "at": [-6, 2.6], "yaw": -14, "color": "#C0BAA8"},
+		{"type": "truck", "at": [-14, 6.6], "yaw": 0, "color": "#D9D6CC", "box": "#9AA3A8"},
+		{"type": "bale", "at": [19, 7.6], "to": [25, 7.6], "every": 1.5, "levels": [1, 3]}, {"type": "bale", "at": [19.6, 9.2], "to": [24, 9.2], "every": 1.5, "levels": [1, 2]},
+		{"type": "scrap", "at": [31, 0], "size": [8, 7], "height": 2.4}, {"type": "scrap", "at": [4, 17], "size": [9, 6], "height": 2.0},
+		{"type": "tyres", "count": 5, "at": [-22.4, -4.6], "to": [-19.6, -4.6], "every": 0.9}, {"type": "tyres", "count": 4, "at": [-21.8, -3.8]},
+		{"type": "tyres", "count": 5, "at": [18.4, 17.6], "to": [21.2, 17.6], "every": 0.9}, {"type": "drum", "color": "#3E5A78", "at": [-9.6, -9], "to": [-9.6, -7.4], "every": 0.8},
+		{"type": "barrier", "at": [8, 4], "yaw": 90}, {"type": "barrier", "at": [8, 6.2], "yaw": 90}, {"type": "barrier", "at": [-2, 10.6], "yaw": 0},
+		{"type": "barrier", "at": [31.6, -9.6], "yaw": 0}, {"type": "crate", "at": [24, -12.6], "yaw": 14}, {"type": "crate", "at": [25.4, -12], "yaw": -6},
+		{"type": "pallets", "count": 7, "at": [20.6, -13], "yaw": 4}, {"type": "skip", "color": "#7F6A2E", "at": [-6, -14], "yaw": 6}
+	]
+}

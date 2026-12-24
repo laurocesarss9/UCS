@@ -1,7 +1,8 @@
 class_name PlanBuilder
 extends RefCounted
 ## Camada base das quadras com plano (YardLayout, PlanLayout): os pisos e a silhueta das peças que se veem de longe.
-## Aqui também estão as construções que não são prédio da cidade: armazém de tijolo, marquise, heliponto, torre e escadaria.
+## Aqui também estão as construções que não são prédio da cidade: armazém de tijolo, marquise, heliponto, torre, escadaria e
+## terraço.
 
 const KINDS := {"concrete": MeshBuilder.G_CONCRETE, "granite": MeshBuilder.G_GRANITE, "mosaic": MeshBuilder.G_MOSAIC, "waves": MeshBuilder.G_WAVES,
 	"grass": MeshBuilder.G_GRASS, "dirt": MeshBuilder.G_DIRT, "yard": MeshBuilder.G_YARD, "asphalt": MeshBuilder.G_ASPHALT, "tile": MeshBuilder.G_TILE,
@@ -173,7 +174,7 @@ static func _mural(p: PropBuilder.P, at: Vector3, side: Basis, w: float, h: floa
 				n, tone.call([0, 4, 3][k]), Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO)
 
 
-# ------------------------------------------------------------------ marquise, heliponto, torre, escadaria
+# ------------------------------------------------------------------ marquise, heliponto, torre, escadaria, terraço
 
 ## Laje sobre colunas, com faixa colorida na borda e luzes embaixo.
 static func canopy(b: CellBatcher, xf: Transform3D, it: Dictionary) -> void:
@@ -264,3 +265,37 @@ static func stairs(b: CellBatcher, xf: Transform3D, it: Dictionary) -> void:
 			b.box_shape(xf * Vector3(s * (half + 0.3), y * 0.5, z), Vector3(0.6, y, run / 6.0), xf.basis)
 	b.faces(xf.origin, SquareProps._slope(xf, half, run * 0.5 + 0.1, 0.0, -run * 0.5, rise))
 	b.box_shape(xf * Vector3(0, rise * 0.5 - 0.1, -run * 0.5 + 0.05), Vector3(size.x, rise - 0.2, 0.1), xf.basis)
+
+
+## Terraço de pedra encostado no morro (frente em −Z): muro de arrimo com pilastras, piso e parapeito, aberto no meio por
+## onde chega a escadaria ("gap"). "size" é a planta e "height", a altura do piso.
+static func terrace(b: CellBatcher, xf: Transform3D, it: Dictionary) -> void:
+	var size := Util.vec2(it.size)
+	var h := float(it.height)
+	var half := size.x * 0.5
+	var hole := float(it.get("gap", 0.0)) * 0.5
+	var front := -size.y * 0.5
+	var c := Util.color(String(it.get("color", "#9C9486")))
+	var stone := Color(c.r, c.g, c.b, Materials.K_MATTE)
+	var trim := stone.lightened(0.25)
+	var p := PropBuilder.P.new(b.mb("prop_big", xf.origin), xf)
+	p.box(Vector3(0, h * 0.5 - 0.15, front + 0.3), Vector3(size.x, h + 0.3, 0.6), stone)
+	for i in ceili(h / 0.62):                                # fiadas de pedra
+		p.box(Vector3(0, i * 0.62 + 0.03, front - 0.01), Vector3(size.x, 0.05, 0.04), stone.darkened(0.3))
+	for s: float in [-1.0, 1.0]:
+		var from := hole
+		var n := maxi(1, roundi((half - from) / 6.0))
+		for i in n + 1:
+			var x := s * lerpf(from + 0.3, half - 0.3, float(i) / n)
+			p.box(Vector3(x, (h + 1.05) * 0.5 - 0.1, front + 0.1), Vector3(0.6, h + 1.25, 0.5), stone.lightened(0.1))
+			p.box(Vector3(x, h + 1.12, front + 0.1), Vector3(0.76, 0.14, 0.66), trim)
+		var mid := s * (from + half) * 0.5
+		p.box(Vector3(mid, h + 0.42, front + 0.12), Vector3(half - from, 0.84, 0.24), stone.lightened(0.06))
+		p.box(Vector3(mid, h + 0.9, front + 0.12), Vector3(half - from, 0.12, 0.4), trim)
+		p.box(Vector3(mid, h - 0.08, front - 0.05), Vector3(half - from, 0.2, 0.2), trim)
+		b.box_shape(xf * Vector3(mid, h + 0.5, front + 0.12), Vector3(half - from, 1.0, 0.3), xf.basis)
+	var a := xf * Vector3(-half, h, front)
+	var z := xf * Vector3(half, h, -front)
+	b.mb("ground", xf.origin).add_floor(minf(a.x, z.x), minf(a.z, z.z), maxf(a.x, z.x), maxf(a.z, z.z), a.y, Color.WHITE,
+		Vector2(0, MeshBuilder.G_MOSAIC))
+	b.box_shape(xf * Vector3(0, h * 0.5, 0), Vector3(size.x, h, size.y), xf.basis)

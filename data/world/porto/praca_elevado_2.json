@@ -1,0 +1,53 @@
+{
+	"_doc": "Terminal do Porto (quadra 2 do elevado): o ponto final da linha 409, com a espera debaixo do viaduto e os ônibus parados ao norte. O ponto fica na calçada oeste. Metros a partir do centro: u = leste, v = sul. Ver PlanLayout.",
+	"floor": "concrete", "map": "#4E5A4A",
+	"floors": [
+		{"kind": "asphalt", "rect": [-43, -23, 43, -9.4], "map": "#4A5058"},
+		{"kind": "tile", "rect": [-42, -7.2, 42, 7.2], "map": "#7E8790"},
+		{"kind": "paint", "rect": [-42, -7.0, 42, -6.6], "color": "#E3B326", "level": 2},
+		{"kind": "paint", "rect": [-42, 6.6, 42, 7.0], "color": "#E3B326", "level": 2},
+		{"kind": "grass", "rect": [-40, 14.6, -14, 21.4], "raise": 0.03, "curb": 0.1, "map": "#4F6B45"},
+		{"kind": "grass", "rect": [14, 14.6, 40, 21.4], "raise": 0.03, "curb": 0.1, "map": "#4F6B45"}
+	],
+	"trees": [
+		{"type": "oiti", "at": [-36, 18], "to": [-18, 18], "every": 9},
+		{"type": "oiti", "at": [18, 18], "to": [36, 18], "every": 9}
+	],
+	"lamps": [
+		{"type": "colonial", "at": [-34, 13.4], "to": [34, 13.4], "every": 17},
+		{"type": "tall", "at": [-20, -22], "to": [24, -22], "every": 22, "yaw": 180}
+	],
+	"props": [
+		{"type": "bench", "at": [-9, -4.2], "to": [8, -4.2], "every": 3.4, "yaw": 0, "sit": 0.4},
+		{"type": "bench", "at": [-9, 4.2], "to": [8, 4.2], "every": 3.4, "yaw": 180, "sit": 0.4},
+		{"type": "bench", "at": [27, -4.2], "to": [33.8, -4.2], "every": 3.4, "yaw": 0, "sit": 0.4},
+		{"type": "bench", "at": [27, 4.2], "to": [33.8, 4.2], "every": 3.4, "yaw": 180, "sit": 0.3},
+		{"type": "banca", "at": [20, 0], "yaw": 0},
+		{"type": "coffee_cart", "at": [-19, -3.6], "yaw": 0, "name": "CAFÉ DO TERMINAL"},
+		{"type": "bin", "at": [-22.4, -5.6], "yaw": 0}, {"type": "bin", "at": [14.4, 5.4], "yaw": 180},
+		{"type": "orelhao", "at": [-24, 4.6], "yaw": 180}, {"type": "orelhao", "at": [-22.6, 4.6], "yaw": 180},
+		{"type": "bar_table", "at": [-5.6, 15], "sit": 0.4}, {"type": "bar_table", "at": [-1.4, 17.4], "yaw": 40, "sit": 0.3},
+		{"type": "bar_table", "at": [3.4, 15.4], "yaw": 15, "sit": 0.4}
+	],
+	"pieces": [
+		{"type": "module", "at": [-29.4, 0], "yaw": 0, "color": "#DADFE2"},
+		{"type": "board", "at": [-15.2, -4.4], "yaw": 0, "title": "LINHA 409", "text": "ORLA × PORTO NOVO"},
+		{"type": "board", "at": [12.5, 4.6], "yaw": 180, "title": "LINHA 409", "text": "ORLA × PORTO NOVO"},
+		{"type": "planter", "at": [-34, -4.6], "to": [-25, -4.6], "every": 4.5},
+		{"type": "food_truck", "at": [0, 20.4], "yaw": 0, "color": "#2E7F8C", "name": "CALDO E PASTEL"}
+	],
+	"notices": [
+		{"text": "BILHETERIA", "at": [-28.6, -1.32], "h": 2.42, "width": 3.6, "height": 0.34, "yaw": 0, "bg": "#1F5C8A"},
+		{"text": "TERMINAL DO PORTO", "at": [0, -8.36], "h": 6.82, "width": 10, "height": 1.15, "yaw": 0, "bg": "#1F5C8A"},
+		{"text": "TERMINAL DO PORTO", "at": [0, 8.36], "h": 6.82, "width": 10, "height": 1.15, "yaw": 180, "bg": "#1F5C8A"}
+	],
+	"cars": [
+		{"kind": "onibus", "at": [-27, -12.9], "to": [-12, -12.9], "every": 15, "yaw": 90},
+		{"kind": "onibus", "at": [12, -18.6], "yaw": 90}
+	],
+	"walks": [
+		{"points": [[-42, -8.2], [14.9, -8.2], [42, -8.2]]},
+		{"points": [[-42, 10], [14.9, 10], [42, 10]]},
+		{"points": [[14.9, -8.2], [14.9, 10]]}
+	]
+}
