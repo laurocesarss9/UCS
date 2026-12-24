@@ -194,10 +194,19 @@ static func canopy(b: CellBatcher, xf: Transform3D, it: Dictionary) -> void:
 			var at := Vector3(lerpf(-size.x * 0.5 + 0.7, size.x * 0.5 - 0.7, float(i) / (nx - 1)), 0, lerpf(-size.y * 0.5 + 0.7, size.y * 0.5 - 0.7, float(j) / (nz - 1)) if nz > 1 else 0.0)
 			p.cyl(at, 0.17, 0.17, h, 10, white.darkened(0.12))
 			b.cylinder_shape(xf * at, 0.2, h)
-	for i in nx - 1:
-		p.box(Vector3(lerpf(-size.x * 0.5 + 0.7, size.x * 0.5 - 0.7, (i + 0.5) / (nx - 1)), h - 0.03, 0), Vector3(1.6, 0.05, 0.3), Color(0.92, 0.95, 1.0, Materials.K_EMISSIVE),
-			Vector2(5.0, 0.3))
+	for at in canopy_lamps(it):
+		p.box(at, Vector3(1.6, 0.05, 0.3), Color(0.92, 0.95, 1.0, Materials.K_EMISSIVE), Vector2(5.0, 0.3))
 	b.box_shape(xf * Vector3(0, h + 0.2, 0), Vector3(size.x, 0.4, size.y), xf.basis)
+
+
+## As luminárias da marquise, uma em cada vão, no espaço dela.
+static func canopy_lamps(it: Dictionary) -> PackedVector3Array:
+	var half := Util.vec2(it.size).x * 0.5 - 0.7
+	var spans := maxi(2, int(it.get("columns", [2, 2])[0])) - 1
+	var out := PackedVector3Array()
+	for i in spans:
+		out.append(Vector3(lerpf(-half, half, (i + 0.5) / spans), float(it.get("height", 4.2)) - 0.03, 0.0))
+	return out
 
 
 ## Heliponto sobre um prédio ("lift" é a altura do teto).

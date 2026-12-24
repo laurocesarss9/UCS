@@ -25,9 +25,12 @@
 	],
 	"props": [
 		{"type": "bench", "at": [-24, -13], "to": [-24, -17], "every": 4, "yaw": -90, "sit": 0.5}, {"type": "bench", "at": [4, -13], "to": [4, -17], "every": 4, "yaw": 90, "sit": 0.5},
+		{"type": "bench", "at": [43.2, -6], "to": [56.8, -6], "every": 13.6, "yaw": 0, "sit": 0.7},
 		{"type": "bin", "at": [-24.2, -10.2], "yaw": -90}, {"type": "flagpole", "at": [-13, -20], "color": "#1E7A3E"}, {"type": "flagpole", "at": [-10, -20], "color": "#2F62A8"}, {"type": "flagpole", "at": [-7, -20], "color": "#E8E4D8"}
 	],
 	"pieces": [
+		{"type": "entry", "id": "portaria", "at": [-10, -9], "size": [6.4, 1.2], "height": 3.3, "color": "#2C6A9A", "text": "PORTARIA"},
+		{"type": "entry", "id": "pronto_socorro", "at": [50, -5], "size": [7.4, 1.3], "height": 3.4, "color": "#C62F2B", "text": "PRONTO-SOCORRO"},
 		{"type": "canopy", "id": "entrada", "at": [-10, -12.4], "size": [16, 6.6], "height": 4.0, "columns": [3, 1], "color": "#2C6A9A"},
 		{"type": "canopy", "id": "emergencia", "at": [50, -11.4], "size": [26, 10], "height": 4.6, "columns": [4, 2], "color": "#C62F2B"},
 		{"type": "helipad", "at": [-10, 4], "lift": 18.3, "size": [19, 19]},
@@ -51,6 +54,6 @@
 		{"kind": "low", "height": 0.7, "line": [[-52, -23], [-27, -23]]}, {"kind": "low", "height": 0.7, "line": [[7, -23], [29, -23]]}
 	],
 	"walks": [
-		{"points": [[-10, -23], [-10, -17]]}, {"points": [[-52, -22.5], [-52, 22.5]]}
+		{"points": [[-10, -23], [-10, -17]]}, {"points": [[64, -23], [64, -8.8], [44, -8.8]]}, {"points": [[-52, -22.5], [-52, 22.5]]}
 	]
 }

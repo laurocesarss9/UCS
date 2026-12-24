@@ -115,7 +115,21 @@
       "Tem alguma coisa batendo embaixo do meu pé. Passa na base."
     ]
   },
+  "agua": {
+    "pe": [
+      "Banho de baía, novato? No meu banco você não senta molhado.",
+      "Se era calor, eu pagava um mate."
+    ],
+    "carro": [
+      "A gente tava na rua. Depois a gente tava na água. Me explica o meio.",
+      "Vinte e três anos sem molhar o coturno dentro do carro. Vinte e três."
+    ]
+  },
   "lugar": {
+    "porto": [
+      "Porto Novo. Meu pai carregou saco de café nesse cais. Hoje quem carrega é guindaste.",
+      "Aqui a cidade chega de navio e sai de caminhão. No meio do caminho, some coisa."
+    ],
     "praia": [
       "Olha essa orla. Vinte e três anos de farda e eu ainda reduzo pra olhar.",
       "Praia em dia de sol é a maior ocorrência da cidade: celular sumido, criança perdida e casal brigando."
@@ -239,6 +253,7 @@
     "ferida_assumiu": ["Falou da batida antes de perguntarem duas vezes. Dói, mas dói uma vez só."],
     "ferida_escondeu": ["Se me perguntarem da batida, eu conto o que aconteceu. Fica avisado."],
     "largou_no_carro": ["Ninguém tem que esperar trancado. Nem quem errou."],
+    "socorreu_detido": ["Parar no hospital antes da delegacia. Tem gente que patrulha há dez anos e não pensou nisso ainda."],
     "familia": ["Avisar em casa não custa nada. Pra quem tá esperando, vale a noite."],
     "abandono": ["Deixou a pessoa ali plantada. Ela também tinha pra onde ir."],
     "fuga_custodia": ["Foi embora quem tava na sua guarda. Disso a Major não esquece."],

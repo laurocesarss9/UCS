@@ -1,7 +1,7 @@
 class_name Custody
 extends Node
-## Alguém algemado sob a guarda de Ventura. Com a viatura por perto, a pessoa vai no banco de trás (CustodyRide) até o
-## balcão da delegacia (StationDesk). Sem viatura, ou se Ventura preferir, o rádio pede apoio (SupportUnit) e a entrega
+## Alguém algemado sob a guarda de Ventura. Com a viatura por perto, a pessoa vai no banco de trás (CustodyRide) até a
+## delegacia ou a base mais perto (CustodyDesk). Sem viatura, ou se Ventura preferir, o rádio pede apoio (SupportUnit) e a entrega
 ## ao policial que chega encerra a condução. A pé, ela anda junto (TrailFollower) ou espera com o parceiro enquanto
 ## Ventura busca o carro, e dá para voltar atrás e soltar. Deixá-la sozinha e bater com ela dentro têm consequência.
 
@@ -12,7 +12,7 @@ const WAIT_RANGE := 9.0                # além disso a pessoa para e espera
 const LOST_RANGE := 38.0               # sozinha, some...
 const GUARD_RANGE := 260.0             # ... e com o parceiro junto dela, espera até esta distância
 const CAR_RANGE := 90.0                # viatura até aqui: vai nela; mais longe, pede apoio (m)
-const STATION := 45.0                  # da porta da delegacia: já chegou (m)
+const STATION := 45.0                  # da porta de onde se entrega: já chegou (m)
 const COMPLAIN := 22.0                 # sozinha na viatura, reclama; depois isso conta contra Ventura...
 const NEGLECT := 75.0
 const RESCUE := 200.0                  # ... e, por fim, outra equipe vem abrir a porta (s)
@@ -36,6 +36,7 @@ var follower: TrailFollower
 var ride: CustodyRide
 var talk: CustodyTalk
 var support: SupportUnit
+var desk: CustodyDesk                  # para onde se leva a pessoa
 
 var _over := false
 var _radio_timer := 1.4                # até decidir como a pessoa vai
@@ -71,7 +72,9 @@ func begin(p_director: PoliceDirector, p_npc: NPC, p_person: PersonFile, p_justi
 	player.speed_cap = ESCORT_SPEED
 	DialogueManager.finished.connect(_on_dialogue_finished)
 	DialogueManager.choice_made.connect(_on_choice)
-	director.desk.received.connect(_on_received)
+	for d in director.desks:
+		d.received.connect(_on_received)
+	_pick_desk()
 
 
 ## Como a condução começou: "justa", "fraca" (o que a justifica veio de uma revista sem motivo) ou "abuso".
@@ -129,6 +132,7 @@ func _physics_process(delta: float) -> void:
 	if _look <= 0.0:
 		_look = 0.4
 		_own = ride.car if ride.is_aboard() else director.patrol_car(npc.global_position, CAR_RANGE * (1.4 if _own != null else 1.0))
+		_pick_desk()
 	if _radio_timer > 0.0:
 		_radio_timer -= delta
 		if _radio_timer <= 0.0:
@@ -147,12 +151,24 @@ func _physics_process(delta: float) -> void:
 	_mark()
 
 
-## A viatura está logo ali? Vai nela. Senão, apoio.
+## Já está na porta de quem recebe? É só entrar. A viatura está logo ali? Vai nela. Senão, apoio.
 func _choose_way() -> void:
-	if _own != null or support != null:
+	if support == null and _near_station():
+		EventBus.notify("Leve %s até %s." % [person.first_name, desk.counter_text], "objective")
+	elif _own != null or support != null:
 		EventBus.notify("Leve %s até a viatura e abra a porta de trás." % person.first_name, "objective")
 	else:
 		call_support()
+
+
+## Vai para a delegacia ou a base mais perto. Depois do aviso no rádio, só muda se Ventura parar na porta de outra.
+func _pick_desk() -> void:
+	if _handing:
+		return
+	for d in director.desks:
+		var near := player.global_position.distance_to(d.arrival())
+		if near < STATION or desk == null or not _told and near < player.global_position.distance_to(desk.arrival()):
+			desk = d
 
 
 ## A pé: anda junto; se Ventura se afasta, espera.
@@ -263,6 +279,7 @@ func _on_boarded() -> void:
 	player.speed_cap = INF
 	_alone = 0.0
 	ride.car.crashed.connect(_on_crashed)
+	ride.car.dunked.connect(_on_dunked)
 	talk.on_board()
 	if support != null:
 		support.dismiss()
@@ -276,18 +293,28 @@ func _on_boarded() -> void:
 
 func _tell_central(what: String) -> void:
 	_told = true
-	director.radio(RADIO, [["ventura", talk.line(what + "/ventura", {"na_rua": director.where(player.global_position)})], ["central", talk.line(what + "/central")]])
+	var ext := {"na_rua": director.where(player.global_position), "destino": desk.on_radio}
+	director.radio(RADIO, [["ventura", talk.line(what + "/ventura", ext)], ["central", talk.line(what + "/central", ext)]])
 
 
 func _on_stepped_out() -> void:
-	if is_instance_valid(ride.car) and ride.car.crashed.is_connected(_on_crashed):
-		ride.car.crashed.disconnect(_on_crashed)
+	_leave_car()
 	npc.rig.pose = "cuffed"
 	follower.reset()
 	follower.stopped = false
 	_warned = false
 	player.speed_cap = ESCORT_SPEED
 	talk.on_foot()
+
+
+func _leave_car() -> void:
+	if is_instance_valid(ride.car) and ride.car.crashed.is_connected(_on_crashed):
+		ride.car.crashed.disconnect(_on_crashed)
+		ride.car.dunked.disconnect(_on_dunked)
+
+
+func _on_dunked() -> void:
+	_on_crashed(HURT, Vector3.ZERO, null)
 
 
 ## Quem está algemado não tem como se segurar.
@@ -377,12 +404,19 @@ func _release() -> void:
 	_end("soltura" if not justified else "pendencia_ignorada")
 
 
-# ------------------------------------------------------------------ no balcão da delegacia
+# ------------------------------------------------------------------ na delegacia, na base e no hospital
 
-## A conversa no balcão começou (ou foi interrompida).
+## Alguém atende a pessoa: a conversa começou, foi interrompida ou acabou.
 func on_desk(on: bool) -> void:
 	_handing = on
 	npc.hold()
+
+
+## Saiu da emergência com o machucado visto (HealthCare). Quem a receber depois lê isso no papel.
+func treated() -> void:
+	hurt = false
+	note(HealthCare.NOTE)
+	on_desk(false)
 
 
 func _on_received(outcome: String) -> void:
@@ -390,11 +424,11 @@ func _on_received(outcome: String) -> void:
 		if support != null:
 			support.dismiss()
 			support = null
-		_end("distrital/" + outcome)
+		_end(outcome)
 
 
 func _near_station() -> bool:
-	return player.global_position.distance_to(director.desk.at("entrada")) < STATION
+	return player.global_position.distance_to(desk.arrival()) < STATION
 
 
 # ------------------------------------------------------------------ o que mostrar
@@ -405,14 +439,14 @@ func status_text() -> String:
 		return "%s %s" % [who, "desce da viatura" if ride.step == CustodyRide.Step.GETTING_OUT else "entra na viatura"]
 	if ride.is_aboard():
 		if _near_station():
-			return "Pare na porta da delegacia e desça" if player.ride != null else "Abra a porta de trás para %s descer" % who
+			return "Pare %s e desça" % desk.stop_text if player.ride != null else "Abra a porta de trás para %s descer" % who
 		if ride.car.condition <= 0.0:
 			return "A viatura não anda mais: tire %s dela" % who
-		return "No banco de trás · leve à Delegacia Distrital" if player.ride != null else "Na viatura · assuma o volante"
+		return "No banco de trás · leve à %s" % desk.title if player.ride != null else "Na viatura · assuma o volante"
 	if support != null:
 		return "Leve até %s, na %s" % [support.officer_name, support.street] if support.is_ready() else "Viatura a caminho da %s" % support.street
 	if _near_station():
-		return "Leve %s até o balcão da delegacia" % who
+		return "Leve %s até %s" % [who, desk.counter_text]
 	if player.ride != null:
 		return "%s espera com %s: encoste perto deles" % [who, director.partner.first_name]
 	if _stays:
@@ -420,7 +454,7 @@ func status_text() -> String:
 	return "Leve até a viatura" if _own != null else "Pedindo apoio pelo rádio..."
 
 
-## O marcador do próximo passo: a viatura, a delegacia ou o balcão.
+## O marcador do próximo passo: a viatura, a porta da delegacia (ou da base) ou quem atende lá.
 func _mark() -> void:
 	var to := Vector3.INF
 	var label := ""
@@ -428,14 +462,14 @@ func _mark() -> void:
 		pass
 	elif ride.is_aboard():
 		if player.ride == ride.car or not _near_station():
-			to = director.desk.at("entrada") if player.ride == ride.car else ride.car.global_position
-			label = "Delegacia Distrital" if player.ride == ride.car else "Viatura"
+			to = desk.arrival() if player.ride == ride.car else ride.car.global_position
+			label = desk.title if player.ride == ride.car else "Viatura"
 	elif player.ride != null:
 		to = npc.global_position
 		label = person.first_name
 	elif _near_station():
-		to = director.desk.at("atendimento")
-		label = "Balcão"
+		to = desk.counter()
+		label = desk.counter_label
 	elif _own != null and support == null:
 		to = _own.global_position
 		label = "Viatura"
@@ -466,7 +500,7 @@ func cancel() -> void:
 	if _over:
 		return
 	_close()
-	if DialogueManager.active_id in [DIALOGUE, HANDOVER, StationDesk.TALK]:
+	if DialogueManager.active_id in [DIALOGUE, HANDOVER, StationDesk.TALK, HandoverPost.TALK, HealthCare.TALK]:
 		DialogueManager.stop()
 	ride.drop()
 	if support != null:
@@ -479,13 +513,15 @@ func cancel() -> void:
 func _close() -> void:
 	_over = true
 	player.speed_cap = INF
-	if is_instance_valid(ride.car) and ride.car.crashed.is_connected(_on_crashed):
-		ride.car.crashed.disconnect(_on_crashed)
+	_leave_car()
 	WorldRegistry.clear_marker("apoio")
 	WorldRegistry.clear_marker(MARKER)
 
 
 func _exit_tree() -> void:
-	for s: Array in [[DialogueManager.finished, _on_dialogue_finished], [DialogueManager.choice_made, _on_choice], [director.desk.received, _on_received]]:
+	for d in director.desks:
+		if d.received.is_connected(_on_received):
+			d.received.disconnect(_on_received)
+	for s: Array in [[DialogueManager.finished, _on_dialogue_finished], [DialogueManager.choice_made, _on_choice]]:
 		if (s[0] as Signal).is_connected(s[1]):
 			(s[0] as Signal).disconnect(s[1])

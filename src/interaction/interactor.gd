@@ -125,7 +125,7 @@ func _pick_best() -> Interactable:
 				continue
 		if not _visible(space, origin, p, c):
 			continue
-		var score := dist * (1.0 + angle / 90.0) - float(c.interact_priority) * 10.0
+		var score := dist * (1.0 + angle / 90.0) - float(c.priority()) * 10.0
 		if score < best_score:
 			best_score = score
 			best = c

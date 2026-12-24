@@ -1,12 +1,10 @@
 class_name StationDesk
-extends Node
+extends CustodyDesk
 ## O balcão da Delegacia Distrital. A escrivã Telma ouve o relato e registra; dizer a verdade é uma escolha: que a revista
 ## não tinha motivo, que a pessoa se machucou na viatura, que não há acusação nenhuma. O inspetor Cássio leva quem fica
 ## pela porta da custódia. Dias depois, Telma conta no que deu.
 ##
 ## Quem traz é a Custody: open(custódia) conduz a conversa e `received` diz o desfecho.
-
-signal received(outcome: String)       # "conducao_justa", "soltura"...: chave de distrital.json/consequencias
 
 const PLACE := "delegacia"             # prefixo dos lugares em layout.anchors (StationBuilder)
 const CLERK := "npc_telma"
@@ -18,33 +16,12 @@ const FLAG := "casos_distrital"        # quem já passou por aqui, guardado com 
 const RANGE := 4.6                     # a pessoa está diante do balcão (m)
 const LATER := 100.0                   # tempo de jogo até haver notícia de um caso (s)
 const KEEP := 8
-const PACE := 1.35
 const LOOK := 0.2
 const FAR := 70.0                      # ninguém vendo: o que falta acaba na hora
 
 enum Step { IDLE, OPENING, LEADING, INSIDE, SHUT, BACK }
 
 
-## Alguém indo por um caminho, no passo da cena.
-class Walker:
-	var npc: NPC
-	var path: PackedVector3Array
-	var i := 0
-	var pace := PACE
-
-	func _init(n: NPC, points: PackedVector3Array, speed: float = PACE) -> void:
-		npc = n
-		path = points
-		pace = speed
-
-	## Um passo. Verdadeiro quando chegou.
-	func step(delta: float) -> bool:
-		if i < path.size() and npc.drive(path[i], pace, delta) < 0.1:
-			i += 1
-		return i >= path.size()
-
-
-var director: PoliceDirector
 var step := Step.IDLE
 
 var _layout: CityLayout
@@ -62,6 +39,11 @@ var _news := {}
 func setup(d: PoliceDirector) -> void:
 	name = "Distrital"
 	director = d
+	title = "Delegacia Distrital"
+	on_radio = "Distrital"
+	counter_label = "Balcão"
+	stop_text = "na porta da delegacia"
+	counter_text = "o balcão da delegacia"
 	_layout = d.layout
 	DialogueManager.choice_made.connect(_on_choice)
 	DialogueManager.finished.connect(_on_talked)
@@ -69,6 +51,14 @@ func setup(d: PoliceDirector) -> void:
 
 func at(spot: String) -> Vector3:
 	return (_layout.anchors["%s:%s" % [PLACE, spot]] as Transform3D).origin
+
+
+func arrival() -> Vector3:
+	return at("entrada")
+
+
+func counter() -> Vector3:
+	return at("atendimento")
 
 
 ## Diante do corredor, na linha do balcão: por ali se dobra sem raspar na quina.
@@ -127,7 +117,7 @@ func open(c: Custody) -> void:
 	c.npc.face_point(clerk().global_position)
 	var after := "calor" if c.extras.has("largou_no_carro") else "relato"
 	var lines := {
-		"a": _line("telma", "chegada", "ferida" if c.hurt else after),
+		"a": _line("telma", "atendida" if c.extras.has(HealthCare.NOTE) else "chegada", "ferida" if c.hurt else after),
 		"ferida": _ask("telma", "ferida_pergunta", [["“Bati a viatura no caminho. Foi culpa minha.”", "ferida_assumiu", "ferida_a"],
 			["“Já estava assim quando eu peguei.”", "ferida_escondeu", "ferida_b"]]),
 		"ferida_a": _line("telma", "ferida_obrigada", after),
@@ -188,7 +178,7 @@ func _on_talked(id: String) -> void:
 			see_out(c.npc)
 		else:
 			take(c.npc)
-		received.emit(_outcome)
+		received.emit("distrital/" + _outcome)
 
 
 # ------------------------------------------------------------------ até a custódia

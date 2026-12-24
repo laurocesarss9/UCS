@@ -32,6 +32,9 @@ Sgt. Pacheco é *"Tático é quem resolve sem precisar dar um tiro."*
 | **Dona Cida** | vende café na esquina do pátio há onze anos; sabe quem entra, quem sai e por quê |
 | **Telma** | escrivã da Delegacia Distrital, dezenove anos de balcão; escreve o que ouve, e pergunta quando não acredita |
 | **Cássio** | inspetor da delegacia; recebe quem fica sob custódia e lembra do nome de cada um |
+| **Rute** | chefia a emergência do Hospital Municipal do Porto há trinta anos; seca, engraçada e difícil de enganar |
+| **Everaldo** | técnico de enfermagem da UPA Princesa; a fila dele é por gravidade, não por cara feia |
+| **Cabo Prates** | de plantão na Base Avançada do Porto; recebe quem chega algemado e pergunta qual é a acusação |
 | **Central** | a voz do rádio que despacha as ocorrências |
 
 ## 3. Sistemas narrativos

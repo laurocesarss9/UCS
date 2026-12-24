@@ -6,6 +6,7 @@ extends RigidBody3D
 ##
 ## Estacionado ele fica congelado (não custa física) e continua sendo obstáculo. `release()` solta.
 
+signal dunked()                       # caiu na água funda
 signal crashed(strength: float, point: Vector3, other: Node)
 signal condition_changed(condition: float)
 signal siren_changed(mode: int)
@@ -21,6 +22,10 @@ const REAR_RIGHT := 2                 # assentos do banco de trás
 const REAR_LEFT := 3
 const LINING := 0.045                 # da chapa do teto até onde a cabeça pode chegar (m)
 const MAX_STEER := deg_to_rad(35.0)
+const UNDER_WATER := 0.55             # rodas a esta profundidade na água funda: caiu nela (m)...
+const SINK := 1.3                     # ... e volta para terra depois deste tempo (s)
+const DUNKED := 34.0                  # o que o mergulho estraga
+const HUNG := 5.0                     # parado com um eixo no ar (a frente para fora do cais): não sai dali sozinho (s)
 const VOID_Y := -12.0
 const MAX_CONDITION := 100.0
 const CRASH_MIN := 2.4                # variação de velocidade num instante que já conta como batida (m/s)
@@ -74,6 +79,7 @@ var surface := "asfalto"
 var slip := 0.0                       # maior derrapagem entre as rodas (som, marcas)
 var airborne := 0.0                   # segundos sem nenhuma roda no chão
 var firm := Transform3D.IDENTITY      # último lugar bom (volta para cá se cair do mapa ou capotar)
+var sunk := 0.0                       # segundos afundando na água
 
 static var loose: Array[Vehicle] = []  # os que estão soltos na física (a frota se prepara para eles)
 static var lit: Array[Vehicle] = []    # os que estão de farol aceso (FleetLights desenha o facho no chão)
@@ -86,7 +92,9 @@ var _before := Vector3.ZERO           # velocidade esperada no próximo passo, p
 var _wet := 0.0                       # quanto o chão está molhado onde ele está
 var _surface_t := 0.0
 var _firm_t := 0.0
+var _firm_before := Transform3D.IDENTITY      # o lugar bom de antes desse: mais longe da borda de onde caiu
 var _flipped := 0.0
+var _hung := 0.0
 var _still := 0.0
 var _pull := Vector2.ZERO             # o que a curva e o pedal fazem na carroceria (follow_road)
 
@@ -205,6 +213,7 @@ func release() -> void:
 	_before = Vector3.ZERO
 	_still = 0.0
 	firm = global_transform
+	_firm_before = firm
 	if not loose.has(self):
 		loose.append(self)
 	set_physics_process(true)
@@ -274,6 +283,7 @@ func place(at: Vector3, yaw: float) -> void:
 	angular_velocity = Vector3.ZERO
 	_before = Vector3.ZERO
 	firm = global_transform
+	_firm_before = firm
 	reset_physics_interpolation()
 	_announce()
 
@@ -570,7 +580,7 @@ func _update_surface(delta: float) -> void:
 
 ## Sem ninguém ao volante e parado: congela de novo.
 func _rest(brake: float, delta: float) -> void:
-	if is_driven() or brake <= 0.0 or linear_velocity.length() > 0.12 or angular_velocity.length() > 0.08:
+	if is_driven() or brake <= 0.0 or _hung > 0.0 or linear_velocity.length() > 0.12 or angular_velocity.length() > 0.08:
 		_still = 0.0
 		return
 	_still += delta
@@ -621,20 +631,44 @@ func repair() -> void:
 	condition_changed.emit(condition)
 
 
-## Capotou, afundou ou saiu do mapa: volta em pé para o último lugar bom.
+## Capotou, ficou pendurado, afundou ou saiu do mapa: volta em pé para o último lugar bom.
 func _rescue(delta: float) -> bool:
 	var up := global_transform.basis.y.y
 	_firm_t -= delta
-	if _firm_t <= 0.0 and up > 0.9 and airborne <= 0.0 and wheels[0].grounded and wheels[3].grounded:
+	if _firm_t <= 0.0 and up > 0.9 and wheels.all(func(w: WheelSim) -> bool: return w.grounded):
 		_firm_t = 0.6
+		_firm_before = firm
 		firm = global_transform
 	_flipped = _flipped + delta if up < 0.45 and linear_velocity.length() < 1.5 else 0.0
-	if global_position.y > VOID_Y and _flipped < 1.8:
+	var off := not (wheels[0].grounded or wheels[1].grounded) or not (wheels[2].grounded or wheels[3].grounded)
+	_hung = _hung + delta if off and linear_velocity.length() < 0.6 else 0.0
+	_sink(delta)
+	if global_position.y > VOID_Y and _flipped < 1.8 and _hung < HUNG and sunk < SINK:
 		return false
+	var back := _firm_before if sunk > 0.0 else firm
+	var fwd := -back.basis.z
+	place(back.origin + Vector3(0, 0.15, 0), CityLayout.yaw_from_dir(Vector3(fwd.x, 0, fwd.z)))
 	_flipped = 0.0
-	var fwd := -firm.basis.z
-	place(firm.origin + Vector3(0, 0.15, 0), CityLayout.yaw_from_dir(Vector3(fwd.x, 0, fwd.z)))
+	_hung = 0.0
+	if sunk > 0.0:
+		sunk = 0.0
+		harm(DUNKED)
+		set_engine(is_driven() and condition > 0.0)
 	return true
+
+
+## Na água funda, desce devagar até ser tirado dela.
+func _sink(delta: float) -> void:
+	var layout: CityLayout = WorldRegistry.layout
+	if layout == null or not layout.is_under(global_position, UNDER_WATER):
+		return
+	if sunk == 0.0:
+		Splash.burst(get_parent(), Vector3(global_position.x, layout.water_level, global_position.z), 2.2)
+		set_engine(false)
+		dunked.emit()
+	sunk += delta
+	linear_velocity = linear_velocity.move_toward(Vector3.DOWN, delta * 24.0)
+	angular_velocity = angular_velocity.move_toward(Vector3.ZERO, delta * 5.0)
 
 
 # ------------------------------------------------------------------ entrar e sair

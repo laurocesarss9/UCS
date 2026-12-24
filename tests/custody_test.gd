@@ -1,12 +1,13 @@
 extends "res://tests/road_test.gd"
 ## Teste de levar alguém no banco de trás (src/police/custody.gd, custody_ride.gd, custody_talk.gd, station_desk.gd): a pessoa
 ## dá a volta no carro e senta sem atravessar a lataria, viaja, desce e chega ao balcão; cada relato tem o seu desfecho; o
-## parceiro fica com ela enquanto Ventura busca a viatura; batida, abandono e pane contam. E, interrompida em qualquer
-## ponto, a cena não deixa ninguém preso.
+## parceiro fica com ela enquanto Ventura busca a viatura; batida, abandono e pane contam. No Porto Novo, a base recebe a
+## pessoa (handover_post.gd) e o hospital cuida de quem se machucou no caminho (health_care.gd). E, interrompida em
+## qualquer ponto, a cena não deixa ninguém preso.
 ##
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/custody_test.tscn [-- _viagem _portas ... vezes=N detalhes]
 
-const CASES := ["_viagem", "_portas", "_mesa", "_busca", "_sozinho", "_batida", "_quebrada", "_apoio", "_volta_atras", "_interrompe", "_noticia"]
+const CASES := ["_viagem", "_portas", "_mesa", "_busca", "_sozinho", "_batida", "_quebrada", "_apoio", "_volta_atras", "_interrompe", "_noticia", "_base", "_hospital"]
 const Step := CustodyRide.Step
 const CORNER := Vector3(-60.0, 0.0, 110.0)          # calçada na Princesa
 
@@ -528,3 +529,123 @@ func _noticia() -> void:
 	await _advance_to_end()
 	await _seconds(0.5)
 	_check(desk._cases().is_empty() and not _prompt().begins_with("Perguntar"), "a mesma notícia de novo")
+
+
+# ------------------------------------------------------------------ Porto Novo
+
+func _post() -> HandoverPost:
+	return police.desks[1] as HandoverPost
+
+
+## Da rua até Prates: a rota aponta para a base, a viatura entra pelo portão, a pessoa desce, é entregue e some pela porta;
+## Prates volta ao posto. Depois, com a pessoa machucada e sem motivo nenhum.
+func _base() -> void:
+	var post := _post()
+	await _park(Vector3(838, 0, -363))
+	var n := await _cuffed(player.global_position + car.global_transform.basis.z * 2.0)
+	_check(custody.desk == post, "perto da base, a condução vai para '%s'" % custody.desk.title)
+	if not await _load():
+		return
+	await _drive()
+	_check(session.guide.target().position.distance_to(post.arrival()) < 1.0 and WorldRegistry.markers.custodia.label == "Base do Porto", "a rota não vai para a base")
+	bot.follow(PackedVector3Array([car.global_position, Vector3(852, 0, -363), Vector3(859, 0, -361.6), Vector3(863, 0, -357), Vector3(864, 0, -350), Vector3(864, 0, -341)]))
+	var t := 0.0
+	while not bot.done and t < 40.0 and bot.stuck < 8.0:
+		await get_tree().physics_frame
+		t += STEP
+		bot.tick(STEP)
+	bot.stop()
+	await _seconds(1.0)
+	_check(car.global_position.z > -352.0 and car.condition > 95.0, "a viatura não entrou no pátio: %s, com %.0f" % [car.global_position, car.condition])
+	_check(custody.status_text() == "Pare no pátio da base e desça", "ao chegar, o aviso é '%s'" % custody.status_text())
+	await _get_out()
+	var r := await _use_door(Vehicle.REAR_RIGHT, "Tirar ")
+	if not r.ok:
+		return
+	_check(custody.status_text().ends_with("até Prates"), "no pátio, o aviso é '%s'" % custody.status_text())
+	await _go(post.counter() + Vector3(0.5, 0, -1.7), 25.0)
+	await _deliver(post, n, [], "conducao_justa")
+	# a pessoa se machucou na viatura, e não havia motivo para trazê-la
+	player.teleport(post.counter() + Vector3(0.5, 0.05, -1.7), PI)
+	await _seconds(0.4)
+	n = await _cuffed(post.counter() + Vector3(1.8, 0, -1.4), false)
+	custody.hurt = true
+	await _seconds(0.3)
+	await _deliver(post, n, ["Pessoa machucada em batida da viatura"], "conducao_abusiva")
+
+
+## Fala com Prates e confere a entrega: desfecho, folha de serviço, a pessoa para dentro e Prates no lugar dela.
+func _deliver(post: HandoverPost, n: NPC, notes: Array, outcome: String) -> void:
+	player.face_towards(post.officer().global_position)
+	await _until(func() -> bool: return custody == null or post.can_receive(custody), 8.0)
+	await _seconds(0.4)
+	var text := _prompt()
+	if not _check(text.begins_with("Entregar ") and text.ends_with(" a Prates"), "diante de Prates, o aviso é '%s'" % text):
+		return
+	player.interactor.try_interact()
+	_check(DialogueManager.active_id == HandoverPost.TALK, "a conversa com Prates não começou")
+	await _advance_to_end(12.0)
+	await _seconds(0.3)
+	_check(custody == null and police.last_outcome == outcome, "entregue, o desfecho foi '%s'" % police.last_outcome)
+	for note: String in notes:
+		_check(GameState.service.registros.any(func(e: Dictionary) -> bool: return String(e.texto).begins_with(note)), "na folha de serviço não há '%s'" % note)
+	var last := {"at": n.global_position}      # recolhida, a pessoa vai para longe: vale o último lugar em que foi vista
+	await _until(func() -> bool:
+		last.at = n.global_position if n.visible else last.at
+		return not n.visible, 14.0)
+	_check(not n.visible and last.at.distance_to(post.entrance()) < 0.6, "a pessoa não entrou na base: sumiu em %s" % last.at)
+	await _until(func() -> bool: return post.step == HandoverPost.Step.IDLE, 16.0)
+	_check(post.officer().visible and post.officer().busy_by == null and post.officer().global_position.distance_to(post.counter()) < 0.4, "Prates não voltou ao posto")
+	await _seconds(0.3)
+
+
+## Alguém se machucou na viatura: a emergência atende antes da delegacia. Contar ou esconder pesa no fim, e o balcão já não
+## pergunta do machucado. Interrompido no meio, ninguém fica preso.
+func _hospital() -> void:
+	var place: Dictionary = session.care.places.filter(func(p: Dictionary) -> bool: return p.id == "hospital_porto")[0]
+	var rute := WorldRegistry.get_entity(place.npc) as NPC
+	for act: String in ["ferida_assumiu", "ferida_escondeu", ""]:
+		player.teleport(place.at + Vector3(-2.2, 0.05, -1.0), place.yaw)
+		await _seconds(0.5)
+		var n := await _cuffed(place.at + Vector3(-0.6, 0, -1.4))
+		await _seconds(0.5)
+		player.face_towards(rute.global_position)
+		await _seconds(0.3)
+		_check(_prompt() == "Conversar com Rute" or _prompt() == "Falar com %s (sob custódia)" % n.person.first_name, "sem machucado, o aviso é '%s'" % _prompt())
+		custody.hurt = true
+		await _seconds(0.5)
+		var text := _prompt()
+		if not _check(text.begins_with("Pedir atendimento para "), "com alguém machucado, o aviso é '%s'" % text):
+			return
+		var before := session.care.served
+		var hour := world.time_of_day.hour
+		player.interactor.try_interact()
+		_check(DialogueManager.active_id == HealthCare.TALK, "a conversa da emergência não começou")
+		await _advance_to_choice(9.0)
+		if act == "":
+			police.reset()
+			await _seconds(0.5)
+			_check(custody == null and not session.care.is_busy() and rute.scene == null and player.control_enabled, "interrompido, o atendimento continuou")
+			continue
+		await _choose(act)
+		await _advance_to_end(12.0)
+		await _seconds(0.1)
+		_check(session.care.is_busy() and not player.control_enabled, "acabou a conversa e ninguém foi atendido")
+		await _until(func() -> bool: return not session.care.is_busy(), 5.0)
+		await _seconds(0.3)
+		_check(session.care.served == before + 1 and wrapf(world.time_of_day.hour - hour, 0.0, 24.0) > HealthCare.HOURS - 0.01, "o atendimento não levou tempo nenhum")
+		_check(custody != null and not custody.hurt and custody.extras == ([act, HealthCare.NOTE] as Array[String]) and player.control_enabled,
+			"depois do hospital: ferida %s, notas %s" % [custody.hurt, custody.extras])
+		_check(custody.needs_guard() == false and custody.status_text() != "", "a custódia não seguiu adiante")
+		custody._end("conducao_justa")
+		await _seconds(0.3)
+		for note: String in ["Pessoa levada à emergência antes da delegacia", "Pessoa machucada em batida da viatura" if act == "ferida_assumiu" else "Pessoa machucada na viatura"]:
+			_check(GameState.service.registros.any(func(e: Dictionary) -> bool: return String(e.texto).begins_with(note)), "na folha de serviço não há '%s'" % note)
+		session.crowd.dismiss(n, true)
+	# o papel do hospital chega ao balcão da delegacia
+	var last := await _at_counter()
+	custody.note(HealthCare.NOTE)
+	await _seconds(0.3)
+	await _report([""])
+	_check(police.last_outcome == "conducao_justa", "com o papel do hospital, o registro deu '%s'" % police.last_outcome)
+	await _check_taken(last)

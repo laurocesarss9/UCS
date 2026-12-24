@@ -1,0 +1,86 @@
+{
+  "_doc": "Quem recebe Ventura fora da delegacia. \"emergencia\" (HealthCare): o atendimento de quem se machucou na viatura e o do próprio Ventura, na UPA ou no hospital. \"base\" (HandoverPost): a entrega de quem está sob custódia na Base do Porto. \"consequencias\": como em abordagem.json.",
+  "emergencia": {
+    "pergunta": [
+      "Senta {ele} aqui. O que foi isso, Ventura?",
+      "Deixa eu ver esse machucado. Como foi que aconteceu?"
+    ],
+    "assumiu": [
+      "Contar logo me poupa meia hora de pergunta. Já volto com {ele}.",
+      "Tá certo. Assim eu sei o que procurar. Me dá uns minutos."
+    ],
+    "desmente": [
+      "Não tava, não. Foi na batida.",
+      "Foi lá dentro do carro. Eu bati de lado."
+    ],
+    "escondeu": [
+      "Eu escrevo o que eu vejo, e o que eu vejo é batida de carro. Já volto com {ele}.",
+      "O machucado conta sozinho, Ventura. Já volto."
+    ],
+    "pronto": [
+      "Limpo, enfaixado e nada quebrado. Este papel vai junto pra delegacia.",
+      "Foi mais susto que osso. Gelo, repouso e o papel na mão de quem receber."
+    ],
+    "pessoa": [
+      "Obrigad{o}. Fazia tempo que ninguém me perguntava onde dói.",
+      "Obrigad{o}. Já dá pra mexer o braço."
+    ],
+    "ventura_chega": [
+      "Senta. Onde dói?",
+      "Outra vez? Senta aí. Onde foi?"
+    ],
+    "ventura_fala": [
+      "Em tudo que dobra.",
+      "Dói mais quando perguntam."
+    ],
+    "ventura_pronto": [
+      "Nada quebrado. Aqui é público, não paga nada: só me promete que hoje não volta.",
+      "Pronto. Bebe água, come alguma coisa e para de cair em cima do mesmo joelho."
+    ]
+  },
+  "base": {
+    "relato_justa": [
+      "{nome_completo}. {motivo_conducao}. Foi tranquil{o}."
+    ],
+    "relato_fraca": [
+      "{nome_completo}. {motivo_conducao}. Achei revistando."
+    ],
+    "relato_abuso": [
+      "{Senhor}... não quis colaborar."
+    ],
+    "ferida": [
+      "Espera. {Ele} tá machucad{o}. E a sua viatura tá amassada. É a mesma história?",
+      "E esse machucado, Ventura? Não me diz que foi andando."
+    ],
+    "ferida_ventura": [
+      "É. Bati com {ele} dentro. Pode escrever.",
+      "Foi na batida. A culpa é minha, e pode pôr no papel."
+    ],
+    "entrega_justa": [
+      "Certo. Daqui {ele} vai pra Distrital na próxima viatura, com o seu relato.",
+      "Fica comigo. Eu ligo pra Telma e adianto a papelada."
+    ],
+    "entrega_fraca": [
+      "Achou revistando. Eu escrevo assim mesmo, Ventura. A Telma vai perguntar por quê.",
+      "Vai com as suas palavras. Na audiência, quem explica é você."
+    ],
+    "entrega_abuso": [
+      "Qual é a acusação? Porta de base não é gaveta, Ventura. Vou ter que soltar {ele} daqui a pouco.",
+      "Sem motivo nenhum? Eu recebo, e a Major recebe o relatório."
+    ],
+    "conduz": [
+      "Por aqui, {nome}. Tem água e tem banco.",
+      "Vem comigo, {nome}. Cuidado com o degrau."
+    ]
+  },
+  "consequencias": {
+    "_doc": "A entrega na base vale o mesmo que a entrega à viatura de apoio (abordagem.json). Aqui, o que se soma ao desfecho.",
+    "socorreu_detido": {
+      "rep": {
+        "comunidade": 2
+      },
+      "xp": 10,
+      "registro": "Pessoa levada à emergência antes da delegacia"
+    }
+  }
+}

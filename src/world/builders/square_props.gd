@@ -497,3 +497,39 @@ static func module(b: CellBatcher, xf: Transform3D, col: Color) -> void:
 		p.box(Vector3(x, 1.6, -1.24), Vector3(1.36, 0.82, 0.04), Color(0.32, 0.42, 0.48, Materials.K_GLASS))
 	p.box(Vector3(3.15, 1.9, 0.4), Vector3(0.3, 0.55, 0.8), WHITE)
 	b.box_shape(xf * Vector3(0, 1.4, 0), Vector3(6.06, 2.8, 2.44), xf.basis)
+
+
+## Portaria de prédio público, encostada na fachada (o fundo, z = 0, é a parede): testeira com o nome, vidro dos lados e, no
+## meio, o vão com a porta de duas folhas, acesa por dentro.
+static func entry(b: CellBatcher, xf: Transform3D, size: Vector2, height: float, col: Color, text: String) -> void:
+	var p := _p(b, xf)
+	var c := Color(col.r, col.g, col.b, Materials.K_PLASTIC)
+	var glass := Color(0.16, 0.24, 0.29, Materials.K_GLASS)
+	var d := size.y
+	var open := minf(2.4, size.x * 0.42)
+	var side := (size.x - open) * 0.5
+	var top := height - 0.6
+	p.box(Vector3(0, height - 0.3, -d * 0.5), Vector3(size.x, 0.6, d), c)
+	p.box(Vector3(0, height + 0.03, -d * 0.5), Vector3(size.x + 0.1, 0.06, d + 0.1), c.darkened(0.3))
+	p.box(Vector3(0, 0.02, -d * 0.5 - 0.2), Vector3(open + 0.3, 0.04, d + 0.4), DARK)
+	p.box(Vector3(0, top - 0.04, -d * 0.5), Vector3(open, 0.05, 0.24), Color(1.0, 0.97, 0.9, Materials.K_EMISSIVE), Vector2(4.0, 0.6))
+	p.box(Vector3(0, top * 0.5, -0.03), Vector3(open, top, 0.06), DARK)
+	for s: float in [-1.0, 1.0]:                               # as duas folhas, com visor, puxador e chapa de chute
+		var leaf := open * 0.5 - 0.04
+		p.box(Vector3(s * open * 0.25, top * 0.5 - 0.05, -0.08), Vector3(leaf, top - 0.12, 0.05), WHITE.darkened(0.06))
+		p.box(Vector3(s * open * 0.25, top * 0.62, -0.1), Vector3(leaf * 0.5, top * 0.42, 0.03), Color(0.86, 0.93, 0.88, Materials.K_EMISSIVE), Vector2(1.1, 0.3))
+		p.box(Vector3(s * open * 0.25, 0.22, -0.108), Vector3(leaf, 0.32, 0.01), STEEL)
+		p.box(Vector3(s * 0.1, 1.08, -0.13), Vector3(0.04, 0.46, 0.05), STEEL)
+	for s: float in [-1.0, 1.0]:
+		var x := s * (open + side) * 0.5
+		p.box(Vector3(x, top * 0.5, -d + 0.12), Vector3(side, top, 0.04), glass)
+		p.box(Vector3(x, 1.3, -d + 0.095), Vector3(side - 0.1, 0.66, 0.012), Color(0.88, 0.9, 0.84, Materials.K_EMISSIVE), Vector2(0.55, 0.3))   # faixa jateada
+		p.box(Vector3(x, 0.1, -d + 0.12), Vector3(side, 0.2, 0.12), STEEL)
+		p.box(Vector3(s * (open * 0.5 + 0.04), top * 0.5, -d * 0.5), Vector3(0.05, top, d), glass)
+		for post: float in [open * 0.5 + 0.05, size.x * 0.5 - 0.05]:
+			p.box(Vector3(s * post, top * 0.5, -d + 0.12), Vector3(0.1, top, 0.14), STEEL)
+		b.box_shape(xf * Vector3(x, height * 0.5, -d * 0.5), Vector3(side, height, d), xf.basis)
+	b.box_shape(xf * Vector3(0, height - 0.3, -d * 0.5), Vector3(size.x, 0.6, d), xf.basis)
+	if text != "":
+		b.add_sign({"text": text, "pos": xf * Vector3(0, height - 0.3, -d - 0.012), "yaw": xf.basis.get_euler().y, "width": size.x * 0.86, "height": 0.42,
+			"color": Color(0.97, 0.97, 0.95), "bg": Color(0, 0, 0, 0), "kind": "shop"})

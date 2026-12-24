@@ -34,6 +34,8 @@ var driving: Driving
 var ambience: Ambience
 var next_chapter: StoryOffer
 var guide: RouteGuide
+var water: WaterRescue
+var care: HealthCare
 var partner_id := "npc_pacheco"       # com quem Ventura patrulha no plantão livre ("" = sozinho)
 var playing := false
 
@@ -101,6 +103,12 @@ func setup(w: World, u: UIRoot) -> void:
 	guide = RouteGuide.new()
 	add_child(guide)
 	guide.setup(world.layout, driving)
+	water = WaterRescue.new()
+	add_child(water)
+	water.setup(self)
+	care = HealthCare.new()
+	add_child(care)
+	care.setup(self)
 	ambience = Ambience.new()
 	add_child(ambience)
 	ambience.setup(world)
@@ -376,16 +384,15 @@ func _on_player_died() -> void:
 		return
 	_respawning = true
 	var again := MissionManager.can_regroup()
-	EventBus.notify("Ventura caiu. Pacheco conseguiu tirar você de lá." if again else "Ventura foi socorrido e levado à UPA.", "negative")
+	var place := care.nearest(player.global_position)
+	EventBus.notify("Ventura caiu. Pacheco conseguiu tirar você de lá." if again else "Ventura foi socorrido e levado %s." % place.to, "negative")
 	EventBus.fade_requested.emit(true, 1.2)
 	await get_tree().create_timer(1.6).timeout
 	if again and MissionManager.can_regroup():
 		police.apply_outcome("confronto/derrota", null)
 		MissionManager.regroup(true)
 	else:
-		var target: Variant = WorldRegistry.get_target_position(str(world.layout.data.get("respawn", "upa")))
-		var pos: Vector3 = target if target is Vector3 else world.layout.player_spawn
-		player.teleport(pos + Vector3(0, 0.1, 2.0), PI)
+		player.teleport(place.at + Vector3(0, 0.1, 0), place.yaw)
 	player.revive()
 	EventBus.fade_requested.emit(false, 1.2)
 	_respawning = false

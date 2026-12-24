@@ -176,6 +176,7 @@ func _leave() -> void:
 func _doors() -> void:
 	session.play_chapter(MISSION)
 	await _skip("cin_m01_intro")
+	police.desk.set_physics_process(false)      # fora de uma entrega, o balcão tranca a porta da custódia
 	for id: String in session.entities.doors:
 		var d := session.entities.door(id)
 		var out := d.global_transform.basis.z * d._sign
@@ -194,6 +195,7 @@ func _doors() -> void:
 			var inside := (player.global_position - mid).dot(-out)
 			var hits: Array = range(player.get_slide_collision_count()).map(func(i: int) -> String: return str(player.get_slide_collision(i).get_collider()))
 			_check(inside > 0.5 if open else inside < 0.0, "%s %s (%.2f m para dentro; encosta em %s)" % [id, "aberta deixa passar" if open else "fechada barra", inside, hits])
+	police.desk.set_physics_process(true)
 
 
 ## Da base à esquina: quem está em cena, a conversa a três, o cenário do pátio e a dica de Dona Cida.

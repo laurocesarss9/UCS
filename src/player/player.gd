@@ -99,6 +99,11 @@ func set_camera_rig(cr: CameraRig) -> void:
 
 func teleport(pos: Vector3, yaw: float) -> void:
 	EventBus.player_teleported.emit(pos)
+	put(pos, yaw)
+
+
+## Muda Ventura de lugar sem recomeçar nada: chamado, custódia e missão seguem de onde estavam.
+func put(pos: Vector3, yaw: float) -> void:
 	global_position = pos + Vector3(0, 0.05, 0)
 	_firm = global_position
 	rotation = Vector3(0, yaw, 0)
@@ -113,6 +118,11 @@ func teleport(pos: Vector3, yaw: float) -> void:
 	cover.leave()
 	if camera_rig != null:
 		camera_rig.snap_behind(yaw)
+
+
+## Onde pisou firme por último.
+func firm_spot() -> Vector3:
+	return _firm
 
 
 func set_control(enabled: bool) -> void:
@@ -444,11 +454,16 @@ func damage(amount: float, _source: String = "") -> void:
 		EventBus.player_died.emit()
 
 
-func revive() -> void:
+## Cuidado por alguém: inteiro de novo.
+func heal() -> void:
 	health = MAX_HEALTH
 	stamina = MAX_STAMINA
-	downed = false
 	health_changed.emit(health, MAX_HEALTH)
+
+
+func revive() -> void:
+	downed = false
+	heal()
 	set_control(true)
 
 

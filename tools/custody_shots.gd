@@ -1,7 +1,7 @@
 extends "res://tools/shot_stage.gd"
 ## Fotos de levar alguém até a delegacia (validação visual): a porta de trás, o banco, a viagem, o balcão e a porta da
 ## custódia.
-##   xvfb-run godot --fixed-fps 20 --path . res://tools/custody_shots.tscn -- <pasta> embarque viagem balcao
+##   xvfb-run godot --fixed-fps 20 --path . res://tools/custody_shots.tscn -- <pasta> embarque viagem balcao porto
 ## HORA e CLIMA (variáveis de ambiente) mudam a cena.
 
 const CORNER := Vector3(-60.0, 0.0, 110.0)
@@ -203,4 +203,42 @@ func _balcao() -> void:
 	await _until(func() -> bool: return desk.step == StationDesk.Step.BACK, 8.0)
 	await _seconds(1.0)
 	await _shot("balcao_7_volta")
+	session.camera_rig.release_shot()
+
+
+## No Porto Novo: Rute na porta da emergência, com alguém que se machucou na viatura; e a entrega a Prates, na base.
+func _porto() -> void:
+	var place: Dictionary = session.care.places.filter(func(p: Dictionary) -> bool: return p.id == "hospital_porto")[0]
+	var rute := WorldRegistry.get_entity(place.npc) as NPC
+	player.teleport(place.at + Vector3(-2.4, 0.05, -1.6), PI)
+	await _cuffed(place.at + Vector3(-1.0, 0, -1.8))
+	police.custody.hurt = true
+	await _seconds(0.8)
+	session.camera_rig.set_shot(place.at + Vector3(-7.4, 1.8, -2.6), place.at + Vector3(-1.4, 1.25, 1.6), 0.0, true, 50.0)
+	await _seconds(0.4)
+	await _shot("porto_1_emergencia")
+	session.camera_rig.release_shot()
+	player.interactor.refresh()
+	rute.interactable.interact(player)
+	await _seconds(1.6)
+	await _shot("porto_2_pergunta")
+	police.reset()
+	await _seconds(0.5)
+	var post := police.desks[1] as HandoverPost
+	player.teleport(post.counter() + Vector3(1.2, 0.05, -1.9), PI)
+	await _cuffed(post.counter() + Vector3(2.2, 0, -1.2))
+	await _seconds(0.8)
+	session.camera_rig.set_shot(post.counter() + Vector3(4.6, 1.8, -4.4), post.counter() + Vector3(-0.6, 1.25, 0.6), 0.0, true, 50.0)
+	await _seconds(0.4)
+	await _shot("porto_3_base")
+	session.camera_rig.release_shot()
+	post.officer().interactable.interact(player)
+	await _seconds(1.6)
+	await _shot("porto_4_entrega")
+	while DialogueManager.is_active():
+		DialogueManager.advance()
+		await _seconds(0.3)
+	session.camera_rig.set_shot(post.counter() + Vector3(2.6, 1.8, -5.2), post.entrance() + Vector3(0, 1.2, 0), 0.0, true, 50.0)
+	await _seconds(1.5)
+	await _shot("porto_5_entra")
 	session.camera_rig.release_shot()

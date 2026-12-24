@@ -15,6 +15,7 @@ const TYPE_LIGHT := {
 	"favela_wall": {"color": Color(1.0, 0.74, 0.45), "energy": 1.5, "range": 7.5, "height": 3.2, "force": 0.4},
 	"yard": {"color": Color(0.9, 0.94, 1.0), "energy": 3.0, "range": 17.0, "height": 9.0, "force": 0.55},
 	"shelter": {"color": Color(0.93, 0.97, 1.0), "energy": 1.0, "range": 5.5, "height": 2.4, "force": 0.4},
+	"canopy": {"color": Color(0.94, 0.97, 1.0), "energy": 2.4, "range": 10.0, "height": 4.2, "force": 0.5},
 	"underdeck": {"color": Color(0.95, 0.97, 1.0), "energy": 3.0, "range": 13.0, "height": 6.0, "force": 0.5},
 	"tunnel": {"color": Color(1.0, 0.95, 0.86), "energy": 4.0, "range": 14.0, "height": 9.5, "force": 0.42, "always": true},
 }
@@ -52,6 +53,11 @@ func setup(layout: CityLayout, count: int, tod: Node) -> void:
 			_heads.append(pr.pos + Basis(Vector3.UP, float(pr.yaw)) * BusShelter.LAMP)
 			_types.append("shelter")
 			looks.append(TYPE_LIGHT.shelter)
+	for it in layout.pieces:
+		for lamp: Array in PieceBuilder.lamps(it):
+			_heads.append(lamp[0])
+			_types.append(lamp[1])
+			looks.append(TYPE_LIGHT[lamp[1]])
 	var map := LampMap.new()
 	map.setup(layout, _heads, looks)
 	add_child(map)

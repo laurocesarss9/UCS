@@ -30,6 +30,9 @@ const SHOPS := {
 		"FERRAGENS", "CHOPERIA", "SAPATARIA", "RESTAURANTE LAPA", "ANTIQUÁRIO"],
 }
 
+const NO_FOOTING := 1.5                          # água mais funda que isto não dá pé (m)
+const OUT_OF_WATER := 1.4                        # quem sobe pela escada do cais aparece a esta distância da borda (m)
+
 ## Um pedaço do mapa, com arquivo e semente próprios.
 class Region:
 	var index := 0
@@ -418,6 +421,27 @@ func floor_at(p: Vector3) -> float:
 	return w.height_at(p.x, p.z) if w != null else surface_height(p.x, p.z)
 
 
+## Está `margin` metros abaixo da linha d'água, onde não dá pé?
+func is_under(p: Vector3, margin: float) -> bool:
+	return p.y < water_level - margin and terrain.height(p.x, p.z) < water_level - NO_FOOTING
+
+
+## Por onde se sai da água: o alto da escada de marinheiro mais próxima, de costas para o mar (origem infinita: não há
+## nenhuma a até `reach` metros).
+func way_out_of_water(p: Vector3, reach: float) -> Transform3D:
+	var best := Transform3D(Basis.IDENTITY, Vector3.INF)
+	for piece in pieces:
+		if String(piece.type) != "ladder":
+			continue
+		var at: Vector3 = piece.pos
+		var d := Vector2(at.x - p.x, at.z - p.z).length()
+		if d < reach:
+			reach = d
+			var land := Basis(Vector3.UP, float(piece.yaw) + PI)          # a peça tem a frente (−Z) para a água
+			best = Transform3D(land, at - land.z * OUT_OF_WATER)
+	return best
+
+
 ## Por onde uma via por trajeto passa rente ao chão dentro deste retângulo: ali a quadra não tem piso nem calçada.
 func openings(r: Rect2) -> Array[Rect2]:
 	var out: Array[Rect2] = []
@@ -440,6 +464,11 @@ func cover_at(p: Vector3) -> float:
 ## Passa carro onde está `p`, no andar dele?
 func is_road(p: Vector3) -> bool:
 	return way_at(p) != null or is_carriageway(p.x, p.z)
+
+
+## O ponto do mapa (x, z) no chão da cidade.
+func on_ground(p: Vector2) -> Vector3:
+	return Vector3(p.x, surface_height(p.x, p.y), p.y)
 
 
 ## Altura da superfície caminhável (rua, calçada, caminho da favela ou terreno), no nível da cidade: o que passa por cima

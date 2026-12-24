@@ -547,7 +547,8 @@ PoliceDirector ── quem está na mira do olhar, a ordem de parada, uma ocorr�
   │    └─ Struggle   disputa de ritmo quando alguém resiste à algema
   ├─ Pursuit       perseguição a pé: CORRIDA ⇄ BUSCA → CAPTURA    (Runner, CrowdParter)
   ├─ Custody       alguém algemado sob a guarda de Ventura         (TrailFollower, CustodyRide, CustodyTalk)
-  │    ├─ StationDesk   o balcão da delegacia, onde a condução acaba
+  │    ├─ StationDesk   o balcão da delegacia, onde a condução acaba     (CustodyDesk)
+  │    ├─ HandoverPost  o plantão de uma base, que recebe no lugar dela   (CustodyDesk)
   │    └─ SupportUnit   a viatura de apoio, quando não há outra
   ├─ Partner       quem patrulha com Ventura                       (PartnerPost, PartnerChase, PartnerTalk)
   ├─ Witnesses     a plateia: para, comenta, filma; muda a reputação do que foi feito
@@ -567,7 +568,7 @@ PoliceDirector ── quem está na mira do olhar, a ordem de parada, uma ocorr�
   onde vai. Para o morador com agenda, as respostas saem da agenda dele de verdade.
 - **A conversa** é um diálogo ao vivo (`DialogueManager.start_inline`): as opções são refeitas conforme o
   que já foi feito e o que apareceu. Os textos ficam em `data/police`, um arquivo por assunto (`abordagem`, `transito`,
-  `distrital`, `parceiro`, `chamados`, `confronto`), com marcadores de gênero e de nome (`{o}`, `{ele}`, `{nome_curto}`).
+  `distrital`, `postos`, `parceiro`, `chamados`, `confronto`), com marcadores de gênero e de nome (`{o}`, `{ele}`, `{nome_curto}`).
 - **Fugitivo** (`Runner`): compara destinos da rede de pedestres pelo tempo (um trecho em que o
   perseguidor chegaria antes conta como perigo), corta esquinas, dá arranques e cansa. Sem fôlego, perde o
   passo aos poucos. Fora da vista, diminui e se mistura: aí valem a descrição da roupa e as testemunhas.
@@ -624,6 +625,18 @@ isso é sempre do `PoliceDirector`.
 - `StationDesk` recebe no balcão. A escrivã pergunta, e dizer a verdade é uma escolha com consequência própria
   (`distrital.json`, `consequencias`). O inspetor leva a pessoa pela porta da custódia. Dias depois há notícia do caso.
 - A sala é do `InteriorBuilder`, e a mobília e os lugares de cada um, do `StationBuilder`.
+- `HandoverPost` é a base de um bairro: quem está de plantão ouve o relato e leva a pessoa para dentro. Vale o mesmo que a
+  viatura de apoio, sem esperar por ela. Cada base é um ponto do mapa com `custody` (nome, quem atende, a porta), e a
+  `Custody` aponta sempre para a `CustodyDesk` mais perto.
+
+### Quem se machuca e quem cai na água
+
+- `HealthCare` (partida) cuida nos pontos do mapa com `care`: a UPA e o Hospital do Porto. Ventura caído acorda no mais
+  perto; machucado, pede atendimento a quem está na porta, e o relógio anda. Quem está sob custódia e se feriu na viatura
+  também pode ser levado: contar ou esconder a batida pesa no fim, e a delegacia já recebe o papel (`postos.json`).
+- `WaterRescue` (partida) cuida de quem cai na baía: a pé, Ventura nada até a escada de marinheiro mais perto
+  (`CityLayout.way_out_of_water`); ao volante, a viatura afunda e volta ao último chão firme, mais gasta
+  (`Vehicle.sunk`). Chamado, custódia e missão seguem de onde estavam.
 
 ### Chamados da Central
 
@@ -833,7 +846,8 @@ Ver as seções "Testes" e "Ferramentas" do [`README.md`](../README.md). Tudo ro
 | `paths_test`, `manners_test` | a malha inteira a pé, sem chão enterrado nem coisa no caminho; quem se cruza desvia, sem passar por dentro do outro |
 | `police_test`, `calls_test`, `pursuit_test` | abordagem até a entrega na viatura, cada tipo de chamado por todos os caminhos, perseguição em cada bairro |
 | `stop_test`, `chase_test`, `road_calls_test` | mandar encostar e cada desfecho; fuga de carro, cerco, esconderijo e corrida a pé; carro furtado e batida, caso por caso |
-| `partner_test`, `custody_test`, `support_test` | o parceiro em cada situação; o detido do banco de trás ao balcão; apoio e ambulância pelo trânsito |
+| `partner_test`, `custody_test`, `support_test` | o parceiro em cada situação; o detido do banco de trás ao balcão, à base ou ao hospital; apoio e ambulância pelo trânsito |
+| `places_test` | quem cai acorda no atendimento mais perto, o curativo, a volta de quem cai na baía |
 | `combat_test`, `chapter_test` | cobertura, impasse, tiroteio e socorro; a operação do Capítulo 1 nos três planos |
 | `vehicle_test` | malha das ruas, entrar e descer, robô ao volante, batida, carros parados que acordam, salvar e voltar, atropelamento, caminho no mapa |
 | `traffic_test` | ninguém bate, fura o vermelho nem fica preso, nem atrás de uma batida com a outra faixa cheia; pedestre espera a vez; sirene, tiro e rua fechada |

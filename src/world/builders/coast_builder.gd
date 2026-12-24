@@ -3,6 +3,7 @@ extends RefCounted
 ## Orla: Avenida Oceânica (duas pistas e canteiro central), calçadão de ondas em pedra
 ## portuguesa, degrau para a areia e limites invisíveis no mar e nas bordas do mapa.
 
+const OFFSHORE := 40.0                 # na baía, o limite do mapa fica tão mais longe da borda (m)
 
 
 static func build(layout: CityLayout, batcher: CellBatcher) -> void:
@@ -86,6 +87,7 @@ static func _slab(batcher: CellBatcher, r: Rect2, h: float, kind: int, curbs: bo
 ## Paredes invisíveis: bordas do mapa (abertas onde uma região encosta na outra) e linha de mergulho no mar.
 static func _boundaries(layout: CityLayout, batcher: CellBatcher) -> void:
 	var hgt := 60.0
+	var t := layout.terrain
 	for reg in layout.regions:
 		for out: Vector2 in [Vector2(-1, 0), Vector2(1, 0), Vector2(0, -1), Vector2(0, 1)]:
 			if out.y > 0.0 and reg.index == 0:
@@ -93,12 +95,13 @@ static func _boundaries(layout: CityLayout, batcher: CellBatcher) -> void:
 			for run in _open_runs(layout, reg, out):
 				var c := reg.bounds.get_center() + out * (reg.bounds.size * 0.5 + Vector2.ONE)
 				var mid := (run.x + run.y) * 0.5
+				if out.x > 0.0 and t.bay_x(mid) < reg.bounds.end.x:
+					c.x += OFFSHORE              # quem passa voando do cais não bate no nada: cai na água
 				if out.x != 0.0:
 					batcher.box_shape(Vector3(c.x, hgt * 0.5 - 5.0, mid), Vector3(2.0, hgt, run.y - run.x))
 				else:
 					batcher.box_shape(Vector3(mid, hgt * 0.5 - 5.0, c.y), Vector3(run.y - run.x, hgt, 2.0))
 	var b := layout.regions[0].bounds
-	var t := layout.terrain
 	var x := b.position.x
 	while x < b.end.x:
 		var xe := minf(x + 40.0, b.end.x)

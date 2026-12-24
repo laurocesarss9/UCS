@@ -2,21 +2,21 @@
   "_doc": "Levar alguém sob custódia à Delegacia Distrital: Custody, CustodyTalk (viagem) e StationDesk (balcão). \"viagem\": conversas no banco de trás, uma por vez, sem repetir; \"se\" diz como a condução começou (justa, fraca: achado em revista sem motivo, abuso) e \"quando\" é noite, chuva ou ferida (a pessoa se machucou na viatura). \"mesa\": a conversa no balcão. \"noticia\": o que Telma conta tempos depois, pelo desfecho do caso ({do}, {O}: artigo antes do nome). \"consequencias\": como em abordagem.json; as de \"ferida\", \"largou\" e \"familia\" somam-se ao desfecho.",
   "a_caminho": {
     "ventura": [
-      "Central, Carcará 14 a caminho da Distrital com uma pessoa conduzida.",
-      "Central, Carcará 14. Condução pra Distrital, saindo {na_rua}."
+      "Central, Carcará 14 a caminho da {destino} com uma pessoa conduzida.",
+      "Central, Carcará 14. Condução pra {destino}, saindo {na_rua}."
     ],
     "central": [
-      "Copiado, Carcará 14. A Distrital tá avisada.",
-      "Copiado. Vou avisar no balcão, Carcará 14."
+      "Copiado, Carcará 14. A {destino} tá avisada.",
+      "Copiado. Vou avisar quem tá de plantão, Carcará 14."
     ]
   },
   "cancela_apoio": {
     "ventura": [
-      "Central, Carcará 14. Pode dispensar o apoio, eu mesmo levo pra Distrital."
+      "Central, Carcará 14. Pode dispensar o apoio, eu mesmo levo pra {destino}."
     ],
     "central": [
       "Copiado, Carcará 14. Apoio dispensado.",
-      "Copiado. Eu aviso a Distrital que você tá indo."
+      "Copiado. Eu aviso a {destino} que você tá indo."
     ]
   },
   "porta": {
@@ -445,20 +445,23 @@
       "Vou escrever as duas versões. E pedir o exame.",
       "Então são duas histórias no mesmo papel. O exame desempata."
     ],
+    "atendida": [
+      "Já veio do hospital, com papel e tudo. Isso muda o começo da conversa. Quem é, Ventura?"
+    ],
     "calor": [
       "Me deixaram trancad{o} na viatura um tempão. Ninguém voltava."
     ],
     "calor_anota": [
       "Isso também vai pro papel, Ventura.",
-      "Tá anotado. Senta ali, {nome_curto}, bebe uma água primeiro."
+      "Tá anotado. Senta ali, {senhor}, bebe uma água primeiro."
     ],
     "registro_justo": [
       "Bate com o que tem aqui. Daqui {ele} fala com a defensora e com o delegado. Mais alguma coisa?",
       "Tudo certo. {Ele} vai ser ouvid{o} ainda hoje. Precisa de mais alguma coisa?"
     ],
     "familia_ok": [
-      "Aviso, sim. Me diz o número, {nome_curto}. E o nome de quem atende.",
-      "Pode deixar. Me fala o telefone, {nome_curto}, que eu ligo agora."
+      "Aviso, sim. Me diz o número, {nome}. E o nome de quem atende.",
+      "Pode deixar. Me fala o telefone, {nome}, que eu ligo agora."
     ],
     "familia_pessoa": [
       "Obrigad{o}. De verdade."
@@ -480,7 +483,7 @@
       "Não quis colaborar com o quê, Ventura? Preciso de uma acusação."
     ],
     "abuso_errei": [
-      "Então não tem condução. Tem um erro, com o seu nome embaixo. {nome_curto}, {os} pode ir. E me desculpe."
+      "Então não tem condução. Tem um erro, com o seu nome embaixo. {nome}, {os} pode ir. E me desculpe."
     ],
     "abuso_livre": [
       "E quem devolve o meu tempo?",
@@ -490,9 +493,9 @@
       "Desacato sem testemunha e sem frase. Eu registro, que é o meu trabalho. E mando uma cópia pra Corregedoria, que também é."
     ],
     "conduz": [
-      "Vem comigo, {nome_curto}. É por aqui.",
-      "Por aqui, {nome_curto}. Lá dentro tem água.",
-      "Vamos, {nome_curto}. Sem pressa."
+      "Vem comigo, {nome}. É por aqui.",
+      "Por aqui, {nome}. Lá dentro tem água.",
+      "Vamos, {nome}. Sem pressa."
     ],
     "barra": [
       "Daqui pra dentro é só com a gente, Ventura.",

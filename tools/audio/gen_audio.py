@@ -1112,6 +1112,22 @@ def vidro():
     return normalize(fade(x, 0.004, 0.04), -9)
 
 
+def agua_queda():
+    """Corpo caindo na água: o baque abafado, o leque de gotas e as bolhas que sobem."""
+    n = int(1.9 * SR)
+    t = np.arange(n) / SR
+    x = lowpass(noise(n), 300.0) * np.exp(-t / 0.11) * 3.0
+    x += bandpass(noise(n), 650.0, 5200.0) * np.clip(t / 0.018, 0.0, 1.0) * np.exp(-t / 0.24)
+    late = np.maximum(t - 0.12, 0.0)
+    x += highpass(noise(n), 3500.0) * np.clip(late / 0.2, 0.0, 1.0) * np.exp(-late / 0.4) * 0.3
+    for _ in range(26):
+        m = int(RNG.uniform(0.03, 0.09) * SR)
+        k = np.arange(m) / m
+        ph = 2 * np.pi * np.cumsum(RNG.uniform(240.0, 900.0) * (1.0 + 0.9 * k)) / SR
+        add_at(x, np.sin(ph) * np.hanning(m) * RNG.uniform(0.15, 0.4), int((0.22 + RNG.uniform(0.0, 1.0) ** 1.6 * 1.3) * SR))
+    return normalize(fade(x, 0.002, 0.3), -3)
+
+
 # ---------------------------------------------------------------- catálogo
 CATALOG = {
     "passo_asfalto": (lambda: footstep("asfalto"), False),
@@ -1149,6 +1165,7 @@ CATALOG = {
     "carro_porta_abre": (carro_porta_abre, False),
     "onibus_ar": (onibus_ar, False),
     "vidro": (vidro, False),
+    "agua_queda": (agua_queda, False),
     "festa": (festa, False),
     "tiro_arara": (lambda: shot(150, 1800, 0.75, 1.7), False),
     "tiro_carijo": (lambda: shot(110, 1200, 0.9, 1.9), False),

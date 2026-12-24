@@ -159,7 +159,8 @@
     {"id": "casa_diego_porta", "name": "Casa de porta azul", "pos": [134.9, -153.5], "icon": "", "map": false},
     {"id": "viatura_sabia", "name": "Viatura do Sgt. Pacheco", "pos": [93.2, -44], "icon": "", "map": false},
     {"id": "mirante_sabia", "name": "Mirante do Sabiá", "pos": [212, -237], "icon": "view"},
-    {"id": "upa", "name": "UPA 24h Princesa", "pos": [-405, 106], "icon": "hospital"},
+    {"id": "upa", "name": "UPA 24h Princesa", "pos": [-405, 106], "icon": "hospital",
+      "care": {"to": "à UPA", "at": [-405, 108], "yaw": 180, "npc": "npc_everaldo"}},
     {"id": "delegacia", "name": "Delegacia Distrital", "pos": [-453, -159.5], "icon": "police"},
     {"id": "praca_rosario", "name": "Largo do Rosário", "pos": [-335, -270], "icon": "plaza"},
     {"id": "posto5", "name": "Posto 5", "pos": [-40, 252], "icon": "beach"},
@@ -171,7 +172,6 @@
   ],
 
   "player_spawn": {"pos": [-252, -205], "face": [-246, -213]},
-  "respawn": "upa",
 
   "npcs": [
     {"id": "npc_pacheco", "character": "pacheco", "pos": [-246, -213], "face": [-252, -205], "pose": "idle",
@@ -195,7 +195,9 @@
     {"id": "npc_telma", "character": "telma", "pos": [-453.4, -168.05], "yaw": 180, "pose": "idle",
       "barks": ["Registro é comigo. Senha é ali na parede. Paciência é com você.", "O sistema caiu de novo. Eu, não.", "Dezenove anos de balcão. Já escrevi essa cidade quase inteira."]},
     {"id": "npc_cassio", "character": "cassio", "pos": [-458.2, -168.6], "yaw": 180, "pose": "arms_crossed",
-      "barks": ["Se veio trazer alguém, fala com a Telma primeiro.", "Dali pra dentro é só com a gente, Ventura.", "Três relatórios e um café frio. Tá um plantão calmo."]}
+      "barks": ["Se veio trazer alguém, fala com a Telma primeiro.", "Dali pra dentro é só com a gente, Ventura.", "Três relatórios e um café frio. Tá um plantão calmo."]},
+    {"id": "npc_everaldo", "character": "everaldo", "pos": [-400.6, 104.8], "yaw": 180, "pose": "idle",
+      "barks": ["Hoje é virose e tornozelo de futebol. Dia bom.", "Aqui a fila é por gravidade, chefia. Por cara feia não anda.", "Se não dói, dá licença da porta?"]}
   ],
 
   "evidence": [

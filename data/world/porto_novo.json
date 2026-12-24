@@ -94,5 +94,28 @@
     {"id": "ferrovia", "at": [540, -620], "type": "plano", "name": "Pátio da Ferrovia", "plan": "res://data/world/porto/ferrovia.json"},
     {"id": "encosta_senado", "at": [345, -473], "type": "aberto", "name": ""},
     {"id": "encosta_estiva", "at": [760, -293], "type": "aberto", "name": ""}
+  ],
+
+  "pois": [
+    {"id": "hospital_porto", "name": "Hospital Municipal do Porto", "pos": [750, -341], "icon": "hospital",
+      "care": {"to": "ao Hospital do Porto", "at": [750, -338.6], "yaw": 0, "npc": "npc_rute"}},
+    {"id": "base_porto", "name": "Base Avançada do Porto", "pos": [864, -352], "icon": "police",
+      "custody": {"name": "Base do Porto", "stop": "no pátio da base", "npc": "npc_prates", "front": [840, -335.4], "door": [840, -333.7]}},
+    {"id": "terminal_porto", "name": "Terminal do Porto", "pos": [650, -510], "icon": "landmark"},
+    {"id": "feira_elevado", "name": "Feira do Elevado", "pos": [750, -510], "icon": "shop"},
+    {"id": "pista_elevado", "name": "Pista do Elevado", "pos": [550, -510], "icon": "plaza"},
+    {"id": "largo_estiva", "name": "Largo da Estiva", "pos": [550, -440], "icon": "plaza"},
+    {"id": "mirante_estiva", "name": "Mirante da Estiva", "pos": [550, -302], "icon": "view"},
+    {"id": "praca_cais", "name": "Praça do Cais", "pos": [959, -515], "icon": "landmark"},
+    {"id": "armazens_cais", "name": "Armazéns do Cais", "pos": [978, -400], "icon": "landmark"},
+    {"id": "barracao_unidos", "name": "Barracão da Unidos do Sabiá", "pos": [650, -598], "icon": "community"},
+    {"id": "ferro_velho", "name": "Ferro-velho do Galego", "pos": [736, -543], "icon": "", "map": false}
+  ],
+
+  "npcs": [
+    {"id": "npc_rute", "character": "rute", "pos": [746.6, -337.4], "yaw": 0, "pose": "idle",
+      "barks": ["Ambulância pela direita, visita pela esquerda, fofoca lá fora.", "Trinta anos de emergência. Eu sei quem vai chorar antes da agulha.", "Se veio só perguntar, pergunta andando."]},
+    {"id": "npc_prates", "character": "prates", "pos": [842.4, -335.2], "yaw": -50, "pose": "idle",
+      "barks": ["Base do Porto. Pequena, mas com café.", "Se vier com alguém, traz aqui. Se vier com fome, a feira é debaixo do elevado.", "Contêiner que some aparece vazio. Sempre vazio."]}
   ]
 }

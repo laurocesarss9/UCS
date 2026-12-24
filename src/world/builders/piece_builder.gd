@@ -18,11 +18,11 @@ const FEET := {
 	"press": Vector2(3.2, 5.4), "car_lift": Vector2(3.4, 4.6), "board": Vector2(1.6, 0.3), "obelisk": Vector2(2.6, 2.6),
 	"module": Vector2(6.06, 2.44),
 }
-const UNMAPPED := ["track", "bollard", "fence", "bush", "goal", "gym", "game_table", "board", "ladder", "fender", "lines"]
+const UNMAPPED := ["track", "bollard", "fence", "bush", "goal", "gym", "game_table", "board", "ladder", "fender", "lines", "entry"]
 ## Peças que não barram o caminho de quem anda.
 const FLAT := ["track", "ladder", "fender", "lines", "fence", "ship", "boat", "canopy", "helipad", "stairs", "terrace", "hall"]
 ## As que não têm planta fixa: ou são finas ou trazem "size".
-const LOOSE := ["fence", "ladder", "fender", "lines", "canopy", "helipad", "mast", "stairs", "terrace", "hall"]
+const LOOSE := ["fence", "ladder", "fender", "lines", "canopy", "helipad", "mast", "stairs", "terrace", "hall", "entry"]
 const YARD := ["container", "shell", "truck", "tyres", "barrier", "bale", "crate", "skip", "drum", "pallets", "shelf", "bench", "boxes",
 	"scrap", "scale"]
 
@@ -39,6 +39,17 @@ static func foot(it: Dictionary) -> Vector2:
 
 static func _xf(it: Dictionary) -> Transform3D:
 	return Transform3D(Basis(Vector3.UP, float(it.yaw)), it.pos)
+
+
+## As lâmpadas que a peça tem, no mundo: [[posição, tipo em StreetLights], ...].
+static func lamps(it: Dictionary) -> Array:
+	var xf := _xf(it)
+	match String(it.type):
+		"canopy":
+			return Array(PlanBuilder.canopy_lamps(it)).map(func(at: Vector3) -> Array: return [xf * at, "canopy"])
+		"entry":
+			return [[xf * Vector3(0, float(it.get("height", 3.2)) - 0.55, -foot(it).y - 0.35), "shelter"]]
+	return []
 
 
 static func near(b: CellBatcher, it: Dictionary) -> void:
@@ -84,6 +95,8 @@ static func near(b: CellBatcher, it: Dictionary) -> void:
 			SquareProps.parade_float(b, xf, col, rng, bool(it.get("bare", false)))
 		"module":
 			SquareProps.module(b, xf, col)
+		"entry":
+			SquareProps.entry(b, xf, foot(it), float(it.get("height", 3.2)), col, String(it.get("text", "")))
 		"press":
 			PortProps.press(b, xf, col)
 		"car_lift":

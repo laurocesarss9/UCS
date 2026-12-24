@@ -23,6 +23,8 @@ var focus_offset := Vector3.ZERO
 ## Callable() -> String para texto dinâmico; Callable() -> bool para disponibilidade.
 var prompt_provider: Callable
 var available_provider: Callable
+## Callable() -> bool: agora é só um gesto de quem passa (cumprimentar) e cede a vez a qualquer outra ação.
+var idle_provider: Callable
 ## Emite EventBus.interacted(interact_id) ao interagir (missões ouvem esse sinal).
 var broadcast := true
 ## Corpo físico do próprio objeto, ignorado no teste de linha de visada (ex.: folha da porta).
@@ -46,6 +48,11 @@ static func create(id: String, text: String, radius: float = 0.8) -> Interactabl
 	it.prompt = text
 	it.set_sphere(radius)
 	return it
+
+
+## O peso na escolha do alvo, agora.
+func priority() -> int:
+	return interact_priority - int(idle_provider.is_valid() and bool(idle_provider.call()))
 
 
 func set_sphere(radius: float) -> void:

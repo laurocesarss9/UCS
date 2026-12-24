@@ -7,7 +7,7 @@ extends Node
 ## Comando: a ação "order" é um verbo só, conforme a situação. "aim" aproxima a câmera para
 ## observar alguém de longe (roupa, o que está fazendo). Os chamados da Central ficam no
 ## CallDirector, que recebe daqui o fim de cada abordagem e custódia. Quem patrulha junto é o Partner; quem recebe os
-## detidos na delegacia, o StationDesk.
+## detidos na delegacia, o StationDesk; e nas bases dos bairros, os HandoverPost.
 
 signal judged(outcome: String)    # um desfecho teve consequências ("conversa_gentil", "transito/multou")
 
@@ -39,6 +39,7 @@ var confrontation: Confrontation
 var road: RoadDuty                # o que Ventura causa ao volante
 var partner: Partner              # quem patrulha com ele (join), se houver alguém
 var desk: StationDesk             # o balcão da delegacia
+var desks: Array[CustodyDesk] = []     # todos os lugares que recebem alguém sob custódia: ela e as bases
 var struggle: Struggle            # alguém resistindo à algema agora
 var active := false               # partida em andamento
 var target: NPC                   # quem está na mira do olhar
@@ -87,6 +88,13 @@ func setup(w: World, p: Player, cam: CameraRig, c: Crowd) -> void:
 	desk = StationDesk.new()
 	add_child(desk)
 	desk.setup(self)
+	desks.append(desk)
+	for poi in layout.pois:
+		if poi.has("custody"):
+			var post := HandoverPost.new()
+			add_child(post)
+			post.setup(self, poi)
+			desks.append(post)
 	WorldRegistry.world_clock = hour
 	EventBus.player_teleported.connect(func(_p: Vector3) -> void: reset())
 	EventBus.cinematic_started.connect(func(_id: String) -> void: reset())
@@ -103,7 +111,8 @@ func reset() -> void:
 		encounter.cancel()
 	if custody != null:
 		custody.cancel()
-	desk.reset()
+	for d in desks:
+		d.reset()
 	if pursuit != null:
 		pursuit.cancel()
 	if confrontation != null:
@@ -381,7 +390,7 @@ func _on_custody_ended(outcome: String) -> void:
 			GameState.service_count("conducoes")
 		apply_outcome(outcome, c.person)
 		for extra in c.extras:
-			apply_outcome("distrital/" + extra, c.person)
+			apply_outcome(extra if extra.contains("/") else "distrital/" + extra, c.person)
 	last_outcome = what
 	_level = 0
 	c.queue_free()

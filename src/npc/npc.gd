@@ -138,6 +138,7 @@ func _init_body(a: Dictionary) -> void:
 	interactable.position = Vector3(0, 1.15, 0)
 	interactable.prompt_provider = _prompt
 	interactable.available_provider = func() -> bool: return talk_enabled and visible and _prompt() != ""
+	interactable.idle_provider = func() -> bool: return mode != Mode.STORY and _in_charge() == null
 	interactable.interacted.connect(_on_interacted)
 	add_child(interactable)
 

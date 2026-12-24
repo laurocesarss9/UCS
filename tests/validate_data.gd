@@ -57,6 +57,7 @@ func _ready() -> void:
 	_check_stops()
 	_check_partner(world.layout)
 	_check_station(world.layout)
+	_check_posts(world.layout)
 	_check_operations(world.layout)
 	_check_plans(world.layout)
 	_check_buses(world.layout)
@@ -868,7 +869,7 @@ func _check_partner(layout: CityLayout) -> void:
 		districts[String(d.id)] = true
 	for id: String in (p.lugar as Dictionary):
 		_expect(districts.has(id), "parceiro.json: bairro desconhecido '%s'" % id)
-	for file: String in ["", "transito/", "direcao/", "confronto/", "distrital/"]:
+	for file: String in ["", "transito/", "direcao/", "confronto/", "distrital/", "postos/"]:
 		var all: Dictionary = PoliceText.node(file + "consequencias")
 		for key: String in all:
 			if all[key] is Dictionary and not key in NO_COMMENT:
@@ -933,6 +934,43 @@ func _check_station(layout: CityLayout) -> void:
 	_expect(WorldRegistry.get_entity(StationDesk.DOOR) is Door, "delegacia sem a porta da custódia")
 
 
+## Quem recebe Ventura fora da delegacia (postos.json): as falas, quem atende no lugar dele e a porta livre à sua frente.
+func _check_posts(layout: CityLayout) -> void:
+	var d: Variant = PoliceText.node("postos")
+	if not _expect(d is Dictionary, "postos.json ausente ou inválido"):
+		return
+	for part: String in ["emergencia", "base"]:
+		for key: String in (d[part] as Dictionary):
+			_check_lines(d[part][key], "postos.json: %s/%s" % [part, key])
+	for key: String in ["pergunta", "assumiu", "desmente", "escondeu", "pronto", "pessoa", "ventura_chega", "ventura_fala", "ventura_pronto"]:
+		_expect((d.emergencia as Dictionary).has(key), "postos.json: sem a fala emergencia/%s" % key)
+	for key: String in ["relato_justa", "relato_fraca", "relato_abuso", "ferida", "ferida_ventura", "entrega_justa", "entrega_fraca", "entrega_abuso", "conduz"]:
+		_expect((d.base as Dictionary).has(key), "postos.json: sem a fala base/%s" % key)
+	_expect((d.consequencias as Dictionary).has(HealthCare.NOTE.get_file()), "postos.json: sem consequência para quem foi socorrido")
+	for key: String in d.consequencias:
+		if d.consequencias[key] is Dictionary:
+			_check_outcome(d.consequencias[key], "postos.json: consequência '%s'" % key)
+	var cares := 0
+	for poi in layout.pois:
+		var where := "ponto '%s'" % poi.id
+		var spots := {}
+		if poi.has("care"):
+			cares += 1
+			_expect(String(poi.care.to) != "", "%s sem o 'to' do atendimento" % where)
+			spots["at"] = poi.care.at
+		if poi.has("custody"):
+			for key: String in ["front", "door"]:
+				spots[key] = poi.custody[key]
+			_expect(String(poi.custody.name) != "" and String(poi.custody.stop) != "", "%s sem o nome da base" % where)
+		for key: String in spots:
+			var p := Util.vec2(spots[key])
+			_expect(not layout.is_inside_building(p.x, p.y), "%s: '%s' fica dentro de um prédio" % [where, key])
+			var who := WorldRegistry.get_entity(String(poi.get("care", poi.get("custody", {})).npc)) as NPC
+			if _expect(who != null, "%s sem quem atenda" % where):
+				_expect(Vector2(who.global_position.x, who.global_position.z).distance_to(p) < 9.0, "%s: quem atende está longe da porta" % where)
+	_expect(cares >= 2, "só %d lugares de atendimento no mapa" % cares)
+
+
 ## Linhas de ônibus (data/world/onibus.json): cada uma achou caminho e pontos na malha, e os letreiros
 ## desenhados são os de agora.
 func _check_buses(layout: CityLayout) -> void:
@@ -965,6 +1003,7 @@ func _check_lines(list: Variant, where: String, limit: int = MAX_LINE) -> void:
 		return
 	for t: Variant in list:
 		_expect(str(t) != "" and str(t).length() <= limit, "%s: fala vazia ou longa demais (%d)" % [where, str(t).length()])
+		_expect(not str(t).contains(", {nome_curto}") and not str(t).begins_with("{nome_curto},"), "%s: chama alguém de \"o Fulano\": '%s'" % [where, t])
 
 
 func _check_way(w: Dictionary, where: String) -> void:
@@ -1054,6 +1093,10 @@ func _check_plans(layout: CityLayout) -> void:
 		for it in things:
 			var p: Vector3 = it.pos
 			if y.inner.has_point(Vector2(p.x, p.z)) and p.y < y.ground + 1.0 and str(it.get("type", "")) != "hall":
+				if str(it.get("type", "")) == "entry":            # encostada na fachada: a frente livre, a parede atrás
+					var out := -Basis(Vector3.UP, float(it.yaw)).z * 0.3
+					_expect(not layout.lot_at(p.x - out.x, p.z - out.z).is_empty(), "%s: portaria sem prédio atrás, em (%.1f, %.1f)" % [where, p.x - y.center.x, p.z - y.center.y])
+					p += out
 				var lot := layout.lot_at(p.x, p.z)
 				_expect(lot.is_empty() or bool(lot.get("collision_only", false)), "%s: '%s' dentro de um prédio, em (%.1f, %.1f)" % [
 					where, it.get("type", it.get("kind", "carro")), p.x - y.center.x, p.z - y.center.y])

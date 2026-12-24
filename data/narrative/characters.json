@@ -169,6 +169,39 @@
         "face": {"width": 1.04, "jaw": 1.07, "chin": 1.02, "nose_w": 1.12, "lips": 1.06, "cheek": 1.0, "brow": 1.05,
           "eyes": "#22140B", "age": 0.4}}
     },
+    "rute": {
+      "name": "Rute",
+      "full_name": "Enfermeira Rute Sampaio",
+      "role": "Chefe da emergência do Hospital Municipal do Porto",
+      "color": "#7FD1C0",
+      "appearance": {"skin": "#4E2E1C", "hair": "short", "hair_color": "#9C978F", "outfit": "casual",
+        "top": "#3C8A84", "bottom": "#3C8A84", "shoes": "#E2E2DC", "height": 0.96, "build": 1.08,
+        "extras": ["glasses", "earrings"],
+        "face": {"fem": 1.0, "width": 1.01, "jaw": 1.0, "chin": 0.97, "nose_w": 1.12, "lips": 1.1, "cheek": 1.08, "brow": 0.92,
+          "eyes": "#22140B", "age": 0.6}}
+    },
+    "everaldo": {
+      "name": "Everaldo",
+      "full_name": "Técnico Everaldo Pires",
+      "role": "Técnico de enfermagem da UPA Princesa",
+      "color": "#8FC7E8",
+      "appearance": {"skin": "#B07850", "hair": "curly", "hair_color": "#17110C", "outfit": "casual",
+        "top": "#4F86AE", "bottom": "#4F86AE", "shoes": "#E2E2DC", "height": 1.0, "build": 1.0, "facial_hair": "beard",
+        "extras": [],
+        "face": {"width": 1.0, "jaw": 0.98, "chin": 0.98, "nose_w": 1.05, "lips": 1.0, "cheek": 1.02, "brow": 1.0,
+          "eyes": "#3B2416", "age": 0.25}}
+    },
+    "prates": {
+      "name": "Prates",
+      "full_name": "Cabo Ivone Prates",
+      "role": "De plantão na Base Avançada do Porto",
+      "color": "#A9C49A",
+      "appearance": {"skin": "#8D5A3B", "hair": "bun", "hair_color": "#17110C", "outfit": "tactical",
+        "top": "#4B525B", "bottom": "#454B53", "shoes": "#141414", "height": 0.96, "build": 1.02,
+        "extras": ["belt", "radio"],
+        "face": {"fem": 1.0, "width": 1.03, "jaw": 1.04, "chin": 0.98, "nose_w": 1.02, "lips": 1.02, "cheek": 1.04, "brow": 1.0,
+          "eyes": "#3B2416", "age": 0.4}}
+    },
     "central": {
       "name": "Central (rádio)",
       "full_name": "Central de Operações",
