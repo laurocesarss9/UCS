@@ -3,7 +3,7 @@ extends "res://tests/game_test.gd"
 ## sai inteiro. E da água da baía (src/gameplay/water_rescue.gd): quem cai do cais a pé volta pela escada, e a viatura, ao
 ## último chão firme.
 ##
-## Uso: godot --headless --fixed-fps 60 --path . res://tests/places_test.tscn [-- _socorro _curativo _nada ...]
+## Uso: godot --headless --fixed-fps 60 --path . res://tests/places_test.tscn [-- _socorro _curativo _nada ... moto]
 
 const CASES := ["_socorro", "_curativo", "_nada", "_carro_na_agua"]
 const EDGE_Z := -401.6                               # aqui a viatura vai reto até a água: entre a picape do peixe e um banco
@@ -21,7 +21,7 @@ func _ready() -> void:
 			only.append(a)
 	if not await _start_shift(10.0):
 		return
-	car = session.entities.vehicle(GameSession.SHIFT_CAR)
+	car = session.entities.vehicle("moto_base_1" if "moto" in OS.get_cmdline_user_args() else GameSession.SHIFT_CAR)
 	session.traffic.enabled = false
 	session.traffic.restart()
 	for test: String in CASES:

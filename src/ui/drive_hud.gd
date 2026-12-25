@@ -34,6 +34,7 @@ var _speed := 0.0                        # mostrada, já suavizada
 var _rpm := 0.0
 var _time := 0.0
 var _device := ""
+var _hints_moto := false               # os comandos à mostra são os de uma moto
 
 
 func setup(d: Driving) -> void:
@@ -116,6 +117,7 @@ func _process(delta: float) -> void:
 	_speed = Util.damp(_speed, absf(car.speed) * 3.6, 14.0, delta)
 	_rpm = Util.damp(_rpm, car.engine.rpm / car.engine.redline, 16.0, delta)
 	_park.get_parent().visible = car.handbrake
+	_park.text = "FREIO DE TRÁS" if car is Motorcycle else "FREIO DE MÃO"
 	_lights.get_parent().visible = car.headlights
 	_siren.get_parent().visible = car.siren_on
 	if car.siren_on:
@@ -202,11 +204,13 @@ func _update_hints() -> void:
 	if not _hints.visible:
 		return
 	_hints.modulate.a = clampf(driving.hint_t / 0.8, 0.0, 1.0)
-	if _device != InputConfig.last_device:
+	var moto := driving.car is Motorcycle
+	if _device != InputConfig.last_device or _hints_moto != moto:
 		_device = InputConfig.last_device
+		_hints_moto = moto
 		for c in _hints.get_children():
 			c.queue_free()
-		for pair: Array in [["drive_handbrake", "freio de mão"], ["drive_siren", "sirene"], ["drive_horn", "buzina"], ["drive_camera", "câmera"],
+		for pair: Array in [["drive_handbrake", "freio de trás" if moto else "freio de mão"], ["drive_siren", "sirene"], ["drive_horn", "buzina"], ["drive_camera", "câmera"],
 				["drive_look_back", "olhar para trás"], ["interact", "descer"]]:
 			var h := UITheme.hbox(7)
 			var key := PanelContainer.new()

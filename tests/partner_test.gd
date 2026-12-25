@@ -7,7 +7,7 @@ extends "res://tests/road_test.gd"
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/partner_test.tscn [-- _anda _embarca ... vezes=N detalhes]
 
 const CASES := ["_anda", "_morro", "_embarca", "_encostado", "_esquecido", "_carona", "_pedidos", "_parada", "_abordagem", "_resiste",
-	"_custodia", "_corrida", "_cercou", "_feridos", "_confronto", "_conversas", "_repara", "_opina", "_sumico", "_tunel"]
+	"_custodia", "_corrida", "_cercou", "_feridos", "_confronto", "_conversas", "_repara", "_opina", "_sumico", "_tunel", "_de_moto"]
 
 var partner: Partner:
 	get:
@@ -715,3 +715,52 @@ func _tunel() -> void:
 		if verbose:
 			print("    em %s: a no máximo %.1f m, de volta ao banco em %.1f s" % [where, far, r.t])
 		await _clean()
+
+
+# ------------------------------------------------------------------ Ventura de moto
+
+## Na moto ele não sobe: fica, avisa e chega de carona quando Ventura desce. Se Ventura volta logo, seguem a pé; e na
+## viatura, embarca como sempre.
+func _de_moto() -> void:
+	await _by_the_car(Vector3(-2.0, 0, 1.2))
+	var bike := Vehicle.create("moto_policia") as Motorcycle
+	bike.setup({"id": "moto_teste", "kind": "moto_policia", "pos": _ground(car.to_global(Vector3(-0.4, 0, 6.5))), "yaw": car.rotation.y, "drive": true})
+	world.add_child(bike)
+	await _mount(bike)
+	_check(partner.state == Partner.State.LOST and partner.npc.seating == null and partner.distance() < 12.0, "Ventura na moto, e ele %s" % _describe())
+	_check(partner.talk.said.has("carro/moto"), "não disse que fica (%s)" % str(partner.talk.said))
+	session.driving.leave()
+	await _until(func() -> bool: return session.driving.phase == Driving.Phase.ON_FOOT, 6.0)
+	player.global_position = _ground(partner.npc.global_position + Vector3(1.6, 0, 0))
+	await _until(_is_state(Partner.State.WALK), 6.0)
+	_check(partner.state == Partner.State.WALK and partner.talk.said.has("carro/moto_voltou"), "Ventura desceu ao lado dele, e ele %s, %s" % [_describe(), str(partner.talk.said)])
+	# agora vai embora de vez
+	await _mount(bike)
+	var l: RoadNetwork.Lane = traffic.net.nearest(Vector3(-200, 0, -141)).lane
+	bike.place(l.at(20.0) + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir(l.dir))
+	bike.release()
+	await _seconds(0.1)
+	_check(partner.distance() > 110.0, "a moto só foi a %.0f m" % partner.distance())
+	await _until(_is_state(Partner.State.LIFT), 40.0)
+	_check(partner.state == Partner.State.LIFT, "não pediu carona (%s)" % _describe())
+	await _seconds(Partner.LIFT_TIME + 4.0)
+	_check(partner.state == Partner.State.LIFT and not partner.npc.visible, "apareceu com Ventura ainda na moto (%s)" % _describe())
+	session.driving.leave()
+	await _until(_is_state(Partner.State.JOIN), 30.0)
+	_check(partner.npc.visible, "Ventura desceu e ele não chegou (%s)" % _describe())
+	await _until(_is_state(Partner.State.WALK), 40.0)
+	await _seconds(2.0)
+	_check(partner.state == Partner.State.WALK and partner.talk.said.has("carro/moto_carona"), "chegou calado, ou não chegou (%s, %s)" % [_describe(), str(partner.talk.said)])
+	bike.queue_free()
+	# e na viatura, como sempre
+	await _by_the_car(Vector3(-2.0, 0, 1.2))
+	await _both_in()
+	_check(partner.is_riding(), "depois da moto, não embarcou na viatura (%s)" % _describe())
+
+
+func _mount(bike: Motorcycle) -> void:
+	player.global_position = bike.door_point(0) + Vector3(0, 0.05, 0)
+	await _seconds(0.2)
+	session.driving.enter(bike)
+	await _until(func() -> bool: return session.driving.phase == Driving.Phase.DRIVING, 5.0)
+	_check(session.driving.phase == Driving.Phase.DRIVING, "não montou")

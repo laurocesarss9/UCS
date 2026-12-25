@@ -24,13 +24,14 @@ const STAND_TIME := 0.4                # abrir ou recolher o descanso (s)
 const THROWN := 5.5                    # tranco que derruba quem está nela (m/s)...
 const SHOVED := 3.4                    # ... e de lado basta este
 const TOPPLE := 3.2                    # caindo: o que a leva até o chão, por quilo
-const LIFT := Vector2(1.15, 0.85)      # levantar do chão: quanto leva, e em que ponto ela já está de pé (s)
+const LIFT := Vector2(1.6, 1.2)        # levantar do chão: quanto leva, e em que ponto ela já está de pé (s)
 const DRIFT := 0.12                    # ângulo de deriva de uma curva normal (rad)
 const TRUE := 18.0                     # com que força segue a curva pedida (1/s)
 const WALK_BACK := 1.1                 # sem marcha a ré: empurrada com os pés (m/s)
 
 var bank := REST                       # inclinação (rad, positiva para a esquerda)
 var stand := 1.0                       # descanso: 1 aberto, 0 recolhido
+var tucked := 0.0                      # quanto quem a pilota se inclina sobre o tanque (rad; Saddle)
 var fallen := false
 
 var _bank_v := 0.0
@@ -40,6 +41,8 @@ var _mounted := false                  # quem vai pilotar já a tirou do descans
 var _tread := 0.05                     # meia largura do pneu: em volta dela a moto rola para o lado
 var _tyres: Array[CollisionShape3D] = []       # só contam no chão, com ela deitada
 var _lifting: Tween
+var _helmet: Node3D                    # o de quem a pilota, em cima do banco (só nas que Ventura pode usar)
+var _wearer: HumanoidRig               # quem está com ele
 
 
 # ------------------------------------------------------------------ montagem
@@ -107,6 +110,8 @@ func most_bank() -> float:
 
 func _process(delta: float) -> void:
 	stand = move_toward(stand, 0.0 if is_held() or fallen else 1.0, delta / STAND_TIME)
+	if _helmet != null:
+		_show_helmet()
 	if not freeze:
 		return
 	if not fallen and visible:
@@ -122,12 +127,16 @@ func _lean_to(to: float, delta: float) -> void:
 	bank += _bank_v * delta
 
 
+## A curva mais fechada que ela faz agora (1/m): devagar, a do guidão no batente; depois, a da inclinação.
+func tightest() -> float:
+	return minf(tan(LOCK) / _wheelbase, G * tan(most_bank()) / maxf(speed * speed, 0.1))
+
+
 ## Guidão e inclinação. O comando pede uma curva; devagar o guidão vai direto a ela, e em velocidade ela vem de quanto a
 ## moto deitou.
 func _turn_wheels(delta: float) -> void:
 	var fast := absf(speed)
-	var hard := tan(LOCK) / _wheelbase
-	var want := -steer_input * minf(hard, G * tan(most_bank()) / maxf(fast * fast, 0.1))
+	var want := -steer_input * tightest()
 	_bars = move_toward(_bars, atan(want * _wheelbase), 2.4 * delta)
 	var still := 1.0 - smoothstep(0.4, 1.8, fast)
 	var idle := FOOT if is_held() else REST * stand
@@ -262,7 +271,7 @@ func lift() -> void:
 	park()
 	var from := global_transform
 	var f := -from.basis.z
-	var at := _ground_under(from.origin)
+	var at := ground_under(from.origin)
 	var to := Transform3D(Basis(Vector3.UP, CityLayout.yaw_from_dir(Vector3(f.x, 0.0, f.z))), at)
 	bank = REST
 	var leaning := to * tilt()
@@ -282,7 +291,7 @@ func is_lifting() -> bool:
 	return _lifting != null
 
 
-func _ground_under(p: Vector3) -> Vector3:
+func ground_under(p: Vector3) -> Vector3:
 	var ray := PhysicsRayQueryParameters3D.create(p + Vector3(0, 0.8, 0), p - Vector3(0, 1.5, 0), 1 | 32)
 	ray.exclude = [get_rid()]
 	var hit := get_world_3d().direct_space_state.intersect_ray(ray)
@@ -337,5 +346,105 @@ func has_rear() -> bool:
 	return false
 
 
+func has_seat(i: int) -> bool:
+	return i == 0
+
+
 func _door_local(i: int) -> Vector3:
 	return Vector3(-0.56 if i == 0 else 0.56, 0.0, seat(0).z)
+
+
+func take_seat(i: int, body: Node3D, settled: bool = false) -> Seating:
+	return Saddle.new(self, i, body, settled)
+
+
+## Monta-se pelo lado em que se está.
+func way_in(from: Vector3) -> int:
+	return 1 if (global_transform.affine_inverse() * from).x > 0.0 else 0
+
+
+func pace() -> Vector4:
+	return Vector4(0.0, Saddle.DRESS * Saddle.READY + Saddle.SWING.x + 0.1, 0.1, 0.1 + Saddle.SWING.y * (1.0 - Saddle.OFF) + Saddle.DRESS + 0.05)
+
+
+## Sem portas: o que há para fazer é do Saddle, conforme o corpo sobe ou desce.
+func open_door(_i: int) -> void:
+	pass
+
+
+func shut_door(_i: int, _quiet: bool = false) -> void:
+	pass
+
+
+## A cabeça vai para a frente e desce com quem se deita sobre o tanque.
+func eyes() -> Vector3:
+	return Basis(Vector3.RIGHT, -tucked * 0.85) * Vector3(0.0, 0.665, 0.02)
+
+
+## Mais baixo que num carro: o painel e o guidão estão perto e lá embaixo.
+func gaze() -> Vector2:
+	return Vector2(-0.25, 76.0)
+
+
+func is_down() -> bool:
+	return fallen
+
+
+## Quem a pilota a segura em pé e recolhe o descanso, ou a deixa apoiada nele.
+func hold(on: bool, quiet: bool = false) -> void:
+	if _mounted == on:
+		return
+	_mounted = on
+	if not quiet:
+		AudioManager.play_sfx_3d("moto_descanso", global_position, -9.0, 1.05 if on else 0.94, 16.0)
+
+
+## O capacete espera em cima do banco enquanto ninguém o usa. No espaço da moto, já com ela deitada no descanso.
+func helmet_place() -> Transform3D:
+	return tilt() * _on_seat()
+
+
+func _on_seat() -> Transform3D:
+	return Transform3D(Basis(Vector3.UP, 0.35), seat(0) + Vector3(0.0, 0.068, 0.1))
+
+
+## Alguém o pegou: só volta para o banco quando essa pessoa o tirar.
+func take_helmet(by: HumanoidRig) -> void:
+	_wearer = by
+
+
+func _show_helmet() -> void:
+	_helmet.visible = not fallen and not (is_instance_valid(_wearer) and (_wearer.has_helmet() or _wearer.is_holding_helmet()))
+
+
+## Uma pega só, no meio dela: serve dos dois lados, e também com ela no chão.
+func add_handles(available: Callable, on_use: Callable) -> void:
+	var it := Interactable.create("", "", 1.0)
+	it.position = Vector3(0.0, 0.55, seat(0).z)
+	it.max_angle_deg = 110.0
+	it.broadcast = false
+	it.prompt_provider = func() -> String: return "Levantar a moto" if fallen else ("Pilotar a moto" if has_siren() else "Pilotar a " + String(model.name))
+	it.available_provider = available.bind(self)
+	it.interacted.connect(func(_by: Node) -> void: on_use.call(self))
+	add_child(it)
+	_helmet = MotoHelmet.prop(MotoHelmet.colors({"outfit": "tactical"} if has_siren() else {"helmet_color": Motorist.helmet(plate)}))
+	_helmet.transform = _on_seat()
+	visual.add_child(_helmet)
+
+
+## Onde fica quem a levanta do chão (no mundo): do lado para onde o banco caiu, ou do outro, se ali não couber. `up`: com
+## ela já em pé.
+func lift_spot(up: bool = false) -> Vector3:
+	var over := Vector3(global_basis.y.x, 0.0, global_basis.y.z)
+	over = over.normalized() if over.length() > 0.2 else -global_basis.x * _side
+	var at := global_position - global_basis.z * -0.1
+	var spot := at + over * (0.85 if up else 1.35)
+	if not WalkProbe.clear(get_world_3d().direct_space_state, at + Vector3(0, 0.3, 0), spot):
+		spot = at - over * 0.75
+	return ground_under(spot)
+
+
+## Onde as mãos de quem a levanta pegam: o guidão e a rabeta (no mundo).
+func lift_grips() -> PackedVector3Array:
+	var xf := global_transform * tilt()
+	return PackedVector3Array([xf * Vector3(0.0, 1.05, -0.2), xf * Vector3(0.0, 0.88, 0.62)])

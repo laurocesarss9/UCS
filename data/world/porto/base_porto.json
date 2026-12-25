@@ -35,7 +35,9 @@
 	"cars": [
 		{"id": "viatura_porto_1", "kind": "viatura", "color": "#E9ECEF", "at": [23.4, 11], "yaw": 0, "drive": true},
 		{"id": "viatura_porto_2", "kind": "viatura", "color": "#E9ECEF", "at": [30, 11], "yaw": 0, "drive": true},
-		{"id": "viatura_porto_3", "kind": "viatura", "color": "#E9ECEF", "at": [36.6, 11], "yaw": 0, "drive": true}
+		{"id": "viatura_porto_3", "kind": "viatura", "color": "#E9ECEF", "at": [36.6, 11], "yaw": 0, "drive": true},
+		{"id": "moto_porto_1", "kind": "moto_policia", "color": "#E9ECEF", "at": [16.4, 11.6], "yaw": 0, "drive": true},
+		{"id": "moto_porto_2", "kind": "moto_policia", "color": "#E9ECEF", "at": [18.4, 11.6], "yaw": 0, "drive": true}
 	],
 	"notices": [
 		{"text": "BASE AVANÇADA DO PORTO", "at": [-17, -3.12], "h": 7.1, "width": 22, "height": 0.9, "yaw": 0, "bg": "#2A3B52"}

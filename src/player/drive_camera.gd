@@ -20,6 +20,7 @@ const FAST := 32.0                   # m/s em que o efeito de velocidade é tota
 const CABIN_FOV := 64.0
 const EYE := Vector3(0.0, 0.655, -0.06)   # olhos de quem dirige, a partir do quadril: vê a rua, o painel e o volante
 const EYE_PITCH := -0.085
+const LEVEL := Vector2(0.3, 0.55)     # na moto, quanto da inclinação dela a câmera acompanha: de fora e nos olhos de quem pilota
 
 var vehicle: Vehicle
 var view := View.NEAR
@@ -38,6 +39,7 @@ var _from := Transform3D.IDENTITY
 var _back := 0.0
 var _time := 0.0
 var _jolt := 0.0
+var _bank := 0.0                     # inclinação da moto (rad)
 
 
 func begin(car: Vehicle, rig: CameraRig) -> void:
@@ -117,8 +119,9 @@ func update(rig: CameraRig, delta: float) -> void:
 	if _idle > RECENTER_AFTER and speed > 2.0:
 		_look = _look.lerp(Vector2.ZERO, 1.0 - exp(-2.6 * delta))
 	_back = move_toward(_back, 1.0 if look_back else 0.0, delta * 9.0)
+	_bank = Util.damp(_bank, vehicle.tilt().basis.get_euler().z, 14.0, delta)
 	var want := _cabin(xf) if view == View.CABIN else _chase(rig, xf, speed, delta)
-	var fov := lerpf(rig._base_fov, CABIN_FOV, 1.0 if view == View.CABIN else 0.0) + FOV_BOOST * _boost * _boost
+	var fov := lerpf(rig._base_fov, vehicle.gaze().y, 1.0 if view == View.CABIN else 0.0) + FOV_BOOST * _boost * _boost
 	# tremor de estrada e de batida
 	var rough := _boost * _boost * (0.9 if vehicle.surface in ["asfalto", "calcada"] else 2.4) * 0.0016 + _jolt * 0.02
 	want.basis = want.basis * Basis.from_euler(Vector3(sin(_time * 31.0) * rough, sin(_time * 23.0 + 1.3) * rough, sin(_time * 27.0 + 0.4) * rough * 0.7))
@@ -137,13 +140,13 @@ func update(rig: CameraRig, delta: float) -> void:
 ## Nos olhos do motorista: acompanha o balanço do carro.
 func _cabin(xf: Transform3D) -> Transform3D:
 	var s := vehicle.seat(0)
-	var eye := s + EYE
+	var eye := s + vehicle.eyes()
 	# olhando para trás ou para o lado, a cabeça chega para o meio e sai do encosto
 	var turned := _turned()
 	eye.x += clampf(-turned, -1.0, 1.0) * 0.14
 	eye.z -= 0.2 * smoothstep(0.9, 2.4, absf(turned))
-	var local := Basis.from_euler(Vector3(clampf(_look.x, -0.7, 0.4) + EYE_PITCH, turned, 0.0))
-	return Transform3D(xf.basis.orthonormalized() * local, xf * eye)
+	var local := Basis.from_euler(Vector3(clampf(_look.x, -0.7, 0.4) + vehicle.gaze().x, turned, 0.0))
+	return Transform3D(xf.basis.orthonormalized() * Basis(Vector3.BACK, _bank * LEVEL.y) * local, xf * vehicle.tilt() * eye)
 
 
 ## Atrás do carro, com um atraso que faz sentir a curva; numa derrapagem, olha para onde ele vai.
@@ -160,7 +163,8 @@ func _chase(rig: CameraRig, xf: Transform3D, speed: float, delta: float) -> Tran
 		_pivot = target
 	_pivot = Vector3(target.x, Util.damp(_pivot.y, target.y, 9.0, delta), target.z)
 	var yaw := _heading + _look.y + PI * _back
-	var basis := Basis.from_euler(Vector3(float(PITCH[mini(view, 1)]) + _hunt * CHASE_PITCH + _look.x + _slope * 0.7 * cos(_look.y) * (1.0 - 2.0 * _back), yaw, 0.0))
+	var basis := Basis.from_euler(Vector3(float(PITCH[mini(view, 1)]) + _hunt * CHASE_PITCH + _look.x + _slope * 0.7 * cos(_look.y) * (1.0 - 2.0 * _back), yaw,
+		_bank * LEVEL.x * cos(yaw - _heading)))
 	var arm := _distance()
 	var space := rig.get_world_3d().direct_space_state
 	var free := maxf(1.2, arm * rig._sweep(space, _pivot, basis.z * arm) - 0.1)

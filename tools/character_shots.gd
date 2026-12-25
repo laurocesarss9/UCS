@@ -5,6 +5,7 @@ extends Node
 ## Uso: xvfb-run godot --path . res://tools/character_shots.tscn -- <pasta> [id,id,...|todos] [pose]
 ## Variável de ambiente GIRO: gira os corpos (180 = de costas).
 ## "oficio:estivador" (ou "oficio:estivador:7", com a semente da pessoa) no lugar de um id: gente de serviço (Trades).
+## "moto:ventura" ou "moto:7" (a semente de alguém da rua): a pessoa de capacete.
 ## No mundo do jogo (luz do sol, céu e sombras de verdade), todos em fila no ponto de partida:
 ##      xvfb-run godot --path . res://tools/character_shots.tscn -- <pasta> mundo [hora] [clima]
 
@@ -57,6 +58,11 @@ func _ready() -> void:
 
 
 func _look(id: String, i: int) -> Dictionary:
+	if id.begins_with("moto:"):
+		var who := id.trim_prefix("moto:")
+		if not who.is_valid_int():
+			return Appearance.helmeted(Appearance.for_character(who))
+		return Appearance.helmeted(Motorist.look(int(who)), Motorist.helmet(int(who)))
 	if not id.begins_with("oficio:"):
 		return Appearance.for_character(id)
 	var part := id.split(":")

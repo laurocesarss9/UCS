@@ -7,7 +7,7 @@ extends "res://tests/road_test.gd"
 ##
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/custody_test.tscn [-- _viagem _portas ... vezes=N detalhes]
 
-const CASES := ["_viagem", "_portas", "_mesa", "_busca", "_sozinho", "_batida", "_quebrada", "_apoio", "_volta_atras", "_interrompe", "_noticia", "_base", "_hospital"]
+const CASES := ["_viagem", "_portas", "_mesa", "_busca", "_sozinho", "_batida", "_quebrada", "_apoio", "_volta_atras", "_interrompe", "_noticia", "_base", "_hospital", "_de_moto"]
 const Step := CustodyRide.Step
 const CORNER := Vector3(-60.0, 0.0, 110.0)          # calçada na Princesa
 
@@ -651,3 +651,26 @@ func _hospital() -> void:
 	await _report([""])
 	_check(police.last_outcome == "conducao_justa", "com o papel do hospital, o registro deu '%s'" % police.last_outcome)
 	await _check_taken(last)
+
+
+## Numa moto não cabe quem está sob custódia: Ventura só sai nela se o parceiro ficar com a pessoa. A viatura continua
+## sendo o caminho.
+func _de_moto() -> void:
+	await _park(CORNER)
+	_join(false)
+	var n := await _cuffed(player.global_position + Vector3(0.8, 0, 0.8))
+	var bike := Vehicle.create("moto_policia") as Motorcycle
+	bike.setup({"id": "moto_teste", "kind": "moto_policia", "pos": _ground(car.to_global(Vector3(0.6, 0, 6.0))), "yaw": car.rotation.y, "drive": true})
+	world.add_child(bike)
+	await _seconds(0.3)
+	var told := {"text": ""}
+	var on := func(text: String, _k: String) -> void: told.text = text
+	EventBus.notification_requested.connect(on)
+	session.driving.enter(bike)
+	await _seconds(0.3)
+	EventBus.notification_requested.disconnect(on)
+	_check(session.driving.phase == Driving.Phase.ON_FOOT and String(told.text).contains("moto"), "com alguém algemado, saiu de moto (%s)" % told.text)
+	_check(PoliceDirector.patrol_car(bike.global_position, 30.0) == car, "a pessoa iria na moto")
+	_check(bike.find_children("*", "Interactable", true, false).size() == 0 and not bike.has_rear(), "a moto tem porta de trás")
+	_check(await _load() and n.ride == car, "não embarcou na viatura")
+	bike.queue_free()

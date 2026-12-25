@@ -128,6 +128,7 @@ func build_async(map_path: String = MAP_PATH) -> bool:
 	var cast: Array[Dictionary] = []
 	for id in Appearance.story_characters():
 		cast.append(Appearance.for_character(id))
+	cast.append(Appearance.helmeted(Appearance.for_character("ventura")))
 	await HumanoidMesh.prebuild(cast, get_tree())
 	stats.personagens_ms = Time.get_ticks_msec() - t_chars
 

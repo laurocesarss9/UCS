@@ -8,12 +8,13 @@ const STREET := Vector3(-80.0, 0.0, 26.0)          # mão única, larga
 const NARROW := Vector3(-100.0, 0.0, 90.0)         # mão única, com carros estacionados
 
 var traffic: Traffic
-var car: Vehicle                       # a viatura
+var car: Vehicle                       # a viatura ("moto" na linha de comando: uma das motos da base)
 var bot: DriveBot
 var verbose := false
 
 
-## Abre o plantão e roda os casos pedidos na linha de comando (todos, se nenhum). `vezes=N` repete cada um.
+## Abre o plantão e roda os casos pedidos na linha de comando (todos, se nenhum). `vezes=N` repete cada um; `moto` faz
+## Ventura trabalhar de moto.
 func _run_cases(cases: Array) -> void:
 	var args := Array(OS.get_cmdline_user_args())
 	var only: Array = args.filter(func(a: String) -> bool: return a.begins_with("_"))
@@ -31,7 +32,7 @@ func _run_cases(cases: Array) -> void:
 	if from >= 0:
 		seed(from)
 		traffic.rng.seed = from
-	car = session.entities.vehicle(GameSession.SHIFT_CAR)
+	car = session.entities.vehicle("moto_base_1" if "moto" in args else GameSession.SHIFT_CAR)
 	bot = DriveBot.new(session.driving)
 	for test: String in cases:
 		if not only.is_empty() and not only.has(test):
@@ -205,8 +206,9 @@ func _hunt(c: TrafficCar, limit: float) -> Dictionary:
 		if verbose and int(r.t / 5.0) != int((r.t - STEP) / 5.0):
 			print("      %3.0f s: %s a %.0f m, cerco %.2f, ele a %.0f km/h (%s), viatura a %.0f, visto %s" % [r.t, ["fuga", "busca", "parando", "fim"][chase.phase],
 				chase.gap(), chase.pressure, c.v * 3.6, c.why, car.speed * 3.6, chase.is_seen()])
-		if player.ride == null or police.road.accident != null:
-			ends.assign(["atropelou", ""])       # quem joga pararia para socorrer: esta fuga fica por aqui
+		if police.road.accident != null or player.ride == null:
+			# quem joga pararia para socorrer, ou caiu da moto: esta fuga fica por aqui
+			ends.assign(["atropelou" if police.road.accident != null else "caiu", ""])
 			break
 		var now := chase.phase == CarChase.Phase.SEARCH
 		if now and not searching:

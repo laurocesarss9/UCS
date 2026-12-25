@@ -54,6 +54,7 @@ var _late := 0.0
 var _still := 0.0
 var _mic := 0.0                        # segundos que ainda fica com o rádio na mão
 var _regroup := false
+var _by_bike := false                  # ficou porque Ventura saiu de moto
 var _wish := ""                        # o que Ventura pediu na conversa
 
 
@@ -323,7 +324,7 @@ func _is_needed() -> bool:
 ## Vai até Ventura por onde der; perto e com o caminho livre, passa a acompanhar.
 func _catch_up(delta: float) -> void:
 	var car := player.ride
-	if car != null and not _stays():
+	if car != null and not player.is_getting_out() and not _stays():
 		if car.linear_velocity.length() > 1.5:
 			_stay_behind()
 		else:
@@ -412,9 +413,12 @@ func _stays() -> bool:
 	return director.custody != null and not director.custody.ride.is_aboard()
 
 
-## Ventura foi para o volante: ele vai para o banco do carona.
+## Ventura foi para o volante: ele vai para o banco do carona. Numa moto ele não sobe.
 func board(car: Vehicle) -> void:
 	if npc == null or _stays():
+		return
+	if not car.has_seat(SEAT):
+		_see_off()
 		return
 	var near := npc.global_position.distance_to(car.global_position) < PICK_UP
 	if state in [State.JOIN, State.WALK, State.POST, State.ALIGHT, State.CHASE] or state == State.LOST and near:
@@ -558,9 +562,22 @@ func _get_out() -> void:
 # ------------------------------------------------------------------ esquecido
 
 func _stay_behind() -> void:
+	if player.ride != null and not player.ride.has_seat(SEAT):
+		_see_off()
+		return
+	_by_bike = false
 	_enter(State.LOST)
 	talk.say("carro/esqueceu", 20.0, true)
 	talk.miss_ride(npc.global_position)
+
+
+## Ventura saiu de moto: ele fica, e depois chega de carona.
+func _see_off() -> void:
+	if state in [State.BASE, State.HOME, State.LOST, State.LIFT, State.WAIT] or npc.seating != null:
+		return
+	_by_bike = true
+	_enter(State.LOST)
+	talk.say("carro/moto", 60.0, true)
 
 
 ## Esperando onde está: porque Ventura pediu ou porque foi embora sem ele.
@@ -570,11 +587,11 @@ func _wait_there() -> void:
 	var car := player.ride
 	var d := distance()
 	if state == State.LOST:
-		if car != null and car.linear_velocity.length() < 0.7 and npc.global_position.distance_to(car.global_position) < PICK_UP:
+		if car != null and car.has_seat(SEAT) and car.linear_velocity.length() < 0.7 and npc.global_position.distance_to(car.global_position) < PICK_UP:
 			board(car)
 			return
-		if car == null and d < 7.0:
-			talk.say("carro/voltou", 30.0, true)
+		if car == null and d < 7.0 and not player.urgent:
+			talk.say("carro/moto_voltou" if _by_bike else "carro/voltou", 30.0, true)
 			_enter(State.JOIN)
 			return
 	if d > GIVE_UP.x and _t > GIVE_UP.y * (1.0 if state == State.LOST else 6.0) and not _is_seen(npc.global_position):
@@ -589,7 +606,7 @@ func _ride_back() -> void:
 		return
 	_plan_t = 0.5
 	var car := player.ride
-	if car != null and car.linear_velocity.length() > 0.7:
+	if car != null and (car.linear_velocity.length() > 0.7 or not car.has_seat(SEAT)):
 		return
 	var graph := director.layout.ped
 	for k in 6:
@@ -605,7 +622,7 @@ func _ride_back() -> void:
 		npc.place(graph.position(node), player.rotation.y)
 		npc.set_present(true)
 		_enter(State.JOIN)
-		talk.later("carro/carona", 2.5, 15.0)
+		talk.later("carro/moto_carona" if _by_bike else "carro/carona", 2.5, 15.0)
 		return
 
 

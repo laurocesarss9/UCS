@@ -48,6 +48,19 @@
     "carona": [
       "Peguei carona com outra viatura. O motorista também não olha pra trás. Deve ser a geração.",
       "Cheguei. Da próxima vez, espera eu fechar a porta."
+    ],
+    "moto": [
+      "Eu já tive moto. E já tive dois joelhos bons. Vai você, que eu te alcanço.",
+      "Nessa aí só cabe um juízo, novato. Vai na frente. Eu chego de carona.",
+      "Moto? Com este joelho? Me chama no rádio quando chegar."
+    ],
+    "moto_voltou": [
+      "Voltaram os dois inteiros, você e ela. Bom sinal.",
+      "Já de volta? Eu estava começando a gostar do silêncio."
+    ],
+    "moto_carona": [
+      "Cheguei. Quatro rodas, cinto e encosto. Recomendo.",
+      "Peguei carona com a outra patrulha. Eles têm banco. Fica a dica."
     ]
   },
   "pe": {

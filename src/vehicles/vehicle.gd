@@ -812,6 +812,54 @@ func get_interaction_point() -> Vector3:
 	return door_point(0)
 
 
+# ------------------------------------------------------------------ entrar e sair
+
+## O corpo que entra pelo banco `i`, acompanha o veículo e desce.
+func take_seat(i: int, body: Node3D, settled: bool = false) -> Seating:
+	return Seating.new(self, i, body, settled)
+
+
+## Existe lugar para uma pessoa no assento `i`?
+func has_seat(i: int) -> bool:
+	return i < REAR_RIGHT or has_rear()
+
+
+## Por que lado entra quem vai dirigir e está em `_from` (assento de door_point).
+func way_in(_from: Vector3) -> int:
+	return 0
+
+
+## Segundos até: começar a sentar e já dirigir; começar a se levantar e estar de pé, do lado de fora.
+func pace() -> Vector4:
+	return Vector4(0.28, 0.95, 0.32, 0.8)
+
+
+func open_door(i: int) -> void:
+	visual.set_door(visual.door_of(i), true)
+	AudioManager.play_sfx_3d("carro_porta_abre", door_point(i), -4.0)
+
+
+func shut_door(i: int, quiet: bool = false) -> void:
+	visual.set_door(visual.door_of(i), false)
+	if not quiet:
+		AudioManager.play_sfx_3d("carro_porta", door_point(i), -4.0)
+
+
+## Olhos de quem dirige, a partir do quadril.
+func eyes() -> Vector3:
+	return DriveCamera.EYE
+
+
+## Para onde esses olhos olham: inclinação (rad) e abertura (graus).
+func gaze() -> Vector2:
+	return Vector2(DriveCamera.EYE_PITCH, DriveCamera.CABIN_FOV)
+
+
+## Caída no chão, à espera de quem a levante?
+func is_down() -> bool:
+	return false
+
+
 ## Pega de "dirigir" nas duas portas da frente. `available`: (veículo) -> bool.
 func add_handles(available: Callable, on_use: Callable) -> void:
 	for i in 2:

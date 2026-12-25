@@ -6,7 +6,7 @@ extends RefCounted
 ## Campos: skin, hair (short|buzz|curly|bun|long|wrap|bald), hair_color, outfit (tactical|casual|
 ## hoodie|beach|social|dress), top, bottom, shoes, height, build, facial_hair (|mustache|beard),
 ## extras (vest, backpack, cap, cap_flat, belt, radio, glasses, hood, shirt_print, bag; de serviço, com a cor em
-## vest_color, helmet_color e apron_color: hi_vis, helmet, apron). `trade`: o ofício de quem está de serviço (Trades).
+## vest_color, helmet_color e apron_color: hi_vis, helmet, apron; moto_helmet, da cor de helmet_color). `trade`: o ofício de quem está de serviço (Trades).
 
 const SKIN_TONES := ["#F1C9A5", "#E8BE98", "#D9A77E", "#C48A62", "#B07850", "#8D5A3B", "#7A4B2E", "#6B4229", "#4E2E1C", "#3A2216"]
 const GREY_HAIR := ["#9C978F", "#BEB8B0"]
@@ -16,6 +16,7 @@ const HAIR_COLORS := ["#120C08", "#17110C", "#2A1B12", "#4A3020", "#6E4A2A", "#9
 const TOPS := ["#E9E3D2", "#2B2F36", "#C2577A", "#2E6FB5", "#3FA7A0", "#E0A21B", "#B3261E", "#F2F0EA", "#5B7F3A", "#7A4EA3", "#F07A1A", "#1F6E43", "#D9D4C5", "#8BB8D9"]
 const BOTTOMS := ["#2E3A55", "#3B5D8C", "#454B53", "#5C5446", "#1E1F22", "#8A7A62", "#2F4F8A", "#6B6F75"]
 const SHOES := ["#D9D9D9", "#1E1F22", "#3A2A1E", "#5A4636", "#B3261E", "#2E6FB5"]
+const HATS := ["cap", "cap_flat", "hood", "helmet", "moto_helmet"]
 const DEFAULT := {
 	"skin": "#B07850", "hair": "short", "hair_color": "#17110C", "outfit": "casual",
 	"top": "#E9E3D2", "bottom": "#2E3A55", "shoes": "#1E1F22", "height": 1.0, "build": 1.0,
@@ -58,6 +59,14 @@ static func for_character(id: String) -> Dictionary:
 	if c.has("appearance"):
 		a["hero"] = true      # personagem da história: cabeça, mãos e roupa detalhadas
 	return a
+
+
+## A mesma pessoa de capacete de moto, sem o que levava na cabeça. De farda, o capacete é o do grupamento.
+static func helmeted(a: Dictionary, col: String = MotoHelmet.POLICE) -> Dictionary:
+	var out := a.duplicate()
+	out.extras = (a.get("extras", []) as Array).filter(func(x: String) -> bool: return x not in HATS) + ["moto_helmet"]
+	out["helmet_color"] = col
+	return out
 
 
 ## Pedestre aleatório coerente com o bairro (praia → roupa de praia; centro → roupa social).

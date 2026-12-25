@@ -21,8 +21,9 @@
 #      veiculos_*   malha das ruas, entrar e descer, gente de todo tamanho debaixo do teto, robô ao volante, batida,
 #                   estacionados, salvamento;
 #                   gente que sai da frente, atropelamento com e sem socorro, carro parado na calçada
-#      motos        malha em cada nível de detalhe, o descanso, a curva que sai da inclinação, freio, meio-fio, a queda e
-#                   levantar do chão
+#      motos_*      malha em cada nível de detalhe, o descanso, a curva que sai da inclinação, freio, meio-fio, a queda e
+#                   levantar do chão; Ventura nela: montar, descer, cair junto, ser interrompido, rodar a cidade; e o
+#                   trabalho de moto: gente que sai da frente, mandar encostar, perseguir
 #      transito_*   sinais, motoristas que não batem nem furam o vermelho, pedestre que espera a vez;
 #                   batida com e sem fuga, corredor para a sirene, tiro por perto, Ventura na frente;
 #                   quem chegou primeiro ao cruzamento passa primeiro, mesmo sendo um ônibus;
@@ -111,7 +112,11 @@ teste chamados_ajuda         calls mal_subito ronda promessa
 teste veiculos_passeio       vehicle _malha _passeio _tunel
 teste veiculos_uso           vehicle _entrar _descer _tamanhos _batida _estacionados _empurrao _interrompido _salvar
 teste veiculos_gente         vehicle _desvio _contorno _socorro _fuga _assalto _rota
-teste motos                  moto _modelos _descanso _passeio _queda _derrubada
+teste motos_fisica           moto _modelos _descanso _passeio _queda _derrubada
+teste motos_piloto           moto _montar _andando _tombo _interrompida _rota _guardada
+teste motos_gente            vehicle moto _desvio _contorno _socorro _fuga
+teste motos_parada           stop moto _encosta _conversa _desce
+teste motos_fuga             chase moto _foge _a_pe
 teste transito_reacao        traffic _quase _batida _fuga _a_caminho _imprudente _sirene _estreita _cruzamento _vez_do_onibus _fila _apertado _ziper _tiro _atropelado
 teste transito_fluxo         traffic _sinais _fluxo _madrugada _travessia _na_frente
 teste transito_porto         traffic _porto _andares
@@ -127,10 +132,10 @@ teste fuga_avenidas          chase _avenidas
 teste fuga_ruas              chase _ruas
 teste parceiro_anda          partner _anda _morro _embarca _encostado _esquecido _carona _pedidos _tunel
 teste parceiro_trabalha      partner _parada _abordagem _resiste _custodia _corrida _cercou _feridos _confronto
-teste parceiro_fala          partner _conversas _repara _opina _sumico
+teste parceiro_fala          partner _conversas _repara _opina _sumico _de_moto
 teste custodia_viagem        custody _viagem _sozinho _busca _quebrada
 teste custodia_balcao        custody _portas _mesa _batida _apoio _volta_atras _interrompe _noticia
-teste custodia_porto         custody _base _hospital
+teste custodia_porto         custody _base _hospital _de_moto
 teste lugares                places
 teste caminhos               paths
 teste chamados_som           calls som_alto discussao central

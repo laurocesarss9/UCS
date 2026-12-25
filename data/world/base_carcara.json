@@ -1,5 +1,5 @@
 {
-	"_doc": "O que a história pôs no pátio da base do Carcará, além do prédio, do muro e das viaturas (StreetFurniture._base_block): a porta do Depósito de Bens Apreendidos. Metros a partir do centro da quadra: u = leste, v = sul. Ver YardLayout e PlanLayout.",
+	"_doc": "O que há no pátio da base do Carcará, além do prédio, do muro e das viaturas (StreetFurniture._base_block): as motos e a porta do Depósito de Bens Apreendidos. Metros a partir do centro da quadra: u = leste, v = sul. Ver YardLayout e PlanLayout.",
 	"closed": true,
 	"pieces": [
 		{"type": "entry", "id": "deposito", "at": [23, -17], "yaw": 180, "size": [5.4, 1.2], "height": 3.2, "color": "#2A3B52", "text": "DEPÓSITO"},
@@ -7,5 +7,9 @@
 	],
 	"notices": [
 		{"text": "BENS APREENDIDOS · CHAVES E CAUTELAS", "at": [23, -16.92], "h": 3.75, "width": 5.2, "height": 0.36, "bg": "#2A3B52"}
+	],
+	"cars": [
+		{"id": "moto_base_1", "kind": "moto_policia", "color": "#E9ECEF", "at": [-14.0, -11.2], "yaw": 180, "drive": true},
+		{"id": "moto_base_2", "kind": "moto_policia", "color": "#E9ECEF", "at": [-12.0, -11.2], "yaw": 180, "drive": true}
 	]
 }

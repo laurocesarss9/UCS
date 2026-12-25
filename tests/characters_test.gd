@@ -9,7 +9,8 @@ extends Node
 ##      cabelo e boné por fora da pele;
 ##   5. montagem determinística e cache por aparência (rosto diferente = malha diferente);
 ##   6. pedestres aleatórios continuam leves e válidos (ombros e braços mudaram para todos);
-##   7. tempo de montagem dos personagens principais.
+##   7. tempo de montagem dos personagens principais;
+##   8. capacete de moto: cobre a cabeça inteira (nem pele, nem cabelo, nem chapéu por fora do casco), em qualquer pessoa.
 ##
 ## Uso: godot --headless --path . res://tests/characters_test.tscn
 ## Sai com código 0 se tudo estiver certo e 1 se houver falha.
@@ -65,6 +66,8 @@ func _ready() -> void:
 	print("[personagens] %d personagens principais montados e conferidos em %.0f ms (o mais rápido em %.0f ms)" % [
 		heroes.size(), build_ms, fastest])
 	_check(fastest < 400.0, "montagem lenta: %.0f ms no personagem mais rápido" % fastest)
+
+	_helmet_checks(rng, bones)
 
 	# 5: determinismo e cache
 	var v1 := Appearance.for_character("pacheco")
@@ -228,6 +231,42 @@ func _face_checks(m: ArrayMesh, id: String, a: Dictionary, face: Dictionary) -> 
 		_check(hair > 200, "%s: cabelo sem vértices na cabeça (%d)" % [id, hair])
 	if String(a.get("hair", "")) != "bald" or "cap" in extras or "cap_flat" in extras or "hood" in extras:
 		_check(top > FaceSculpt.PROFILE[0][0] + 0.003, "%s: nada cobrindo o alto da cabeça (topo %.3f)" % [id, top])
+
+
+## De capacete, a cabeça inteira fica dentro do casco, e a pessoa continua com o corpo e a roupa dela.
+func _helmet_checks(rng: RandomNumberGenerator, bones: int) -> void:
+	var people: Array[Dictionary] = [Appearance.for_character("ventura"), Appearance.for_character("pacheco")]
+	for i in 12:
+		people.append(Appearance.random(rng, ["praia", "centro", "morro", "porto"][i % 4]))
+	for i in people.size():
+		var a := people[i]
+		var id := "de capacete, pessoa %d (cabelo %s)" % [i, a.get("hair", "")]
+		var on := Appearance.helmeted(a, "#B3282D")
+		_check(Appearance.key(on) != Appearance.key(a), "%s: a mesma chave de cache de quem está sem ele" % id)
+		var m := HumanoidMesh.build(on)
+		_validate(m, id, bones)
+		var arr := m.surface_get_arrays(0)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var col: PackedColorArray = arr[Mesh.ARRAY_COLOR]
+		var out := 0
+		var hair := 0
+		var top := -INF
+		for k in v.size():
+			var p := v[k] - FaceSculpt.C
+			if p.y < -0.1:
+				continue
+			top = maxf(top, p.y)
+			hair += int(absf(col[k].a - HumanoidMesh.K_HAIR) < 0.05)
+			if col[k].a < 0.05:
+				var depth := MotoHelmet.FRONT if p.z < 0.0 else MotoHelmet.BACK
+				var shell := MotoHelmet.at(p.y, atan2(p.x / MotoHelmet.SIDE, -p.z / depth), 0.0) - FaceSculpt.C
+				out += int(Vector2(p.x, p.z).length() > Vector2(shell.x, shell.z).length() + 0.001)
+		_check(out == 0, "%s: %d pontos de pele por fora do casco" % [id, out])
+		_check(hair == 0, "%s: %d pontos de cabelo aparecendo" % [id, hair])
+		_check(top > MotoHelmet.MID + MotoHelmet.UP - 0.01, "%s: o casco não fecha em cima (topo %.3f)" % [id, top])
+		var hats := (on.extras as Array).filter(func(x: String) -> bool: return x in Appearance.HATS)
+		_check(hats == ["moto_helmet"] or hats.is_empty(), "%s: ficou de %s por baixo" % [id, hats])
+	print("[personagens] %d pessoas de capacete conferidas" % people.size())
 
 
 func _verts(m: ArrayMesh) -> int:

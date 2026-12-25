@@ -1,18 +1,23 @@
 class_name Driving
 extends Node
 ## O jogador ao volante: chegar à porta, sentar, dirigir (teclado, controle ou toque), sirene, buzina, câmera e
-## descer num lugar livre. O carro (Vehicle) só recebe os comandos; o corpo de Ventura fica com o Player.
+## descer num lugar livre. O carro (Vehicle) só recebe os comandos; o corpo de Ventura fica com o Player. Na moto, também
+## levantá-la do chão e cair com ela.
 
 signal entered(car: Vehicle)
 signal left(car: Vehicle)
 signal view_changed(label: String)
 
-enum Phase { ON_FOOT, WALKING, BOARDING, DRIVING, STOPPING, LEAVING }
+enum Phase { ON_FOOT, WALKING, BOARDING, DRIVING, STOPPING, LEAVING, LIFTING, THROWN }
 
 const WALK_LIMIT := 2.6              # segundos para chegar à porta; depois disso, senta de onde está
 const EXIT_SPEED := 1.2              # m/s: mais rápido que isso, primeiro freia
 const STOP_LIMIT := 5.0
 const HINT_TIME := 9.0
+const HURT := Vector3(3.0, 1.9, 48.0)      # tombo de moto: sem dano até esta velocidade (m/s), dano por m/s, e o máximo
+const SLIDES := 0.6                  # quem cai segue com esta parte da velocidade que levava...
+const ASIDE := 4.2                   # ... e sai de lado, para não ficar debaixo dela (m/s)
+const BY_THE_BIKE := 14.0            # a esta distância da moto que caiu com ele, Ventura continua de capacete (m)
 
 var player: Player
 var camera_rig: CameraRig
@@ -26,7 +31,8 @@ var autopilot: Dictionary = {}
 var _t := 0.0
 var _steer := 0.0
 var _hints_left := 3
-var _door := -1
+var _heaving := false                # já está erguendo a moto do chão
+var _downed: Vehicle                 # a moto que caiu com ele por último
 var _view := DriveCamera.View.NEAR
 var _in_tunnel := false
 var _lit_by_tunnel := false
@@ -43,7 +49,9 @@ func setup(p: Player, cam: CameraRig, pd: PoliceDirector) -> void:
 		leave()
 		return true
 	EventBus.player_teleported.connect(func(_p: Vector3) -> void: abandon())
-	EventBus.cinematic_started.connect(func(_id: String) -> void: abandon())
+	EventBus.cinematic_started.connect(func(_id: String) -> void:
+		abandon()
+		player.doff_helmet(true))
 	player.died.connect(abandon)
 
 
@@ -75,18 +83,21 @@ func enter(v: Vehicle) -> void:
 	if not can_enter(v):
 		return
 	var no := why_not(v)
+	if v.is_down():
+		_go_lift(v)
+		return
 	if no != "":
 		EventBus.notify(no, "info")
 		return
 	car = v
+	_watch_fall(true)
 	car.driver = player
 	car.set_engine(false)
 	phase = Phase.WALKING
 	_t = 0.0
 	player.set_control(false)
 	police.gunplay.holster(true)
-	_door = car.visual.door_of(0)
-	player.glide_to(car.door_point(0), 2.4)
+	player.glide_to(car.door_point(car.way_in(player.global_position)), 2.4)
 	police.partner.board(car)
 
 
@@ -94,8 +105,8 @@ func enter(v: Vehicle) -> void:
 func start_at_wheel(v: Vehicle, speed: float) -> void:
 	abandon()
 	car = v
+	_watch_fall(true)
 	car.driver = player
-	_door = car.visual.door_of(0)
 	police.gunplay.holster(true)
 	player.sit_in(car, 0, true)
 	camera_rig.drive.view = _view
@@ -108,15 +119,13 @@ func _sit() -> void:
 	phase = Phase.BOARDING
 	_t = 0.0
 	player.glide_to(null)
-	car.visual.set_door(_door, true)
-	AudioManager.play_sfx_3d("carro_porta_abre", car.door_point(0), -4.0)
+	car.open_door(0)
 
 
 func _take_wheel() -> void:
 	phase = Phase.DRIVING
 	_steer = 0.0
-	car.visual.set_door(_door, false)
-	AudioManager.play_sfx_3d("carro_porta", car.door_point(0), -4.0)
+	car.shut_door(0)
 	car.set_engine(true)
 	car.headlights = TimeOfDay.night > 0.35
 	_in_tunnel = false
@@ -143,8 +152,7 @@ func _get_out() -> void:
 	phase = Phase.LEAVING
 	_t = 0.0
 	_let_go()
-	car.visual.set_door(_door, true)
-	AudioManager.play_sfx_3d("carro_porta_abre", car.door_point(0), -4.0)
+	car.open_door(0)
 	player.set_control(false)
 	camera_rig.follow_vehicle(null)
 	police.partner.alight()
@@ -171,14 +179,14 @@ func _step_out() -> void:
 	player.set_control(true)
 	get_tree().create_timer(0.35, false).timeout.connect(func() -> void:
 		if is_instance_valid(v):
-			v.visual.set_door(v.visual.door_of(0), false)
-			AudioManager.play_sfx_3d("carro_porta", v.door_point(0), -4.0))
+			v.shut_door(0))
 	left.emit(v)
 	EventBus.vehicle_left.emit(v.vehicle_id)
 
 
 func _finish() -> void:
 	phase = Phase.ON_FOOT
+	_watch_fall(false)
 	car.handbrake = false
 	car.driver = null
 	camera_rig.follow_vehicle(null)
@@ -190,10 +198,15 @@ func _finish() -> void:
 func abandon() -> void:
 	if phase == Phase.ON_FOOT:
 		return
+	if phase == Phase.THROWN:
+		phase = Phase.ON_FOOT
+		return
 	var v := car
 	_let_go()
 	player.glide_to(null)
-	v.visual.set_door(_door, false)
+	v.shut_door(0, true)
+	if phase == Phase.LIFTING:
+		_drop_hold()
 	if player.ride != null:
 		player.step_out(v.exit_spot(), v.rotation.y)
 	_finish()
@@ -202,10 +215,102 @@ func abandon() -> void:
 	left.emit(v)
 
 
+# ------------------------------------------------------------------ a moto no chão
+
+func _watch_fall(on: bool) -> void:
+	var moto := car as Motorcycle
+	if moto == null or moto.fell.is_connected(_on_fell) == on:
+		return
+	if on:
+		moto.fell.connect(_on_fell)
+	else:
+		moto.fell.disconnect(_on_fell)
+
+
+## Ela foi ao chão: quem estava em cima sai escorregando, se machuca conforme a velocidade e leva um tempo para se levantar.
+func _on_fell(push: Vector3) -> void:
+	if player.ride == null:
+		abandon()                        # ainda não tinha montado
+		return
+	var moto := car as Motorcycle
+	var aside := moto.lift_spot() - moto.global_position
+	_let_go()
+	player.tumble(Vector3(push.x, 0.0, push.z) * SLIDES + Vector3(aside.x, 0.0, aside.z).normalized() * ASIDE)
+	_finish()
+	_downed = moto
+	phase = Phase.THROWN
+	player.set_control(false)
+	Input.start_joy_vibration(0, 0.6, 1.0, 0.35)
+	left.emit(moto)
+	EventBus.vehicle_left.emit(moto.vehicle_id)
+	var hurt := clampf((push.length() - HURT.x) * HURT.y, 0.0, HURT.z)
+	if hurt > 0.0:
+		player.damage(hurt, "queda de moto")
+
+
+## Moto no chão: antes de montar, é preciso erguê-la.
+func _go_lift(v: Vehicle) -> void:
+	car = v
+	phase = Phase.LIFTING
+	_heaving = false
+	_t = 0.0
+	player.set_control(false)
+	police.gunplay.holster(true)
+	player.glide_to((car as Motorcycle).lift_spot(), 2.4)
+
+
+func _lift() -> void:
+	var moto := car as Motorcycle
+	if not _heaving:
+		if player.is_gliding() and _t < WALK_LIMIT:
+			return
+		_heaving = true
+		_t = 0.0
+		player.glide_to(moto.lift_spot(true), 0.5)
+		moto.lift()
+	player.face_towards(moto.global_position)
+	var rig := player.rig
+	rig.effort = smoothstep(0.0, 1.0, _t / Motorcycle.LIFT.y)
+	rig.pose = "heave" if _t < Motorcycle.LIFT.y else "idle"
+	rig.reach = {}
+	if _t < Motorcycle.LIFT.y:
+		var to := rig.global_transform.affine_inverse()
+		var grips := moto.lift_grips()
+		for k in 2:
+			var p := to * grips[k]
+			rig.reach["mao_e" if p.x < (to * grips[1 - k]).x else "mao_d"] = p
+	if _t >= Motorcycle.LIFT.x and not moto.is_lifting():
+		player.glide_to(null)
+		_drop_hold()
+		_finish()
+		player.set_control(true)
+
+
+func _drop_hold() -> void:
+	player.rig.pose = "idle"
+	player.rig.reach = {}
+
+
+## Depois de um tombo ele segue de capacete, que logo volta a montar. Indo embora dali ou parando para conversar, tira.
+func _mind_helmet() -> void:
+	if not player.rig.has_helmet():
+		return
+	if DialogueManager.is_active():
+		player.doff_helmet(true)
+	elif not is_instance_valid(_downed) or not _downed.visible or player.global_position.distance_to(_downed.global_position) > BY_THE_BIKE:
+		player.doff_helmet()
+
+
 # ------------------------------------------------------------------ ciclo
 
 func _physics_process(delta: float) -> void:
 	if phase == Phase.ON_FOOT:
+		_mind_helmet()
+		return
+	if phase == Phase.THROWN:
+		if not player.is_tumbling():
+			phase = Phase.ON_FOOT
+			player.set_control(true)
 		return
 	if car == null or not is_instance_valid(car):
 		phase = Phase.ON_FOOT
@@ -216,11 +321,11 @@ func _physics_process(delta: float) -> void:
 			if not player.is_gliding() or _t > WALK_LIMIT:
 				_sit()
 		Phase.BOARDING:
-			if _t >= 0.28 and player.ride == null:
+			if _due(car.pace().x) and player.ride == null:
 				player.sit_in(car, 0)
 				camera_rig.drive.view = _view
 				camera_rig.follow_vehicle(car)
-			if _t >= 0.95:
+			if _due(car.pace().y):
 				_take_wheel()
 		Phase.DRIVING:
 			if car.locked != "":
@@ -235,10 +340,17 @@ func _physics_process(delta: float) -> void:
 			if absf(car.speed) < EXIT_SPEED or _t > STOP_LIMIT:
 				_get_out()
 		Phase.LEAVING:
-			if _t >= 0.32 and player.ride != null and not player.is_getting_out():
+			if _due(car.pace().z) and player.ride != null and not player.is_getting_out():
 				player.get_out(car.exit_spot())
-			if _t >= 0.8:
+			if _due(car.pace().w):
 				_step_out()
+		Phase.LIFTING:
+			_lift()
+
+
+## Passou o momento `at` desta fase? (Vehicle.pace vem em precisão simples: 0,8 chega como 0,80000001)
+func _due(at: float) -> bool:
+	return _t >= at - 0.0001
 
 
 ## O que aparece de quem dirige: tudo, visto de fora; de dentro, só o corpo (os braços no volante), e nada ao
@@ -314,6 +426,8 @@ func _tunnel_lights() -> void:
 
 ## Batida: quem dirige também sente.
 func _on_crashed(strength: float, _point: Vector3, _other: Node) -> void:
+	if not is_driving():
+		return                             # caiu da moto com ela: o tombo já conta
 	if strength > 8.0:
 		player.damage((strength - 8.0) * 2.4, "batida")
 	Input.start_joy_vibration(0, clampf(strength / 14.0, 0.1, 0.7), clampf(strength / 9.0, 0.2, 1.0), 0.22)

@@ -4,6 +4,7 @@ extends "res://tests/game_test.gd"
 ## passeio pela cidade com um robô ao volante, batidas, carros estacionados que acordam com o choque, e o salvamento.
 ##
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/vehicle_test.tscn [-- _malha _passeio ... vezes=N]
+## Com `moto`, a viatura é uma das motos da base: vale para o que não depende de portas (_desvio, _contorno, _socorro, _fuga).
 
 const CASES := ["_malha", "_entrar", "_descer", "_tamanhos", "_passeio", "_batida", "_estacionados", "_empurrao", "_interrompido", "_salvar",
 	"_desvio", "_contorno", "_socorro", "_fuga", "_assalto", "_rota", "_tunel"]
@@ -24,7 +25,7 @@ func _ready() -> void:
 	if not await _start_shift(15.0):
 		return
 	driving = session.driving
-	car = session.entities.vehicle(GameSession.SHIFT_CAR)
+	car = session.entities.vehicle("moto_base_1" if "moto" in OS.get_cmdline_user_args() else GameSession.SHIFT_CAR)
 	session.traffic.enabled = false            # o trânsito tem teste próprio (traffic_test); aqui a rua é só da viatura
 	session.traffic.restart()
 	for k in times:

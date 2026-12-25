@@ -14,11 +14,12 @@ const BLEND_RATE := 9.0
 const UPPER_POSES := ["arms_crossed", "phone", "hands_up", "cuffed", "resist", "talk", "point", "radio", "umbrella",
 	"halt", "hands_head", "palms", "film", "search", "cuffing", "peek", "grab", "bandage", "carry", "carry_reach", "window", "work", "wristwatch", "hug"]
 const FULL_POSES := ["sit", "sit_floor", "kneel", "tend", "dance", "tired", "cower", "wounded", "sit_cuffed", "stunned",
-	"drive", "ride", "ride_cuffed"]
+	"drive", "ride", "ride_cuffed", "pilot", "heave", "tumble"]
 const ARM_LAYERS := ["armed", "aim", "aim_one", "ready_high", "reload"]
 const DANCE_TEMPO := 2.1          # batidas por segundo (126 bpm, o tempo da música das festas)
 const SEATED_DROP := 0.99         # quanto o alto da cabeça baixa de pé para sentado, contado do quadril (m)
 const EYES_ONLY := Vector2(0.13, 0.07)   # desvio (lado, altura) que os olhos resolvem sem a cabeça
+const HIP := 0.98                 # altura do quadril de quem está de pé
 
 var skeleton: Skeleton3D
 var mesh_instance: MeshInstance3D
@@ -55,6 +56,11 @@ var strafe := Vector2(0, 1)       # direção do passo em relação ao corpo: x 
 var lean := 0.0                   # tronco inclinado para o lado (espiar por uma quina): − esquerda
 var bow := 0.4                    # pose "window": quanto se curva para falar pela janela de um carro (rad)
 var reach: Dictionary = {}        # membro (LimbReach.LIMBS) → ponto que ele alcança, no espaço do boneco
+var bends: Dictionary = {}        # membro → para onde o joelho ou o cotovelo aponta (vazio: o costume)
+var perch := HIP                  # pose "pilot": altura do quadril, montado numa moto (Saddle)
+var tuck := 0.0                   # ... quanto se inclina sobre o tanque (rad)
+var roll := 0.0                   # ... e quanto a moto está deitada (rad): a cabeça segue o horizonte e a curva
+var effort := 0.0                 # pose "heave": 0 agachado, pegando o peso; 1 com ele erguido
 var slouch := 0.0                 # sentado num carro baixo para o seu tamanho: 1 = escorregado no banco (ver Seating)
 
 var _phase := 0.0
@@ -78,6 +84,8 @@ var _flinch := Vector2.ZERO       # tranco no tronco (levou um tiro, um esbarrã
 var _back_text: Label3D
 var _chat_timer := 1.0            # pose "talk": conversa de fundo, sem texto
 var _limbs := LimbReach.new()
+var _helmeted := false
+var _spare: Node3D                # o capacete fora da cabeça, nas mãos
 
 
 func setup(a: Dictionary) -> void:
@@ -101,8 +109,45 @@ func setup(a: Dictionary) -> void:
 		_add_back_text("POLÍCIA")
 
 
+## Põe ou tira o capacete de moto. `appearance` continua a de sempre.
+func wear_helmet(on: bool, col: String = MotoHelmet.POLICE) -> void:
+	if on == _helmeted:
+		return
+	_helmeted = on
+	mesh_instance.mesh = HumanoidMesh.get_mesh(Appearance.helmeted(appearance, col) if on else appearance)
+
+
+func has_helmet() -> bool:
+	return _helmeted
+
+
+## O capacete nas mãos, em `at` (espaço do boneco; Transform3D). Sem `at`, some.
+func hold_helmet(at: Variant = null, col: String = MotoHelmet.POLICE) -> void:
+	if _spare != null:
+		_spare.visible = at != null
+	elif at != null:
+		_spare = MotoHelmet.prop(MotoHelmet.colors(Appearance.helmeted(appearance, col)))
+		add_child(_spare)
+	if at != null:
+		_spare.transform = at
+
+
+func is_holding_helmet() -> bool:
+	return _spare != null and _spare.visible
+
+
+## Onde o capacete fica quando está na cabeça (espaço do boneco).
+func helmet_place() -> Transform3D:
+	var head := skeleton.get_bone_global_pose(HumanoidMesh.HEAD) * skeleton.get_bone_global_rest(HumanoidMesh.HEAD).affine_inverse()
+	return skeleton.transform * head.orthonormalized() * Transform3D(Basis.IDENTITY, FaceSculpt.C + Vector3(0.0, MotoHelmet.MID, 0.0))
+
+
 ## Troca a aparência mantendo o esqueleto (reuso de pedestres no pool da multidão).
 func set_appearance(a: Dictionary) -> void:
+	_helmeted = false
+	if _spare != null:
+		_spare.queue_free()
+		_spare = null
 	appearance = a
 	mesh_instance.mesh = HumanoidMesh.get_mesh(a)
 	scale = Vector3.ONE * float(a.get("height", 1.0))
@@ -239,7 +284,7 @@ func _animate(dt: float) -> void:
 		skeleton.set_bone_pose_rotation(i, _current[i])
 	skeleton.set_bone_pose_position(HumanoidMesh.HIPS, _hips_pos)
 	if not reach.is_empty() or not _limbs.is_idle():
-		_limbs.apply(skeleton, reach, dt)
+		_limbs.apply(skeleton, reach, dt, bends)
 	if update_interval == 1 and mesh_instance.visible:
 		_animate_face(dt)
 	else:
@@ -543,6 +588,42 @@ func _pose_target(p: String, breathe: float) -> Dictionary:
 				out[HumanoidMesh.SPINE] = _q(-0.1 + breathe)
 				out[HumanoidMesh.HEAD] = _q(-0.2)
 			return out
+		"pilot":
+			# montado numa moto: mãos e pés são do LimbReach; o tronco se inclina sobre o tanque (`tuck`) e a cabeça fica de pé
+			# quando a moto deita (`roll`), olhando para a saída da curva
+			return {
+				-1: Vector3(0, perch, 0),
+				HumanoidMesh.HIPS: _q(-0.35 * tuck),
+				HumanoidMesh.ULEG_L: _q(1.3, 0, -0.25), HumanoidMesh.LLEG_L: _q(-1.55), HumanoidMesh.FOOT_L: _q(0.25),
+				HumanoidMesh.ULEG_R: _q(1.3, 0, 0.25), HumanoidMesh.LLEG_R: _q(-1.55), HumanoidMesh.FOOT_R: _q(0.25),
+				HumanoidMesh.UARM_L: _q(0.85, 0.0, -0.2), HumanoidMesh.LARM_L: _q(0.45, 0.0, 0.15),
+				HumanoidMesh.UARM_R: _q(0.85, 0.0, 0.2), HumanoidMesh.LARM_R: _q(0.45, 0.0, -0.15),
+				HumanoidMesh.SPINE: _q(-0.4 * tuck + breathe * 0.5, roll * 0.08, -roll * 0.1), HumanoidMesh.CHEST: _q(-0.25 * tuck, roll * 0.1, -roll * 0.1),
+				HumanoidMesh.NECK: _q(0.4 * tuck, roll * 0.2, -roll * 0.2), HumanoidMesh.HEAD: _q(0.45 * tuck, roll * 0.25, -roll * 0.25),
+			}
+		"heave":
+			# erguendo um peso do chão com as pernas: agacha, pega (`reach`) e vem subindo
+			var low := 1.0 - effort
+			return {
+				-1: Vector3(0, HIP - 0.42 * low, 0.14 * low),
+				HumanoidMesh.HIPS: _q(-0.2 * low),
+				HumanoidMesh.ULEG_L: _q(1.35 * low + 0.12, 0, -0.16 * low), HumanoidMesh.LLEG_L: _q(-1.75 * low - 0.1), HumanoidMesh.FOOT_L: _q(0.6 * low),
+				HumanoidMesh.ULEG_R: _q(1.2 * low - 0.1, 0, 0.16 * low), HumanoidMesh.LLEG_R: _q(-1.8 * low - 0.05), HumanoidMesh.FOOT_R: _q(0.8 * low + 0.15),
+				HumanoidMesh.SPINE: _q(-0.55 * low - 0.1), HumanoidMesh.CHEST: _q(-0.2 * low), HumanoidMesh.HEAD: _q(0.3 * low - 0.1),
+				HumanoidMesh.UARM_L: _q(0.9, 0.0, -0.1), HumanoidMesh.LARM_L: _q(0.3),
+				HumanoidMesh.UARM_R: _q(0.9, 0.0, 0.1), HumanoidMesh.LARM_R: _q(0.3),
+			}
+		"tumble":
+			# no chão, de lado, encolhido, os braços na frente do rosto: quem acabou de cair e ainda escorrega
+			return {
+				-1: Vector3(0, 0.17, 0.0),
+				HumanoidMesh.HIPS: _q(0.0, 0.0, 1.35),
+				HumanoidMesh.ULEG_L: _q(0.75, 0, 0.0), HumanoidMesh.LLEG_L: _q(-1.1), HumanoidMesh.FOOT_L: _q(-0.2),
+				HumanoidMesh.ULEG_R: _q(0.35, 0, 0.12), HumanoidMesh.LLEG_R: _q(-0.75), HumanoidMesh.FOOT_R: _q(-0.2),
+				HumanoidMesh.SPINE: _q(-0.28, 0.0, -0.1), HumanoidMesh.CHEST: _q(-0.18, 0.0, -0.1), HumanoidMesh.HEAD: _q(-0.1, 0.0, -0.15),
+				HumanoidMesh.UARM_L: _q(1.35, 0.0, 0.1), HumanoidMesh.LARM_L: _q(1.2, 0.0, 0.3),
+				HumanoidMesh.UARM_R: _q(1.05, 0.0, 0.2), HumanoidMesh.LARM_R: _q(1.3, 0.0, -0.2),
+			}
 		"sit_floor":
 			return {
 				-1: Vector3(0, 0.16, 0.05),

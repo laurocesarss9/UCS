@@ -271,7 +271,9 @@ func why_not_drive(car: Vehicle) -> String:
 		return "" if car == ride.car else "%s está na outra viatura." % person.first_name
 	if ride.is_busy():
 		return "Espere %s sentar." % person.first_name
-	return "" if director.partner.covers(npc) else "Ponha %s no banco de trás antes de sair." % person.first_name
+	if director.partner.covers(npc):
+		return ""
+	return ("Ponha %s no banco de trás antes de sair." if car.has_rear() else "Com %s sob custódia, não dá para sair de moto.") % person.first_name
 
 
 func _on_boarded() -> void:

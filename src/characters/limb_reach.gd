@@ -1,7 +1,8 @@
 class_name LimbReach
 extends RefCounted
 ## Braços e pernas que alcançam um ponto: dobra em dois segmentos resolvida por geometria, por cima da pose
-## (mãos no volante, pés nos pedais). Os alvos ficam no espaço do esqueleto e valem para o punho e o tornozelo.
+## (mãos no volante, pés nos pedais). Os alvos ficam no espaço do esqueleto e valem para o punho e o tornozelo; um alvo
+## Transform3D também vira a mão ou o pé.
 
 ## membro → [osso de cima, osso de baixo, ponta, para onde a junta aponta (no espaço do pai), lado da dobra]
 const LIMBS := {
@@ -14,14 +15,16 @@ const RATE := 5.0
 
 var _weight: Dictionary = {}          # membro → 0 a 1
 var _last: Dictionary = {}            # último alvo, para soltar sem tranco
+var _poles: Dictionary = {}           # para onde a junta aponta, se não for o costume
 
 
 func is_idle() -> bool:
 	return _weight.is_empty()
 
 
-## Aplica os alvos (membro → Vector3) sobre a pose já assentada no esqueleto.
-func apply(sk: Skeleton3D, targets: Dictionary, dt: float) -> void:
+## Aplica os alvos (membro → Vector3 ou Transform3D) sobre a pose já assentada no esqueleto. `poles`: membro → para onde
+## o joelho ou o cotovelo aponta, no lugar do que está em LIMBS.
+func apply(sk: Skeleton3D, targets: Dictionary, dt: float, poles: Dictionary = {}) -> void:
 	for limb: String in LIMBS:
 		var on := targets.has(limb)
 		if not on and not _weight.has(limb):
@@ -32,12 +35,22 @@ func apply(sk: Skeleton3D, targets: Dictionary, dt: float) -> void:
 		if w <= 0.0 and not on:
 			_weight.erase(limb)
 			_last.erase(limb)
+			_poles.erase(limb)
 			continue
 		_weight[limb] = w
-		_bend(sk, LIMBS[limb], _last[limb], w)
+		if poles.has(limb) or _poles.has(limb):
+			var was: Vector3 = _poles.get(limb, LIMBS[limb][3])
+			_poles[limb] = was.lerp(poles.get(limb, LIMBS[limb][3]) if on else was, 1.0 - exp(-10.0 * dt))
+		var to: Variant = _last[limb]
+		var point: Vector3 = to.origin if to is Transform3D else to
+		_bend(sk, LIMBS[limb], point, w, _poles.get(limb, LIMBS[limb][3]))
+		if to is Transform3D:
+			var tip: int = LIMBS[limb][2]
+			var held := sk.get_bone_global_pose(LIMBS[limb][1]).basis.orthonormalized().inverse() * (to as Transform3D).basis.orthonormalized()
+			sk.set_bone_pose_rotation(tip, sk.get_bone_pose_rotation(tip).slerp(held.get_rotation_quaternion(), w))
 
 
-static func _bend(sk: Skeleton3D, limb: Array, target: Vector3, weight: float) -> void:
+static func _bend(sk: Skeleton3D, limb: Array, target: Vector3, weight: float, toward: Vector3) -> void:
 	var upper: int = limb[0]
 	var lower: int = limb[1]
 	var tip: int = limb[2]
@@ -48,7 +61,7 @@ static func _bend(sk: Skeleton3D, limb: Array, target: Vector3, weight: float) -
 	var way := target - root
 	var dist := clampf(way.length(), absf(l1 - l2) + 0.02, l1 + l2 - 0.004)
 	var dir := way.normalized()
-	var pole: Vector3 = (parent.basis * (limb[3] as Vector3)).slide(dir).normalized()
+	var pole: Vector3 = (parent.basis * toward).slide(dir).normalized()
 	var a := acos(clampf((l1 * l1 + dist * dist - l2 * l2) / (2.0 * l1 * dist), -1.0, 1.0))
 	var up := dir * cos(a) + pole * sin(a)
 	var joint := root + up * l1

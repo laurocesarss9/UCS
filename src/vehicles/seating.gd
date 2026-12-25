@@ -16,7 +16,7 @@ var limbs: Dictionary = {}             # membro (LimbReach) → ponto no espaço
 
 var time: float:                       # quanto leva para sentar ou levantar (s)
 	get:
-		return REAR_MOVE if _is_rear() else MOVE
+		return _takes()
 
 var _from := Transform3D.IDENTITY      # de onde veio (ou para onde vai) o corpo, no espaço do carro
 var _k := 0.0                          # 0 fora do carro, 1 sentado
@@ -70,6 +70,10 @@ func step(body: Node3D, rig: HumanoidRig, delta: float) -> void:
 	rig.reach = {} if leaving or _k < (0.85 if _is_rear() else 0.5) else _reach(s, rig.scale.y)
 
 
+func _takes() -> float:
+	return REAR_MOVE if _is_rear() else MOVE
+
+
 func _is_rear() -> bool:
 	return seat >= Vehicle.REAR_RIGHT
 
@@ -99,3 +103,6 @@ static func stand(rig: HumanoidRig) -> void:
 	rig.position = Vector3.ZERO
 	rig.pose = "idle"
 	rig.reach = {}
+	rig.bends = {}
+	rig.wear_helmet(false)
+	rig.hold_helmet()

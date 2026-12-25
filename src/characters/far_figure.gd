@@ -79,7 +79,7 @@ static func palette_row(a: Dictionary) -> PackedColorArray:
 	if "cap" in extras or "cap_flat" in extras or "hood" in extras:
 		hair = _k(a.top, HumanoidMesh.K_FABRIC)
 		hair = Color(hair.r * 0.9, hair.g * 0.9, hair.b * 0.9, HumanoidMesh.K_FABRIC)
-	if "helmet" in extras:
+	if "helmet" in extras or "moto_helmet" in extras:
 		hair = _k(a.helmet_color, HumanoidMesh.K_LEATHER)
 	var row := PackedColorArray()
 	row.resize(PALETTE_SLOTS)

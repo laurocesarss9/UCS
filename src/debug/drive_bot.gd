@@ -16,6 +16,7 @@ const PASS := 14.0                      # quanto o desvio tem de estar livre à 
 const PASSING := 4.5                    # a que velocidade passa ao lado de quem está parado (m/s)
 const GIVE_UP := 2.5                    # encostado em alguma coisa, ou sem brecha, por mais que isto (s): dá ré
 const BACK := 1.7                       # por quanto tempo (s)
+const LEAN := 0.32                      # moto: quanto ela leva para deitar, e só então virar (s)
 const PATIENCE := 40.0                  # atrás de quem só espera a vez dele, antes de procurar por onde passar (s)
 
 var driving: Driving
@@ -129,10 +130,11 @@ func tick(delta: float) -> void:
 		prev = d.normalized()
 		if bend > 0.02:
 			limit = minf(limit, sqrt(grip / bend + run * 6.0))
+	var bends := limit if car is Motorcycle else INF       # atrás de alguém, o carro derrapa e segue; a moto cairia
 	var left := _flat(path[path.size() - 1] - p)
 	limit = minf(limit, sqrt(maxf(left - 2.0, 0.0) * 5.0) + 0.6)
 	if _leader != null:
-		limit = minf(cruise, maxf(_leader.v + (left - _gap - car.dims.z * 0.5) * 0.7, 0.0))
+		limit = minf(minf(cruise, maxf(_leader.v + (left - _gap - car.dims.z * 0.5) * 0.7, 0.0)), bends)
 	if wait.is_valid() and wait.call():
 		limit = 0.0
 	if careful:
@@ -148,8 +150,10 @@ func tick(delta: float) -> void:
 		limit = minf(limit, _for_people(car))
 	if _leader == null and _i >= path.size() - 2 and left < 3.5:
 		done = true
+	if car is Motorcycle:
+		limit = minf(limit, 3.0 + cruise / (1.0 + _astray(p)))       # fora da linha, volta para ela com calma
 	var to := car.global_transform.affine_inverse() * aim
-	var steer := clampf(atan2(to.x, -to.z) * 2.6, -1.0, 1.0)
+	var steer := _steer_bike(car as Motorcycle) if car is Motorcycle else clampf(atan2(to.x, -to.z) * 2.6, -1.0, 1.0)
 	var accel := clampf((limit - v) * 0.45, -1.0, 1.0)
 	if limit < 0.3 and v < 0.4:
 		accel = 0.0
@@ -158,6 +162,23 @@ func tick(delta: float) -> void:
 		driving.autopilot = {"accel": -0.6, "steer": -signf(steer) * 0.7, "handbrake": false}
 		return
 	driving.autopilot = {"accel": accel, "steer": steer, "handbrake": limit < 0.3 and v < 0.6}
+
+
+## A que distância do caminho está (m).
+func _astray(p: Vector3) -> float:
+	var out := INF
+	for k in range(maxi(_i - 1, 0), mini(_i + 2, path.size() - 1)):
+		out = minf(out, _flat(Geometry3D.get_closest_point_to_segment(p, path[k] + _right(k) * _shift, path[k + 1] + _right(k) * _shift) - p))
+	return out
+
+
+## Mira a partir de onde a moto vai estar quando tiver deitado, e pede a curva que leva dali até o caminho.
+func _steer_bike(bike: Motorcycle) -> float:
+	var v := maxf(bike.speed, 0.0)
+	var soon := LEAN * smoothstep(3.0, 8.0, v)          # devagar quem manda é o guidão, sem demora
+	var there := Transform3D(bike.global_basis.rotated(Vector3.UP, bike.angular_velocity.y * soon), bike.global_position + bike.linear_velocity * soon)
+	var to := there.affine_inverse() * _ahead(2.2 + v * (0.42 + soon))
+	return clampf(2.0 * to.x / maxf(to.x * to.x + to.z * to.z, 1.0) / bike.tightest(), -1.0, 1.0)
 
 
 ## Encostou em alguma coisa parada: um pouco de ré, virando para o outro lado, e tenta de novo.

@@ -23,6 +23,9 @@ const MAX_HEALTH := 100.0
 const MAX_STAMINA := 100.0
 const FALL_DAMAGE_SPEED := 11.0
 const VOID_Y := -12.0             # mais baixo que isto só atravessando o mapa: volta ao último chão firme
+const TUMBLE := Vector3(1.0, 3.5, 0.95)    # caiu da moto: o menos e o mais que fica no chão, e quanto leva para se levantar (s)
+const SCRAPE := 7.5               # quanto o chão segura quem escorrega (m/s²)
+const DOFF := Vector2(0.25, 0.65)      # tirar o capacete andando: quando ele sai da cabeça, e quando acaba (s)
 const BODY_MASK := 4 | Vehicle.MASK    # pessoas, cenário, veículos e objetos
 
 var rig: HumanoidRig
@@ -64,6 +67,10 @@ var _gesture_timer := 0.0
 var _glide: Variant = null           # ponto para onde a cena leva o jogador (abordagem, socorro)
 var _glide_speed := 1.4
 var _seating: Seating = null         # no banco de um carro
+var _tumble := -1.0                  # segundos desde que caiu da moto (−1: não caiu)
+var _rise := 0.0                     # ... e desde que começou a se levantar
+var _fell_with: Vehicle              # ... da moto que caiu com ele
+var _doff := -1.0                    # segundos do gesto de tirar o capacete (−1: nenhum)
 
 
 func _ready() -> void:
@@ -117,6 +124,9 @@ func put(pos: Vector3, yaw: float) -> void:
 	slowed = false
 	_stagger = 0.0
 	cover.leave()
+	if is_tumbling():
+		_get_up()
+	doff_helmet(true)
 	if camera_rig != null:
 		camera_rig.snap_behind(yaw)
 
@@ -194,7 +204,7 @@ func cover_near() -> Dictionary:
 ## Senta no banco `seat` do veículo: daqui em diante o corpo acompanha o carro.
 ## `settled`: já estava lá dentro, não precisa entrar.
 func sit_in(car: Vehicle, seat: int, settled: bool = false) -> void:
-	_seating = Seating.new(car, seat, self, settled)
+	_seating = car.take_seat(seat, self, settled)
 	cover.leave()
 	crouching = false
 	sprinting = false
@@ -226,6 +236,85 @@ func step_out(spot: Vector3, yaw: float) -> void:
 	_max_fall_speed = 0.0
 
 
+## Cai da moto de onde está e sai escorregando com a velocidade `push`.
+func tumble(push: Vector3) -> void:
+	var bike := ride
+	var helmet := rig.has_helmet()
+	step_out(Vector3(global_position.x, bike.global_position.y, global_position.z), rotation.y)
+	rig.wear_helmet(helmet)
+	rig.pose = "tumble"
+	velocity = Vector3(push.x, 1.4, push.z)
+	_tumble = 0.0
+	_rise = 0.0
+	_fell_with = bike
+	if bike != null:
+		add_collision_exception_with(bike)
+
+
+func is_tumbling() -> bool:
+	return _tumble >= 0.0
+
+
+## No chão: escorrega, para, junta as pernas e se levanta. Continua de capacete (Driving diz quando tirar).
+func _tumble_on(delta: float) -> void:
+	_tumble += delta
+	var on_floor := is_on_floor()
+	var flat := Vector3(velocity.x, 0.0, velocity.z).move_toward(Vector3.ZERO, SCRAPE * delta if on_floor else 0.0)
+	velocity = Vector3(flat.x, velocity.y - GRAVITY * delta, flat.z)
+	if not on_floor:
+		_max_fall_speed = maxf(_max_fall_speed, -velocity.y)
+	move_and_slide()
+	_land_check(delta)
+	_update_stamina(delta)
+	rig.speed = 0.0
+	rig.airborne = false
+	rig.crouch = 0.0
+	if health > 0.0 and (_tumble > TUMBLE.x and flat.length() < 0.8 and on_floor or _tumble > TUMBLE.y):
+		_rise += delta
+	rig.effort = smoothstep(0.3, 1.0, _rise / TUMBLE.z)
+	rig.pose = "tumble" if _rise <= 0.0 else "heave"
+	if _rise >= TUMBLE.z:
+		_get_up()
+
+
+func _get_up() -> void:
+	_tumble = -1.0
+	rig.pose = "idle"
+	if is_instance_valid(_fell_with):
+		remove_collision_exception_with(_fell_with)
+	_fell_with = null
+
+
+## Tira o capacete sem parar de andar, e o prende no cinto. `now`: sem o gesto (corte de câmera, mudança de lugar).
+func doff_helmet(now: bool = false) -> void:
+	if now and (_doff >= 0.0 or rig.has_helmet()):
+		_doff = -1.0
+		rig.wear_helmet(false)
+		rig.hold_helmet()
+		rig.reach = {}
+	elif rig.has_helmet() and _doff < 0.0:
+		_doff = 0.0
+
+
+func _take_it_off(delta: float) -> void:
+	_doff += delta
+	var worn := rig.helmet_place()
+	var at := worn.origin
+	if _doff >= DOFF.x:
+		if rig.has_helmet():
+			rig.wear_helmet(false)
+			AudioManager.play_sfx_3d("capacete", head_position(), -9.0, 1.12, 14.0)
+		var k := smoothstep(DOFF.x, DOFF.y, _doff)
+		var front := worn.origin + Vector3(0.0, 0.1, -0.34)
+		at = worn.origin.lerp(front, k).lerp(front.lerp(Vector3(-0.26, 1.02, -0.12), k), k)
+		rig.hold_helmet(Transform3D(worn.basis, at))
+	rig.reach = Saddle.palms(at)
+	if _doff >= DOFF.y:
+		_doff = -1.0
+		rig.hold_helmet()
+		rig.reach = {}
+
+
 func _ride_along(delta: float) -> void:
 	_seating.step(self, rig, delta)
 	velocity = ride.linear_velocity
@@ -239,6 +328,9 @@ func head_position() -> Vector3:
 func _physics_process(delta: float) -> void:
 	if ride != null:
 		_ride_along(delta)
+		return
+	if is_tumbling():
+		_tumble_on(delta)
 		return
 	var input := Vector2.ZERO
 	if use_input_override:
@@ -341,6 +433,8 @@ func _physics_process(delta: float) -> void:
 	rig.airborne = not is_on_floor() and _max_fall_speed > 1.5
 	_visual_offset = move_toward(_visual_offset, 0.0, delta * 2.2)
 	rig.position.y = -_visual_offset
+	if _doff >= 0.0:
+		_take_it_off(delta)
 
 
 func _glide_velocity(delta: float) -> Vector3:

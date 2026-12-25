@@ -75,6 +75,13 @@ static func face_of(a: Dictionary) -> Dictionary:
 
 static func _hero(w: HumanoidMesh.W, a: Dictionary, skin: Color, hair: Color) -> void:
 	var f := FaceSculpt.params(a)
+	if "moto_helmet" in (a.get("extras", []) as Array):
+		# por dentro do capacete só o pescoço aparece: o rosto leve basta
+		var plain := FaceSculpt.surface(f, FaceSculpt.CROWD)
+		_skin(w, plain, _masks(plain, f), skin, float(f.fem))
+		var paint := MotoHelmet.colors(a)
+		MotoHelmet.build(w, paint[0], paint[1], paint[2], FaceSculpt.HERO)
+		return
 	var s := FaceSculpt.surface(f, FaceSculpt.HERO)
 	var extras: Array = a.get("extras", [])
 	var style := _hair_of(a)
@@ -190,6 +197,10 @@ static func _dress(w: HumanoidMesh.W, kit: Kit, a: Dictionary, skin: Color, hair
 	for i in masks.size():
 		cols[i] = plain if masks[i] == Vector4.ZERO else FaceSculpt.tint(skin, masks[i], fem)
 	w.append_part(kit.skin, cols)
+	if "moto_helmet" in extras:
+		var paint := MotoHelmet.colors(a)
+		MotoHelmet.build(w, paint[0], paint[1], paint[2], FaceSculpt.CROWD)
+		return
 	w.append_part(kit.fixed)
 	w.append_part(kit.tinted, _dyed(kit.tinted, skin))
 	w.append_part(kit.brows, _dyed(kit.brows, brow_color(a, hair, float(f.age))))

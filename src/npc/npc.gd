@@ -275,7 +275,7 @@ func sit_in(car: Vehicle, seat: int, settled: bool = false) -> void:
 	_face_yaw = NAN
 	_snap_pending = false
 	set_umbrella(false)
-	seating = Seating.new(car, seat, self, settled)
+	seating = car.take_seat(seat, self, settled)
 	collision_layer = 0
 	_shape.disabled = true
 

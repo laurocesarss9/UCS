@@ -120,8 +120,8 @@ func _foge(tries: int = 3) -> void:
 	var rep := int(GameState.reputation.corporacao)
 	chase.pressure = maxf(chase.pressure, 0.7)
 	var r := await _hunt(c, 120.0)
-	if r.fim == "atropelou" and tries > 1:
-		print("  a fuga pegou alguém no caminho e parou no socorro: outra")
+	if r.fim in ["atropelou", "caiu"] and tries > 1:
+		print("  %s: outra" % ("a fuga pegou alguém no caminho e parou no socorro" if r.fim == "atropelou" else "Ventura caiu da moto"))
 		await _clean()
 		await _foge(tries - 1)
 		return
