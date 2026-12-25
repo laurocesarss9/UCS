@@ -18,6 +18,7 @@ const GIVE_UP := 2.5                    # encostado em alguma coisa, ou sem brec
 const BACK := 1.7                       # por quanto tempo (s)
 const LEAN := 0.32                      # moto: quanto ela leva para deitar, e só então virar (s)
 const PATIENCE := 40.0                  # atrás de quem só espera a vez dele, antes de procurar por onde passar (s)
+const NOSE := 2.6                       # a que distância para de quem está na frente (m)
 
 var driving: Driving
 var cruise := 13.0                      # m/s
@@ -37,6 +38,7 @@ var _free := INF                        # e até que velocidade a rua à frente 
 var _look_t := 0.0
 var _held := 0.0                        # segundos parado querendo andar
 var _back := 0.0
+var _beside: Array[RID] = []            # veículos em que está encostado de lado: não o impedem de recuar
 var _queue_t := 0.0                     # segundos parado na fila
 var _room := ROOM
 var _shut := false                      # o que está na frente não vai sair dali, e não há por onde passar
@@ -159,8 +161,9 @@ func tick(delta: float) -> void:
 		accel = 0.0
 	stuck = stuck + delta if absf(v) < 0.5 and (accel > 0.2 or _back > 0.0) else 0.0
 	if careful and _backs_off(car, accel, delta):
-		driving.autopilot = {"accel": -0.6, "steer": -signf(steer) * 0.7, "handbrake": false}
+		driving.autopilot = {"accel": -0.6, "steer": -signf(steer) * 0.7 if _beside.is_empty() else 0.0, "handbrake": false}
 		return
+	_beside.clear()
 	driving.autopilot = {"accel": accel, "steer": steer, "handbrake": limit < 0.3 and v < 0.6}
 
 
@@ -181,16 +184,26 @@ func _steer_bike(bike: Motorcycle) -> float:
 	return clampf(2.0 * to.x / maxf(to.x * to.x + to.z * to.z, 1.0) / bike.tightest(), -1.0, 1.0)
 
 
-## Encostou em alguma coisa parada: um pouco de ré, virando para o outro lado, e tenta de novo.
+## Encostou em alguma coisa parada: um pouco de ré, virando para o outro lado, e tenta de novo. Espremido ao lado de outro
+## veículo, recua reto.
 func _backs_off(car: Vehicle, accel: float, delta: float) -> bool:
 	if _back > 0.0:
 		_back -= delta
 		return true
-	var touching := not _hits(car, car.global_position - car.global_transform.basis.z * 0.5, -car.global_transform.basis.z).is_empty()
+	var dir := -car.global_transform.basis.z
+	var touching := not _hits(car, car.global_position + dir * 0.5, dir).is_empty()
 	_held = _held + delta if absf(car.speed) < 0.4 and (accel > 0.2 or touching or _shut) else 0.0
-	if _held > GIVE_UP and _hits(car, car.global_position + car.global_transform.basis.z * 1.6, -car.global_transform.basis.z).is_empty():
-		_held = 0.0
-		_back = BACK
+	if _held > GIVE_UP:
+		_beside.clear()
+		for hit in _hits(car, car.global_position, dir, 4):
+			var v := hit.collider as Vehicle
+			if v != null and absf(car.mover.local(v.global_position).x) > car.mover.half.x + 0.3:
+				_beside.append(hit.rid)
+		if _hits(car, car.global_position - dir * 1.6, dir).is_empty():
+			_held = 0.0
+			_back = BACK
+		else:
+			_beside.clear()
 	return _back > 0.0
 
 
@@ -210,9 +223,18 @@ func report() -> String:
 			continue
 		var c := m.owner as TrafficCar
 		var at := car.mover.local(m.pos)
-		out += "\n    %s a (%.1f, %.1f) m, virado %.0f°, a %.1f m/s%s" % [c.body.kind if c != null else "parado", at.x, at.y,
+		out += "\n    %s a (%.1f, %.1f) m, virado %.0f°, a %.1f m/s%s" % [c.body.kind if c != null else _name_of(m.owner as Vehicle), at.x, at.y,
 			rad_to_deg(car.mover.fwd.signed_angle_to(m.fwd, Vector3.UP)), m.speed, (", " + c.why) if c != null and c.why != "" else ""]
 	return out
+
+
+## Um veículo solto da malha das ruas: do trânsito, depois de uma batida, ou um dos estacionados que alguém tirou do lugar.
+func _name_of(v: Vehicle) -> String:
+	for c in Traffic.current.cars:
+		if c.body.awake == v:
+			return "%s do trânsito, solto há %.0f s, batida de %.1f m/s, calmo há %.0f s%s" % [v.kind, c.loose_t, c.hit, c.calm_t,
+				", com alguém cuidando" if c.tended else ""]
+	return "%s que não é do trânsito, em %s" % [v.kind, v.global_position]
 
 
 func _ahead(dist: float) -> Vector3:
@@ -259,10 +281,10 @@ func _look(car: Vehicle) -> void:
 				_shift_to = side
 				hit = way
 				top = PASSING
-		_shut = float(hit.at) < 1.5
+		_shut = float(hit.at) < (NOSE if _queue_t > PATIENCE else 1.5)
 	var m: RoadMover = hit.who
 	var along := maxf(m.velocity().dot(-car.global_transform.basis.z), 0.0) if m != null else 0.0
-	_free = minf(along + sqrt(maxf(float(hit.at) - 2.6, 0.0) * 5.0), maxf(top, along))
+	_free = minf(along + sqrt(maxf(float(hit.at) - NOSE, 0.0) * 5.0), maxf(top, along))
 
 
 ## Parado na frente dele, no mesmo rumo, mas só até o sinal abrir ou a fila andar? Quem encostou para a sirene, não: abriu
@@ -322,16 +344,16 @@ func _first(near: Array[RoadMover], car: Vehicle, side: float, far: float, besid
 	return {}
 
 
-## Em que a viatura encostaria se estivesse em `p`, virada para `dir`.
-func _hits(car: Vehicle, p: Vector3, dir: Vector3) -> Array[Dictionary]:
+## Em que a viatura encostaria se estivesse em `p`, virada para `dir` (até `most` coisas).
+func _hits(car: Vehicle, p: Vector3, dir: Vector3, most: int = 1) -> Array[Dictionary]:
 	if _probe.shape == null:
 		var box := BoxShape3D.new()
 		_probe.shape = box
 		_probe.collision_mask = Vehicle.MASK
-		_probe.exclude = [car.get_rid()]
+	_probe.exclude = [car.get_rid()] + _beside        # o mesmo robô troca de veículo
 	(_probe.shape as BoxShape3D).size = Vector3(car.dims.x + _room * 2.0, 0.7, car.dims.z)
 	_probe.transform = Transform3D(Basis(Vector3.UP, CityLayout.yaw_from_dir(dir)), Vector3(p.x, 0.85, p.z))
-	return car.get_world_3d().direct_space_state.intersect_shape(_probe, 1)
+	return car.get_world_3d().direct_space_state.intersect_shape(_probe, most)
 
 
 static func _flat(v: Vector3) -> float:

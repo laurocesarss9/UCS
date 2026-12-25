@@ -30,7 +30,8 @@
 #                   quem chegou primeiro ao cruzamento passa primeiro, mesmo sendo um ônibus;
 #                   preso atrás de uma batida: recua, vira tudo, pede passagem na outra faixa;
 #                   as motos na mistura do trânsito e no corredor, entre as filas paradas
-#      onibus_*     as linhas, os pontos, parada com portas abertas, quem sobe e desce, batida com passageiros
+#      onibus_*     as linhas, os pontos, parada com portas abertas, quem sobe e desce, a saída do ponto com a viatura
+#                   passando, batida com passageiros
 #      parada_*     mandar um carro encostar: quem Ventura vê errar, onde o carro para (até no túnel e no elevado), a
 #                   conversa e cada desfecho; com uma moto: descer, tirar o capacete, conversar de pé e montar de novo; e
 #                   na rua que sai do mapa
@@ -57,7 +58,8 @@
 #      foi salvo na 0.1.0
 #   5. joga as duas partes do Capítulo 1 inteiras com o bot, com planos diferentes, investigando ou não: na segunda, de
 #      viatura até o Porto Novo, a vigia, a operação com a prensa ligada, a perseguição e o cais, por cada escolha
-#   6. no plantão, o bot assume a viatura, atravessa a cidade, para um carro furtado e entrega quem dirigia na delegacia
+#   6. no plantão, o bot assume a viatura, atravessa a cidade, para um carro furtado e entrega quem dirigia na delegacia;
+#      depois vai de moto da base até a orla
 #
 # Uso: tests/run_all.sh
 #   JOBS=3                    quantos testes ao mesmo tempo (padrão: núcleos menos um, até 4; JOBS=1, um por vez)
@@ -128,7 +130,7 @@ teste transito_motos          traffic _motos _corredor _corredor_anda _corredor_
 teste transito_fluxo         traffic _sinais _fluxo _madrugada _travessia _na_frente
 teste transito_porto         traffic _porto _andares
 teste onibus_linhas          bus _mapa _volta _contorno _agenda
-teste onibus_paradas         bus _parada _regresso _escala _acidente
+teste onibus_paradas         bus _parada _saida _regresso _escala _acidente
 teste apoio_viagem           support _chega _leva _ambulancia _esquerda _sem_volta
 teste apoio_imprevistos      support _vermelho _na_fila _bloqueada _abalroada _recomeca
 teste parada_conversa        stop _ficha _olhar _costumes _conversa _desfechos _suborno

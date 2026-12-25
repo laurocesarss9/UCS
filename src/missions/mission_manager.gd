@@ -16,8 +16,9 @@ extends Node
 ## salva no meio, recomeça do início. "chase" faz o mesmo com uma perseguição de carro (StoryChase, data/police/fugas.json):
 ## ela sempre termina, com ou sem quem fugia, e as flags dela dizem como.
 ##
-## "goto" com "car" (id da viatura): longe do destino e a pé, a HUD aponta para ela ("car_text"). Com "on_foot", só vale
-## chegar a pé: quem para na porta recebe "park_text". Dá para ir de qualquer jeito, inclusive andando.
+## "goto" com "car" (id da viatura): longe do destino e a pé, a HUD aponta para ela ("car_text"), se der para dirigi-la.
+## Com "on_foot", só vale chegar a pé: quem para na porta recebe "park_text". Dá para ir de qualquer jeito, inclusive
+## andando.
 ##
 ## "setup" liga objetivos a um cenário de "setups" ({enter, leave}: portões, quem está em cena,
 ## operação no bairro). Vale para o trecho todo, é refeito ao continuar um jogo salvo e desfeito na saída.
@@ -276,7 +277,7 @@ func _leg_of(obj: Dictionary) -> String:
 	if player.ride != null:
 		return "descer" if obj.get("on_foot", false) and left <= float(obj.get("radius", 4.0)) else ""
 	var car := WorldRegistry.get_entity(str(obj.get("car", ""))) as Vehicle
-	if car == null or not car.visible or car.condition <= 0.0 or left < CAR_FROM:
+	if car == null or not car.visible or car.condition <= 0.0 or car.locked != "" or left < CAR_FROM:
 		return ""
 	return "entrar" if _flat(player.global_position, car.global_position) < left else ""
 

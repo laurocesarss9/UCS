@@ -1,7 +1,8 @@
 class_name BotHands
 extends RefCounted
 ## Os gestos dos robôs que jogam o plantão, com os comandos de quem joga: apertar um botão, andar até um lugar, usar o que
-## está ao alcance, ouvir uma conversa, escolher, dirigir. O que dá errado vai para `failures`, e o gesto devolve falso.
+## está ao alcance, ouvir uma conversa, escolher, dirigir, socorrer. O que dá errado vai para `failures`, e o gesto
+## devolve falso.
 
 const CLOSE := 0.4                     # chegou, andando (m)
 
@@ -9,6 +10,7 @@ var session: GameSession
 var player: Player
 var wheel: DriveBot
 var failures: Array[String] = []
+var notes: PackedStringArray = []      # o que se passou na rua sem ninguém pedir, para o registro
 
 
 func _init(s: GameSession) -> void:
@@ -186,13 +188,43 @@ func step_out() -> bool:
 	return true
 
 
-## Atravessa a cidade até a rua mais perto de `to`. Devolve o que se viu no caminho: metros, segundos, pico (m/s), carros na rua.
+## Atravessa a cidade até a rua mais perto de `to`; se derrubar alguém, para, socorre e segue. Devolve o que se viu no
+## caminho: metros, segundos, pico (m/s), carros na rua.
 func drive_to(to: Vector3, limit: float, patience: float = 8.0) -> Dictionary:
+	var trip := _trip()
+	while true:
+		if not wheel.go(session.world.layout.streets, to):
+			fail("sem caminho até %s" % to)
+			return trip
+		await _drive(trip, limit, patience)
+		if not owes_help() or not await rescue():
+			return trip
+	return trip
+
+
+## Passa pelos pontos, um a um: para sair de um pátio, onde não há faixa a seguir.
+func drive_along(points: PackedVector3Array, limit: float) -> Dictionary:
+	var way := PackedVector3Array()
+	var from := player.ride.global_position
+	for to in points:                    # de passo em passo, para ver quem atravessa o caminho (DriveBot._first)
+		var n := maxi(int(from.distance_to(to) / 1.5), 1)
+		for i in n:
+			way.append(from.lerp(to, float(i) / n))
+		from = to
+	way.append(from)
+	wheel.follow(way)
+	var trip := _trip()
+	await _drive(trip, limit, 20.0)
+	return trip
+
+
+func _trip() -> Dictionary:
+	return {"m": 0.0, "s": 0.0, "top": 0.0, "met": 0}
+
+
+## Segue o caminho já traçado até o fim, até o limite ou até alguém cair, e soma em `trip` o que se viu.
+func _drive(trip: Dictionary, limit: float, patience: float) -> void:
 	var car := player.ride
-	var trip := {"m": 0.0, "s": 0.0, "top": 0.0, "met": 0}
-	if not wheel.go(session.world.layout.streets, to):
-		fail("sem caminho até %s" % to)
-		return trip
 	var last := car.global_position
 	var diary: PackedStringArray = []                # o que aconteceu no caminho, para quem lê o registro de uma viagem que não chegou
 	var hurt := func(amount: float, health: float) -> void: diary.append("%.1f s: Ventura perdeu %.0f (ficou com %.0f)" % [trip.s, amount, health])
@@ -204,7 +236,7 @@ func drive_to(to: Vector3, limit: float, patience: float = 8.0) -> Dictionary:
 	EventBus.notification_requested.connect(told)
 	car.crashed.connect(hit)
 	session.driving.left.connect(out)
-	while not wheel.done and trip.s < limit and wheel.stuck < patience:
+	while not wheel.done and trip.s < limit and wheel.stuck < patience and player.ride == car and not owes_help():
 		var dt := session.get_physics_process_delta_time()
 		wheel.tick(dt)
 		await step()
@@ -217,7 +249,38 @@ func drive_to(to: Vector3, limit: float, patience: float = 8.0) -> Dictionary:
 	EventBus.notification_requested.disconnect(told)
 	car.crashed.disconnect(hit)
 	session.driving.left.disconnect(out)
-	if not wheel.done:
+	if not wheel.done and not owes_help():
 		fail("a viatura parou no caminho, em %s: %s\n    %s" % [car.global_position, wheel.report(), "\n    ".join(diary)])
 	wheel.stop()
-	return trip
+
+
+# ------------------------------------------------------------------ socorro
+
+## Há alguém no chão por causa de Ventura?
+func owes_help() -> bool:
+	var scene := session.police.road.accident
+	return scene != null and scene.is_open() and not scene.is_fugitive()
+
+
+## Para, desce, fica com cada pessoa até a ambulância estar a caminho, e volta ao volante. Ir embora teria a viatura
+## bloqueada.
+func rescue() -> bool:
+	var scene := session.police.road.accident
+	var car := player.ride
+	var people := scene.victims.duplicate()
+	notes.append("%s em %s, com a viatura a %.0f km/h: parou e socorreu" % [scene.title().to_lower(), scene.place, car.speed * 3.6])
+	wheel.stop()
+	session.driving.autopilot = {"accel": 0.0, "steer": 0.0, "handbrake": true}
+	await until(func() -> bool: return absf(car.speed) < 0.4, 6.0)
+	session.driving.autopilot = {}
+	if not await step_out():
+		return false
+	for who: Dictionary in people:
+		if who.helped:
+			continue                       # o parceiro chegou antes
+		if not await walk((who.npc as NPC).global_position, 1.3) or not who.helped and not await use("Socorrer", 3.0):
+			return false
+		if not await until(func() -> bool: return who.helped, 9.0):
+			return fail("ficou com a pessoa, e o socorro não acabou")
+	await until(func() -> bool: return player.control_enabled, 3.0)
+	return await walk(beside(car, 0), 1.5) and await take_wheel(car)

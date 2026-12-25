@@ -500,6 +500,18 @@ func _andando() -> void:
 			session.camera_rig.drive.next_view()
 		_check(not m.fallen and driving.phase == Driving.Phase.DRIVING, "%s: caiu passeando" % id)
 		print("  %s: deitou até %.0f°" % [id, rad_to_deg(most)])
+		# desce sem parar antes: ela freia, vai para o descanso ainda rolando um pouco e fica de pé
+		driving.autopilot = {"accel": 0.7, "steer": 0.0}
+		await _seconds(0.6)
+		var fast := m.speed
+		driving.autopilot = {}
+		driving.leave()
+		await _until(func() -> bool: return driving.phase == Driving.Phase.ON_FOOT, 8.0)
+		_check(driving.phase == Driving.Phase.ON_FOOT, "%s: não desceu, a %.1f m/s" % [id, m.speed])
+		await _seconds(0.6)
+		_check(fast > 4.0 and not m.fallen and m.stand > 0.99 and absf(m.bank - Motorcycle.REST) < 0.03,
+			"%s: desceu a %.1f m/s e ela ficou caída (%s), descanso %.2f, inclinação %.2f" % [id, fast, m.fallen, m.stand, m.bank])
+		_check(not player.rig.has_helmet() and player.control_enabled, "%s: a pé, de capacete (%s) ou sem comando" % [id, player.rig.has_helmet()])
 		driving.abandon()
 		m.queue_free()
 		await get_tree().physics_frame

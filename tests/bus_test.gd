@@ -1,10 +1,11 @@
 extends "res://tests/game_test.gd"
 ## Teste das linhas de ônibus (BusNetwork, BusService, BusTrip, BusBoarding): o mapa delas, a volta inteira de cada uma
-## sem encostar em nada, a parada com gente subindo e descendo, e os moradores que vão e voltam de ônibus.
+## sem encostar em nada, a parada com gente subindo e descendo, a saída do ponto com a viatura passando, e os moradores
+## que vão e voltam de ônibus.
 ##
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/bus_test.tscn [-- _volta linha=112 _parada ...]
 
-const CASES := ["_mapa", "_volta", "_contorno", "_parada", "_agenda", "_regresso", "_escala", "_acidente"]
+const CASES := ["_mapa", "_volta", "_contorno", "_parada", "_saida", "_agenda", "_regresso", "_escala", "_acidente"]
 const STEP := 1.0 / 60.0
 const ARCOS := Vector3(-245, 0.2, -415)          # abrigos: na Rua dos Arcos, no calçadão e no Terminal do Porto
 const SEAFRONT := Vector3(-285, 0.2, 222)
@@ -366,6 +367,75 @@ func _parada() -> void:
 		_check(close > 0.3, "ponto %d: duas pessoas a %.2f m uma da outra (%s)" % [id, close, near])
 		print("  ponto %d, linha %s: portas abertas dos %.0f aos %.0f s; %d subiram e %d desceram, a mais de %.2f m uns dos outros" % [id, l.id, t_open, t_shut, gone.size(),
 			out.size(), close])
+
+
+## Ele fecha as portas com a viatura chegando pela faixa, ou já ao lado: espera ela passar, sem encostar nela, e sai logo
+## depois. Com ela parada atrás, ou ainda longe, não espera.
+func _saida() -> void:
+	var patrol := session.entities.vehicle(GameSession.SHIFT_CAR)
+	var bot := DriveBot.new(session.driving)
+	bot.cruise = 8.0
+	for shelter: Vector3 in [TERMINAL, SEAFRONT]:
+		var st := net.stop_near(shelter, 15.0)
+		var l := st.lane
+		await _stage(st)
+		for back: float in [-9.0, 0.0, 6.0, 14.0, 40.0, INF]:          # do para-choque dela à traseira dele, ao fechar (m)
+			var parked := is_inf(back)
+			var from := st.door - net.front_door - net.half.z - patrol.dims.z * 0.5 - (3.0 if parked else back)
+			if from < 4.0:
+				continue                         # a rua não é tão comprida
+			traffic.restart()
+			var c := _bring(st.lines[0], st, 12.0)
+			if not _check(c != null, "ponto %d: não surgiu o ônibus" % st.id):
+				continue
+			var trip := c.trip as BusTrip
+			trip._asked = true
+			trip._stops = true
+			trip._boarding = BusBoarding.new(traffic.buses, trip, st)
+			c.stand(st.door - net.front_door, st.pull, 0.0, 0.0)
+			await _until(func() -> bool: return trip.phase == BusTrip.Phase.OPEN, 5.0)
+			# a viatura vem por onde cabe: a 90 cm dele
+			var beside := l.dir.cross(Vector3.UP) * (st.pull - c.half.x - patrol.mover.half.x - 0.9)
+			var path := PackedVector3Array()
+			var s := from if parked else maxf(from - 16.0, 3.0)
+			while s < l.length + 50.0:                # e segue em frente, para além do cruzamento
+				path.append(l.at(minf(s, l.length)) + l.end_dir * maxf(s - l.length, 0.0) + beside)
+				s += 1.5
+			patrol.repair()
+			patrol.set_present(true)
+			patrol.place(path[0] + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir(l.heading(from)))
+			session.driving.start_at_wheel(patrol, 0.0)
+			bot.follow(path)
+			var t := 0.0
+			while t < 8.0 and (patrol.global_position - l.at(from)).dot(l.dir) < 0.0 and not parked:
+				trip._t = 1.0
+				await get_tree().physics_frame
+				t += STEP
+				bot.tick(STEP)
+			trip._t = BusTrip.LONGEST + 1.0
+			var what := "ponto %d, viatura %s" % [st.id, "parada atrás" if parked else "a %.0f m" % back]
+			var out := -1.0                          # quando ele saiu, e quando ela acabou de passar
+			var gone := 0.0
+			var close := INF
+			var loose := false
+			t = 0.0
+			while t < 14.0 and (out < 0.0 or t < out + 4.0):
+				await get_tree().physics_frame
+				t += STEP
+				if not parked:
+					bot.tick(STEP)
+				loose = loose or c.loose
+				var at := c.mover.local(patrol.global_position)
+				if absf(at.y) < c.half.y + patrol.mover.half.y:
+					close = minf(close, absf(at.x) - c.half.x - patrol.mover.half.x)
+					gone = t
+				if trip.phase == BusTrip.Phase.ROAD and out < 0.0:
+					out = t
+			_check(not loose and patrol.condition == 100.0 and close > 0.7, "%s: passou a %.2f m do ônibus%s" % [what, close, ", que ela empurrou" if loose else ""])
+			_check(out > 0.0 and out < (1.2 if parked or back > 30.0 else maxf(gone, 1.2)), "%s: ele saiu em %.1f s, ela passou em %.1f s" % [what, out, gone])
+			_check(c.v > 1.0 and (c.lane != l or absf(c.side) < maxf(st.pull * 0.8, 0.5)),
+				"%s: ele não foi embora (%.1f m/s, lado %.2f, %s)" % [what, c.v, c.side, c.why])
+			session.driving.abandon()
 
 
 # ------------------------------------------------------------------ moradores da agenda

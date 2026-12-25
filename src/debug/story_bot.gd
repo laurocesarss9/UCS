@@ -144,8 +144,8 @@ func _look_at(p: Vector3) -> void:
 
 # ------------------------------------------------------------------ perseguir
 
-## Vai atrás do carro, de sirene; perdido de vista, procura devagar em volta de onde ele sumiu. Acaba como acabar: a
-## missão segue de qualquer jeito.
+## Vai atrás do carro, de sirene; perdido de vista, procura devagar em volta de onde ele sumiu. Se derrubar alguém, para e
+## socorre antes. Acaba como acabar: a missão segue de qualquer jeito.
 func hunt() -> bool:
 	var mission := session.mission_director
 	if not await hands.until(func() -> bool: return is_instance_valid(mission.chase) and mission.chase.is_running(), 15.0):
@@ -160,11 +160,19 @@ func hunt() -> bool:
 	var following: TrafficCar = null
 	var shown := false
 	while is_instance_valid(story) and story.is_running() and t < HUNT_LIMIT:
+		if hands.owes_help():
+			if not await hands.rescue():
+				return false
+			center = Vector3.INF
+			following = null
+			continue
+		if player.ride == null:
+			return hands.fail("ficou sem a viatura no meio da perseguição, em %s" % player.global_position)
 		var chase := story.chase
 		var searching := chase != null and is_instance_valid(chase) and chase.phase == CarChase.Phase.SEARCH
 		if searching:
-			if following != null:
-				following = null
+			following = null
+			if player.ride.siren != Vehicle.Siren.OFF:
 				center = Vector3.INF
 				player.ride.set_siren_mode(Vehicle.Siren.OFF)
 			if chase._center != center or wheel.done:
@@ -182,8 +190,7 @@ func hunt() -> bool:
 		if t > 8.0 and not shown:
 			shown = true
 			moment.emit("fuga")
-		if player.ride != null:
-			wheel.tick(session.get_physics_process_delta_time())
+		wheel.tick(session.get_physics_process_delta_time())
 		t += await hands.step()
 	wheel.stop()
 	wheel.cruise = calm[0]

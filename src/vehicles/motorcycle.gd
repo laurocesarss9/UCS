@@ -184,7 +184,8 @@ func _physics_process(delta: float) -> void:
 	if freeze:
 		return
 	accel = asked
-	if not fallen and not is_held() and Vector2(linear_velocity.x, linear_velocity.z).length() > NUDGED:
+	# quem desce põe o descanso com ela ainda rolando um pouco, e só a larga parada: até lá, `driver` é essa pessoa
+	if not fallen and not is_held() and driver == null and Vector2(linear_velocity.x, linear_velocity.z).length() > NUDGED:
 		fall(-signf(linear_velocity.dot(global_transform.basis.x)), Vector3.ZERO)
 
 

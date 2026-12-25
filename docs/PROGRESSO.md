@@ -173,18 +173,18 @@ Pista de testes (`tools/vehicle_bench.tscn`), pé no fundo e freada em linha ret
 | Teste | Resultado |
 |---|---|
 | Compilação dos 356 scripts | 0 erros |
-| Validação de dados (`validate_data`) | 18.603 verificações, 0 falhas |
-| Viatura: física, entrar e descer, batidas, atropelamento, socorro e rota (`vehicle_test`) | 58.946 verificações, 0 falhas |
-| Moto: deitar, descanso, montar, pilotar, cair e levantar (`moto_test`) | 503 verificações, 0 falhas |
-| Motociclista que cai: causa, socorro e quem está em volta (`fall_test`) | 698 verificações, 0 falhas |
+| Validação de dados (`validate_data`) | 18.604 verificações, 0 falhas |
+| Viatura: física, entrar e descer, batidas, atropelamento, socorro e rota (`vehicle_test`) | 58.933 verificações, 0 falhas |
+| Moto: deitar, descanso, montar, pilotar, cair e levantar (`moto_test`) | 509 verificações, 0 falhas |
+| Motociclista que cai: causa, socorro e quem está em volta (`fall_test`) | 704 verificações, 0 falhas |
 | Trânsito: fluxo de um dia, sinais, travessias, reações e motos no corredor (`traffic_test`) | 8.019 verificações, 0 falhas |
-| Ônibus: linhas inteiras, pontos e embarque (`bus_test`) | 1.231 verificações, 0 falhas |
+| Ônibus: linhas inteiras, pontos e embarque (`bus_test`) | 1.267 verificações, 0 falhas |
 | Viatura de apoio e ambulância pela malha das ruas (`support_test`) | 114 verificações, 0 falhas |
-| Mandar encostar, de carro e de moto: ordem, conversa e desfechos (`stop_test`) | 3.009 verificações, 0 falhas |
+| Mandar encostar, de carro e de moto: ordem, conversa e desfechos (`stop_test`) | 3.015 verificações, 0 falhas |
 | Perseguição de carro e de moto (`chase_test`) | 6.396 verificações, 0 falhas |
 | Parceiro de patrulha (`partner_test`) | 162 verificações, 0 falhas |
 | Do banco de trás ao balcão da delegacia (`custody_test`) | 496 verificações, 0 falhas |
-| Chamados de viatura: carro furtado e batida (`road_calls_test`) | 1.074 verificações, 0 falhas |
+| Chamados de viatura: carro furtado e batida (`road_calls_test`) | 1.075 verificações, 0 falhas |
 | Tudo o que se anda a pé, percorrido (`paths_test`), e quem se cruza na calçada (`manners_test`) | 222.686 verificações, 0 falhas |
 | Quem trabalha no porto: turnos, carga, chuva, ficha (`workers_test`) | 520 verificações, 0 falhas |
 | Pronto-socorro, curativo e quem cai na água (`places_test`) | 69 verificações, 0 falhas |
@@ -192,24 +192,25 @@ Pista de testes (`tools/vehicle_bench.tscn`), pé no fundo e freada em linha ret
 | Partidas da 0.1.0, da 0.2.0 e da 0.3.0, arquivo cortado (`save_test`) | 1.289 verificações, 0 falhas |
 | Telas, HUD e toque em seis tamanhos (`ui_test`) | 11.447 verificações, 0 falhas |
 | Trabalho policial (`police_test`) | 83 verificações, 0 falhas |
-| Chamados, por todos os caminhos (`calls_test`) | 1.311 verificações, 0 falhas |
+| Chamados, por todos os caminhos (`calls_test`) | 1.318 verificações, 0 falhas |
 | Perseguição a pé (`pursuit_test`) | 200 verificações, 0 falhas |
-| Confronto (`combat_test`) | 388 verificações, 0 falhas |
+| Confronto (`combat_test`) | 387 verificações, 0 falhas |
 | Capítulo 1 (`chapter_test`) | 269 verificações, 0 falhas |
-| A campanha na rua: viagem, vigia, prensa e perseguição (`story_test`) | 156 verificações, 0 falhas |
+| A campanha na rua: viagem, vigia, prensa e perseguição (`story_test`) | 161 verificações, 0 falhas |
 | Evidências (`evidence_test`) | 631 verificações, 0 falhas |
 | Rostos vivos (`faces_test`) | 184 verificações, 0 falhas |
 | Gerador de personagens (`characters_test`) | 2.193 verificações, 0 falhas |
 | Comércio, rotina, multidão e mapa por células (`shops_test`, `routine_test`, `crowd_test`, `streaming_test`) | 688 verificações, 0 falhas |
 | Fechar com trabalho em segundo plano (`exit_test`) | o programa encerra |
-| Bot: Prólogo nos três desfechos, partida da 0.1.0 continuada, as duas partes do Capítulo 1 nos três planos de cada uma e plantão com a viatura | sucesso em 12 de 12, 0 erros de engine |
+| Bot: Prólogo nos três desfechos, partida da 0.1.0 continuada, as duas partes do Capítulo 1 nos três planos de cada uma e plantão com a viatura e a moto | sucesso em 12 de 12, 0 erros de engine |
 | Prévia 4 exportada para Linux: Prólogo, as duas partes do Capítulo 1 e plantão com a viatura, jogados pelo bot | sucesso nos quatro; o plantão e a parte 2, da escolha do plano em diante, também com a tela desenhada |
 | Prévia 4 exportada para Windows: Prólogo, a parte 2 do Capítulo 1 e plantão jogados pelo bot no Wine 9.0, sem janela | sucesso nos três; a cópia de teste recebeu o mesmo ajuste da 0.1.0 que contorna uma falha do Wine, o arquivo entregue é o original |
 
 Tudo roda com `tests/run_all.sh`: 85 etapas em cerca de 30 minutos, sem janela. O robô também dirige: no `vehicle_test`,
 leva a viatura da base ao Centro Velho e de lá à orla com as ruas vazias. No plantão, faz uma ocorrência inteira:
 atravessa o trânsito da tarde de sirene ligada, acha um carro com queixa de furto, manda encostar, conversa, detém, leva
-no banco de trás e entrega na delegacia, só com os comandos de quem joga. As cenas foram conferidas em imagens feitas com
+no banco de trás e entrega na delegacia, só com os comandos de quem joga; depois monta na moto do pátio da base, põe o
+capacete, vai até a orla parando nos sinais e desce. As cenas foram conferidas em imagens feitas com
 `tools/drive_shots`, `tools/traffic_shots`, `tools/call_shots` e `tools/custody_shots`.
 
 ### Problemas encontrados e corrigidos
@@ -284,7 +285,7 @@ Com a parte 2 do Capítulo 1 (quase tudo achado pelo robô que joga a missão):
 - Com todas as conclusões prontas, o mural de ligações cortava a última ficha. Agora ele se ajusta à quantidade.
 - Em tela 4:3, duas anotações do livro de pesagem ficavam na beirada e mal se deixavam clicar.
 
-Com as motos (só os dois últimos são delas; os outros já existiam e apareceram agora):
+Com as motos (só os três últimos são delas; os outros já existiam e apareceram agora):
 
 - Um carro estacionado que levava uma batida e parava no meio da rua voltava a ser só desenho ali mesmo, e o trânsito
   passava por dentro dele. Agora ele conta como obstáculo enquanto está fora do lugar e volta para a vaga quando ninguém
@@ -298,9 +299,13 @@ Com as motos (só os dois últimos são delas; os outros já existiam e aparecer
 - Quem andava até um lugar encostado num veículo ficava rondando sem chegar.
 - O documento entregue numa parada de trânsito ficava deitado na palma da mão, e de lado só se via um fio.
 - A viatura de apoio desistia da vaga ao lado do meio-fio por causa de um veículo que estava depois dela.
+- O ônibus fechava as portas e saía do ponto em cima da viatura que passava ao lado: antes de sair, só olhava os outros
+  carros do trânsito. Agora quem está encostado espera a viatura passar.
+- Com a viatura bloqueada pela Corregedoria, a missão continuava mandando Ventura entrar nela. Agora aponta o destino.
 - Duas motos que esperavam o verde uma de cada lado da fila saíam juntas e se cruzavam na curva. Agora uma dá a vez à
   outra.
 - Moto empurrada no descanso deslizava em pé por até nove metros; agora cai.
+- Quem descia da moto antes de ela parar de todo a deixava cair.
 
 ### Limitações conhecidas desta etapa
 

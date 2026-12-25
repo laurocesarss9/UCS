@@ -61,7 +61,7 @@ Arquivo: `data/missions/<id>.json`. Uma missão é uma lista de objetivos execut
 
 | Tipo | Conclui quando |
 |---|---|
-| `goto` | o jogador chega a `radius` metros do alvo; com `car`, de viatura, e só depois de descer dela (`on_foot`) |
+| `goto` | o jogador chega a `radius` metros do alvo; com `car`, a HUD aponta a viatura enquanto dá para dirigi-la; com `on_foot`, só vale a pé, depois de descer |
 | `talk` | o diálogo indicado termina (iniciado ao interagir com o personagem-alvo) |
 | `interact` | o jogador interage com o alvo (porta, objeto) |
 | `collect` | todas as evidências de `targets` foram coletadas (com área de investigação opcional) |
@@ -550,7 +550,8 @@ espera.
   esquinas em que ele vira, sai o carro estacionado em que a carroceria encostaria (`_clear_corners`).
 - Um ônibus longe do jogador é só uma conta (`BusTrip.drift`); perto, vira um `TrafficCar` que consulta a viagem para
   saber a faixa e o ponto. Ele para com a porta junto do totem, abre, espera quem sobe e quem desce, fecha e sai
-  quando há brecha.
+  quando há brecha: ninguém vem pela faixa nem passa ao lado, a viatura de quem joga inclusive (`RoadTrip._way_out`, a
+  mesma regra de quem a polícia mandou encostar e das viaturas de apoio).
 - Quem embarca e desembarca é gente da rotina: moradores que trabalham em outro bairro vão e voltam de ônibus.
 
 ### Quem vem com pressa
@@ -949,18 +950,23 @@ Ver as seções "Testes" e "Ferramentas" do [`README.md`](../README.md). Tudo ro
 | `moto_test` | a moto deita para o lado certo, para no descanso, cai e é levantada; montar pelos dois lados, pilotar, o tombo de Ventura, o que interrompe cada gesto, a moto salva onde ficou |
 | `fall_test` | motociclista derrubado: quem caiu e por culpa de quem, socorro e ambulância, a moto no chão com gente e trânsito em volta, quem se levanta e segue |
 | `traffic_test` | ninguém bate, fura o vermelho nem fica preso, nem atrás de uma batida com a outra faixa cheia; quem chegou antes ao cruzamento passa antes; pedestre espera a vez; sirene, tiro e rua fechada; a moto no corredor, até a frente da fila e de volta à faixa |
-| `bus_test` | as quatro linhas inteiras, parando em cada ponto; embarque, moradores que vêm de ônibus, batida com passageiros |
+| `bus_test` | as quatro linhas inteiras, parando em cada ponto; embarque, a saída do ponto com a viatura passando, moradores que vêm de ônibus, batida com passageiros |
 | `evidence_test` | exame, anotação e ligação, por mouse, teclado, controle e toque |
 | `ui_test` | menus, HUD e botões de toque em cada formato de tela: nada cortado, nada sobreposto, tudo responde |
 | `--bot` | o Prólogo e as duas partes do Capítulo 1 jogados do menu ao fim, com escolhas diferentes, um jogo salvo na 0.1.0 e, no plantão, uma ocorrência de viatura do começo ao fim |
 
 - `tests/game_test.gd` é a base dos testes que jogam de verdade: monta o mundo, começa um plantão e traz os
-  gestos de quem testa. Os robôs dividem o mesmo jeito de andar (`BotStick`): empurram a direção como um
-  jogador e desviam quando empacam. Ao volante é o `DriveBot`: segue a malha das ruas, anda atrás de quem se move e
-  passa ao lado de quem está parado. No plantão, o `ShiftBot` leva a viatura até o Centro e o `DutyBot` alcança um carro com
-  queixa de furto, manda encostar, conversa, detém, leva e entrega na delegacia, só com os comandos de quem joga
-  (`BotHands`: apertar, andar, usar, ouvir, escolher, dirigir; `BotPath`: a volta em torno de carros e gente). Como esses
-  robôs vão no jogo exportado, os pacotes prontos também são conferidos assim. `road_test` é a base dos que mandam um carro encostar. `ErrorCounter` reprova qualquer erro de script ou da engine.
+  gestos de quem testa; `road_test`, em cima dela, é a dos que mandam um carro encostar. `ErrorCounter` reprova qualquer
+  erro de script ou da engine.
+- Os robôs dividem o mesmo jeito de andar (`BotStick`): empurram a direção como um jogador e desviam quando empacam. Ao
+  volante é o `DriveBot`: segue a malha das ruas, anda atrás de quem se move, passa ao lado de quem está parado e, sem
+  passagem, dá ré e tenta de novo. Os gestos de quem joga ficam em `BotHands` (apertar, andar, usar, ouvir, escolher,
+  dirigir) e `BotPath` (a volta em torno de carros e gente). Se o robô derruba alguém, para, desce e socorre antes de
+  seguir, como o jogo espera: quem vai embora tem a viatura bloqueada.
+- No plantão, o `ShiftBot` leva a viatura até o Centro e o `DutyBot` alcança um carro com queixa de furto, manda encostar,
+  conversa, detém, leva e entrega na delegacia. Depois o `ShiftBot` monta na moto do pátio da base, sai pelo portão, vai
+  até a orla parando nos sinais e desce. Como esses robôs vão no jogo exportado, os pacotes prontos também são conferidos
+  assim.
 - Na campanha, o `PlaythroughBot` joga cada tipo de objetivo e entrega o que é de rua ao `StoryBot` (dirigir até o lugar,
   sair de um pátio pelo portão, manter o olhar no que a vigia pede, seguir o carro que foge) e ao `OperationBot` (o plano
   combinado, a porta fechada em que se espera a hora de entrar, o botão da prensa, o impasse). `--desde=<objetivo>` começa

@@ -11,6 +11,8 @@ const PULL_MORE := 3.6
 const PULL_END := 6.0                  # perto assim já está junto do meio-fio, só endireitando
 const THERE := 0.6                     # folga para considerar que chegou
 const LET_PASS := 7.0                  # quanto espera uma brecha para sair de onde encostou (s)
+const HEADWAY := 3.0                   # e brecha é ninguém a menos disto dele (s)
+const BESIDE := 0.4                    # folga para quem passa ao lado enquanto ele volta para o meio da faixa (m)
 const RUSH := 1.4                      # com pressa: quanto do limite da rua faz
 const RUSH_TURN := 6.4                 # nas conversões (m/s)
 const RUSH_CROSS := 7.5                # e ao atravessar um cruzamento em que não tem a preferência
@@ -132,12 +134,27 @@ func _is_there(left: float) -> bool:
 	return left < THERE and car.v < 0.12
 
 
-## Dá para voltar para a pista: ninguém vem na faixa a ponto de ter de frear por causa dele.
+## Dá para voltar para a pista: ninguém vem na faixa a ponto de ter de frear por causa dele, nem está passando ao lado.
 func _way_out() -> bool:
+	if car.traffic.others.any(_is_passing):
+		return false
 	if absf(car.side) < 1.0:
 		return true
 	for c: TrafficCar in car.traffic.on_lane(car.lane):
 		var behind := car.s - car.half.y - c.s - c.half.y
-		if c != car and behind > -car.half.y * 2.0 and c.v > 1.5 and behind < c.v * 3.0:
+		if c != car and behind > -car.half.y * 2.0 and c.v > 1.5 and behind < c.v * HEADWAY:
 			return false
 	return true
+
+
+## Um veículo que não é do trânsito (a viatura de quem joga) vem no mesmo rumo, por onde ele vai passar ao voltar para o
+## meio da faixa?
+func _is_passing(m: RoadMover) -> bool:
+	var me := car.mover
+	if m == me or m.speed < 1.5 or m.fwd.dot(me.fwd) < 0.5 or not m.on_level(me.pos):
+		return false
+	var at := me.local(m.pos)
+	var behind := -at.y - me.half.y - m.half.y
+	var beside := -at.x * signf(car.side)
+	return behind > -me.half.y * 2.0 and behind < m.speed * HEADWAY and beside > 0.0 \
+			and beside - m.half.x < absf(car.side) + me.half.x + BESIDE

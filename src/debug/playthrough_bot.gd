@@ -13,7 +13,8 @@ extends Node
 ##               [--cida=sim|nao]   (fala também com quem é opcional)
 ##               --missao=m02_dois_pesos [--plano=portao|lateral|feira] [--carimbo=…] [--recibo=entrega|nega]
 ##               [--entrega=algemado|sem_algema|sozinho] [--folha=contou|entregue|guardada] [--cida=sim|nao]
-##   Plantão:    --missao=plantao assume a viatura, atravessa a cidade e atende uma ocorrência inteira (ShiftBot)
+##   Plantão:    --missao=plantao assume a viatura, atravessa a cidade, atende uma ocorrência inteira e anda de moto
+##               (ShiftBot)
 ##   Capítulos:  [--analise=sim|nao] examina as provas no caderno e liga as anotações, clicando nos detalhes
 ##   Jogo salvo: --salvo=<arquivo.json>#<chave> abre um dos salvamentos do arquivo (tests/saves) pelo menu
 ##               e joga o resto da missão
@@ -226,7 +227,7 @@ func _shift() -> void:
 	await b.play()
 	for f in b.hands.failures:
 		_fail(f)
-	notes.append_array(Array(b.notes))
+	notes.append_array(Array(b.notes + b.hands.notes))
 
 
 func _movement_test() -> void:
@@ -471,9 +472,10 @@ func _on_the_street(part: Callable) -> void:
 	await part.call(b)
 	for f in b.hands.failures:
 		_fail(f)
-	for n in b.notes:
+	var told := b.notes + b.hands.notes
+	for n in told:
 		_log("  " + n)
-	notes.append_array(Array(b.notes))
+	notes.append_array(Array(told))
 
 
 ## Conversas opcionais do objetivo, com quem está por perto (as que valem prova são da coleta). Quem tem uma prova à mão

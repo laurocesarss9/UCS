@@ -316,15 +316,15 @@ projeto e compila todos os scripts; depois:
 | `moto_test` | moto: deitar para o lado certo, descanso, montar pelos dois lados, pilotar, cair, levantar, salvar onde ficou |
 | `fall_test` | motociclista que cai: por culpa de quem, socorro, ambulância, gente e trânsito em volta da moto no chão |
 | `traffic_test` | trânsito: ninguém bate, fura o vermelho nem fica preso; pedestre espera a vez; reação a sirene, tiro, batida e rua fechada; motos no corredor |
-| `bus_test` | ônibus: as quatro linhas inteiras, parando em cada ponto; quem sobe e desce; batida com passageiros |
+| `bus_test` | ônibus: as quatro linhas inteiras, parando em cada ponto; quem sobe e desce; a saída do ponto com a viatura passando; batida com passageiros |
 | `chapter_test` | Capítulo 1: os três planos, queda com nova tentativa, desistência, jogo salvo, capítulo rejogado |
 | `story_test` | o que a campanha usa na rua: viatura e parceiro na missão, conversa da viagem, vigia, prensa ligada, perseguição de um personagem por todos os desfechos |
 
 Por fim, um bot joga o Prólogo três vezes (uma para cada desfecho) e cada parte do Capítulo 1 outras três (um plano em
 cada), com escolhas diferentes no caminho, e termina uma partida salva na 0.1.0. No plantão, assume a viatura,
 atravessa o trânsito até o Centro, para um carro furtado, conversa, detém quem dirigia, leva no banco de trás e entrega na
-delegacia (`--bot --missao=plantao`). Ele testa também movimento, menus, caderno, resumo da
-missão e salvar/continuar. Qualquer erro de engine ou de script durante a partida reprova o teste.
+delegacia; depois sai de moto do pátio da base até a orla (`--bot --missao=plantao`). Ele testa também movimento, menus,
+caderno, resumo da missão e salvar/continuar. Qualquer erro de engine ou de script durante a partida reprova o teste.
 
 Um teste também roda sozinho; os de chamados, perseguição, confronto e capítulo aceitam o nome de um caso:
 

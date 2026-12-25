@@ -115,11 +115,17 @@ func _sit_down() -> void:
 
 # ------------------------------------------------------------------ casos
 
-## A pé e longe, a HUD manda entrar na viatura; ao volante, aponta o destino; na porta, manda descer; e só vale a pé.
+## A pé e longe, a HUD manda entrar na viatura, se ela não estiver bloqueada; ao volante, aponta o destino; na porta,
+## manda descer; e só vale a pé.
 func _viatura() -> void:
 	await _begin_plot()
 	_check(car.visible and partner.npc == session.entities.npc("npc_pacheco"), "o cenário não trouxe a viatura e o parceiro")
 	_check(MissionManager.objective_text() == "Entre na viatura" and _aim_of(CAR), "longe e a pé, a HUD não aponta a viatura: %s" % MissionManager.objective_text())
+	car.locked = "Bloqueada"
+	await _seconds(0.5)
+	_check(MissionManager.objective_text() == "Vá até lá" and _aim_of("teste_longe"), "a HUD manda entrar numa viatura bloqueada: %s" % MissionManager.objective_text())
+	car.locked = ""
+	await _seconds(0.5)
 	await _sit_down()
 	_check(partner.is_riding(), "o parceiro não entrou")
 	_check(MissionManager.objective_text() == "Vá até lá" and _aim_of("teste_longe"), "ao volante, a HUD não aponta o destino")
@@ -728,10 +734,10 @@ func _perde() -> void:
 	_check(not is_instance_valid(hunt) and not traffic.cars.has(c), "o carro continuou na rua")
 
 
-## O que interrompe não prende a história: cair, uma cinemática, ser levado para longe. Fim da partida: ninguém fica
-## sabendo de nada. Salva no meio, a partida recomeça a fuga.
+## O que interrompe não prende a história: cair, uma cinemática, ser levado para longe, ter a viatura bloqueada. Fim da
+## partida: ninguém fica sabendo de nada. Salva no meio, a partida recomeça a fuga.
 func _no_meio() -> void:
-	for how: String in ["queda", "longe", "parado"]:
+	for how: String in ["queda", "longe", "parado", "bloqueada"]:
 		var c := await _begin_hunt()
 		if c == null:
 			return
@@ -746,6 +752,11 @@ func _no_meio() -> void:
 				stop.chase._close_in("rendeu")
 				await _until(func() -> bool: return hunt.phase == TrafficStop.Phase.WAITING, 30.0)
 				player.teleport(Vector3(-171.0, 0.16, 19.6), PI)
+			"bloqueada":
+				car.locked = "Bloqueada"
+				await _until(func() -> bool: return player.ride == null and _phase() == CarChase.Phase.SEARCH, 30.0)
+				if _check(player.ride == null and _phase() == CarChase.Phase.SEARCH, "bloqueada: Ventura não desceu, ou a busca não começou"):
+					stop.chase.search_time = CarChase.SEARCH_TIME - 1.0
 		await _until(func() -> bool: return _objective() == "fim", 4.0)
 		var want := "alcancado" if how == "parado" else "escapou"
 		_check(_objective() == "fim" and GameState.get_flag("fuga_aguiar", "") == want, "%s: deu '%s' (%s)" % [how, _ways_out(), _objective()])
