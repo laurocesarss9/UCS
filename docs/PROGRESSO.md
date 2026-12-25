@@ -148,7 +148,7 @@ Pista de testes (`tools/vehicle_bench.tscn`), pé no fundo e freada em linha ret
 
 | Teste | Resultado |
 |---|---|
-| Compilação dos 364 scripts | 0 erros |
+| Compilação dos 342 scripts | 0 erros |
 | Validação de dados (`validate_data`) | 17.221 verificações, 0 falhas |
 | Viatura: física, entrar e descer, batidas, atropelamento, socorro e rota (`vehicle_test`) | 58.855 verificações, 0 falhas |
 | Trânsito: fluxo de um dia, sinais, travessias e reações (`traffic_test`) | 7.873 verificações, 0 falhas |
