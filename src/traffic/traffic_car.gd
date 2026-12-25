@@ -96,6 +96,7 @@ var loose_t := 0.0                       # segundos solto
 var calm_t := 0.0                        # e parado, depois da batida
 var hit := 0.0                           # a batida mais forte que levou (m/s)
 var was_still := false                   # estava parado quando bateram nele
+var down := false                        # é uma moto, e está caída
 var tended := false                      # a polícia está cuidando da batida: o motorista espera
 var limping := false                     # voltou a andar amassado: ainda é um Vehicle, levado pela faixa
 var real := false                        # é sempre assim: tem portas, giroflex, sirene (RoadTrip.real)

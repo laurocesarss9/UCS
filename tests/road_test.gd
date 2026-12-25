@@ -107,6 +107,30 @@ func _stage(where: Vector3, id: Dictionary, habit: Motorist.Habit = Motorist.Hab
 	return c
 
 
+## Da ordem à arrancada. Nulo se o carro não fugir. Com o trânsito normal (`busy`), quem está preso numa fila desiste de
+## fugir, e com razão: tenta de novo, até três vezes.
+func _provoke(where: Vector3, id: Dictionary, busy: bool = false) -> TrafficCar:
+	for turn in (3 if busy else 1):
+		var c := await _stage(where, id, Motorist.Habit.NONE, 25.0, busy)
+		if c == null or not _check(police.road.pull_over(c) != null, "a ordem não foi dada"):
+			return null
+		var t := 0.0
+		var queued := 0.0
+		while t < (9.0 if queued == 0.0 else 9.0 + TrafficStop.NO_WAY) and police.road.chase() == null and police.road.stop != null:
+			await get_tree().physics_frame
+			t += STEP
+			queued += STEP if c.why == "carro" else 0.0
+			bot.tick(STEP)
+		if police.road.chase() != null:
+			return c
+		if not busy or queued == 0.0 or turn == 2:
+			_fail("não fugiu em %.0f s (motivo '%s', %.0f s atrás de alguém, %s)" % [t, CarFile.of(c, "princesa", world.layout).flight, queued, c.why])
+			return null
+		print("  preso numa fila por %.0f s: desistiu de fugir" % queued)
+		await _clean()
+	return null
+
+
 ## Segue o carro parado até ele encostar e estaciona atrás. Falso se demorar demais.
 func _pull_over(c: TrafficCar, limit: float = 60.0) -> bool:
 	var stop := police.road.pull_over(c)

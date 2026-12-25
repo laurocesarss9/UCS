@@ -886,18 +886,24 @@ func _check_driving() -> void:
 	for path: String in ["quase", "esbarrao", "queda", "plateia", "ventura/socorro", "ventura/radio", "central/socorro", "central/fuga",
 			"vitima", "vitima_f", "plateia_batida", "ventura/batida_chamado", "central/batida_chamado", "central/batida_fuga",
 			"apoio/viatura", "apoio/ambulancia", "fuga/plateia", "fuga/ventura/socorro", "fuga/ventura/radio", "fuga/central/socorro",
-			"fuga/central/fuga"]:
+			"fuga/central/fuga", "caiu/plateia", "caiu/ventura/socorro", "caiu/ventura/radio", "caiu/central/socorro", "caiu/central/fuga"]:
 		_check_lines(PoliceText.node("direcao/" + path), "direcao.json: %s" % path)
 	for key: String in ["desce", "desce_parado", "desce_sirene", "tonto", "fala", "fala_parado", "fala_sirene", "gesto", "perguntar",
 			"tonto_responde", "assumir", "registrar", "empurrar", "empurrar_sirene", "guincho"]:
 		_check_lines(PoliceText.node("direcao/batida/" + key), "direcao.json: batida/%s" % key)
 	for key: String in ["perguntar", "assumir", "registrar", "empurrar", "empurrar_sirene"]:
 		_check_lines(PoliceText.node("direcao/ventura/batida_" + key), "direcao.json: ventura/batida_%s" % key)
-	for key: String in ["perigosa", "socorreu", "socorreu_grave", "fugiu", "socorreu_fuga", "seguiu_fuga", "batida_assumiu", "batida_registrou", "batida_empurrou",
-			"batida_chamado", "batida_fugiu", "imprudente", "bateu_viatura", "bateu_ambulancia"]:
+	for key: String in ["perigosa", "socorreu", "socorreu_grave", "fugiu", "socorreu_fuga", "seguiu_fuga", "socorreu_caiu", "deixou_caiu", "batida_assumiu",
+			"batida_registrou", "batida_empurrou", "batida_chamado", "batida_fugiu", "imprudente", "bateu_viatura", "bateu_ambulancia"]:
 		var c: Variant = PoliceText.node("direcao/consequencias/" + key)
 		if _expect(c is Dictionary, "direcao.json: sem consequência '%s'" % key):
 			_check_outcome(c, "direcao.json: consequência '%s'" % key)
+	for cause: Accident.Cause in Accident.Cause.values():
+		_expect(PoliceText.node("direcao/consequencias/" + String(Accident.HELPED[cause])) != null
+			and PoliceText.node("direcao/consequencias/" + String(Accident.LEFT[cause])) != null, "Accident: desfecho sem consequência para a causa %d" % cause)
+	var words := RegEx.create_from_string(CAR_TALK)
+	for part: String in ["esbarrao", "queda", "plateia", "ventura", "central", "vitima", "vitima_f", "fuga", "caiu", "batida", "consequencias"]:
+		_check_both(PoliceText.node("direcao/" + part), "direcao.json: " + part, words)
 
 
 ## Quantos carros há na rua em cada hora, e quais (data/world/transito.json).

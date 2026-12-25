@@ -341,7 +341,7 @@ func _update_status() -> void:
 		_status_text.text = stop
 		return
 	if a != null:
-		_status_title.text = "ATROPELAMENTO"
+		_status_title.text = a.title()
 		_status_text.text = a.status_text()
 		return
 	_status_title.text = "SOB CUSTÓDIA · %s" % c.person.first_name.to_upper()

@@ -127,8 +127,9 @@ func _facing(me: Vector3) -> Vector3:
 
 
 func _is_over_bike(p: Vector3) -> bool:
-	var l := stop.car.to_local(p)
-	return absf(l.x) < stop.car.dims.x * 0.5 + GAP and absf(l.z) < stop.car.dims.z * 0.5 + GAP
+	var l := stop.car.footprint().affine_inverse() * p
+	var half := stop.car.footprint_half()
+	return absf(l.x) < half.x + GAP and absf(l.z) < half.z + GAP
 
 
 func _space() -> PhysicsDirectSpaceState3D:

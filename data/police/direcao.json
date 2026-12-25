@@ -1,5 +1,5 @@
 {
-  "_doc": "O que se ouve e o que pesa quando Ventura dirige. Falas sorteadas por PoliceText (caminhos \"direcao/...\"); consequencias no formato de abordagem.json. {na_rua} = lugar do acidente. \"fuga\": as mesmas falas quando quem atropelou foi o carro que Ventura persegue.",
+  "_doc": "O que se ouve e o que pesa quando Ventura dirige. Falas sorteadas por PoliceText (caminhos \"direcao/...\"); consequencias no formato de abordagem.json. {na_rua} = lugar do acidente. \"fuga\": as mesmas falas quando quem atropelou foi quem Ventura persegue; \"caiu\": quem fugia de moto caiu sozinho. {\"carro\", \"moto\"}: para quem estava a pé ou de carro, e para quem estava de moto.",
   "quase": [
     "Ei! Olha por onde anda!",
     "Pelo amor de Deus, devagar!",
@@ -13,35 +13,71 @@
   "esbarrao": [
     "Opa, calma aí!",
     "Ei, eu tô aqui!",
-    "Cuidado com esse carro!",
+    {
+      "carro": "Cuidado com esse carro!",
+      "moto": "Cuidado com essa moto!"
+    },
     "Tá me empurrando por quê?"
   ],
   "queda": [
     "Ai! Ai, minha perna...",
     "Ai, meu braço...",
     "O que foi isso? Não consigo levantar...",
-    "Eu nem vi... eu nem vi o carro..."
+    {
+      "carro": "Eu nem vi... eu nem vi o carro...",
+      "moto": "A moto fugiu de mim... eu não consegui segurar..."
+    },
+    {
+      "moto": "Meu joelho... ai, meu joelho..."
+    },
+    {
+      "moto": "Bati com a cabeça... o capacete... ai..."
+    }
   ],
   "plateia": [
     "Alguém chama uma ambulância!",
-    "O carro pegou a pessoa! Eu vi!",
+    {
+      "carro": "O carro pegou a pessoa! Eu vi!",
+      "moto": "A viatura jogou a moto no chão! Eu vi!"
+    },
     "Não mexe, não mexe! Espera o socorro!",
-    "Foi a viatura! Foi a viatura!"
+    "Foi a viatura! Foi a viatura!",
+    {
+      "moto": "Ninguém tira o capacete! Deixa pro socorro!"
+    }
   ],
   "ventura": {
     "socorro": [
       "Não levanta. Olha pra mim. A ajuda já vem.",
       "Fui eu. Eu tô aqui e não vou sair do seu lado.",
-      "Respira comigo. Devagar. Já chamei a ambulância."
+      "Respira comigo. Devagar. Já chamei a ambulância.",
+      {
+        "moto": "Não tira o capacete. Quem tira é o socorro. Fica comigo."
+      },
+      {
+        "moto": "Não mexe a cabeça. Fica olhando pra mim. Eu tô aqui."
+      }
     ],
     "radio": [
-      "Central, Carcará 14. Atropelamento {na_rua}. Fui eu. Preciso de ambulância.",
-      "Central, Carcará 14. Atropelei uma pessoa {na_rua}. Manda socorro, rápido."
+      {
+        "carro": "Central, Carcará 14. Atropelamento {na_rua}. Fui eu. Preciso de ambulância.",
+        "moto": "Central, Carcará 14. Derrubei uma moto {na_rua}. Fui eu. Preciso de ambulância."
+      },
+      {
+        "carro": "Central, Carcará 14. Atropelei uma pessoa {na_rua}. Manda socorro, rápido.",
+        "moto": "Central, Carcará 14. Motociclista no chão {na_rua}, e quem bateu fui eu. Manda socorro, rápido."
+      }
     ],
     "batida_perguntar": [
-      "Antes do carro: {os} se machucou? Bateu a cabeça?",
+      {
+        "carro": "Antes do carro: {os} se machucou? Bateu a cabeça?",
+        "moto": "Antes da moto: {os} se machucou? Bateu a perna?"
+      },
       "Primeiro {os}. Tá sentindo alguma dor?",
-      "Deixa o carro um minuto. {Os} tá bem?"
+      {
+        "carro": "Deixa o carro um minuto. {Os} tá bem?",
+        "moto": "Deixa a moto um minuto. {Os} tá bem?"
+      }
     ],
     "batida_assumir": [
       "Fui eu que bati. Vai registrado assim, e o conserto sai da corporação. Meu nome é Ventura, anota.",
@@ -62,8 +98,14 @@
       "A sirene tava ligada. Quem não abriu foi {os}."
     ],
     "batida_chamado": [
-      "Central, Carcará 14. Bati num carro {na_rua}, a caminho do chamado. Ninguém ferido. Manda alguém registrar.",
-      "Central, batida leve {na_rua}, com a viatura. Tô indo pro chamado, preciso que alguém volte lá e resolva com o motorista."
+      {
+        "carro": "Central, Carcará 14. Bati num carro {na_rua}, a caminho do chamado. Ninguém ferido. Manda alguém registrar.",
+        "moto": "Central, Carcará 14. Encostei numa moto {na_rua}, a caminho do chamado. Ninguém caiu, ninguém ferido. Manda alguém registrar."
+      },
+      {
+        "carro": "Central, batida leve {na_rua}, com a viatura. Tô indo pro chamado, preciso que alguém volte lá e resolva com o motorista.",
+        "moto": "Central, batida leve {na_rua}, com a viatura. Tô indo pro chamado, preciso que alguém volte lá e resolva com quem pilotava a moto."
+      }
     ]
   },
   "central": {
@@ -72,15 +114,27 @@
       "Copiado. O socorro já saiu. Vai ter que explicar isso no papel, Carcará 14."
     ],
     "fuga": [
-      "Carcará 14, estão ligando pra cá: uma viatura atropelou uma pessoa {na_rua} e não parou. A Corregedoria bloqueou o seu carro.",
-      "Carcará 14, atropelamento {na_rua}, e quem ligou anotou o prefixo. É o seu. A viatura foi bloqueada daqui."
+      {
+        "carro": "Carcará 14, estão ligando pra cá: uma viatura atropelou uma pessoa {na_rua} e não parou. A Corregedoria bloqueou a sua.",
+        "moto": "Carcará 14, estão ligando pra cá: uma viatura derrubou uma moto {na_rua} e não parou. A Corregedoria bloqueou a sua."
+      },
+      {
+        "carro": "Carcará 14, atropelamento {na_rua}, e quem ligou anotou o prefixo. É o seu. A viatura foi bloqueada daqui.",
+        "moto": "Carcará 14, tem motociclista no chão {na_rua}, e quem ligou anotou o prefixo. É o seu. A viatura foi bloqueada daqui."
+      }
     ],
     "batida_chamado": [
-      "Copiado, Carcará 14. Mando alguém falar com o motorista. Segue pro chamado.",
+      {
+        "carro": "Copiado, Carcará 14. Mando alguém falar com o motorista. Segue pro chamado.",
+        "moto": "Copiado, Carcará 14. Mando alguém falar com quem pilotava. Segue pro chamado."
+      },
       "Copiado. Fica anotado que você avisou. Pode seguir."
     ],
     "batida_fuga": [
-      "Carcará 14, um motorista ligou. Disse que uma viatura bateu no carro dele {na_rua} e foi embora. O prefixo é o seu.",
+      {
+        "carro": "Carcará 14, um motorista ligou. Disse que uma viatura bateu no carro dele {na_rua} e foi embora. O prefixo é o seu.",
+        "moto": "Carcará 14, ligaram pra cá. Uma viatura bateu numa moto {na_rua} e foi embora. O prefixo é o seu."
+      },
       "Carcará 14, tem batida sem registro {na_rua}, e a placa que me passaram é a da sua viatura. Vai ter que explicar."
     ]
   },
@@ -88,17 +142,32 @@
     "Tá doendo muito... mas eu tô te ouvindo.",
     "Obrigado por parar. Tem gente que ia embora.",
     "Avisa lá em casa que eu vou demorar, por favor.",
-    "Eu só ia comprar pão..."
+    {
+      "carro": "Eu só ia comprar pão...",
+      "moto": "E a minha moto? É com ela que eu trabalho..."
+    },
+    {
+      "moto": "O capacete segurou... se não fosse ele, eu nem tava aqui falando."
+    }
   ],
   "vitima_f": [
     "Tá doendo muito... mas eu tô te ouvindo.",
     "Obrigada por parar. Tem gente que ia embora.",
     "Avisa lá em casa que eu vou demorar, por favor.",
-    "Eu só ia comprar pão..."
+    {
+      "carro": "Eu só ia comprar pão...",
+      "moto": "E a minha moto? É com ela que eu trabalho..."
+    },
+    {
+      "moto": "O capacete segurou... se não fosse ele, eu nem tava aqui falando."
+    }
   ],
   "fuga": {
     "plateia": [
-      "O carro que fugia pegou a pessoa! Eu vi!",
+      {
+        "carro": "Quem tava fugindo pegou a pessoa! Eu vi!",
+        "moto": "Quem tava fugindo derrubou a moto! Eu vi!"
+      },
       "Alguém chama uma ambulância!",
       "Não mexe, não mexe! Espera o socorro!",
       "Vocês dois correndo assim no meio da rua!"
@@ -107,21 +176,59 @@
       "socorro": [
         "Não levanta. Olha pra mim. A ajuda já vem.",
         "Respira comigo. Devagar. Eu não vou sair do seu lado.",
-        "Esquece o carro. Agora é você. Já chamei a ambulância."
+        "Esquece quem fugiu. Agora é você. Já chamei a ambulância.",
+        {
+          "moto": "Não tira o capacete. Quem tira é o socorro. Fica comigo."
+        }
       ],
       "radio": [
-        "Central, Carcará 14. O carro em fuga atropelou uma pessoa {na_rua}. Parei aqui. Preciso de ambulância.",
-        "Central, tem gente ferida {na_rua}, foi o carro que fugia. Fico com a pessoa. Manda socorro."
+        {
+          "carro": "Central, Carcará 14. Quem fugia atropelou uma pessoa {na_rua}. Parei aqui. Preciso de ambulância.",
+          "moto": "Central, Carcará 14. Quem fugia derrubou uma moto {na_rua}. Parei aqui. Preciso de ambulância."
+        },
+        "Central, tem gente ferida {na_rua}, foi quem eu seguia. Fico com a pessoa. Manda socorro."
       ]
     },
     "central": {
       "socorro": [
         "Copiado, Carcará 14. Ambulância a caminho. Fez bem em parar.",
-        "Copiado. O socorro já saiu. Do carro a gente tem a placa."
+        "Copiado. O socorro já saiu. De quem fugiu a gente tem a placa."
       ],
       "fuga": [
-        "Carcará 14, ligaram pra cá: o carro que você seguia atropelou uma pessoa {na_rua}. Quem chamou a ambulância foi a vizinhança.",
-        "Carcará 14, tem gente ferida {na_rua}, do carro em fuga. Disseram que a viatura passou direto. Vai ter que explicar."
+        {
+          "carro": "Carcará 14, ligaram pra cá: quem você seguia atropelou uma pessoa {na_rua}. Quem chamou a ambulância foi a vizinhança.",
+          "moto": "Carcará 14, ligaram pra cá: quem você seguia derrubou uma moto {na_rua}. Quem chamou a ambulância foi a vizinhança."
+        },
+        "Carcará 14, tem gente ferida {na_rua}, de quem você seguia. Disseram que a viatura passou direto. Vai ter que explicar."
+      ]
+    }
+  },
+  "caiu": {
+    "plateia": [
+      "A moto escorregou sozinha! Eu vi!",
+      "Alguém chama uma ambulância!",
+      "Ninguém tira o capacete! Deixa pro socorro!",
+      "Olha no que dá correr assim no meio da rua!"
+    ],
+    "ventura": {
+      "socorro": [
+        "Acabou. Não levanta. Olha pra mim. A ajuda já vem.",
+        "Não tira o capacete. Quem tira é o socorro. Eu não vou sair daqui.",
+        "Esquece a fuga. Agora é você. Já chamei a ambulância."
+      ],
+      "radio": [
+        "Central, Carcará 14. Quem fugia caiu da moto {na_rua}. Tô com a pessoa. Preciso de ambulância.",
+        "Central, a moto escorregou {na_rua}. Acabou a fuga, e tem gente ferida. Manda socorro."
+      ]
+    },
+    "central": {
+      "socorro": [
+        "Copiado, Carcará 14. Ambulância a caminho. Fica com a pessoa.",
+        "Copiado. O socorro já saiu. O resto se resolve depois, com calma."
+      ],
+      "fuga": [
+        "Carcará 14, ligaram pra cá: quem você seguia caiu da moto {na_rua}, e a viatura foi embora. Quem chamou a ambulância foi a vizinhança.",
+        "Carcará 14, tem gente no chão {na_rua}, da moto que você seguia. Disseram que você passou direto. Vai ter que explicar."
       ]
     }
   },
@@ -145,7 +252,10 @@
       "filmado": {
         "imprensa": -1
       },
-      "registro": "Atropelamento com a viatura: Ventura parou e prestou socorro"
+      "registro": {
+        "carro": "Atropelamento com a viatura: Ventura parou e prestou socorro",
+        "moto": "Moto derrubada pela viatura: Ventura parou e prestou socorro"
+      }
     },
     "socorreu_grave": {
       "rep": {
@@ -156,7 +266,10 @@
       "filmado": {
         "imprensa": -3
       },
-      "registro": "Atropelamento em alta velocidade: Ventura prestou socorro, ferido em estado grave"
+      "registro": {
+        "carro": "Atropelamento em alta velocidade: Ventura prestou socorro, ferido em estado grave",
+        "moto": "Moto derrubada em alta velocidade: Ventura prestou socorro, ferido em estado grave"
+      }
     },
     "fugiu": {
       "rep": {
@@ -168,7 +281,10 @@
       "filmado": {
         "imprensa": -4
       },
-      "registro": "Atropelamento sem prestar socorro. A viatura foi bloqueada"
+      "registro": {
+        "carro": "Atropelamento sem prestar socorro. A viatura foi bloqueada",
+        "moto": "Moto derrubada, e Ventura não prestou socorro. A viatura foi bloqueada"
+      }
     },
     "socorreu_fuga": {
       "rep": {
@@ -178,7 +294,10 @@
       "plateia": {
         "comunidade": 1
       },
-      "registro": "O carro em fuga atropelou uma pessoa: Ventura parou e prestou socorro"
+      "registro": {
+        "carro": "Quem fugia atropelou uma pessoa: Ventura parou e prestou socorro",
+        "moto": "Quem fugia derrubou uma moto: Ventura parou e prestou socorro"
+      }
     },
     "seguiu_fuga": {
       "rep": {
@@ -189,7 +308,31 @@
       "filmado": {
         "imprensa": -3
       },
-      "registro": "O carro em fuga atropelou uma pessoa, e Ventura seguiu atrás dele"
+      "registro": {
+        "carro": "Quem fugia atropelou uma pessoa, e Ventura seguiu atrás",
+        "moto": "Quem fugia derrubou uma moto, e Ventura seguiu atrás"
+      }
+    },
+    "socorreu_caiu": {
+      "rep": {
+        "comunidade": 3
+      },
+      "xp": 20,
+      "plateia": {
+        "comunidade": 1
+      },
+      "registro": "Quem fugia caiu da moto: Ventura parou e prestou socorro"
+    },
+    "deixou_caiu": {
+      "rep": {
+        "comunidade": -8,
+        "corporacao": -4
+      },
+      "xp": 0,
+      "filmado": {
+        "imprensa": -3
+      },
+      "registro": "Quem fugia caiu da moto, e Ventura foi embora sem socorrer"
     },
     "batida_assumiu": {
       "rep": {
@@ -218,7 +361,10 @@
       "filmado": {
         "imprensa": -2
       },
-      "registro": "Batida com a viatura: Ventura pôs a culpa no motorista"
+      "registro": {
+        "carro": "Batida com a viatura: Ventura pôs a culpa no motorista",
+        "moto": "Batida com a viatura: Ventura pôs a culpa em quem pilotava a moto"
+      }
     },
     "batida_chamado": {
       "rep": {
@@ -236,7 +382,10 @@
       "filmado": {
         "imprensa": -3
       },
-      "registro": "Batida com a viatura: Ventura foi embora sem falar com o motorista"
+      "registro": {
+        "carro": "Batida com a viatura: Ventura foi embora sem falar com o motorista",
+        "moto": "Batida com a viatura: Ventura foi embora sem falar com quem pilotava a moto"
+      }
     },
     "imprudente": {
       "rep": {
@@ -276,14 +425,23 @@
   ],
   "batida": {
     "desce": [
-      "Olha o estado do meu carro!",
+      {
+        "carro": "Olha o estado do meu carro!",
+        "moto": "Olha o estado da minha moto!"
+      },
       "E agora? Quem é que paga isso?",
       "Eu vinha na minha, sossegad{o}!",
-      "Meu carro! Eu ainda tô pagando esse carro!"
+      {
+        "carro": "Meu carro! Eu ainda tô pagando esse carro!",
+        "moto": "Quase que eu vou pro chão! Quase!"
+      }
     ],
     "desce_parado": [
       "Eu tava parad{o}! Parad{o}!",
-      "Como é que bate num carro parado?",
+      {
+        "carro": "Como é que bate num carro parado?",
+        "moto": "Como é que bate numa moto parada?"
+      },
       "Eu nem tava andando! Meu Deus do céu..."
     ],
     "desce_sirene": [
@@ -297,9 +455,18 @@
       "Minhas pernas tão tremendo. Peraí."
     ],
     "fala": [
-      "Eu vinha na minha mão. O carro da polícia é que entrou em mim. E agora, como é que fica?",
-      "Esse carro é o meu ganha-pão, moço. Quem vai resolver isso?",
-      "Olha isso aqui. Amassou tudo. O senhor não me viu, não?"
+      {
+        "carro": "Eu vinha na minha mão. O carro da polícia é que entrou em mim. E agora, como é que fica?",
+        "moto": "Eu vinha na minha mão. A viatura é que veio pra cima. De moto a gente não tem lataria, moço. E agora?"
+      },
+      {
+        "carro": "Esse carro é o meu ganha-pão, moço. Quem vai resolver isso?",
+        "moto": "Essa moto é o meu ganha-pão, moço. Quem vai resolver isso?"
+      },
+      {
+        "carro": "Olha isso aqui. Amassou tudo. O senhor não me viu, não?",
+        "moto": "Mais um pouco e eu ia parar no asfalto. O senhor não me viu, não?"
+      }
     ],
     "fala_parado": [
       "Eu tava parad{o}, moço. Parad{o}. Não tem nem o que discutir, tem?",
@@ -307,14 +474,26 @@
       "Bateu em mim parad{o}. Me diz como é que isso é culpa minha."
     ],
     "fala_sirene": [
-      "Eu ouvi a sirene e tentei abrir. Mas abrir pra onde, com carro dos dois lados?",
-      "O senhor tava com pressa, eu entendo. Mas olha o que sobrou do meu carro.",
+      {
+        "carro": "Eu ouvi a sirene e tentei abrir. Mas abrir pra onde, com carro dos dois lados?",
+        "moto": "Eu ouvi a sirene e tentei encostar. Não deu tempo, moço, eu tava no meio da faixa."
+      },
+      {
+        "carro": "O senhor tava com pressa, eu entendo. Mas olha o que sobrou do meu carro.",
+        "moto": "O senhor tava com pressa, eu entendo. Mas olha como ficou a minha moto."
+      },
       "Quando eu vi a luz, já era. Não deu tempo de nada."
     ],
     "gesto": [
-      "{Ele} passa a mão no amassado e espera você dizer alguma coisa.",
-      "{Ele} olha pro carro, olha pra viatura, olha pra você.",
-      "Os carros passam devagar, todo mundo querendo ver. {Ele} espera."
+      {
+        "carro": "{Ele} passa a mão no amassado e espera você dizer alguma coisa.",
+        "moto": "{Ele} passa a mão na rabeta torta e espera você dizer alguma coisa."
+      },
+      {
+        "carro": "{Ele} olha pro carro, olha pra viatura, olha pra você.",
+        "moto": "{Ele} olha pra moto, olha pra viatura, olha pra você."
+      },
+      "O trânsito passa devagar, todo mundo querendo ver. {Ele} espera."
     ],
     "perguntar": [
       "Não, não... foi mais o susto. Obrigad{o} por perguntar.",
@@ -323,7 +502,10 @@
     ],
     "tonto_responde": [
       "Fiquei meio tont{o}, mas já tá passando. Obrigad{o} por perguntar primeiro.",
-      "O cinto segurou. Tá doendo aqui, mas eu consigo andar."
+      {
+        "carro": "O cinto segurou. Tá doendo aqui, mas eu consigo andar.",
+        "moto": "Segurei a moto no susto. Tá doendo o pulso, mas eu consigo andar."
+      }
     ],
     "assumir": [
       "Olha... eu já tava me preparando pra ouvir que a culpa era minha. Obrigad{o}.",
@@ -346,7 +528,10 @@
       "Eu tentei. Mas quem é que vai anotar isso, né?"
     ],
     "guincho": [
-      "Esse aí não anda mais. Vou ligar pro guincho.",
+      {
+        "carro": "Esse aí não anda mais. Vou ligar pro guincho.",
+        "moto": "Essa aí não anda mais. Vou ligar pro guincho."
+      },
       "Morreu de vez. Vou ter que chamar alguém pra rebocar."
     ]
   },

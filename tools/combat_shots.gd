@@ -16,7 +16,8 @@ const POSES := [
 	["encolhido", "civil", "cower", "", "", 0.0, 0.0], ["ferido", "civil", "wounded", "", "", 0.0, 0.0],
 	["choque", "civil", "stunned", "", "", 0.0, 0.0], ["algemado", "civil", "sit_cuffed", "", "", 0.0, 0.0],
 	["ajoelhado", "civil", "kneel", "", "", 0.0, 0.0], ["socorro", "ventura", "tend", "", "", 0.0, 0.0],
-	["curativo", "ventura", "bandage", "", "", 0.0, 0.0],
+	["curativo", "ventura", "bandage", "", "", 0.0, 0.0], ["sentado", "civil", "sit_floor", "", "", 0.0, 0.0],
+	["caido", "civil", "tumble", "", "", 0.0, 0.0], ["sem_folego", "civil", "tired", "", "", 0.0, 0.0],
 ]
 
 

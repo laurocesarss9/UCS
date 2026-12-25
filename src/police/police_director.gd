@@ -649,11 +649,11 @@ func begin_duty() -> void:
 
 ## Consequências do desfecho de uma abordagem ou custódia (abordagem.json/consequencias) ou, com um prefixo como
 ## "confronto/", do arquivo com esse nome (PoliceText.PARTS).
-func apply_outcome(outcome: String, person: PersonFile, note: String = "") -> void:
+func apply_outcome(outcome: String, person: PersonFile, note: String = "", what: String = PoliceText.CAR) -> void:
 	var part := outcome.get_slice("/", 0) + "/" if outcome.contains("/") else ""
 	var c: Variant = PoliceText.node(part + "consequencias/" + outcome.trim_prefix(part))
 	if c is Dictionary:
-		apply(c, person, note)
+		apply(c, person, note if note != "" else PoliceText.version(c.registro, what))
 		judged.emit(outcome)
 	else:
 		push_warning("[PoliceDirector] desfecho sem consequência: %s" % outcome)

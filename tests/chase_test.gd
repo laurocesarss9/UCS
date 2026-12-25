@@ -5,7 +5,7 @@ extends "res://tests/road_test.gd"
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/chase_test.tscn [-- _foge _ruas ... detalhes vezes=N]
 
 const CASES := ["_motivos", "_foge", "_a_pe", "_esconde", "_sirene", "_vazio", "_escapa", "_desiste", "_tranco", "_atropela", "_interrompe",
-	"_avenidas", "_ruas"]
+	"_moto_foge", "_moto_larga", "_avenidas", "_ruas"]
 const PLACES := [Vector3(-60.0, 0.0, -141.0), Vector3(200.0, 0.0, -100.0), Vector3(-80.0, 0.0, 26.0), Vector3(-200.0, 0.0, 226.0),
 	Vector3(380.0, 0.0, 60.0), Vector3(60.0, 0.0, 200.0)]
 
@@ -13,30 +13,6 @@ const PLACES := [Vector3(-60.0, 0.0, -141.0), Vector3(200.0, 0.0, -100.0), Vecto
 func _ready() -> void:
 	tag = "fuga"
 	await _run_cases(CASES)
-
-
-## Da ordem à arrancada. Nulo se o carro não fugir. Com o trânsito normal (`busy`), quem está preso numa fila desiste de
-## fugir, e com razão: tenta de novo, até três vezes.
-func _provoke(where: Vector3, id: Dictionary, busy: bool = false) -> TrafficCar:
-	for turn in (3 if busy else 1):
-		var c := await _stage(where, id, Motorist.Habit.NONE, 25.0, busy)
-		if c == null or not _check(police.road.pull_over(c) != null, "a ordem não foi dada"):
-			return null
-		var t := 0.0
-		var queued := 0.0
-		while t < (9.0 if queued == 0.0 else 9.0 + TrafficStop.NO_WAY) and police.road.chase() == null and police.road.stop != null:
-			await get_tree().physics_frame
-			t += STEP
-			queued += STEP if c.why == "carro" else 0.0
-			bot.tick(STEP)
-		if police.road.chase() != null:
-			return c
-		if not busy or queued == 0.0 or turn == 2:
-			_fail("não fugiu em %.0f s (motivo '%s', %.0f s atrás de alguém, %s)" % [t, CarFile.of(c, "princesa", world.layout).flight, queued, c.why])
-			return null
-		print("  preso numa fila por %.0f s: desistiu de fugir" % queued)
-		await _clean()
-	return null
 
 
 ## Leva a viatura para onde não vê o carro e espera ele se esconder. Falso se não acabar parado.
@@ -99,8 +75,8 @@ func _motivos() -> void:
 
 ## Da ordem à multa: finge que obedece, acelera, o cerco aperta, para, e a conversa sabe da fuga. Raro é o carro pegar
 ## alguém no caminho: a fuga vira socorro (é o caso `_atropela`), e esta recomeça.
-func _foge(tries: int = 3) -> void:
-	var id := _find(func(f: CarFile) -> bool: return not f.bails and f.complaint == "" and not f.offers and f.driver.issue.is_empty(), ["sedan", "hatch"], "medo")
+func _foge(tries: int = 3, kinds: Array = ["sedan", "hatch"]) -> void:
+	var id := _find(func(f: CarFile) -> bool: return not f.bails and f.complaint == "" and not f.offers and f.driver.issue.is_empty(), kinds, "medo")
 	var c := await _provoke(AVENUE, id)
 	if c == null:
 		return
@@ -123,7 +99,7 @@ func _foge(tries: int = 3) -> void:
 	if r.fim in ["atropelou", "caiu"] and tries > 1:
 		print("  %s: outra" % ("a fuga pegou alguém no caminho e parou no socorro" if r.fim == "atropelou" else "Ventura caiu da moto"))
 		await _clean()
-		await _foge(tries - 1)
+		await _foge(tries - 1, kinds)
 		return
 	_check(r.fim == "parou" and r.como in ["rendeu", "cercado", "achado"], "terminou em '%s' (%s)" % [r.fim, r.como])
 	_check(c.position().distance_to(from) > 40.0 or r.como == "cercado", "a fuga andou só %.0f m" % c.position().distance_to(from))
@@ -148,12 +124,13 @@ func _foge(tries: int = 3) -> void:
 	_check(int(GameState.reputation.comunidade) > kind and not _acts().has("acolher"), "ouvir a pessoa não contou")
 	await _end_with("multar")
 	_check(police.last_outcome == "multou", "desfecho: %s" % police.last_outcome)
+	await _until(func() -> bool: return police.road.stop == null, 16.0)      # de moto, ainda tem de montar
 	await _check_gone(c)
 
 
 ## Larga o carro e corre: a perseguição continua a pé, e o carro fica.
-func _a_pe() -> void:
-	var id := _find(func(f: CarFile) -> bool: return f.bails and not f.leaves, ["sedan", "hatch", "suv", "van", "picape"], "furto")
+func _a_pe(kinds: Array = ["sedan", "hatch", "suv", "van", "picape"], why: String = "furto") -> void:
+	var id := _find(func(f: CarFile) -> bool: return f.bails and not f.leaves, kinds, why)
 	var c := await _provoke(AVENUE, id)
 	if c == null:
 		return
@@ -176,6 +153,11 @@ func _a_pe() -> void:
 		return
 	var runner := police.pursuit.npc
 	_check(runner.seating == null and runner.person.first_name == stop.person.first_name, "quem corre não é quem dirigia")
+	if stop.rider != null:
+		var moto := c.body.awake as Motorcycle
+		_check(moto.is_down() and not moto.spilled and police.road.accident == null, "largou a moto e ela não caiu sozinha (caída %s, com alguém %s)" % [moto.is_down(), moto.spilled])
+		_check(runner.rig.has_helmet() and not runner.rig.is_holding_helmet() and runner.rig.pose == "idle" and runner.rig.reach.is_empty(),
+			"não saiu correndo de capacete (pose %s, %s)" % [runner.rig.pose, runner.rig.reach])
 	_press_on(false)
 	var top := [0.0]
 	var log := PackedStringArray()
@@ -195,6 +177,7 @@ func _a_pe() -> void:
 	await _until(func() -> bool: return police.encounter != null and DialogueManager.is_active(), 8.0)
 	if not _check(police.encounter != null, "sem conversa depois da corrida"):
 		return
+	_check(not runner.rig.has_helmet(), "conversa de capacete")
 	await _advance_to_choice(14.0)
 	_check(_acts().has("queixa") and _acts().has("conduzir"), "escolhas: %s" % str(_acts()))
 	_check(police.encounter.has_reason(), "sem motivo")
@@ -204,6 +187,16 @@ func _a_pe() -> void:
 	await _until(func() -> bool: return police.custody != null and police.road.stop == null, 6.0)
 	_check(police.custody != null and police.road.stop == null, "não foi conduzido (parada %s)" % police.road.stop)
 	_check(traffic.cars.has(c) and c.trip != null and not c.trip.needed and not c.tended, "o carro largado continua preso à parada")
+
+
+## De moto é a mesma fuga: só não faz a esquina mais depressa do que dá para deitar.
+func _moto_foge() -> void:
+	await _foge(3, ["moto"])
+
+
+## E quem a larga salta, a deixa cair e corre de capacete.
+func _moto_larga() -> void:
+	await _a_pe(["moto"])
 
 
 ## Sumiu de vista: esconde-se com tudo apagado, a Central recebe uma dica, e quem chega quieto encontra.

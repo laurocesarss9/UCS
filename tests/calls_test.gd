@@ -546,6 +546,7 @@ func _medical_good() -> void:
 	if s == null:
 		return
 	_check((s.people.vitima as NPC).rig.pose == "sit_floor", "a vítima está sentada no chão")
+	DialogueManager.line_started.connect(_watch_camera)
 	await _talk(s, "acomp")
 	await _choose("bom:espaco")
 	await _advance_to_choice()
@@ -554,6 +555,7 @@ func _medical_good() -> void:
 	await _advance_to_choice()
 	await _choose("bom:mao")
 	await _advance_to_end()
+	DialogueManager.line_started.disconnect(_watch_camera)
 	_check(s._waiting and s._unit != null, "a ambulância foi chamada")
 	await _until(func() -> bool: return DialogueManager.active_id == "chamado", 60.0)
 	_check(DialogueManager.active_id == "chamado", "o socorrista não falou")
@@ -566,6 +568,15 @@ func _medical_good() -> void:
 	_ended("mal_subito", "bom")
 	await _until(func() -> bool: return taken.size() == 1, 40.0)
 	_check(taken.size() == 1, "a vítima não embarcou")
+
+
+## Numa roda de gente, a câmera da conversa não cai dentro de ninguém.
+func _watch_camera(line: Dictionary) -> void:
+	await get_tree().process_frame
+	var eye: Vector3 = session.camera_rig._shot_from
+	for n: Node3D in session.crowd.people_near(eye, 2.0):
+		var d := Vector2(n.global_position.x - eye.x, n.global_position.z - eye.z).length()
+		_check(d > 0.36, "a câmera está a %.2f m do corpo de alguém em \"%s\"" % [d, String(line.get("text", "")).left(40)])
 
 
 func _medical_late() -> void:

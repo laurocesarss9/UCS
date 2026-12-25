@@ -10,13 +10,16 @@ extends Node
 ##   5. montagem determinística e cache por aparência (rosto diferente = malha diferente);
 ##   6. pedestres aleatórios continuam leves e válidos (ombros e braços mudaram para todos);
 ##   7. tempo de montagem dos personagens principais;
-##   8. capacete de moto: cobre a cabeça inteira (nem pele, nem cabelo, nem chapéu por fora do casco), em qualquer pessoa.
+##   8. capacete de moto: cobre a cabeça inteira (nem pele, nem cabelo, nem chapéu por fora do casco), em qualquer pessoa;
+##   9. poses de chão (sentado, ajoelhado, ferido, caído…): nada do corpo afunda no piso, e os pés encostam nele.
 ##
 ## Uso: godot --headless --path . res://tests/characters_test.tscn
 ## Sai com código 0 se tudo estiver certo e 1 se houver falha.
 
 const HERO_MAX_VERTS := 40000
 const NPC_MAX_VERTS := 6000
+const FLOOR_POSES := ["wounded", "tumble", "sit_floor", "sit_cuffed", "kneel", "tend", "cower", "stunned", "tired", "heave"]
+const SINKS := 0.05          # folga (m): a roupa de quem senta amassa um pouco
 
 var failures: PackedStringArray = []
 var checks := 0
@@ -68,6 +71,7 @@ func _ready() -> void:
 	_check(fastest < 400.0, "montagem lenta: %.0f ms no personagem mais rápido" % fastest)
 
 	_helmet_checks(rng, bones)
+	await _floor_checks(["diego", "ventura"])
 
 	# 5: determinismo e cache
 	var v1 := Appearance.for_character("pacheco")
@@ -267,6 +271,57 @@ func _helmet_checks(rng: RandomNumberGenerator, bones: int) -> void:
 		var hats := (on.extras as Array).filter(func(x: String) -> bool: return x in Appearance.HATS)
 		_check(hats == ["moto_helmet"] or hats.is_empty(), "%s: ficou de %s por baixo" % [id, hats])
 	print("[personagens] %d pessoas de capacete conferidas" % people.size())
+
+
+## Cada pose que usa o chão, com a malha inteira nos ossos: o ponto mais baixo do corpo e o de cada pé.
+func _floor_checks(who: Array[String]) -> void:
+	for id in who:
+		var rig := HumanoidRig.new()
+		add_child(rig)
+		rig.setup(Appearance.for_character(id))
+		await get_tree().process_frame
+		for pose: String in FLOOR_POSES:
+			rig.pose = pose
+			rig.step(1.0)
+			await get_tree().process_frame
+			await get_tree().process_frame
+			var low := _lowest(rig)
+			for bone: int in low:
+				_check(float(low[bone]) > -SINKS, "%s em \"%s\": %s fica %.0f cm dentro do chão" % [
+					id, pose, HumanoidMesh.BONES[bone][0], -100.0 * float(low[bone])])
+			if pose != "tumble":
+				for foot: int in [HumanoidMesh.FOOT_L, HumanoidMesh.FOOT_R]:
+					_check(float(low[foot]) < SINKS, "%s em \"%s\": o pé está a %.0f cm do chão" % [id, pose, 100.0 * float(low[foot])])
+		rig.queue_free()
+	print("[personagens] poses de chão: %d, com o corpo inteiro acima do piso" % FLOOR_POSES.size())
+
+
+## O ponto mais baixo (altura, no espaço do boneco) da pele presa a cada osso.
+func _lowest(rig: HumanoidRig) -> Dictionary:
+	var out := {}
+	var sk := rig.skeleton
+	var xf: Array[Transform3D] = []
+	for i in sk.get_bone_count():
+		xf.append(sk.transform * sk.get_bone_global_pose(i) * sk.get_bone_global_rest(i).affine_inverse())
+	var mesh := rig.mesh_instance.mesh
+	for s in mesh.get_surface_count():
+		var a := mesh.surface_get_arrays(s)
+		var v: PackedVector3Array = a[Mesh.ARRAY_VERTEX]
+		var bones: PackedInt32Array = a[Mesh.ARRAY_BONES]
+		var w: PackedFloat32Array = a[Mesh.ARRAY_WEIGHTS]
+		var per := bones.size() / v.size()
+		for i in v.size():
+			var y := 0.0
+			var top := 0.0
+			var main := 0
+			for k in range(i * per, i * per + per):
+				if w[k] > 0.0:
+					y += (xf[bones[k]] * v[i]).y * w[k]
+					if w[k] > top:
+						top = w[k]
+						main = bones[k]
+			out[main] = minf(float(out.get(main, INF)), y)
+	return out
 
 
 func _verts(m: ArrayMesh) -> int:

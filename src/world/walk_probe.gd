@@ -29,11 +29,13 @@ static func ground_y(space: PhysicsDirectSpaceState3D, p: Vector3) -> Variant:
 
 ## Dá para ir andando em linha reta de `a` a `b`? Nada no caminho e chão contínuo, sem degrau alto.
 ## Quem começa encostado numa parede ou num banco passa rente; quem está dentro de alguma coisa pode sair dali: o
-## corpo físico em que está não conta (e ele pode ser a quadra inteira, por isso só em último caso).
-static func clear(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3) -> bool:
+## corpo físico em que está não conta (e ele pode ser a quadra inteira, por isso só em último caso). Os corpos de `but`
+## também não contam.
+static func clear(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3, but: Array[RID] = []) -> bool:
 	var q := PhysicsShapeQueryParameters3D.new()
 	q.transform = Transform3D(Basis.IDENTITY, a + Vector3(0, (LOW + HIGH) * 0.5, 0))
 	q.collision_mask = MASK
+	q.exclude = but
 	var touching: Array[RID] = []
 	for radius: float in [RADIUS, SLIM]:
 		q.shape = shape(radius)
@@ -42,7 +44,7 @@ static func clear(space: PhysicsDirectSpaceState3D, a: Vector3, b: Vector3) -> b
 			touching.append(hit["rid"])
 		if touching.is_empty():
 			break
-	q.exclude = touching
+	q.exclude = touching + but
 	q.motion = b - a
 	var r := space.cast_motion(q)
 	if r.is_empty() or r[0] < 1.0:

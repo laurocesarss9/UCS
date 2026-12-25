@@ -173,8 +173,8 @@ func _go(to: Vector3, limit: float = 20.0) -> void:
 	var t := 0.0
 	while t < limit:
 		var d := (to - player.global_position) * Vector3(1, 0, 1)
-		if d.length() < 0.35:
-			break
+		if d.length() < 0.35 or d.length() < 1.2 and not session.crowd.people_near(to, 0.7).is_empty():
+			break                            # chegou, ou tem alguém parado bem no ponto
 		player.camera_rig.yaw = CityLayout.yaw_from_dir(d.normalized())
 		stick.push(d, STEP)
 		await get_tree().physics_frame

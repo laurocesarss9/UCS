@@ -14,6 +14,7 @@ const AVENUE := 25.0                   # quanto faz nas avenidas (m/s)...
 const STREET := 16.0                   # nas ruas...
 const TURN := 8.0                      # nas conversões...
 const CROSS := 11.5                    # e ao cruzar sem ter a preferência
+const LEAN := deg_to_rad(37.0)         # de moto, a curva é que manda: deita até aqui, e não mais
 const NERVE := Vector2(0.93, 1.08)     # vezes isto, do mais assustado ao mais frio
 const SPURT := Vector2(1.06, 16.0)     # com a viatura colada, um pouco mais (vezes, m)
 const EASE := Vector3(0.74, 45.0, 120.0)      # longe dela, vai tirando o pé (até tanto; de, a: m)
@@ -104,6 +105,13 @@ func is_docked() -> bool:
 
 
 func rush(l: Lane) -> float:
+	var turned := absf(l.dir.angle_to(l.end_dir))
+	if car.bike and turned > 0.1:
+		return minf(_dash(l), sqrt(Motorcycle.G * tan(LEAN) * l.length / turned))
+	return _dash(l)
+
+
+func _dash(l: Lane) -> float:
 	var far := gap()
 	var most := lerpf(NERVE.x, NERVE.y, nerve) * lerpf(1.0, TIRED, pressure)
 	most *= SPURT.x if far < SPURT.y else lerpf(1.0, EASE.x, smoothstep(EASE.y, EASE.z, far))
@@ -161,6 +169,12 @@ func step(dt: float) -> void:
 ## Bateram nele. Enquanto o carro aguentar, briga para voltar à rua.
 func wrestle(dt: float) -> bool:
 	var v := car.body.awake
+	if v.is_down():
+		stuck = true
+		if _wheelman != null:
+			_wheelman.let_go()
+			_wheelman = null
+		return false
 	if _wheelman == null:
 		if v.condition <= Traffic.WRECK or is_halting() or stuck:
 			return false

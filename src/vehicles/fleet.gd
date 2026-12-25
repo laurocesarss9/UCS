@@ -290,12 +290,12 @@ func _physics_process(delta: float) -> void:
 ## Quem está no caminho deste veículo nos próximos instantes acorda antes do choque.
 func _foresee(v: Vehicle) -> void:
 	var speed := v.linear_velocity.length()
-	var h := v.dims * 0.5
-	var here := v.global_transform
+	var h := v.footprint_half()
+	var here := v.footprint()
 	for c in awake:
 		# já acordou e parou: o corpo congelado seria uma parede
 		if c.awake != v and is_instance_valid(c.awake) and c.awake.is_parked() and speed > 0.5 \
-				and touching(here.translated(v.linear_velocity * 0.1), h, c.awake.global_transform, c.half, 0.15 + minf(speed * 0.03, 0.4)):
+				and touching(here.translated(v.linear_velocity * 0.1), h, c.awake.footprint(), c.awake.footprint_half(), 0.15 + minf(speed * 0.03, 0.4)):
 			var push := c.awake.mover.velocity() if c.owner == null else c.awake.speed * -c.awake.global_transform.basis.z
 			c.awake.release()
 			c.awake.start_moving(push)

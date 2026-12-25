@@ -396,7 +396,7 @@ func _comment(delta: float) -> void:
 	for n in director.crowd.people_near(other.position(), TALK_RANGE):
 		if n.mode == NPC.Mode.AMBIENT and not n.is_busy():
 			n.notice(other.position(), 1.8)
-			n.comment(PoliceText.line("transito/fuga/povo"))
+			n.comment(PoliceText.line("transito/fuga/povo", null, file.words()))
 			_talk_t = _rng.randf_range(4.0, 7.0)
 			return
 

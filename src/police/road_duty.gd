@@ -110,18 +110,61 @@ func _on_stop_resolved(outcome: String) -> void:
 
 ## Um carro solto pegou alguém: a viatura, um que Ventura jogou em cima da pessoa ou o que foge dele.
 func _on_struck(n: NPC, car: Vehicle, velocity: Vector3) -> void:
-	if not director.active or (car.driver != null and car.driver != director.player):
+	if not director.active or (car.blame() != null and car.blame() != director.player):
 		return
-	var cause := Accident.Cause.PATROL if car == director.player.ride else Accident.Cause.PUSHED
-	if chase() != null and stop.other.body.awake == car and not stop.chase.is_reeling():
-		cause = Accident.Cause.FUGITIVE
-		stop.hurt = true
-	if accident == null:
-		accident = Accident.new()
-		add_child(accident)
-		accident.begin(director, cause)
-		accident.resolved.connect(_on_accident_resolved)
+	_open_accident(_cause(car), car, false)
 	accident.add(n, car, velocity)
+
+
+## Uma moto do trânsito foi ao chão (Traffic.toppled). Se ia alguém nela, o que houvesse com essa pessoa acaba aqui, fosse
+## parada, fuga ou conversa de batida: agora é socorrer.
+func on_bike_down(c: TrafficCar, by: Vehicle) -> void:
+	if not director.active or not (c.body.awake as Motorcycle).spilled:
+		return
+	var cause := _cause(by)
+	var n: NPC = null
+	var why := ""
+	if stop != null and stop.other == c:
+		if chase() != null and cause == Accident.Cause.PUSHED:
+			cause = Accident.Cause.PATROL if stop.chase.is_reeling() else Accident.Cause.SLIP
+		why = "transito/fuga/motivos/" + stop.file.flight if stop.fled else ""
+		n = stop.give_up()
+	elif crash != null and crash.other == c:
+		n = crash.give_up()
+	if cause == Accident.Cause.PATROL:
+		_count_crash()
+	_open_accident(cause, by, true)
+	accident.add_rider(n if n != null else bring_out(c), c, by, why)
+
+
+## Quem responde pelo que `car` (nulo: nenhum) acabou de atingir.
+func _cause(car: Vehicle) -> Accident.Cause:
+	if car != null and car.blame() == director.player:
+		return Accident.Cause.PATROL
+	if car != null and chase() != null and stop.other.body.awake == car and not stop.chase.is_reeling():
+		stop.hurt = true
+		return Accident.Cause.FUGITIVE
+	return Accident.Cause.PUSHED
+
+
+func _open_accident(cause: Accident.Cause, car: Vehicle, from_bike: bool) -> void:
+	if accident != null:
+		return
+	accident = Accident.new()
+	add_child(accident)
+	accident.begin(director, cause, car, from_bike)
+	accident.resolved.connect(_on_accident_resolved)
+
+
+## Quem vai neste carro deixa de ser o boneco da malha e vira uma pessoa, com a ficha dela.
+func bring_out(c: TrafficCar) -> NPC:
+	var district := director.world.district_at(c.position())
+	district = district if district != "" else "princesa"
+	var who := CarFile.of(c, district, director.layout).driver
+	var n := director.crowd.borrow(who.appearance, district)
+	n.person = who
+	n.person_seed = who.seed
+	return n
 
 
 func _on_accident_resolved(outcome: String) -> void:
@@ -134,7 +177,7 @@ func _on_accident_resolved(outcome: String) -> void:
 
 ## Gente pulando da frente da viatura, uma atrás da outra: também tem consequência.
 func _on_scared(_n: NPC, car: Vehicle, _speed: float) -> void:
-	if not director.active or car.driver != director.player or accident != null:
+	if not director.active or car.blame() != director.player or accident != null:
 		return
 	if _too_many(_scares, SCARES, SCARE_WINDOW):
 		director.witnesses.peak = SCARES
@@ -157,7 +200,7 @@ static func _too_many(list: Array[float], limit: int, window: float) -> bool:
 
 ## A viatura bateu num carro do trânsito (Traffic.struck): o motorista vai querer falar com Ventura.
 func on_car_struck(other: TrafficCar, by: Vehicle, strength: float) -> void:
-	if not director.active or by.driver != director.player:
+	if not director.active or by.blame() != director.player:
 		return
 	if crash != null and crash.other == other:
 		crash.add(strength)
@@ -169,9 +212,7 @@ func on_car_struck(other: TrafficCar, by: Vehicle, strength: float) -> void:
 	var support := other.trip as ServiceTrip
 	if support != null and support.rammed:
 		return
-	GameState.service_count("batidas")
-	if _too_many(_crashes, CRASHES, CRASH_WINDOW):
-		director.apply_outcome("direcao/imprudente", null)
+	_count_crash()
 	if support != null:
 		_on_support_struck(support)
 		return
@@ -187,6 +228,12 @@ func on_car_struck(other: TrafficCar, by: Vehicle, strength: float) -> void:
 	add_child(crash)
 	crash.begin(director, other, by, strength)
 	crash.resolved.connect(_on_crash_resolved)
+
+
+func _count_crash() -> void:
+	GameState.service_count("batidas")
+	if _too_many(_crashes, CRASHES, CRASH_WINDOW):
+		director.apply_outcome("direcao/imprudente", null)
 
 
 func _on_crash_resolved(outcome: String) -> void:

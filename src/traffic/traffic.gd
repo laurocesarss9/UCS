@@ -9,6 +9,7 @@ extends Node3D
 ## atrás e nenhum lugar para encostar: para, olha e avança, e quem vem pela outra rua o deixa sair.
 
 signal struck(car: TrafficCar, by: Vehicle, strength: float)
+signal toppled(car: TrafficCar, by: Vehicle)     # uma moto foi ao chão (`by`: o que a atingiu; nulo se não foi um veículo)
 
 const Lane := RoadNetwork.Lane
 const Turn := RoadNetwork.Turn
@@ -210,14 +211,16 @@ func _watch_loose(c: TrafficCar, delta: float) -> void:
 		_off_lanes(c)
 		c.mover.hide()
 		v.led = false
-		v.set_engine(true)
 		v.headlights = dark
 		if not c.limping:
 			v.crashed.connect(_on_crashed.bind(c))
 		c.limping = false
-		horn(c)
+		if not v.is_down():
+			v.set_engine(true)
+			horn(c)
 	c.loose_t += delta
 	c.follow_body()
+	_check_down(c, null)
 	c.waiting = c.waiting + delta if c.v < 0.3 else 0.0
 	if v.condition <= WRECK and v.engine_on:
 		v.set_engine(false)
@@ -230,7 +233,7 @@ func _watch_loose(c: TrafficCar, delta: float) -> void:
 	if not v.is_parked():
 		return
 	c.calm_t += delta
-	if v.indicator != 2:
+	if v.indicator != 2 and not c.down:
 		v.indicator = 2
 		v.refresh_lights()
 	if c.tended:
@@ -265,14 +268,36 @@ func _on_crashed(strength: float, _point: Vector3, other: Node, c: TrafficCar) -
 	c.hit = maxf(c.hit, strength)
 	stats.batidas += 1
 	var by := other as Vehicle
-	if by == null or by.driver == null:
-		# o corpo em que ele encosta pode ser outro (o carro com que já estava batido): vale quem chegou dirigindo
-		var it := c.body.awake
-		for v: Vehicle in Vehicle.loose:
-			if v != it and v.driver != null and Fleet.touching(v.global_transform, v.dims * 0.5, it.global_transform, it.dims * 0.5, 1.0):
-				by = v
-	if by != null:
-		struck.emit(c, by, strength)
+	if not _check_down(c, by):
+		by = _who_hit(c.body.awake, by)
+		if by != null:
+			struck.emit(c, by, strength)
+
+
+## Quem bateu em `it`. O corpo em que ele encosta (`other`) pode ser outro, o carro com que já estava batido: vale quem
+## chegou dirigindo.
+func _who_hit(it: Vehicle, other: Vehicle) -> Vehicle:
+	if other != null and other.blame() != null:
+		return other
+	for v: Vehicle in Vehicle.loose:
+		if v != it and v.blame() != null and Fleet.touching(v.footprint(), v.footprint_half(), it.footprint(), it.footprint_half(), 1.0):
+			return v
+	return other
+
+
+## Está caída? Se acabou de cair, avisa. O boneco da malha some da moto: quem ia nela agora é uma pessoa no chão.
+func _check_down(c: TrafficCar, by: Vehicle) -> bool:
+	var v := c.body.awake
+	if v.is_down() == c.down:
+		return c.down
+	c.down = not c.down
+	if c.down:
+		c.hit = maxf(c.hit, 1.0)
+		toppled.emit(c, _who_hit(v, by))
+		v.manned = false
+		v.indicator = 0
+		v.refresh_lights()
+	return c.down
 
 
 ## Há outro veículo solto encostado, ou chegando? Com os dois parados, só conta quem está mesmo por cima dele: a viatura
@@ -293,7 +318,7 @@ func _crowded(v: Vehicle, gap: float) -> bool:
 ## continua sendo o mesmo carro.
 func rejoin(c: TrafficCar, room: float) -> bool:
 	var v := c.body.awake
-	if _crowded(v, room):
+	if v.is_down() or _crowded(v, room):
 		return false
 	var xf := v.global_transform.orthonormalized()
 	var fwd := Vector3(-xf.basis.z.x, 0.0, -xf.basis.z.z).normalized()

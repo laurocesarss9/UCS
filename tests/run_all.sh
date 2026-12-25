@@ -22,8 +22,9 @@
 #                   estacionados, salvamento;
 #                   gente que sai da frente, atropelamento com e sem socorro, carro parado na calçada
 #      motos_*      malha em cada nível de detalhe, o descanso, a curva que sai da inclinação, freio, meio-fio, a queda e
-#                   levantar do chão; Ventura nela: montar, descer, cair junto, ser interrompido, rodar a cidade; e o
-#                   trabalho de moto: gente que sai da frente, mandar encostar, perseguir
+#                   levantar do chão; Ventura nela: montar, descer, cair junto, ser interrompido, rodar a cidade; o
+#                   trabalho de moto: gente que sai da frente, mandar encostar, perseguir; e quem cai de uma moto do
+#                   trânsito: derrubado por Ventura ou por quem foge, sozinho, parado, o socorro e a volta para ela
 #      transito_*   sinais, motoristas que não batem nem furam o vermelho, pedestre que espera a vez;
 #                   batida com e sem fuga, corredor para a sirene, tiro por perto, Ventura na frente;
 #                   quem chegou primeiro ao cruzamento passa primeiro, mesmo sendo um ônibus;
@@ -32,7 +33,8 @@
 #      parada_*     mandar um carro encostar: quem Ventura vê errar, onde o carro para (até no túnel e no elevado), a
 #                   conversa e cada desfecho; com uma moto: descer, tirar o capacete, conversar de pé e montar de novo; e
 #                   na rua que sai do mapa
-#      fuga_*       quem não para e foge de carro: o cerco, os trancos, o esconderijo, a desistência, a corrida a pé
+#      fuga_*       quem não para e foge de carro ou de moto: o cerco, os trancos, o esconderijo, a desistência, a
+#                   corrida a pé
 #      parceiro_*   quem patrulha com Ventura: a pé, no banco do carona, esquecido na rua, em cada ocorrência,
 #                   o que diz e o que repara
 #      custodia_*   levar o detido no banco de trás: as portas, a viagem, o balcão da delegacia e cada registro; no Porto
@@ -118,6 +120,8 @@ teste motos_piloto           moto _montar _andando _tombo _interrompida _rota _g
 teste motos_gente            vehicle moto _desvio _contorno _socorro _fuga
 teste motos_parada           stop moto _encosta _conversa _desce
 teste motos_fuga             chase moto _foge _a_pe
+teste motos_queda            fall _derrubada _vai_embora _de_leve _encostada _na_fuga _por_quem_foge _escorrega _de_moto
+teste motos_queda_volta      fall _no_chao _montando _interrompe
 teste transito_reacao        traffic _quase _batida _fuga _a_caminho _imprudente _sirene _estreita _cruzamento _vez_do_onibus _fila _apertado _ziper _tiro _atropelado _motos
 teste transito_fluxo         traffic _sinais _fluxo _madrugada _travessia _na_frente
 teste transito_porto         traffic _porto _andares
@@ -129,6 +133,7 @@ teste parada_conversa        stop _ficha _olhar _costumes _conversa _desfechos _
 teste parada_calcada         stop _encosta _vermelho _desce _queixa _retem _largado _interrompe _tunel
 teste parada_moto            stop _motociclista _moto_fica _moto_interrompe _borda
 teste fuga_carro             chase _motivos _foge _a_pe _tranco _atropela _desiste _interrompe
+teste fuga_moto              chase _moto_foge _moto_larga
 teste fuga_busca             chase _esconde _sirene _vazio _escapa
 teste fuga_avenidas          chase _avenidas
 teste fuga_ruas              chase _ruas

@@ -31,7 +31,7 @@ var autopilot: Dictionary = {}
 var _t := 0.0
 var _steer := 0.0
 var _hints_left := 3
-var _heaving := false                # já está erguendo a moto do chão
+var _hoist: BikeLift                 # erguendo a moto do chão
 var _downed: Vehicle                 # a moto que caiu com ele por último
 var _view := DriveCamera.View.NEAR
 var _in_tunnel := false
@@ -205,8 +205,9 @@ func abandon() -> void:
 	_let_go()
 	player.glide_to(null)
 	v.shut_door(0, true)
-	if phase == Phase.LIFTING:
-		_drop_hold()
+	if _hoist != null:
+		_hoist.drop()
+		_hoist = null
 	if player.ride != null:
 		player.step_out(v.exit_spot(), v.rotation.y)
 	_finish()
@@ -252,43 +253,25 @@ func _on_fell(push: Vector3) -> void:
 func _go_lift(v: Vehicle) -> void:
 	car = v
 	phase = Phase.LIFTING
-	_heaving = false
 	_t = 0.0
 	player.set_control(false)
 	police.gunplay.holster(true)
 	player.glide_to((car as Motorcycle).lift_spot(), 2.4)
 
 
-func _lift() -> void:
+func _lift(delta: float) -> void:
 	var moto := car as Motorcycle
-	if not _heaving:
+	if _hoist == null:
 		if player.is_gliding() and _t < WALK_LIMIT:
 			return
-		_heaving = true
-		_t = 0.0
 		player.glide_to(moto.lift_spot(true), 0.5)
-		moto.lift()
+		_hoist = BikeLift.new(moto, player.rig)
 	player.face_towards(moto.global_position)
-	var rig := player.rig
-	rig.effort = smoothstep(0.0, 1.0, _t / Motorcycle.LIFT.y)
-	rig.pose = "heave" if _t < Motorcycle.LIFT.y else "idle"
-	rig.reach = {}
-	if _t < Motorcycle.LIFT.y:
-		var to := rig.global_transform.affine_inverse()
-		var grips := moto.lift_grips()
-		for k in 2:
-			var p := to * grips[k]
-			rig.reach["mao_e" if p.x < (to * grips[1 - k]).x else "mao_d"] = p
-	if _t >= Motorcycle.LIFT.x and not moto.is_lifting():
+	if _hoist.tick(delta):
+		_hoist = null
 		player.glide_to(null)
-		_drop_hold()
 		_finish()
 		player.set_control(true)
-
-
-func _drop_hold() -> void:
-	player.rig.pose = "idle"
-	player.rig.reach = {}
 
 
 ## Depois de um tombo ele segue de capacete, que logo volta a montar. Indo embora dali ou parando para conversar, tira.
@@ -345,7 +328,7 @@ func _physics_process(delta: float) -> void:
 			if _due(car.pace().w):
 				_step_out()
 		Phase.LIFTING:
-			_lift()
+			_lift(delta)
 
 
 ## Passou o momento `at` desta fase? (Vehicle.pace vem em precisão simples: 0,8 chega como 0,80000001)

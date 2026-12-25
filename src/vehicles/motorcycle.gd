@@ -33,10 +33,13 @@ var bank := REST                       # inclinação (rad, positiva para a esqu
 var stand := 1.0                       # descanso: 1 aberto, 0 recolhido
 var tucked := 0.0                      # quanto quem a pilota se inclina sobre o tanque (rad; Saddle)
 var fallen := false
+var threw := Vector3.ZERO              # no último tombo: a velocidade que levava quem estava nela...
+var spilled := false                   # ... se é que ia alguém
 
 var _bank_v := 0.0
 var _bars := 0.0                       # giro do guidão, devagar (rad)
-var _side := 1.0                       # para que lado caiu
+var _side := 1.0                       # para que lado caiu...
+var _dropped: Node3D                   # ... e com quem ao guidão
 var _mounted := false                  # quem vai pilotar já a tirou do descanso
 var _tread := 0.05                     # meia largura do pneu: em volta dela a moto rola para o lado
 var _tyres: Array[CollisionShape3D] = []       # só contam no chão, com ela deitada
@@ -245,7 +248,9 @@ func fall(side: float = 0.0, push: Vector3 = Vector3.INF) -> void:
 		return
 	if side == 0.0:
 		side = signf(bank) if absf(bank) > 0.02 else 1.0
-	var threw := linear_velocity if push == Vector3.INF else push
+	threw = linear_velocity if push == Vector3.INF else push
+	spilled = is_held()
+	_dropped = driver
 	release()
 	fallen = true
 	_mounted = false
@@ -302,6 +307,22 @@ func lift() -> void:
 
 func is_lifting() -> bool:
 	return _lifting != null
+
+
+## Caída, ocupa o chão do lado em que tombou.
+func footprint() -> Transform3D:
+	var xf := global_transform
+	if not fallen:
+		return xf
+	var over := Vector3(xf.basis.y.x, 0.0, xf.basis.y.z) * dims.y * 0.5
+	return Transform3D(Basis(Vector3.UP, CityLayout.yaw_from_dir(-xf.basis.z)), xf.origin + over)
+
+
+func footprint_half() -> Vector3:
+	if not fallen:
+		return super()
+	var up := global_transform.basis.y
+	return Vector3(dims.x * absf(up.y) + dims.y * Vector2(up.x, up.z).length(), dims.y, dims.z) * 0.5
 
 
 func ground_under(p: Vector3) -> Vector3:
@@ -411,6 +432,11 @@ func is_down() -> bool:
 	return fallen
 
 
+## Enquanto ela escorrega, o que atingir ainda é de quem a pilotava.
+func blame() -> Node3D:
+	return _dropped if fallen and not freeze and is_instance_valid(_dropped) else driver
+
+
 ## Quem a pilota a segura em pé e recolhe o descanso, ou a deixa apoiada nele.
 func hold(on: bool, quiet: bool = false) -> void:
 	if _mounted == on:
@@ -472,7 +498,7 @@ func lift_spot(up: bool = false) -> Vector3:
 	over = over.normalized() if over.length() > 0.2 else -global_basis.x * _side
 	var at := global_position - global_basis.z * -0.1
 	var spot := at + over * (0.85 if up else 1.35)
-	if not WalkProbe.clear(get_world_3d().direct_space_state, at + Vector3(0, 0.3, 0), spot):
+	if not WalkProbe.clear(get_world_3d().direct_space_state, at + Vector3(0, 0.3, 0), spot, [get_rid()]):
 		spot = at - over * 0.75
 	return ground_under(spot)
 

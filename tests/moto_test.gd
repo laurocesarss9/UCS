@@ -487,7 +487,7 @@ func _tombo() -> void:
 			continue
 		player.interactor.try_interact()
 		_check(driving.phase == Driving.Phase.LIFTING, "não foi levantar a moto")
-		await _until(func() -> bool: return driving._heaving, 4.0)
+		await _until(func() -> bool: return driving._hoist != null, 4.0)
 		await _seconds(0.7)
 		_check(player.rig.pose == "heave" and player.rig.reach.size() == 2, "não pegou na moto (%s)" % player.rig.pose)
 		await _in_phase(Driving.Phase.ON_FOOT)

@@ -72,6 +72,9 @@ func _hand_over(job: Dictionary) -> void:
 	for n: NPC in job.people:
 		if is_instance_valid(n) and n.busy_by == self:
 			n.rig.pose = "idle" if job.kind == "ambulancia" else "cuffed"
+			if n.rig.has_helmet():
+				n.rig.wear_helmet(false)           # quem caiu de uma moto: só o socorrista o tira
+				AudioManager.play_sfx_3d("capacete", n.head_position(), -8.0, 1.0, 14.0)
 			list.append(n)
 			_waiting.erase(n)
 	if list.is_empty():

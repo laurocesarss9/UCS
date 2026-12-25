@@ -288,6 +288,8 @@
     "fugiu": ["Eu não vou escrever que não vi, Ventura. Não me pede isso."],
     "socorreu_fuga": ["O outro fugiu e você ficou. Escolheu certo."],
     "seguiu_fuga": ["Ficou uma pessoa no chão lá atrás. Nenhuma placa vale isso."],
+    "socorreu_caiu": ["Um minuto atrás a gente corria atrás dessa pessoa. Agora você segurou a mão dela. É isso, o serviço."],
+    "deixou_caiu": ["Fugiu, caiu, e a gente foi embora. Quem tá no chão não é mais fugitivo, Ventura. É ferido."],
     "batida_assumiu": ["Assumiu na frente de todo mundo. Dói no bolso e faz bem pro nome."],
     "batida_registrou": ["Registrou direitinho. Papel chato é o que protege todo mundo, até a gente."],
     "batida_empurrou": ["A culpa era nossa, e quem tava no outro carro sabe."],

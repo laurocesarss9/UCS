@@ -3,6 +3,9 @@ extends Node
 ## Batida da viatura num carro do trânsito. O motorista desce, olha o estrago e espera Ventura. Assumir, mandar
 ## para a perícia, empurrar a culpa ou ir embora: cada saída muda o que pensam dele. A caminho de um chamado,
 ## com a sirene ligada, basta avisar a Central.
+##
+## Numa moto que levou o tranco e não caiu é igual: a pessoa a apoia no descanso, tira o capacete e desce. Se caiu, não há
+## conversa: é socorro (Accident).
 
 signal resolved(outcome: String)
 
@@ -14,7 +17,7 @@ const PATIENCE := 50.0                  # sem Ventura por perto, o motorista des
 const STAY := 16.0
 const DAZED := 9.0                      # m/s: o motorista sai tonto
 
-enum Phase { STOPPING, OUT, WAITING, TALKING, BACK }
+enum Phase { STOPPING, GETTING_OFF, OUT, WAITING, TALKING, BACK }
 
 var director: PoliceDirector
 var player: Player
@@ -33,6 +36,7 @@ var _alone := 0.0
 var _asked := false
 var _outcome := ""
 var _wreck: Vehicle
+var _file: CarFile                      # o que se sabe dele, e as palavras: carro ou moto
 var _back: BackToCar                    # o motorista a caminho do volante
 var _lines := {}
 var _def := {}
@@ -49,6 +53,7 @@ func begin(p_director: PoliceDirector, p_other: TrafficCar, p_car: Vehicle, p_st
 	was_still = other.was_still
 	other.tended = true
 	_wreck = other.body.awake
+	_file = CarFile.of(other, "princesa", director.layout)
 	director.witnesses.begin()
 	director.witnesses.lines.assign(PoliceText.node("direcao/plateia_batida"))
 	DialogueManager.choice_made.connect(_on_choice)
@@ -66,9 +71,15 @@ func place() -> Vector3:
 
 func status_text() -> String:
 	match phase:
-		Phase.WAITING, Phase.OUT:
-			return "Pare, desça e fale com o motorista" if player.ride != null else "Fale com o motorista"
+		Phase.WAITING, Phase.OUT, Phase.GETTING_OFF:
+			var who := _file.either("o motorista", "quem pilota")
+			return "Pare, desça e fale com " + who if player.ride != null else "Fale com " + who
 	return ""
+
+
+## Uma fala dele (ou para ele), com as palavras deste veículo.
+func _line(path: String) -> String:
+	return PoliceText.line("direcao/" + path, person, _file.words())
 
 
 func _physics_process(delta: float) -> void:
@@ -82,6 +93,9 @@ func _physics_process(delta: float) -> void:
 		Phase.STOPPING:
 			if _wreck.is_parked() and _t > 1.0 or _t > 6.0:
 				_step_out()
+		Phase.GETTING_OFF:
+			if npc.seating == null:
+				_go_look(npc.global_position)
 		Phase.OUT:
 			if not npc.is_walking() or _t > 6.0:
 				phase = Phase.WAITING
@@ -99,24 +113,32 @@ func _physics_process(delta: float) -> void:
 		_watch_leaving(delta)
 
 
-## O motorista abre a porta e vai olhar onde amassou.
+## O motorista abre a porta e sai; de moto, passa a perna e deixa o capacete no banco.
 func _step_out() -> void:
-	phase = Phase.OUT
-	_t = 0.0
-	var district := director.world.district_at(place())
-	district = district if district != "" else "princesa"
-	person = CarFile.of(other, district, director.layout).driver
-	npc = director.crowd.borrow(person.appearance, district)
-	npc.person = person
-	npc.person_seed = person.seed
+	npc = director.road.bring_out(other)
+	person = npc.person
 	npc.busy_by = self
+	npc.rig.mood = "irritado" if strength < DAZED else "dor"
+	_wreck.manned = false
+	_wreck.refresh_lights()
+	if _file.bike:
+		phase = Phase.GETTING_OFF
+		npc.place(_wreck.global_position, _wreck.rotation.y, false)
+		npc.sit_in(_wreck, 0, true)
+		npc.get_out(_wreck.exit_spot(1))
+		return
 	var at := _wreck.door_point(0)
 	at.y = director.layout.floor_at(at)
-	var side := signf(_wreck.to_local(at).x)
-	npc.place(at, CityLayout.yaw_from_dir(_wreck.global_transform.basis.x * side))
+	npc.place(at, CityLayout.yaw_from_dir(_wreck.global_transform.basis.x * signf(_wreck.to_local(at).x)))
 	_wreck.swing_door(0)
-	_wreck.manned = false
-	npc.rig.mood = "irritado" if strength < DAZED else "dor"
+	_go_look(at)
+
+
+## De `at`, ao lado do carro, vai olhar onde amassou.
+func _go_look(at: Vector3) -> void:
+	phase = Phase.OUT
+	_t = 0.0
+	var side := signf(_wreck.to_local(at).x)
 	var local := _wreck.to_local(car.global_position)
 	var spot := at
 	for z: float in [signf(local.z) * _wreck.dims.z * 0.34, signf(local.z) * _wreck.dims.z * 0.18]:
@@ -126,9 +148,8 @@ func _step_out() -> void:
 			spot = p
 			break
 	npc.walk_path(PackedVector3Array([at, spot]), false, 1.3)
-	WorldRegistry.set_marker(MARKER, spot, {"kind": "point", "label": "Motorista"})
-	var kind := "tonto" if strength >= DAZED else ("desce_parado" if was_still else ("desce_sirene" if with_siren else "desce"))
-	npc.comment(PoliceText.line("direcao/batida/" + kind, person))
+	WorldRegistry.set_marker(MARKER, spot, {"kind": "point", "label": _file.either("Motorista", "Motociclista")})
+	npc.comment(_line("batida/" + ("tonto" if strength >= DAZED else ("desce_parado" if was_still else ("desce_sirene" if with_siren else "desce")))))
 
 
 ## Ventura foi embora? A caminho de um chamado e com a sirene, é aviso; senão, é fuga.
@@ -138,7 +159,7 @@ func _watch_leaving(delta: float) -> void:
 	_alone = _alone + delta if d > STAY else 0.0
 	if _away < FLEE_TIME and _alone < PATIENCE:
 		return
-	var at := {"na_rua": director.where(place())}
+	var at := {"na_rua": director.where(place()), "veiculo": _file.words().veiculo}
 	if car.siren_on and director.calls.state == CallDirector.State.ACTIVE:
 		director.radio("batida", [["ventura", PoliceText.line("direcao/ventura/batida_chamado", null, at)],
 			["central", PoliceText.line("direcao/central/batida_chamado", null, at)]])
@@ -153,7 +174,7 @@ func _watch_leaving(delta: float) -> void:
 func npc_prompt(_n: NPC) -> String:
 	if phase not in [Phase.OUT, Phase.WAITING] or player.ride != null or DialogueManager.is_active():
 		return ""
-	return person.format("Falar com {o} motorista")
+	return person.format(_file.either("Falar com {o} motorista", "Falar com {o} motociclista"))
 
 
 func npc_interacted(n: NPC, _by: Node) -> void:
@@ -166,7 +187,7 @@ func npc_interacted(n: NPC, _by: Node) -> void:
 	player.face_towards(npc.global_position)
 	director.gunplay.holster(true)
 	var kind := "fala_parado" if was_still else ("fala_sirene" if with_siren else "fala")
-	_lines = {"start": {"speaker": "pessoa", "text": PoliceText.line("direcao/batida/" + kind, person), "next": "hub"}}
+	_lines = {"start": {"speaker": "pessoa", "text": _line("batida/" + kind), "next": "hub"}}
 	_build_hub()
 	_def = {"start": "start", "speakers": {"pessoa": {"name": person.label()}}, "lines": _lines}
 	DialogueManager.start_inline(DIALOGUE, _def, {"pessoa": npc, "ventura": player})
@@ -181,7 +202,7 @@ func _build_hub() -> void:
 	list.append({"text": person.format("Dizer que a culpa foi {dele}"), "act": "empurrar"})
 	for c: Dictionary in list:
 		c["next"] = "resposta"
-	_lines["hub"] = {"speaker": "", "text": PoliceText.line("direcao/batida/gesto", person), "choices": list}
+	_lines["hub"] = {"speaker": "", "text": _line("batida/gesto"), "choices": list}
 
 
 func _on_choice(id: String, c: Dictionary) -> void:
@@ -196,9 +217,8 @@ func _on_choice(id: String, c: Dictionary) -> void:
 		"assumir", "registrar", "empurrar":
 			_outcome = {"assumir": "batida_assumiu", "registrar": "batida_registrou", "empurrar": "batida_empurrou"}[act]
 	var path := act + ("_sirene" if act == "empurrar" and with_siren else "")
-	_lines["resposta"] = {"speaker": "ventura", "text": PoliceText.line("direcao/ventura/batida_" + path, person), "next": "r2"}
-	_lines["r2"] = {"speaker": "pessoa", "text": PoliceText.line("direcao/batida/" + ("tonto_responde" if act == "perguntar" and strength >= DAZED else path), person),
-		"next": last}
+	_lines["resposta"] = {"speaker": "ventura", "text": _line("ventura/batida_" + path), "next": "r2"}
+	_lines["r2"] = {"speaker": "pessoa", "text": _line("batida/" + ("tonto_responde" if act == "perguntar" and strength >= DAZED else path)), "next": last}
 	if act == "assumir":
 		_lines["r2"]["moods"] = {"pessoa": "alivio"}
 	_build_hub()
@@ -219,7 +239,7 @@ func _on_talk_over(id: String) -> void:
 ## Desfecho decidido: o motorista volta para o carro e vai embora (ou espera o guincho, se não anda mais).
 func _end(outcome: String) -> void:
 	_outcome = outcome
-	director.apply_outcome("direcao/" + outcome, person)
+	director.apply_outcome("direcao/" + outcome, person, "", _file.words().veiculo)
 	WorldRegistry.clear_marker(MARKER)
 	director.witnesses.release()
 	if npc == null:
@@ -230,7 +250,7 @@ func _end(outcome: String) -> void:
 	npc.rig.look_target = null
 	npc.rig.mood = ""
 	if _wreck.condition <= Traffic.WRECK:
-		npc.comment(PoliceText.line("direcao/batida/guincho", person))
+		npc.comment(_line("batida/guincho"))
 		_drive_off()
 		return
 	_back = BackToCar.new(npc, _wreck, 1.3)
@@ -239,6 +259,8 @@ func _end(outcome: String) -> void:
 func _drive_off() -> void:
 	if npc != null:
 		if _wreck.condition <= Traffic.WRECK:
+			if npc.seating != null:
+				npc.stand_free()
 			director.crowd.reattach(npc)
 		else:
 			_wreck.manned = true
@@ -253,6 +275,16 @@ func _finish(outcome: String) -> void:
 	other.calm_t = 0.0
 	WorldRegistry.clear_marker(MARKER)
 	resolved.emit(outcome)
+
+
+## A moto foi ao chão com quem ia nela: não há mais conversa, há alguém para socorrer (Accident). Devolve essa pessoa; nulo,
+## se ela ainda era o boneco da malha.
+func give_up() -> NPC:
+	var n := npc
+	npc = null
+	director.witnesses.release()
+	_finish("")
+	return n
 
 
 ## Desfaz na hora, sem consequências.

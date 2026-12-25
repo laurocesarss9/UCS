@@ -287,10 +287,11 @@ func get_out(spot: Vector3) -> void:
 
 ## De pé, fora do carro, onde estiver.
 func stand_free() -> void:
+	var helmet := seating != null and seating.keeps_helmet()
 	seating = null
 	_shape.disabled = false
 	collision_layer = 4 if visible else 0
-	Seating.stand(rig)
+	Seating.stand(rig, helmet)
 	reset_physics_interpolation()
 
 

@@ -98,11 +98,17 @@ func _reach(s: Vector3, size: float) -> Dictionary:
 	return out
 
 
+## Sai dali ainda de capacete? (Saddle)
+func keeps_helmet() -> bool:
+	return false
+
+
 ## O corpo volta a ser de quem anda.
-static func stand(rig: HumanoidRig) -> void:
+static func stand(rig: HumanoidRig, helmet: bool = false) -> void:
 	rig.position = Vector3.ZERO
 	rig.pose = "idle"
 	rig.reach = {}
 	rig.bends = {}
-	rig.wear_helmet(false)
+	if not helmet:
+		rig.wear_helmet(false)
 	rig.hold_helmet()

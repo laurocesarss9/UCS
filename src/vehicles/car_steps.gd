@@ -9,7 +9,7 @@ const BLOCKED := 8.0               # quanto pesa, em metros, um trecho com algum
 
 
 static func around(car: Vehicle, from: Vector3, to: Vector3) -> PackedVector3Array:
-	var half := Vector2(car.dims.x, car.dims.z) * 0.5
+	var half := _half(car)
 	var a := _out_of(_flat(car, from), half)
 	var b := _out_of(_flat(car, to), half)
 	var corners: Array[Vector2] = []
@@ -37,7 +37,7 @@ static func around(car: Vehicle, from: Vector3, to: Vector3) -> PackedVector3Arr
 
 ## O carro está no meio do caminho reto de `a` a `b`?
 static func is_between(car: Vehicle, a: Vector3, b: Vector3) -> bool:
-	return _crosses(_flat(car, a), _flat(car, b), Vector2(car.dims.x, car.dims.z) * 0.5 + Vector2(RUB, RUB))
+	return _crosses(_flat(car, a), _flat(car, b), _half(car) + Vector2(RUB, RUB))
 
 
 ## Metros do caminho, mais o que pesa cada trecho obstruído. INF se passa por dentro do carro.
@@ -59,13 +59,18 @@ static func _cost(car: Vehicle, space: PhysicsDirectSpaceState3D, from: Vector2,
 	return cost
 
 
+static func _half(car: Vehicle) -> Vector2:
+	var half := car.footprint_half()
+	return Vector2(half.x, half.z)
+
+
 static func _flat(car: Vehicle, p: Vector3) -> Vector2:
-	var l := car.to_local(p)
+	var l := car.footprint().affine_inverse() * p
 	return Vector2(l.x, l.z)
 
 
 static func _ground(car: Vehicle, space: PhysicsDirectSpaceState3D, p: Vector2) -> Vector3:
-	var out := car.to_global(Vector3(p.x, 0.0, p.y))
+	var out := car.footprint() * Vector3(p.x, 0.0, p.y)
 	var y: Variant = WalkProbe.ground_y(space, out)
 	if y != null:
 		out.y = float(y)

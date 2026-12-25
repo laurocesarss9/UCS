@@ -384,11 +384,14 @@ func _pull_in(hidden: PullOver) -> void:
 	other.tended = other.loose
 
 
-## Abre a porta e corre.
+## Abre a porta e corre; de uma moto, salta e a deixa cair.
 func _bail_out() -> void:
 	if npc.seating == null:
 		_start_running()
 	elif not npc.seating.leaving and _t > 0.25:
+		if rider != null:
+			(npc.seating as Saddle).jump(_out_spot())
+			return
 		car.swing_door(0)
 		npc.get_out(_out_spot())
 
@@ -686,8 +689,7 @@ func _conclude(outcome: String) -> void:
 
 ## Reputação, XP e o que fica anotado, com as palavras deste veículo.
 func _judge(outcome: String, who: PersonFile) -> void:
-	var note: Variant = PoliceText.node("transito/consequencias/%s/registro" % outcome)
-	director.apply_outcome("transito/" + outcome, who, PoliceText.version(note, file.words().veiculo) if note != null else "")
+	director.apply_outcome("transito/" + outcome, who, "", file.words().veiculo)
 
 
 func _remember(kind: bool) -> void:
@@ -745,6 +747,24 @@ func _finish(outcome: String) -> void:
 	director.witnesses.release()
 	WorldRegistry.clear_marker(MARKER)
 	resolved.emit(outcome)
+
+
+## A moto foi ao chão com quem ia nela: a parada, ou a fuga, acaba aqui, e quem cuida da pessoa é o socorro (Accident).
+## Devolve essa pessoa; nulo, se ela ainda era o boneco da malha.
+func give_up() -> NPC:
+	var n := npc
+	npc = null
+	car = other.body.awake
+	if chase != null:
+		fled_how = "caiu"
+		chase.cancel()
+		chase.queue_free()
+		chase = null
+	_hush()
+	_remember(false)
+	_leave_car()
+	_finish("caiu")
+	return n
 
 
 ## Desfaz na hora, sem consequências.

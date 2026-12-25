@@ -3,12 +3,16 @@ extends Seating
 ## Em cima de uma moto. Quem chega pega o capacete de cima do banco, põe, segura o guidão, passa a perna e só então a tira
 ## do descanso; para descer, o mesmo ao contrário. Andando, os pés vão nas pedaleiras e o corpo deita junto com ela; quase
 ## parada, o pé esquerdo desce ao chão.
+##
+## Quem salta para correr (`jump`) só passa a perna: vai de capacete, e a moto, sem ninguém que a segure, cai para o outro
+## lado.
 
 const DRESS := 0.62                    # pôr ou tirar o capacete (s). Dele, em fração:
 const GRASP := 0.3                     # ... aqui as mãos chegam ao capacete, em cima do banco
 const ABOVE := 0.66                    # ... aqui ele está acima da cabeça
 const READY := 0.8                     # ... e aqui, na cabeça: a perna já começa a passar
 const SWING := Vector2(0.75, 0.6)      # passar a perna, para subir e para descer (s)
+const HURRY := 0.36                    # e saltando (s)
 const OFF := 0.4                       # descendo, com a perna quase do lado de cá as mãos já vão ao capacete
 const SIDE := 0.38                     # de pé ao lado dela: do meio da moto ao meio do corpo (m)
 const TOWARD := 1.1                    # quanto se vira para o banco, para pegar o capacete (rad)
@@ -28,6 +32,8 @@ var color := MotoHelmet.POLICE         # do capacete
 var _moto: Motorcycle
 var _way := -1.0                       # de que lado está quem monta ou desce (x da moto)
 var _dress := 0.0                      # 0 sem capacete, 1 com ele
+var _jumped := false
+var _frame := Transform3D.IDENTITY     # a moto em pé: descendo, o corpo não vai com ela para o chão
 var _feet: Dictionary = {}             # membro → onde está o tornozelo, no espaço da moto
 var _tuck := 0.0
 
@@ -36,6 +42,7 @@ func _init(p_car: Vehicle, p_seat: int, body: Node3D, settled: bool = false) -> 
 	super(p_car, p_seat, body, settled)
 	_moto = p_car as Motorcycle
 	_way = 1.0 if _from.origin.x > 0.0 else -1.0
+	_frame = _moto.global_transform
 	color = _moto.helmet_color()
 	if settled:
 		_dress = 1.0
@@ -44,7 +51,7 @@ func _init(p_car: Vehicle, p_seat: int, body: Node3D, settled: bool = false) -> 
 
 
 func _takes() -> float:
-	return SWING.y if leaving else SWING.x
+	return (HURRY if _jumped else SWING.y) if leaving else SWING.x
 
 
 ## Quanto o pé esquerdo de quem pilota vai ao chão, a `v` m/s: 1 parada, 0 andando.
@@ -60,8 +67,21 @@ func leave(spot: Vector3) -> void:
 	_moto.hold(false)
 
 
+## Salta para `spot` e larga a moto, que tomba para o outro lado.
+func jump(spot: Vector3) -> void:
+	_jumped = true
+	_frame = _moto.global_transform
+	leave(spot)
+	_moto.fall(signf(_way), Vector3.ZERO)
+
+
 func is_out() -> bool:
-	return leaving and _k <= 0.0 and _dress <= 0.0
+	return leaving and _k <= 0.0 and (_dress <= 0.0 or _jumped)
+
+
+## Saltou, ou a moto lhe faltou debaixo (um tombo): vai com ele na cabeça.
+func keeps_helmet() -> bool:
+	return _dress >= READY and (_jumped or not leaving)
 
 
 func step(body: Node3D, rig: HumanoidRig, delta: float) -> void:
@@ -71,7 +91,9 @@ func step(body: Node3D, rig: HumanoidRig, delta: float) -> void:
 	var size := rig.scale.y
 	var tilt := car.tilt()
 	var place := _beside().interpolate_with(tilt * Transform3D(Basis.IDENTITY, Vector3(hip.x, 0.0, hip.z)), k)
-	body.global_transform = car.global_transform * place
+	if not (leaving and _moto.fallen):
+		_frame = car.global_transform
+	body.global_transform = _frame * place
 	rig.speed = 0.0
 	rig.crouch = 0.0
 	rig.airborne = false
@@ -97,7 +119,8 @@ func step(body: Node3D, rig: HumanoidRig, delta: float) -> void:
 		_helmet_in_hands(rig, back, size)
 	else:
 		rig.hold_helmet()
-		_hold_bars(rig, tilt, back, size)
+		if not _jumped:
+			_hold_bars(rig, tilt, back, size)
 	for limb: String in limbs:
 		rig.reach[limb] = back * (limbs[limb] as Vector3) / size
 
@@ -115,8 +138,8 @@ func _change(rig: HumanoidRig, delta: float) -> void:
 			if was < 0.7 and _k >= 0.7:
 				_moto.hold(true)
 	else:
-		_k = move_toward(_k, 0.0, delta / SWING.y)
-		if _k < OFF:
+		_k = move_toward(_k, 0.0, delta / time)
+		if _k < OFF and not _jumped:
 			_dress = move_toward(_dress, 0.0, delta / DRESS)
 	var on := _dress >= READY
 	if on != rig.has_helmet():

@@ -33,8 +33,12 @@ func _init(c: Crowd) -> void:
 func tick(delta: float) -> void:
 	for m in RoadMover.all:
 		var car := m.owner as Vehicle
-		if car != null and absf(m.speed) > 0.9:
+		if car == null:
+			continue
+		if absf(m.speed) > 0.9:
 			_watch(m, car, delta)
+		elif car.is_down() and not car.is_parked():
+			_step_back(m, car)
 	_watch_traffic(delta)
 	for id: int in _minds.keys():
 		_minds[id].seen = float(_minds[id].seen) + delta
@@ -73,6 +77,20 @@ func _mind(n: NPC, m: RoadMover, car: Vehicle, delta: float) -> void:
 		_touch(n, m, car, at)
 	elif gap < CLEAR + minf(v * 0.02, 0.4) and not n.is_dodging():
 		_alarm(n, m, car, side, maxf(ahead - m.half.y, 0.0) / v, delta)
+
+
+## Uma moto parada que tomba: quem está do lado em que ela cai pula para trás.
+func _step_back(m: RoadMover, moto: Vehicle) -> void:
+	var line := m.local(moto.global_position).x          # a dos pneus: ela tomba para o outro lado
+	if absf(line) < 0.12:
+		return
+	for n in _people(m, m.half.y + 1.0):
+		var at := m.local(n.global_position)
+		if n.seating != null or n.is_dodging() or (at.x - line) * line > 0.0 or not m.covers(n.global_position, BODY):
+			continue
+		var to := _spot(n, m, -signf(line), at.x)
+		if to.is_finite():
+			n.dodge(to, 2.6, moto.global_position)
 
 
 ## Os motoristas do trânsito freiam para quem está na pista (Traffic.walkers). Sobra quem surge em cima da hora:
@@ -185,4 +203,4 @@ func _grumble(n: NPC, car: Vehicle, what: String) -> void:
 	if _minds.has(id):
 		_minds[id].told = true
 	if _rng.randf() < 0.6:
-		n.comment(PoliceText.line("direcao/" + what))
+		n.comment(PoliceText.line("direcao/" + what, null, {"veiculo": PoliceText.MOTO if car is Motorcycle else PoliceText.CAR}))

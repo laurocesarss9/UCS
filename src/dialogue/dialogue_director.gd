@@ -8,6 +8,7 @@ extends Node
 ## Diálogos com "mode": "radio" não mexem na câmera nem no controle.
 
 const STAGE := 2.3                   # em volta de quem conversa, ninguém da multidão para no quadro
+const ELBOW_ROOM := 0.2              # folga entre a câmera e o corpo de quem está perto dela (m)
 
 var player: Player
 var camera_rig: CameraRig
@@ -49,6 +50,7 @@ func _on_started(id: String) -> void:
 	player.face_towards(_partner.global_position)
 	if _partner is NPC:
 		(_partner as NPC).face_point(player.global_position)
+		(_partner as NPC).rig.wear_helmet(false)       # quem largou a moto e correu: ninguém conversa de capacete
 	EventBus.letterbox_requested.emit(true)
 
 
@@ -182,8 +184,14 @@ func _line_clear(space: PhysicsDirectSpaceState3D, from: Vector3, look: Vector3,
 	sphere.radius = 0.12
 	q.shape = sphere
 	q.transform = Transform3D(Basis.IDENTITY, from)
+	q.exclude = exclude
+	# a varredura não vê quem já encosta na câmera (numa roda de gente, ela pode cair dentro de alguém)
+	sphere.radius = ELBOW_ROOM
+	q.collision_mask = 2 | 4
+	if not space.intersect_shape(q, 1).is_empty():
+		return false
+	sphere.radius = 0.12
 	q.motion = d * ((length - 0.25) / length)
 	q.collision_mask = 1 | 2 | 4 | 32
-	q.exclude = exclude
 	var res := space.cast_motion(q)
 	return not res.is_empty() and res[0] >= 1.0

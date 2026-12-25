@@ -495,7 +495,7 @@ func _feridos() -> void:
 	var a := Accident.new()
 	police.road.add_child(a)
 	police.road.accident = a
-	a.begin(police, Accident.Cause.PUSHED)
+	a.begin(police, Accident.Cause.PUSHED, car, false)
 	a.resolved.connect(police.road._on_accident_resolved)
 	for v in two:
 		a.add(v, car, Vector3(3.0, 0, 0))

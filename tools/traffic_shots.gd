@@ -1,7 +1,8 @@
 extends "res://tools/shot_stage.gd"
 ## Fotos do trânsito (validação visual): avenidas e ruas com carros, semáforos, gente atravessando, sirene e
 ## batida.
-##   xvfb-run godot --fixed-fps 20 --path . res://tools/traffic_shots.tscn -- <pasta> ruas sinal travessia ponto batida apoio parada parada_moto fuga furtado ...
+##   xvfb-run godot --fixed-fps 20 --path . res://tools/traffic_shots.tscn -- <pasta> ruas sinal travessia ponto batida apoio parada parada_moto fuga
+##   furtado queda_moto batida_moto ...
 ## HORA e CLIMA (variáveis de ambiente) mudam a cena.
 
 var traffic: Traffic
@@ -478,6 +479,87 @@ func _batida() -> void:
 	await _shot("batida_3_conversa")
 	await _to_choice()
 	await _shot("batida_4_escolha")
+
+
+## Quem cai de uma moto: o tombo, a pessoa no chão, de capacete, Ventura com ela e o socorro. PLACA escolhe quem é.
+func _queda_moto() -> void:
+	var o := await _ram(8.0, "queda_1_tombo")
+	var a := police.road.accident
+	if a == null:
+		push_error("fotos] sem queda")
+		return
+	await _seconds(2.2)
+	var n: NPC = a.victims[0].npc
+	session.driving.autopilot = {}
+	session.driving.leave()
+	await _until(func() -> bool: return session.driving.phase == Driving.Phase.ON_FOOT, 8.0)
+	var to := (player.global_position - n.global_position).normalized()
+	_move_to(n.global_position + to * 2.6 + Vector3(0, 0.05, 0), CityLayout.yaw_from_dir(-to))
+	session.camera_rig.snap_behind(player.rotation.y)
+	await _seconds(0.6)
+	await _shot("queda_2_no_chao")
+	a.npc_interacted(n, player)
+	await _seconds(2.9)
+	var side := Vector3(-to.z, 0, to.x)
+	session.camera_rig.set_shot(n.global_position + side * 2.3 + to * 0.6 + Vector3(0, 1.1, 0), n.global_position + to * 0.3 + Vector3(0, 0.55, 0), 0.0, true, 50.0)
+	await _seconds(0.3)
+	await _shot("queda_3_socorro")
+	await _until(func() -> bool: return police.road.accident == null, 8.0)
+	_move_to(n.global_position + to * 3.4 + side * 1.2 + Vector3(0, 0.05, 0), CityLayout.yaw_from_dir(-to))
+	session.camera_rig.set_shot(n.global_position - side * 3.4 + to * 1.6 + Vector3(0, 1.7, 0), n.global_position + Vector3(0, 0.8, 0), 0.0, true, 54.0)
+	await _until(func() -> bool: return not n.rig.has_helmet(), 90.0)
+	await _seconds(0.9)
+	await _shot("queda_4_socorrista")
+	session.camera_rig.set_shot(o.position() + side * 3.4 + to * 2.0 + Vector3(0, 1.4, 0), o.position() + Vector3(0, 0.3, 0), 0.0, true, 50.0)
+	await _seconds(0.3)
+	await _shot("queda_5_moto")
+
+
+## Um tranco que não derruba: a pessoa desce, deixa o capacete no banco e conversa.
+func _batida_moto() -> void:
+	await _ram(3.2, "")
+	var crash := police.road.crash
+	if crash == null:
+		push_error("fotos] sem batida")
+		return
+	await _until(func() -> bool: return crash.phase == CarCrash.Phase.WAITING, 15.0)
+	session.driving.autopilot = {}
+	session.driving.leave()
+	await _until(func() -> bool: return session.driving.phase == Driving.Phase.ON_FOOT, 8.0)
+	var n := crash.npc
+	var to := (player.global_position - n.global_position).normalized()
+	_move_to(n.global_position + to * 2.2 + Vector3(0, 0.05, 0), CityLayout.yaw_from_dir(-to))
+	session.camera_rig.snap_behind(player.rotation.y)
+	await _seconds(0.6)
+	await _shot("batida_moto_1_desceu")
+	n._on_interacted(player)
+	await _seconds(1.6)
+	await _shot("batida_moto_2_conversa")
+	await _until_choice()
+	await _seconds(0.8)
+	await _shot("batida_moto_3_escolha")
+
+
+## Pega por trás uma moto que ia na frente, `over` m/s mais depressa que ela, e freia. Com `photos`, o tombo quadro a quadro.
+func _ram(over: float, photos: String) -> TrafficCar:
+	var o := await _behind({"kind": "moto", "plate": int(OS.get_environment("PLACA"))}, Motorist.Habit.NONE)
+	await _drive(1.5)
+	bot.stop()
+	var car := player.ride
+	var d := o.forward()
+	var left := Vector3(d.z, 0, -d.x)
+	car.place(o.position() - d * (o.half.y + car.dims.z * 0.5 + 1.0) + Vector3(0, 0.08, 0), CityLayout.yaw_from_dir(d))
+	car.release()
+	car.start_moving(d * (o.v + over))
+	if photos != "":
+		var at := o.position() + d * 6.0
+		session.camera_rig.set_shot(at + left * 6.0 + d * 7.0 + Vector3(0, 1.7, 0), at + d * 1.0 + Vector3(0, 0.5, 0), 0.0, true, 62.0)
+	await _until(func() -> bool: return police.road.accident != null or police.road.crash != null, 3.0)
+	session.driving.autopilot = {"accel": 0.0, "steer": 0.0, "handbrake": true}
+	for i in (8 if photos != "" else 0):
+		await _shot("%s_%d" % [photos, i])
+		await _seconds(0.15)
+	return o
 
 
 ## A viatura de apoio: abrindo caminho na avenida, encostada com o policial na calçada, e indo embora. PEDIDO =

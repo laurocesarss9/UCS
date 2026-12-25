@@ -271,6 +271,11 @@ func is_driven() -> bool:
 	return driver != null or hands
 
 
+## Quem responde pelo que este veículo atingir agora (nulo: ninguém).
+func blame() -> Node3D:
+	return driver
+
+
 func _enter_tree() -> void:
 	_announce.call_deferred()
 
@@ -284,10 +289,26 @@ func _exit_tree() -> void:
 ## Diz à rua onde está (ou que não está mais).
 func _announce() -> void:
 	if visible and is_inside_tree() and not led:
-		mover.put(global_transform, speed, curvature())
+		_mark()
 		mover.show()
 	else:
 		mover.hide()
+
+
+func _mark() -> void:
+	var half := footprint_half()
+	mover.half = Vector2(half.x, half.z)
+	mover.put(footprint(), speed, curvature())
+
+
+## O chão que ocupa, visto de cima: onde fica o meio dele e para onde aponta...
+func footprint() -> Transform3D:
+	return global_transform
+
+
+## ... e as meias medidas.
+func footprint_half() -> Vector3:
+	return dims * 0.5
 
 
 ## Curvatura do caminho, 1/m (positiva: para a direita).
@@ -427,7 +448,7 @@ func _physics_process(delta: float) -> void:
 	var fwd := -xf.basis.z
 	var v := linear_velocity
 	speed = v.dot(fwd)
-	mover.put(xf, speed, curvature())
+	_mark()
 	mover.loud = siren == Siren.SOUND or audio.is_honking()
 	_check_crash(v, delta)
 	_update_surface(delta)

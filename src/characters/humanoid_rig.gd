@@ -607,8 +607,8 @@ func _pose_target(p: String, breathe: float) -> Dictionary:
 			return {
 				-1: Vector3(0, HIP - 0.42 * low, 0.14 * low),
 				HumanoidMesh.HIPS: _q(-0.2 * low),
-				HumanoidMesh.ULEG_L: _q(1.35 * low + 0.12, 0, -0.16 * low), HumanoidMesh.LLEG_L: _q(-1.75 * low - 0.1), HumanoidMesh.FOOT_L: _q(0.6 * low),
-				HumanoidMesh.ULEG_R: _q(1.2 * low - 0.1, 0, 0.16 * low), HumanoidMesh.LLEG_R: _q(-1.8 * low - 0.05), HumanoidMesh.FOOT_R: _q(0.8 * low + 0.15),
+				HumanoidMesh.ULEG_L: _q(1.5 * low + 0.12, 0.16 * low), HumanoidMesh.LLEG_L: _q(-1.88 * low - 0.1), HumanoidMesh.FOOT_L: _q(0.56 * low),
+				HumanoidMesh.ULEG_R: _q(1.31 * low - 0.1, 0.11 * low, 0.3 * low), HumanoidMesh.LLEG_R: _q(-2.1 * low - 0.05), HumanoidMesh.FOOT_R: _q(0.73 * low + 0.15, 0.13 * low),
 				HumanoidMesh.SPINE: _q(-0.55 * low - 0.1), HumanoidMesh.CHEST: _q(-0.2 * low), HumanoidMesh.HEAD: _q(0.3 * low - 0.1),
 				HumanoidMesh.UARM_L: _q(0.9, 0.0, -0.1), HumanoidMesh.LARM_L: _q(0.3),
 				HumanoidMesh.UARM_R: _q(0.9, 0.0, 0.1), HumanoidMesh.LARM_R: _q(0.3),
@@ -617,29 +617,30 @@ func _pose_target(p: String, breathe: float) -> Dictionary:
 			# no chão, de lado, encolhido, os braços na frente do rosto: quem acabou de cair e ainda escorrega
 			return {
 				-1: Vector3(0, 0.17, 0.0),
-				HumanoidMesh.HIPS: _q(0.0, 0.0, 1.35),
-				HumanoidMesh.ULEG_L: _q(0.75, 0, 0.0), HumanoidMesh.LLEG_L: _q(-1.1), HumanoidMesh.FOOT_L: _q(-0.2),
-				HumanoidMesh.ULEG_R: _q(0.35, 0, 0.12), HumanoidMesh.LLEG_R: _q(-0.75), HumanoidMesh.FOOT_R: _q(-0.2),
-				HumanoidMesh.SPINE: _q(-0.28, 0.0, -0.1), HumanoidMesh.CHEST: _q(-0.18, 0.0, -0.1), HumanoidMesh.HEAD: _q(-0.1, 0.0, -0.15),
+				HumanoidMesh.HIPS: _q(0.0, 0.0, 1.5),
+				HumanoidMesh.ULEG_L: _q(0.75, 0, 0.08), HumanoidMesh.LLEG_L: _q(-1.1), HumanoidMesh.FOOT_L: _q(-0.2),
+				HumanoidMesh.ULEG_R: _q(0.35, 0, 0.02), HumanoidMesh.LLEG_R: _q(-0.75), HumanoidMesh.FOOT_R: _q(-0.2),
+				HumanoidMesh.SPINE: _q(-0.28, 0.0, -0.18), HumanoidMesh.CHEST: _q(-0.18, 0.0, -0.17), HumanoidMesh.HEAD: _q(-0.1, 0.0, -0.15),
 				HumanoidMesh.UARM_L: _q(1.35, 0.0, 0.1), HumanoidMesh.LARM_L: _q(1.2, 0.0, 0.3),
 				HumanoidMesh.UARM_R: _q(1.05, 0.0, 0.2), HumanoidMesh.LARM_R: _q(1.3, 0.0, -0.2),
 			}
 		"sit_floor":
 			return {
+				# joelhos para cima, pés no chão, os braços apoiados nos joelhos
 				-1: Vector3(0, 0.16, 0.05),
-				HumanoidMesh.ULEG_L: _q(1.25, 0, 0.2), HumanoidMesh.LLEG_L: _q(-2.05), HumanoidMesh.FOOT_L: _q(0.65),
-				HumanoidMesh.ULEG_R: _q(1.25, 0, -0.2), HumanoidMesh.LLEG_R: _q(-2.05), HumanoidMesh.FOOT_R: _q(0.65),
-				HumanoidMesh.UARM_L: _q(0.7, 0.0, -0.1), HumanoidMesh.LARM_L: _q(0.5),
-				HumanoidMesh.UARM_R: _q(0.7, 0.0, 0.1), HumanoidMesh.LARM_R: _q(0.5),
-				HumanoidMesh.SPINE: _q(-0.22 + breathe), HumanoidMesh.CHEST: _q(-0.05), HumanoidMesh.HEAD: _q(-0.05),
+				HumanoidMesh.ULEG_L: _q(2.43, 0, -0.16), HumanoidMesh.LLEG_L: _q(-1.85), HumanoidMesh.FOOT_L: _q(-0.56, 0.05, -0.15),
+				HumanoidMesh.ULEG_R: _q(2.43, 0, 0.16), HumanoidMesh.LLEG_R: _q(-1.85), HumanoidMesh.FOOT_R: _q(-0.56, -0.05, 0.15),
+				HumanoidMesh.UARM_L: _q(-0.23, -1.32, -1.54), HumanoidMesh.LARM_L: _q(1.25),
+				HumanoidMesh.UARM_R: _q(-0.23, 1.32, 1.54), HumanoidMesh.LARM_R: _q(1.25),
+				HumanoidMesh.SPINE: _q(-0.3 + breathe), HumanoidMesh.CHEST: _q(-0.1), HumanoidMesh.HEAD: _q(0.05),
 			}
 		"tend":
 			# um joelho no chão, junto de alguém caído: uma mão no ombro, a outra segurando a mão
 			return {
 				-1: Vector3(0, 0.52, 0.1),
 				HumanoidMesh.HIPS: _q(-0.08),
-				HumanoidMesh.ULEG_L: _q(1.35, 0, 0.14), HumanoidMesh.LLEG_L: _q(-1.45), HumanoidMesh.FOOT_L: _q(0.12),
-				HumanoidMesh.ULEG_R: _q(-0.05, 0, -0.08), HumanoidMesh.LLEG_R: _q(-1.52), HumanoidMesh.FOOT_R: _q(-0.55),
+				HumanoidMesh.ULEG_L: _q(1.74, 0.2, 0), HumanoidMesh.LLEG_L: _q(-1.77), HumanoidMesh.FOOT_L: _q(0.12, 0, 0.07),
+				HumanoidMesh.ULEG_R: _q(-0.03, 0, 0.07), HumanoidMesh.LLEG_R: _q(-1.59), HumanoidMesh.FOOT_R: _q(-0.95),
 				HumanoidMesh.SPINE: _q(-0.24 + breathe), HumanoidMesh.CHEST: _q(-0.08), HumanoidMesh.HEAD: _q(-0.12),
 				HumanoidMesh.UARM_R: _q(1.05, 0.0, 0.05), HumanoidMesh.LARM_R: _q(0.32),
 				HumanoidMesh.UARM_L: _q(0.62, 0.0, 0.05), HumanoidMesh.LARM_L: _q(0.85, 0.0, 0.2),
@@ -650,7 +651,7 @@ func _pose_target(p: String, breathe: float) -> Dictionary:
 			# sem fôlego: curvado, mãos nos joelhos, o tronco subindo e descendo com a respiração
 			var gasp := sin(_time * 5.2) * 0.07
 			return {
-				-1: Vector3(0, 0.9, 0.12),
+				-1: Vector3(0, 0.96, 0.12),
 				HumanoidMesh.HIPS: _q(-0.3),
 				HumanoidMesh.ULEG_L: _q(0.62, 0, -0.1), HumanoidMesh.LLEG_L: _q(-0.5), HumanoidMesh.FOOT_L: _q(0.18),
 				HumanoidMesh.ULEG_R: _q(0.62, 0, 0.1), HumanoidMesh.LLEG_R: _q(-0.5), HumanoidMesh.FOOT_R: _q(0.18),
@@ -665,20 +666,20 @@ func _pose_target(p: String, breathe: float) -> Dictionary:
 			return {
 				-1: Vector3(0, 0.5, 0.06),
 				HumanoidMesh.HIPS: _q(-0.2),
-				HumanoidMesh.ULEG_L: _q(1.5, 0, 0.12), HumanoidMesh.LLEG_L: _q(-2.05), HumanoidMesh.FOOT_L: _q(0.62),
-				HumanoidMesh.ULEG_R: _q(1.05, 0, -0.1), HumanoidMesh.LLEG_R: _q(-2.1), HumanoidMesh.FOOT_R: _q(0.35),
+				HumanoidMesh.ULEG_L: _q(1.66, 0.1, 0), HumanoidMesh.LLEG_L: _q(-2.18), HumanoidMesh.FOOT_L: _q(0.73),
+				HumanoidMesh.ULEG_R: _q(1.15, -0.06, 0.05), HumanoidMesh.LLEG_R: _q(-2.42), HumanoidMesh.FOOT_R: _q(0.71, 0.08, 0.06),
 				HumanoidMesh.SPINE: _q(-0.5 + shake), HumanoidMesh.CHEST: _q(-0.25), HumanoidMesh.HEAD: _q(-0.4),
 				HumanoidMesh.UARM_L: _q(1.9, 0.0, 0.12), HumanoidMesh.LARM_L: _q(2.0, 0.0, 0.5),
 				HumanoidMesh.UARM_R: _q(1.9, 0.0, -0.12), HumanoidMesh.LARM_R: _q(2.0, 0.0, -0.5),
 			}
 		"wounded":
-			# sentado no chão, encolhido sobre um lado, a mão apertando o braço
+			# sentado no chão, encolhido sobre um lado, uma perna esticada, a mão apertando o braço
 			var ache := sin(_time * 2.6) * 0.035
 			return {
 				-1: Vector3(0, 0.15, 0.1),
 				HumanoidMesh.HIPS: _q(0.16, 0.0, 0.07),
-				HumanoidMesh.ULEG_L: _q(1.28, 0, 0.1), HumanoidMesh.LLEG_L: _q(-0.32), HumanoidMesh.FOOT_L: _q(-0.1),
-				HumanoidMesh.ULEG_R: _q(1.5, 0, -0.16), HumanoidMesh.LLEG_R: _q(-1.45), HumanoidMesh.FOOT_R: _q(0.5),
+				HumanoidMesh.ULEG_L: _q(1.66, 0.1, 0), HumanoidMesh.LLEG_L: _q(-0.5), HumanoidMesh.FOOT_L: _q(-0.29, -0.06, -0.17),
+				HumanoidMesh.ULEG_R: _q(2.32, 0.12, 0.36), HumanoidMesh.LLEG_R: _q(-1.93), HumanoidMesh.FOOT_R: _q(-0.53, -0.04, 0.22),
 				HumanoidMesh.SPINE: _q(0.0 + ache, 0.0, 0.1), HumanoidMesh.CHEST: _q(-0.16 + ache), HumanoidMesh.HEAD: _q(-0.34 - ache, 0.12),
 				HumanoidMesh.UARM_R: _q(0.62, 0.0, -0.42), HumanoidMesh.LARM_R: _q(1.5, 0.0, -0.75),
 				HumanoidMesh.UARM_L: _q(0.12, 0.0, -0.1), HumanoidMesh.LARM_L: _q(0.42),
@@ -686,8 +687,8 @@ func _pose_target(p: String, breathe: float) -> Dictionary:
 		"sit_cuffed":
 			return {
 				-1: Vector3(0, 0.16, 0.05),
-				HumanoidMesh.ULEG_L: _q(1.3, 0, 0.22), HumanoidMesh.LLEG_L: _q(-1.95), HumanoidMesh.FOOT_L: _q(0.6),
-				HumanoidMesh.ULEG_R: _q(1.3, 0, -0.22), HumanoidMesh.LLEG_R: _q(-1.95), HumanoidMesh.FOOT_R: _q(0.6),
+				HumanoidMesh.ULEG_L: _q(2.32, -0.06, -0.15), HumanoidMesh.LLEG_L: _q(-1.62), HumanoidMesh.FOOT_L: _q(-0.69, 0.09, -0.16),
+				HumanoidMesh.ULEG_R: _q(2.32, 0.06, 0.15), HumanoidMesh.LLEG_R: _q(-1.62), HumanoidMesh.FOOT_R: _q(-0.69, -0.09, 0.16),
 				HumanoidMesh.UARM_L: _q(-0.5, 0.0, -0.1), HumanoidMesh.LARM_L: _q(0.55, 0.0, 1.05),
 				HumanoidMesh.UARM_R: _q(-0.5, 0.0, 0.1), HumanoidMesh.LARM_R: _q(0.55, 0.0, -1.05),
 				HumanoidMesh.SPINE: _q(-0.2 + breathe), HumanoidMesh.CHEST: _q(-0.08), HumanoidMesh.HEAD: _q(-0.22),
@@ -697,8 +698,8 @@ func _pose_target(p: String, breathe: float) -> Dictionary:
 			var jolt := sin(_time * 41.0) * 0.05
 			return {
 				-1: Vector3(0, 0.55, 0.12),
-				HumanoidMesh.ULEG_L: _q(0.05, 0, 0.08), HumanoidMesh.LLEG_L: _q(-1.55), HumanoidMesh.FOOT_L: _q(0.3),
-				HumanoidMesh.ULEG_R: _q(0.05, 0, -0.08), HumanoidMesh.LLEG_R: _q(-1.55), HumanoidMesh.FOOT_R: _q(0.3),
+				HumanoidMesh.ULEG_L: _q(0.04, 0, 0.01), HumanoidMesh.LLEG_L: _q(-1.67), HumanoidMesh.FOOT_L: _q(-1.02),
+				HumanoidMesh.ULEG_R: _q(0.04, 0, -0.01), HumanoidMesh.LLEG_R: _q(-1.67), HumanoidMesh.FOOT_R: _q(-1.02),
 				HumanoidMesh.SPINE: _q(-0.32 + jolt), HumanoidMesh.CHEST: _q(-0.12, jolt), HumanoidMesh.HEAD: _q(-0.2 - jolt),
 				HumanoidMesh.UARM_L: _q(0.55 + jolt, 0.0, 0.08), HumanoidMesh.LARM_L: _q(1.7, 0.0, 0.4),
 				HumanoidMesh.UARM_R: _q(0.55 - jolt, 0.0, -0.08), HumanoidMesh.LARM_R: _q(1.7, 0.0, -0.4),
@@ -721,8 +722,8 @@ func _pose_target(p: String, breathe: float) -> Dictionary:
 		"kneel":
 			return {
 				-1: Vector3(0, 0.55, 0.15),
-				HumanoidMesh.ULEG_L: _q(0.05, 0, 0.06), HumanoidMesh.LLEG_L: _q(-1.55), HumanoidMesh.FOOT_L: _q(0.3),
-				HumanoidMesh.ULEG_R: _q(0.05, 0, -0.06), HumanoidMesh.LLEG_R: _q(-1.55), HumanoidMesh.FOOT_R: _q(0.3),
+				HumanoidMesh.ULEG_L: _q(0.04, 0, 0.01), HumanoidMesh.LLEG_L: _q(-1.67), HumanoidMesh.FOOT_L: _q(-1.02),
+				HumanoidMesh.ULEG_R: _q(0.04, 0, -0.01), HumanoidMesh.LLEG_R: _q(-1.67), HumanoidMesh.FOOT_R: _q(-1.02),
 				HumanoidMesh.UARM_L: _q(0.15, 0.0, -2.45), HumanoidMesh.LARM_L: _q(0.0, 0.0, -0.75),
 				HumanoidMesh.UARM_R: _q(0.15, 0.0, 2.45), HumanoidMesh.LARM_R: _q(0.0, 0.0, 0.75),
 			}
