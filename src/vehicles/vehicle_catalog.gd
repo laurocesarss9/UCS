@@ -303,6 +303,10 @@ static func _dress(sm: ShaderMaterial, id: String) -> void:
 	if f.has("moto"):
 		var rake := deg_to_rad(float(f.moto.fork.rake))
 		sm.set_shader_parameter("fork", Vector4(f.moto.fork.head[0], f.moto.fork.head[1], sin(rake), cos(rake)))
+		var leg := CarPeople.foot_down(Util.vec3(f.moto.hip), Util.vec3(f.moto.pegs[0]))
+		sm.set_shader_parameter("thigh_down", leg[0])
+		sm.set_shader_parameter("shin_down", leg[1])
+		sm.set_shader_parameter("boot_down", leg[2])
 	if m.has("livery"):
 		sm.set_shader_parameter("livery", load(TEXTURES + String(m.livery.file) + ".png"))
 		sm.set_shader_parameter("livery_box", Vector4(-l * 0.5, l, float(m.livery.y), l * 0.34))

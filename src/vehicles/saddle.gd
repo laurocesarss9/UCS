@@ -36,13 +36,20 @@ func _init(p_car: Vehicle, p_seat: int, body: Node3D, settled: bool = false) -> 
 	super(p_car, p_seat, body, settled)
 	_moto = p_car as Motorcycle
 	_way = 1.0 if _from.origin.x > 0.0 else -1.0
+	color = _moto.helmet_color()
 	if settled:
 		_dress = 1.0
 		_moto.hold(true, true)
+		_change(body.get("rig") as HumanoidRig, 0.0)
 
 
 func _takes() -> float:
 	return SWING.y if leaving else SWING.x
+
+
+## Quanto o pé esquerdo de quem pilota vai ao chão, a `v` m/s: 1 parada, 0 andando.
+static func footing(v: float) -> float:
+	return 1.0 - smoothstep(WALKS.x, WALKS.y, absf(v))
 
 
 ## Vai descer: o descanso primeiro.
@@ -177,7 +184,7 @@ func _step_feet(tilt: Transform3D, hip: Vector3, k: float, delta: float) -> void
 	var up_left := tilt * Vector3(-rest.x, rest.y, rest.z)
 	var up_right := tilt * rest
 	var plant := Vector3(PLANT.x, PLANT.y, hip.z + PLANT.z)
-	var riding := smoothstep(WALKS.x, WALKS.y, absf(car.speed)) if not leaving else 0.0
+	var riding := 1.0 - footing(car.speed) if not leaving else 0.0
 	var left := plant.lerp(up_left, riding) + Vector3(-0.06 * sin(PI * riding), 0.0, 0.0)
 	if k >= 1.0:
 		_ease("pe_e", left, delta)

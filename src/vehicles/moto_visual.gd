@@ -16,6 +16,7 @@ var _axis := Vector3.UP                       # ... e para onde ele sobe
 var _arm := Vector3.BACK                      # da ponta da balança no quadro até o eixo da roda
 var _pivot := Vector3.ZERO
 var _fold := Quaternion.IDENTITY              # do descanso aberto ao recolhido
+var _foot := 0.0                              # pé de quem a pilota, quando é só o boneco da malha
 
 
 func setup(car: Vehicle, kit: Dictionary) -> void:
@@ -100,6 +101,10 @@ func _move(steer: float, front: float, rear: float, spin: float, spin_rear: floa
 	_prop.basis = Basis(Quaternion.IDENTITY.slerp(_fold, 1.0 - smoothstep(0.0, 1.0, _moto.stand)))
 	_spin = spin_rear
 	_turn_ring(steer)
+	var foot := Saddle.footing(_car.speed)
+	if foot != _foot:
+		_foot = foot
+		_paint.set_shader_parameter("foot", foot)
 
 
 ## Punhos de quem pilota: giram com o guidão.

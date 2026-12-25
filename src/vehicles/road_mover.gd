@@ -88,7 +88,8 @@ static func near(p: Vector3, r: float) -> Array[RoadMover]:
 
 
 ## Para onde andar em vez de `to` quando um destes carros, parado, fecha o caminho nos próximos `look` metros:
-## a quina que dá a volta mais curta. Sem nada na frente, devolve o próprio `to`.
+## a quina que dá a volta mais curta. Sem nada na frente, devolve o próprio `to`. Quem vai para junto de um deles (a porta,
+## o lado de uma moto) chega tão perto quanto o lugar pede.
 static func way_round(cars: Array[RoadMover], from: Vector3, to: Vector3, look: float = 2.6) -> Vector3:
 	for m in cars:
 		if absf(m.speed) > STILL or absf(m.pos.y - from.y) > 2.2:
@@ -97,6 +98,11 @@ static func way_round(cars: Array[RoadMover], from: Vector3, to: Vector3, look: 
 		var goal := m.local(to)
 		var b := a + (goal - a).limit_length(look)
 		var h := m.half + Vector2(BODY, BODY)
+		var out := goal.abs() - m.half
+		if out.x > 0.0 and out.x < BODY and absf(goal.y) < h.y:
+			h.x = absf(goal.x) - 0.02
+		elif out.y > 0.0 and out.y < BODY and absf(goal.x) < h.x:
+			h.y = absf(goal.y) - 0.02
 		if absf(a.x) < h.x and absf(a.y) < h.y:
 			# espremido contra o carro: sai pela face mais próxima
 			if h.x - absf(a.x) < h.y - absf(a.y):

@@ -6,6 +6,7 @@ extends Node3D
 
 const BEAM := Vector2(9.0, 19.0)         # largura e comprimento da mancha dos faróis (m)
 const TAIL := Vector2(3.4, 2.6)
+const NARROW := Vector2(0.62, 0.9)       # moto: um farol e uma lanterna só
 const CABIN := Vector2(3.6, 0.6)         # quanto a luz do salão passa da lataria, para os lados e para as pontas
 const HEAD_COLOR := Color(1.0, 0.93, 0.8)
 const TAIL_COLOR := Color(1.0, 0.1, 0.06)
@@ -114,8 +115,9 @@ func _cast(xf: Transform3D, half: Vector3, lights: int, d: float, real: float) -
 	if k < 0.02:
 		return
 	var nose := half.z - 0.15
-	_put(xf, -nose, BEAM, HEAD_COLOR * (k * 0.62 * (1.0 - 0.45 * real)), 0.0, false)
-	_put(xf, nose, TAIL, TAIL_COLOR * (k * (0.3 if lights & Vehicle.Light.STOP else 0.11)), 1.0, true)
+	var size := NARROW if half.x < 0.6 else Vector2.ONE
+	_put(xf, -nose, BEAM * size, HEAD_COLOR * (k * 0.62 * (1.0 - 0.45 * real)), 0.0, false)
+	_put(xf, nose, TAIL * size, TAIL_COLOR * (k * (0.3 if lights & Vehicle.Light.STOP else 0.11)), 1.0, true)
 	if half.y > 1.3 and half.z > 4.0:
 		_put(xf, nose + CABIN.y, Vector2(half.x + CABIN.x, half.z + CABIN.y) * 2.0, CABIN_COLOR * (k * 0.34), 1.0, false)
 

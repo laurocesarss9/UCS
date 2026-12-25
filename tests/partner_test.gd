@@ -748,9 +748,11 @@ func _de_moto() -> void:
 	session.driving.leave()
 	await _until(_is_state(Partner.State.JOIN), 30.0)
 	_check(partner.npc.visible, "Ventura desceu e ele não chegou (%s)" % _describe())
-	await _until(_is_state(Partner.State.WALK), 40.0)
+	# com Ventura de pé na pista, ele espera na calçada em vez de andar ao lado
+	var here := func() -> bool: return partner.state == Partner.State.WALK or partner.state == Partner.State.JOIN and partner._waits_on_curb()
+	await _until(here, 40.0)
 	await _seconds(2.0)
-	_check(partner.state == Partner.State.WALK and partner.talk.said.has("carro/moto_carona"), "chegou calado, ou não chegou (%s, %s)" % [_describe(), str(partner.talk.said)])
+	_check(here.call() and partner.talk.said.has("carro/moto_carona"), "chegou calado, ou não chegou (%s, %s)" % [_describe(), str(partner.talk.said)])
 	bike.queue_free()
 	# e na viatura, como sempre
 	await _by_the_car(Vector3(-2.0, 0, 1.2))

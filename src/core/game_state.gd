@@ -40,7 +40,7 @@ const SERVICE_COUNTERS := {
 	"chamados_perdidos": "Chamados sem resposta", "perseguicoes": "Perseguições", "alcancados": "Pessoas alcançadas", "socorros": "Socorros prestados",
 	"rendicoes": "Rendições sem disparo", "disparos": "Disparos efetuados", "atropelamentos": "Atropelamentos",
 	"batidas": "Batidas com a viatura", "paradas": "Carros mandados encostar", "multas": "Multas aplicadas",
-	"carros_retidos": "Carros retidos",
+	"carros_retidos": "Veículos retidos",
 }
 const SERVICE_LOG_MAX := 40
 

@@ -1,8 +1,8 @@
 class_name StopTalk
 extends RefCounted
 ## A conversa com quem foi mandado encostar (TrafficStop): o que se pergunta, o que a pessoa responde e o que fica
-## decidido. Pela janela, é um diálogo próprio; na calçada, a conversa é de uma abordagem comum (Encounter) e daqui saem
-## só as escolhas que dizem respeito ao carro.
+## decidido. Pela janela, ou de pé com quem veio de moto, é um diálogo próprio; na calçada, a conversa é de uma abordagem
+## comum (Encounter) e daqui saem só as escolhas que dizem respeito ao carro.
 
 const ID := "parada"
 const CLEARED := ["engano", "parente"]    # queixas que caem por terra quando alguém pergunta
@@ -18,7 +18,7 @@ var papers := false                       # já viu os documentos
 var asked_where := false
 var asked_theft := false                  # já perguntou da queixa de furto e a Central conferiu
 var outcome := ""                         # decidido: chave de transito.json/consequencias
-var steps_out := false                    # ou a pessoa desce, e a conversa continua na calçada
+var steps_out := false                    # ou a pessoa desce (ou se afasta da moto), e a conversa continua na calçada
 
 var _offered := false
 var _cared := false
@@ -68,7 +68,7 @@ func faults() -> String:
 	if stop.fled:
 		list.append(String(PoliceText.node("transito/fuga/nota")))
 	if habit != Motorist.Habit.NONE:
-		list.append(CarFile.habit_text(habit, "nota"))
+		list.append(_habit_note())
 	if papers or stop.checked:
 		list.append_array(file.missing(papers))
 	return PersonFile.join_list(list) if not list.is_empty() else ""
@@ -95,20 +95,24 @@ func reason() -> Dictionary:
 	if stop.hurt:
 		return {"weak": false, "guilty": true, "ground": "Atropelou uma pessoa na fuga e não parou"}
 	return {"weak": not is_suspect(), "guilty": must_ask() and stop.fled or asked_theft and file.complaint == "furto",
-		"ground": "O carro consta como furtado" if is_suspect() else ""}
+		"ground": file.either("O carro consta como furtado", "A moto consta como furtada") if is_suspect() else ""}
 
 
 ## Por que o carro não pode seguir ("": pode).
 func why_keep() -> String:
 	if is_stolen():
-		return "consta como furtado"
+		return file.either("consta como furtado", "consta como furtada")
 	if stop.is_wrecked():
-		return "batido demais para rodar"
+		return file.either("batido demais para rodar", "batida demais para rodar")
 	return PersonFile.join_list(file.missing(true).filter(func(s: String) -> bool: return s != "sem a habilitação")) \
 		if papers and file.is_unfit() else ""
 
 
 # ------------------------------------------------------------------ escolhas
+
+func _habit_note() -> String:
+	return CarFile.habit_text(habit, "nota", file.words().veiculo)
+
 
 func _build_hub() -> void:
 	var list: Array = []
@@ -116,17 +120,18 @@ func _build_hub() -> void:
 		list.append({"text": "Perguntar da queixa de furto", "act": "queixa"})
 	if not explained:
 		list.append({"text": "Dizer que é só uma verificação" if habit == Motorist.Habit.NONE
-			else "Explicar por que parou: " + CarFile.habit_text(habit, "nota"), "act": "motivo"})
+			else "Explicar por que parou: " + _habit_note(), "act": "motivo"})
 	if not papers:
 		list.append({"text": "Pedir os documentos", "act": "documentos"})
 	if not asked_where and list.size() < 3:
 		list.append({"text": "Perguntar de onde vem e pra onde vai", "act": "destino"})
 	if stop.fled and not _cared and COMFORT.has(file.flight):
 		list.append({"text": COMFORT[file.flight], "act": "acolher"})
-	list.append({"text": "Pedir que desça do carro" + ("" if is_suspect() or stop.fled else "  (sem motivo)"), "act": "descer"})
-	if not stop.hurt:                          # com gente ferida, isto não acaba pela janela
+	list.append({"text": file.either("Pedir que desça do carro", "Pedir que se afaste da moto") + ("" if is_suspect() or stop.fled else "  (sem motivo)"),
+		"act": "descer"})
+	if not stop.hurt:                          # com gente ferida, isto não acaba aqui
 		list.append({"text": "Encerrar a parada", "act": "encerrar"})
-	_lines["hub"] = {"speaker": "", "text": _line("gestos"), "choices": _answered(list), "poses": {"ventura": "window"}}
+	_lines["hub"] = {"speaker": "", "text": _line("gestos"), "choices": _answered(list), "poses": {"ventura": _stance()}}
 
 
 func _build_ending() -> void:
@@ -136,11 +141,15 @@ func _build_ending() -> void:
 		list.append({"text": "Orientar e liberar", "act": "orientar"})
 	list.append({"text": "Multar" + (": " + known if known != "" else "  (sem motivo)"), "act": "multar"})
 	if why_keep() != "":
-		list.append({"text": "Reter o carro: " + why_keep(), "act": "reter"})
+		list.append({"text": _keep_text(), "act": "reter"})
 	list.append({"text": "Deixar passar, sem dizer nada" if known != "" else "Agradecer e liberar", "act": "liberar"})
 	if list.size() < DialogueBox.MAX_CHOICES:
 		list.append({"text": "Ainda não terminei", "act": "voltar"})
 	_lines["resposta"] = {"speaker": "", "text": "Como termina esta parada?", "choices": _answered(list)}
+
+
+func _keep_text() -> String:
+	return file.either("Reter o carro: ", "Reter a moto: ") + why_keep()
 
 
 static func _answered(list: Array) -> Array:
@@ -149,7 +158,7 @@ static func _answered(list: Array) -> Array:
 	return list
 
 
-## Trata uma escolha da conversa pela janela.
+## Trata uma escolha da conversa pela janela, ou junto da moto.
 func on_choice(c: Dictionary) -> void:
 	match String(c.get("act", "")):
 		"motivo":
@@ -163,12 +172,13 @@ func on_choice(c: Dictionary) -> void:
 			papers = true
 			person.name_known = true
 			(_def.speakers as Dictionary)["pessoa"] = {"name": person.first_name, "color": "#C9CED6"}
-			_two("ventura/documentos", _papers_line(), "hub", {"sfx": "papel", "stage": "papeis"})
+			# de pé, um plano aberto mostra os papéis passando de mão
+			_two("ventura/documentos", _papers_line(), "hub", {"sfx": "papel", "stage": "papeis"}.merged({"shot": "wide"} if file.bike else {}))
 		"destino":
 			asked_where = true
 			_two("ventura/destino", "resposta/destino", "hub")
 		"queixa":
-			_ask_theft(_say, "window")
+			_ask_theft(_say, _stance())
 			_lines["resposta"] = _lines["queixa"]
 		"acolher":
 			_cared = true
@@ -204,7 +214,7 @@ func _conclude(act: String) -> void:
 				_offered = true
 				_say("resposta", "ventura", _line("ventura/multar"), "oferta", {"sfx": "papel"})
 				_say("oferta", "pessoa", _line("resposta/oferta"), "dinheiro")
-				_lines["dinheiro"] = {"speaker": "", "text": person.format("{Ele} põe a mão no console e espera."), "choices": _answered([
+				_lines["dinheiro"] = {"speaker": "", "text": person.format(file.either("{Ele} põe a mão no console e espera.", "{Ele} põe a mão no bolso e espera.")), "choices": _answered([
 					{"text": "Recusar o dinheiro e multar", "act": "recusar"},
 					{"text": "Registrar a oferta junto com a multa", "act": "registrar"},
 					{"text": "Aceitar o dinheiro", "act": "aceitar"},
@@ -261,7 +271,7 @@ func choices_on_foot() -> Array:
 	if must_ask():
 		list.append({"text": "Perguntar da queixa de furto", "act": "queixa"})
 	elif why_keep() != "":
-		list.append({"text": "Reter o carro: " + why_keep(), "act": "reter"})
+		list.append({"text": _keep_text(), "act": "reter"})
 	if faults() != "" and not is_suspect() and not stop.hurt:
 		list.append({"text": "Multar: " + faults(), "act": "multar"})
 	return list
@@ -293,10 +303,15 @@ func _line(path: String) -> String:
 	return PoliceText.line("transito/" + path, person, file.words(keep if path == "ventura/reter" else faults()))
 
 
+## Como Ventura ouve: apoiado na janela, ou de pé.
+func _stance() -> String:
+	return file.either("window", "idle")
+
+
 func _say(id: String, speaker: String, text: String, next: String, extra: Dictionary = {}) -> void:
 	var l := {"speaker": speaker, "text": text, "next": next}
 	if speaker == "ventura" and not extra.has("poses"):
-		l["poses"] = {"ventura": "window"}
+		l["poses"] = {"ventura": _stance()}
 	l.merge(extra, true)
 	_lines[id] = l
 

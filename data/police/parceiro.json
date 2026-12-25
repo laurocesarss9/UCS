@@ -1,5 +1,5 @@
 {
-  "_doc": "O que o parceiro de patrulha diz (PartnerTalk). \"dica\": o conselho quando Ventura pergunta, conforme a situação. \"desfecho\": a opinião depois de cada ocorrência, pela chave das consequências (\"chamados\": tipo e desfecho). \"conversas\": diálogos de viatura, um por vez, sem repetir até acabarem; \"onde\" (bairro) e \"quando\" (noite, chuva) são condições, e \"depois\" é a conversa que precisa ter vindo antes. \"_a_pe\": a versão da fala para quando os dois estão a pé. {na_rua}: \"na Rua X\".",
+  "_doc": "O que o parceiro de patrulha diz (PartnerTalk). \"dica\": o conselho quando Ventura pergunta, conforme a situação. \"desfecho\": a opinião depois de cada ocorrência, pela chave das consequências (\"chamados\": tipo e desfecho). \"conversas\": diálogos de viatura, um por vez, sem repetir até acabarem; \"onde\" (bairro) e \"quando\" (noite, chuva) são condições, e \"depois\" é a conversa que precisa ter vindo antes. \"_a_pe\": a versão da fala para quando os dois estão a pé. {na_rua}: \"na Rua X\". {\"carro\", \"moto\"}: a fala conforme o que Ventura parou ou persegue.",
   "menu": {
     "abertura": [
       "Fala, novato.",
@@ -178,7 +178,10 @@
     ],
     "busca": [
       "Perdemos. Desliga a sirene: quem se esconde tá ouvindo a gente.",
-      "Sumiu. Vai devagar e sem barulho. Olha a placa, não o carro."
+      {
+        "carro": "Sumiu. Vai devagar e sem barulho. Olha a placa, não o carro.",
+        "moto": "Sumiu. Vai devagar e sem barulho. Moto cabe em qualquer canto."
+      }
     ],
     "risco": [
       "Tem gente na rua, Ventura! A placa a gente já tem. Pensa nisso.",
@@ -186,7 +189,10 @@
     ],
     "tranco": [
       "Calma! Isso aqui não é parque de diversão!",
-      "Na pancada, não! Tem gente dentro daquele carro!"
+      {
+        "carro": "Na pancada, não! Tem gente dentro daquele carro!",
+        "moto": "Na pancada, não! É uma moto, Ventura! Não tem lataria nenhuma ali!"
+      }
     ],
     "parou": [
       "Parou. Agora respira: os dois lados tão assustados.",
@@ -293,21 +299,51 @@
     "orientou": ["Orientou em vez de multar. Esse aí vai regularizar, aposto um café."],
     "multou": ["Multa certa não precisa de cara feia. Foi bem."],
     "multou_sem_motivo": ["Multou por quê? Se eu não sei, a pessoa também não sabe."],
-    "liberou": ["Parou, conferiu, liberou. Nem todo carro tem história."],
+    "liberou": [
+      {
+        "carro": "Parou, conferiu, liberou. Nem todo carro tem história.",
+        "moto": "Parou, conferiu, liberou. Nem toda moto tem história."
+      }
+    ],
     "deixou_passar": ["Viu e não disse nada. Nem bronca, nem conselho. Pra que parou?"],
-    "reteve": ["O carro não podia rodar. Amanhã vão agradecer. Hoje, não."],
+    "reteve": [
+      {
+        "carro": "O carro não podia rodar. Amanhã vão agradecer. Hoje, não.",
+        "moto": "A moto não podia rodar. Amanhã vão agradecer. Hoje, não."
+      }
+    ],
     "reteve_furto": ["Tem alguém que vai receber uma ligação boa hoje."],
     "suborno_recusou": ["Recusou sem fazer teatro. Gostei."],
     "suborno_registrou": ["Botou no papel. Vai ter gente te olhando torto por isso. Deixa olhar."],
     "suborno_aceitou": ["Eu vi, Ventura. Tô velho demais pra não ver. Do meu lado, não faz mais isso."],
     "largou": ["Mandou parar e foi embora. A pessoa tá lá até agora, achando que fez alguma coisa."],
-    "nao_parou": ["Perdemos esse de vista. Tem mais carro no mundo."],
+    "nao_parou": [
+      {
+        "carro": "Perdemos esse de vista. Tem mais carro no mundo.",
+        "moto": "Perdemos essa de vista. Tem mais moto no mundo."
+      }
+    ],
     "fuga_alcancou": ["Alcançou sem machucar ninguém. É mais difícil do que parece."],
     "fuga_alcancou_batendo": ["Parou na pancada. Podia ter parado em cima de alguém."],
-    "fuga_carro_escapou": ["Escapou o carro. A placa, não."],
+    "fuga_carro_escapou": [
+      {
+        "carro": "Escapou o carro. A placa, não.",
+        "moto": "Escapou a moto. A placa, não."
+      }
+    ],
     "fuga_desistiu": ["Largou? Tá. A placa dorme no sistema. Quem fugiu não dorme hoje."],
-    "fuga_desistiu_risco": ["Fez certo em largar. Carro se acha depois. Gente, não."],
-    "fuga_carro_vazio": ["Carro vazio também é resposta. Só falta a pergunta."],
+    "fuga_desistiu_risco": [
+      {
+        "carro": "Fez certo em largar. Carro se acha depois. Gente, não.",
+        "moto": "Fez certo em largar. Moto se acha depois. Gente, não."
+      }
+    ],
+    "fuga_carro_vazio": [
+      {
+        "carro": "Carro vazio também é resposta. Só falta a pergunta.",
+        "moto": "Moto largada também é resposta. Só falta a pergunta."
+      }
+    ],
     "fuga_acolheu_medo": ["Fugiu de farda porque já viu farda falsa. Não dá pra culpar."],
     "fuga_acolheu_propina": ["Anotou com o seu nome? ...Tem coragem que não sai no jornal."],
     "conversa": ["Ninguém atirou. Guarda este dia, novato. Eu vou guardar."],

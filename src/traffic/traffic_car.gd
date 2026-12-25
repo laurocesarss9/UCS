@@ -46,6 +46,7 @@ var half := Vector2(0.9, 2.2)            # meia largura e meio comprimento
 var base := 2.6                          # entre-eixos
 var wheel_r := 0.31
 var long := false                        # ônibus: só avenida ou a linha dele, sem pressa
+var bike := false                        # moto: deita nas curvas e, parada, põe o pé no chão
 var trip: RoadTrip = null                # tem destino (linha de ônibus, chamado): por onde segue e onde para
 var weaver: Weaver = null                # com pressa: procura por onde passar entre os outros
 
@@ -131,8 +132,9 @@ func _init(t: Traffic, p_kind: String, temper: float) -> void:
 	base = absf(float(axles[1]) - float(axles[0]))
 	wheel_r = float(m.form.wheel[0])
 	long = half.y > 4.0
+	bike = VehicleCatalog.is_moto(kind)
 	pace = lerpf(0.84, 1.14, temper)
-	accel = lerpf(1.35, 2.3, temper) * (0.6 if long else 1.0)
+	accel = lerpf(1.35, 2.3, temper) * (0.6 if long else (1.3 if bike else 1.0))
 	headway = lerpf(1.75, 0.95, temper)
 	react = lerpf(0.95, 0.25, temper)
 	patience = lerpf(8.0, 2.6, temper)
@@ -166,7 +168,7 @@ func offence() -> Motorist.Habit:
 	var shows := false
 	match habit:
 		Motorist.Habit.NO_LIGHTS:
-			shows = traffic.dark and v > 1.0
+			shows = (traffic.dark or bike) and v > 1.0
 		Motorist.Habit.DEAD_LAMP:
 			shows = traffic.dark or body.lights & Vehicle.Light.STOP != 0
 		Motorist.Habit.SPEEDING:
@@ -853,6 +855,11 @@ func _honk_at_blocker() -> void:
 	traffic.horn(self)
 
 
+## Farol aceso: à noite, no túnel e, de moto, o dia inteiro.
+func needs_lights() -> bool:
+	return traffic.dark or bike or lane.in_tunnel(s)
+
+
 func _signal() -> void:
 	blinker = 0
 	if also != null or absf(side) > 1.0:
@@ -868,7 +875,7 @@ func _signal() -> void:
 	elif trip != null and trip.blinker != 0:
 		blinker = trip.blinker
 	var on := FleetCar.DRIVER | Vehicle.Light.ON
-	var lit := (traffic.dark or lane.in_tunnel(s)) and habit != Motorist.Habit.NO_LIGHTS
+	var lit := needs_lights() and habit != Motorist.Habit.NO_LIGHTS
 	if lit:
 		on |= Vehicle.Light.HEAD
 	if habit == Motorist.Habit.DEAD_LAMP:
@@ -946,6 +953,9 @@ func _put(go: float, delta: float) -> void:
 		_steer = Util.damp(_steer, clampf(-atan(curve * base), -0.6, 0.6), 9.0, delta)
 	body.steer = _steer
 	body.spin = fposmod(body.spin - go / wheel_r, TAU)
+	if bike:
+		body.foot = Saddle.footing(v)
+		body.bank = Util.damp(body.bank, Motorcycle.lean_for(v, -curve), 6.0, delta)
 	if limping:
 		body.awake.follow_road(_xf, go, _steer)
 	else:

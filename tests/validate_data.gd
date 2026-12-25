@@ -21,6 +21,7 @@ const AUDIO_DIR := "res://assets/audio"
 const MAX_LINE := 240                     # acima disso a fala pode não caber na caixa
 const NO_COMMENT := ["derrota", "silencio"]      # desfechos em que o parceiro se cala
 const MAX_NOTE_TITLE := 32      # duas linhas da ficha no mural
+const CAR_TALK := "(?i)(?<![\\w{])(carros?|volante|janela|porta|porta-luvas|console|cinto|vidro|motorista|dirig\\w+)\\b"      # não se diz a um motociclista
 
 var errors: PackedStringArray = []
 var warnings: PackedStringArray = []
@@ -58,6 +59,7 @@ func _ready() -> void:
 	_check_cinematics()
 	_check_confronts()
 	_check_driving()
+	_check_traffic()
 	_check_stops()
 	_check_partner(world.layout)
 	_check_station(world.layout)
@@ -898,6 +900,21 @@ func _check_driving() -> void:
 			_check_outcome(c, "direcao.json: consequência '%s'" % key)
 
 
+## Quantos carros há na rua em cada hora, e quais (data/world/transito.json).
+func _check_traffic() -> void:
+	var d: Dictionary = Util.load_json(Traffic.DATA)
+	for key: String in ["movimento", "motos"]:
+		var hours: Array = d.get(key, [])
+		_expect(hours.size() == 24, "transito.json: '%s' tem %d horas" % [key, hours.size()])
+		_expect(hours.all(func(x: float) -> bool: return x > 0.0 and x <= 2.0), "transito.json: '%s' com valor fora de 0 a 2" % key)
+	for when: String in ["dia", "noite"]:
+		var mix: Dictionary = d.mistura[when]
+		for kind: String in mix:
+			_expect(VehicleCatalog.has_model(kind) and float(mix[kind]) > 0.0, "transito.json: mistura/%s: '%s'" % [when, kind])
+		_expect(mix.keys() == (d.mistura.dia as Dictionary).keys(), "transito.json: mistura/%s não tem os mesmos modelos que a do dia" % when)
+		_expect(mix.keys().any(VehicleCatalog.is_moto), "transito.json: mistura/%s sem motos" % when)
+
+
 ## Mandar um carro encostar (data/police/transito.json) e o que identifica cada carro da rua: placa, cor, quem dirige.
 func _check_stops() -> void:
 	var drawn: Array = Util.load_json("res://data/vehicles/placas.json")
@@ -925,7 +942,26 @@ func _check_stops() -> void:
 		var c: Variant = PoliceText.node("transito/consequencias/" + outcome)
 		if _expect(c is Dictionary, "transito.json: sem consequência '%s'" % outcome):
 			_check_outcome(c, "transito.json: consequência '%s'" % outcome)
+	_check_both(PoliceText.node("transito"), "transito.json: ", RegEx.create_from_string(CAR_TALK))
 	_check_chases()
+
+
+## Cada lista de falas da parada serve a quem está de carro e a quem está de moto, e nada do que se diz a um motociclista
+## fala em volante ou janela.
+func _check_both(v: Variant, path: String, car_talk: RegEx) -> void:
+	if v is Dictionary and (v as Dictionary).has(PoliceText.MOTO):
+		_expect(car_talk.search(str(v[PoliceText.MOTO])) == null, "%s: fala em carro com quem está de moto: '%s'" % [path, v[PoliceText.MOTO]])
+	elif v is Dictionary:
+		for k: String in v:
+			if not k in ["_doc", "chances", CarFile.HABITS[Motorist.Habit.PHONE]]:      # de moto, ninguém mexe no celular
+				_check_both(v[k], path + "/" + k, car_talk)
+	elif v is Array:
+		for what: String in [PoliceText.CAR, PoliceText.MOTO]:
+			_expect(not PoliceText.fitting(v, what).is_empty(), "%s: nada a dizer a quem está de %s" % [path, what])
+		for t in PoliceText.fitting(v, PoliceText.MOTO):
+			_expect(car_talk.search(t.replace("o carro do lado", "")) == null, "%s: fala em carro com quem está de moto: '%s'" % [path, t])
+	elif v is String:
+		_expect(car_talk.search(v) == null, "%s: fala em carro com quem está de moto: '%s'" % [path, v])
 
 
 ## A fuga de carro (transito.json/fuga): cada motivo tem chance, jeito de correr a pé e o que a pessoa conta depois.
@@ -1106,9 +1142,22 @@ func _check_buses(layout: CityLayout) -> void:
 func _check_lines(list: Variant, where: String, limit: int = MAX_LINE) -> void:
 	if not _expect(list is Array and not (list as Array).is_empty(), "%s: sem falas" % where):
 		return
-	for t: Variant in list:
-		_expect(str(t) != "" and str(t).length() <= limit, "%s: fala vazia ou longa demais (%d)" % [where, str(t).length()])
-		_expect(not str(t).contains(", {nome_curto}") and not str(t).begins_with("{nome_curto},"), "%s: chama alguém de \"o Fulano\": '%s'" % [where, t])
+	for l: Variant in list:
+		for t in _versions(l, where):
+			_expect(t != "" and t.length() <= limit, "%s: fala vazia ou longa demais (%d)" % [where, t.length()])
+			_expect(not t.contains(", {nome_curto}") and not t.begins_with("{nome_curto},"), "%s: chama alguém de \"o Fulano\": '%s'" % [where, t])
+
+
+## Os textos de uma fala: um só, ou o de quem está de carro e o de quem está de moto (PoliceText).
+func _versions(line: Variant, where: String) -> Array[String]:
+	var out: Array[String] = []
+	if line is Dictionary:
+		var d: Dictionary = line
+		_expect(not d.is_empty() and d.keys().all(func(k: String) -> bool: return k in [PoliceText.CAR, PoliceText.MOTO]), "%s: versões %s" % [where, str(d.keys())])
+		out.assign(d.values())
+	else:
+		out.append(str(line))
+	return out
 
 
 ## Palavras de lugar que já trazem a preposição ({na_rua} é "na Rua do Café"): outra antes delas sai "ligou de na Rua…".
@@ -1136,7 +1185,8 @@ func _check_way(w: Dictionary, where: String) -> void:
 
 
 func _check_outcome(c: Dictionary, where: String) -> void:
-	_expect(c.has("rep") and c.has("xp") and str(c.get("registro", "")) != "", "%s incompleta" % where)
+	_expect(c.has("rep") and c.has("xp"), "%s incompleta" % where)
+	_check_lines([c.get("registro", "")], where)
 	for part: String in ["rep", "plateia", "filmado"]:
 		for f: String in (c.get(part, {}) as Dictionary):
 			_expect(GameState.FACTIONS.has(f), "%s: facção desconhecida '%s'" % [where, f])

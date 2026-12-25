@@ -85,9 +85,10 @@ func _watch(me: Vehicle, traffic: Traffic, dt: float) -> void:
 		noticed.emit(c, c.habit)
 
 
-## Dá para mandar este carro encostar? Ônibus de linha, serviço e quem acabou de bater, não.
+## Dá para mandar este carro encostar? Ônibus de linha, serviço, quem acabou de bater e quem já está saindo do mapa, não.
 static func can_stop(c: TrafficCar) -> bool:
-	return not c.long and (c.trip == null or c.trip.stoppable) and not c.loose and not c.tended and not Motorist.CREWS.has(c.kind)
+	return not c.long and (c.trip == null or c.trip.stoppable) and not c.loose and not c.tended and not Motorist.CREWS.has(c.kind) \
+		and c.lane.edge != 1
 
 
 ## Ventura enxerga este carro, até `far` metros? A menos de `near`, conta mesmo fora da imagem: dá para ouvir o motor.

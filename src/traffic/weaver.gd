@@ -57,6 +57,7 @@ func find(wish: float = 0.0) -> float:
 			here = Vector2(maxf(here.x, e.x), minf(here.y, e.y))
 	var best := clampf(wish, here.x, maxf(here.x, here.y))
 	var score := -INF
+	var reach := minf(LOOK, car.trip.span()) if car.trip != null else LOOK
 	var tries: Array[float] = [best, slot]
 	for w in _walls:
 		tries.append(w.from)
@@ -64,7 +65,7 @@ func find(wish: float = 0.0) -> float:
 	for x in tries:
 		if x < here.x - 0.01 or x > here.y + 0.01:
 			continue
-		var free := LOOK
+		var free := reach
 		for e in _streets:
 			if x < e.x - 0.01 or x > e.y + 0.01:
 				free = minf(free, e.z)           # a rua seguinte é mais estreita: volta antes de entrar nela

@@ -138,7 +138,7 @@ func _park_behind(c: TrafficCar, limit: float) -> void:
 	bot.stop()
 
 
-## Desce, vai até a janela e abre a conversa, até as escolhas.
+## Desce, vai até a janela e abre a conversa, até as escolhas. Quem está de moto desce e espera de pé na calçada.
 func _to_window() -> bool:
 	var stop := police.road.stop
 	session.driving.leave()
@@ -146,6 +146,9 @@ func _to_window() -> bool:
 	var at := stop.car.door_point(0)
 	player.global_position = at + stop.car.global_transform.basis.z * 1.0 + Vector3(0, 0.05, 0)
 	player.velocity = Vector3.ZERO
+	if stop.rider != null:
+		await _until(stop.rider.is_ready, 9.0)
+		_near(stop.npc)
 	await _seconds(0.3)
 	if not _check(stop.npc != null and stop.npc_prompt(stop.npc) != "" and player.interactor.current == stop.npc.interactable,
 			"não dá para falar com quem dirige (%s)" % str(player.interactor.current)):
@@ -280,9 +283,10 @@ func _drive_on(seconds: float) -> void:
 		bot.tick(STEP)
 
 
-## O carro ficou, sem ninguém, e a pessoa vai embora a pé.
-func _check_kept(c: TrafficCar, outcome: String) -> void:
-	var npc := police.road.stop.npc if police.road.stop != null else null
+## O carro ficou, sem ninguém, e a pessoa (`npc`, quando a parada já acabou) vai embora a pé.
+func _check_kept(c: TrafficCar, outcome: String, npc: NPC = null) -> void:
+	if npc == null and police.road.stop != null:
+		npc = police.road.stop.npc
 	await _until(func() -> bool: return police.road.stop == null, 25.0)
 	_check(police.road.stop == null and police.last_outcome == outcome, "o carro retido: %s" % police.last_outcome)
 	await _seconds(1.2)

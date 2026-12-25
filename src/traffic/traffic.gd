@@ -840,11 +840,14 @@ func room_of(l: Lane) -> Vector2:
 func target() -> int:
 	if not enabled:
 		return 0
-	var full := float(Settings.profile.get("cars", 26))
+	return roundi(float(Settings.profile.get("cars", 26)) * _by_hour(_data.movimento))
+
+
+## O valor de agora numa lista de 24 horas.
+func _by_hour(list: Array) -> float:
 	var h := clock.hour if clock != null else 12.0
-	var by_hour: Array = _data.movimento
 	var i := int(h) % 24
-	return roundi(full * lerpf(float(by_hour[i]), float(by_hour[(i + 1) % 24]), h - floorf(h)))
+	return lerpf(float(list[i]), float(list[(i + 1) % 24]), h - floorf(h))
 
 
 func _fill(warm: bool) -> void:
@@ -914,6 +917,7 @@ func _pick_kind(_l: Lane) -> String:
 	var mix: Dictionary = _data.mistura.noite if dark else _data.mistura.dia
 	var kinds: Array = mix.keys()
 	var weights := PackedFloat32Array(mix.values())
+	weights[kinds.find("moto")] *= _by_hour(_data.motos)
 	return kinds[rng.rand_weighted(weights)]
 
 
@@ -1065,7 +1069,7 @@ func horn(c: TrafficCar) -> void:
 	if c.real and c.body.awake != null and c.body.awake.siren != Vehicle.Siren.OFF:
 		AudioManager.play_sfx_3d("sirene_curta", c.position(), -4.0, 1.1, 60.0)      # pede passagem com um toque curto
 		return
-	AudioManager.play_sfx_3d("buzina", c.position() + Vector3(0, 0.8, 0), -6.0, rng.randf_range(0.9, 1.12), 70.0)
+	AudioManager.play_sfx_3d("buzina", c.position() + Vector3(0, 0.8, 0), -6.0, rng.randf_range(0.9, 1.12) * (1.24 if c.bike else 1.0), 70.0)
 
 
 func summary() -> String:

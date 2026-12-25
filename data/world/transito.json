@@ -1,8 +1,9 @@
 {
-	"_doc": "Trânsito (src/traffic). movimento: quanto da lotação de carros do perfil de qualidade (QualityProfiles, cars) está na rua em cada hora do dia (0 a 23). mistura: peso de cada modelo, de dia e de noite; as chaves são de data/vehicles/modelos.json.",
+	"_doc": "Trânsito (src/traffic). movimento: quanto da lotação de carros do perfil de qualidade (QualityProfiles, cars) está na rua em cada hora do dia (0 a 23). mistura: peso de cada modelo, de dia e de noite; as chaves são de data/vehicles/modelos.json. motos: por quanto se multiplica o peso delas em cada hora (entregas no almoço e no jantar).",
 	"movimento": [0.24, 0.16, 0.12, 0.12, 0.16, 0.3, 0.62, 0.95, 1.0, 0.86, 0.76, 0.78, 0.86, 0.84, 0.78, 0.8, 0.9, 1.0, 1.0, 0.9, 0.7, 0.56, 0.46, 0.34],
 	"mistura": {
-		"dia": {"hatch": 30, "sedan": 22, "suv": 11, "taxi": 13, "van": 9, "picape": 8},
-		"noite": {"hatch": 26, "sedan": 21, "suv": 9, "taxi": 26, "van": 2, "picape": 5}
-	}
+		"dia": {"hatch": 30, "sedan": 22, "suv": 11, "taxi": 13, "van": 9, "picape": 8, "moto": 13},
+		"noite": {"hatch": 26, "sedan": 21, "suv": 9, "taxi": 26, "van": 2, "picape": 5, "moto": 15}
+	},
+	"motos": [0.9, 0.7, 0.5, 0.5, 0.6, 0.8, 1.0, 1.2, 1.1, 0.9, 0.9, 1.3, 1.6, 1.4, 0.9, 0.9, 1.0, 1.2, 1.2, 1.4, 1.6, 1.5, 1.2, 1.0]
 }

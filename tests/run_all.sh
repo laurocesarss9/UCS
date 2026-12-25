@@ -30,7 +30,8 @@
 #                   preso atrás de uma batida: recua, vira tudo, pede passagem na outra faixa
 #      onibus_*     as linhas, os pontos, parada com portas abertas, quem sobe e desce, batida com passageiros
 #      parada_*     mandar um carro encostar: quem Ventura vê errar, onde o carro para (até no túnel e no elevado), a
-#                   conversa e cada desfecho
+#                   conversa e cada desfecho; com uma moto: descer, tirar o capacete, conversar de pé e montar de novo; e
+#                   na rua que sai do mapa
 #      fuga_*       quem não para e foge de carro: o cerco, os trancos, o esconderijo, a desistência, a corrida a pé
 #      parceiro_*   quem patrulha com Ventura: a pé, no banco do carona, esquecido na rua, em cada ocorrência,
 #                   o que diz e o que repara
@@ -117,7 +118,7 @@ teste motos_piloto           moto _montar _andando _tombo _interrompida _rota _g
 teste motos_gente            vehicle moto _desvio _contorno _socorro _fuga
 teste motos_parada           stop moto _encosta _conversa _desce
 teste motos_fuga             chase moto _foge _a_pe
-teste transito_reacao        traffic _quase _batida _fuga _a_caminho _imprudente _sirene _estreita _cruzamento _vez_do_onibus _fila _apertado _ziper _tiro _atropelado
+teste transito_reacao        traffic _quase _batida _fuga _a_caminho _imprudente _sirene _estreita _cruzamento _vez_do_onibus _fila _apertado _ziper _tiro _atropelado _motos
 teste transito_fluxo         traffic _sinais _fluxo _madrugada _travessia _na_frente
 teste transito_porto         traffic _porto _andares
 teste onibus_linhas          bus _mapa _volta _contorno _agenda
@@ -126,6 +127,7 @@ teste apoio_viagem           support _chega _leva _ambulancia _esquerda _sem_vol
 teste apoio_imprevistos      support _vermelho _na_fila _bloqueada _abalroada _recomeca
 teste parada_conversa        stop _ficha _olhar _costumes _conversa _desfechos _suborno
 teste parada_calcada         stop _encosta _vermelho _desce _queixa _retem _largado _interrompe _tunel
+teste parada_moto            stop _motociclista _moto_fica _moto_interrompe _borda
 teste fuga_carro             chase _motivos _foge _a_pe _tranco _atropela _desiste _interrompe
 teste fuga_busca             chase _esconde _sirene _vazio _escapa
 teste fuga_avenidas          chase _avenidas

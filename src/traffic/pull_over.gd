@@ -20,6 +20,7 @@ const STUCK := 5.0                     # alguma coisa fechou o caminho: para ali
 const QUEUE := 45.0                    # ... mas numa fila de sinal espera ela andar, mais que o vermelho mais longo
 const WAVED := 26.0                    # de quão perto a sirene o faz avançar o sinal (m)
 const SLOW := 0.86                     # vai mais devagar que o costume
+const DISMOUNT := 0.35                 # de moto, mais esta folga até o meio-fio: é por ali que se desce (m)
 
 var phase := Phase.GOING
 var notice := 1.0                      # segundos até entender que é com ele
@@ -44,6 +45,9 @@ func enter_street(c: TrafficCar) -> void:
 	signals = not quiet
 	c.pace = minf(c.pace, SLOW)
 	c.alarm = 0.0
+	if not c.has_right() and c.route.any(func(l: Lane) -> bool: return l.edge == 1):
+		c.route.clear()                      # ia embora do mapa: escolhe outra rua
+		c.traffic.extend(c)
 
 
 func vehicle() -> Vehicle:
@@ -73,15 +77,22 @@ func think() -> float:
 	if notice > 0.0:
 		return INF
 	blinker = 1
+	var last := INF
+	if car.lane.edge == 1:                   # sem outro caminho, veio para a rua que sai do mapa: para antes da borda
+		skip = 0
+		last = maxf(car.lane.inside - car.half.y - car.s, 0.0)
+		if _is_there(last):
+			dock()
+			return 0.0
 	if car.lane.junction != null or skip > 0 or car.lane != LanePath.curbside(car.lane):
-		return INF
+		return last
 	if _spot == null or _spot.lane != car.lane or _spot.at < car.s - 1.0:
 		_spot = _look_for_spot()
 	if _spot == null:
 		if anywhere and car.v < 0.3 and car.s > car.half.y and not car.barred and not car.has_right():
 			dock()                           # parado numa fila: ali mesmo
 			return 0.0
-		return INF                           # não cabe mais nesta rua: na próxima
+		return last                          # não cabe mais nesta rua: na próxima
 	var left := _spot.at - car.s
 	_ease_in(left, _spot.pull)
 	if _is_there(left):
@@ -92,17 +103,24 @@ func think() -> float:
 
 func _look_for_spot() -> Curb:
 	var l := car.lane
-	var pull := car.traffic.room_of(l).y - car.half.x
+	var half := car.half + Vector2(DISMOUNT if car.bike else 0.0, 0.0)
+	var pull := car.traffic.room_of(l).y - half.x
 	var near := car.s + car.v * car.v / (2.0 * SOFT) + MARGIN + ALIGN * absf(pull - car.side)
-	var far := minf(l.length - car.half.y - (1.0 if anywhere else CORNER), near + REACH)
+	var far := minf(l.inside - car.half.y - (1.0 if anywhere else CORNER), near + REACH)
 	if near > far:
 		return null
-	var c := Curb.find(car.traffic, l, minf(near + FARTHER, far), car.half, near, far)
+	var c := Curb.find(car.traffic, l, minf(near + FARTHER, far), half, near, far)
 	return c if c.cost < (Curb.COSTS.travessia if _t < PICKY and not anywhere else INF) else null
 
 
 func lane_wanted() -> Lane:
 	return LanePath.curbside(car.lane) if is_obeying() else null
+
+
+## Havendo outra rua, não pega a que sai do mapa.
+func turn_at(l: Lane) -> Lane:
+	var inside := l.next.filter(func(t: Lane) -> bool: return t.next[0].goes_on)
+	return inside.pick_random() if inside.size() < l.next.size() and not inside.is_empty() else null
 
 
 func stops_here() -> bool:

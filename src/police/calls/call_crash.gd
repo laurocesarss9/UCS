@@ -55,11 +55,11 @@ func choose_place(center: Vector3) -> bool:
 
 ## Faixa do meio-fio de uma avenida (os outros passam pela de dentro), com calçada (no túnel e no elevado não há), longe de
 ## esquina, travessia, ponto de ônibus e carro estacionado, e onde os dois possam surgir sem ninguém ver. Na que entra pela
-## borda do mapa não passa quase ninguém.
+## borda do mapa não passa quase ninguém, e a que sai por ela acaba onde Ventura não chega.
 func _find_lane(center: Vector3) -> bool:
 	var traffic := Traffic.current
 	var lanes := traffic.net.lanes_near(center, reach.y).filter(func(l: RoadNetwork.Lane) -> bool:
-		return l.junction == null and l.count > 1 and l.right == null and l.open and l.length > LEAST and not l.prev.is_empty() \
+		return l.junction == null and l.count > 1 and l.right == null and l.goes_on and l.length > LEAST and not l.prev.is_empty() \
 			and not traffic.is_closed(l) and not l.road.has("way"))
 	for i in 40:
 		if lanes.is_empty():

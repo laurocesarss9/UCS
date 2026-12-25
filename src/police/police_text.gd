@@ -3,11 +3,17 @@ extends RefCounted
 ## Falas do trabalho policial: sorteia uma linha de uma lista, sem repetir a última, e troca os
 ## marcadores pelos dados da pessoa. Caminhos em abordagem.json; os que começam por uma das chaves de PARTS
 ## ficam nos arquivos com esses nomes.
+##
+## Uma linha pode ter uma versão para quem está de carro e outra para quem está de moto, ou servir só a um dos dois:
+## {"carro": "...", "moto": "..."}. Vale a do marcador "veiculo" (CarFile.words); sem ele, a do carro.
 
 const DATA_PATH := "res://data/police/abordagem.json"
 const PARTS := {"confronto": "res://data/police/confronto.json", "direcao": "res://data/police/direcao.json",
 	"transito": "res://data/police/transito.json", "parceiro": "res://data/police/parceiro.json",
 	"distrital": "res://data/police/distrital.json", "postos": "res://data/police/postos.json", "fugas": "res://data/police/fugas.json"}
+
+const CAR := "carro"
+const MOTO := "moto"
 
 static var _data: Dictionary = {}
 static var _last: Dictionary = {}      # caminho → última linha usada
@@ -40,7 +46,10 @@ static func line(path: String, person: PersonFile = null, extra: Dictionary = {}
 	if not (list is Array) or (list as Array).is_empty():
 		push_warning("[PoliceText] sem falas em '%s'" % path)
 		return ""
-	var options: Array = (list as Array).duplicate()
+	var options := fitting(list, String(extra.get("veiculo", CAR)))
+	if options.is_empty():
+		push_warning("[PoliceText] sem falas para %s em '%s'" % [extra.get("veiculo", CAR), path])
+		return ""
 	if options.size() > 1:
 		options.erase(_last.get(path, ""))
 	var pick: String = options[randi() % options.size()]
@@ -48,6 +57,21 @@ static func line(path: String, person: PersonFile = null, extra: Dictionary = {}
 	var m := clock_words()
 	m.merge(extra, true)
 	return person.format(pick, m) if person != null else pick.format(m, "{_}")
+
+
+## As linhas que servem a quem está de `what` (CAR ou MOTO).
+static func fitting(list: Array, what: String) -> Array[String]:
+	var out: Array[String] = []
+	for l: Variant in list:
+		var t := version(l, what)
+		if t != "":
+			out.append(t)
+	return out
+
+
+## Um texto do arquivo, na versão de quem está de `what` ("": não tem).
+static func version(text: Variant, what: String) -> String:
+	return String((text as Dictionary).get(what, "")) if text is Dictionary else String(text)
 
 
 static func clock_words() -> Dictionary:

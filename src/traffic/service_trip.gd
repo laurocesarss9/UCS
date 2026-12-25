@@ -124,6 +124,10 @@ func wish() -> float:
 	return _pulling(d, pull) if not is_inf(d) and (car.lane == stop_lane or d < 30.0) else 0.0
 
 
+func span() -> float:
+	return left() + car.half.y + 1.0 if phase == Phase.GOING else INF
+
+
 func think() -> float:
 	blinker = 0
 	match phase:

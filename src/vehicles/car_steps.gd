@@ -35,6 +35,11 @@ static func around(car: Vehicle, from: Vector3, to: Vector3) -> PackedVector3Arr
 	return out
 
 
+## O carro está no meio do caminho reto de `a` a `b`?
+static func is_between(car: Vehicle, a: Vector3, b: Vector3) -> bool:
+	return _crosses(_flat(car, a), _flat(car, b), Vector2(car.dims.x, car.dims.z) * 0.5 + Vector2(RUB, RUB))
+
+
 ## Metros do caminho, mais o que pesa cada trecho obstruído. INF se passa por dentro do carro.
 static func _cost(car: Vehicle, space: PhysicsDirectSpaceState3D, from: Vector2, way: Array[Vector2], half: Vector2, limit: float) -> float:
 	var cost := 0.0

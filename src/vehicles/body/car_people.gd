@@ -10,6 +10,9 @@ enum Piece { SKIN, HAIR, SHIRT, PANTS, HELMET, VISOR }
 
 const LEAN := 0.2                      # encosto (rad)
 const HEAD := Vector3(0.074, 0.115, 0.092)
+const LEG := Vector2(0.44, 0.42)       # coxa e canela
+const BONE := 0.1                      # UV.x da perna que vai ao chão: lugar + isto × (1 coxa, 2 canela, 3 bota)
+const HEEL := 0.1                      # do chão ao tornozelo, com a moto parada
 
 
 ## Quem dirige, com as mãos no volante (`wheel`: eixo Y ao longo da coluna; `r` = raio do aro).
@@ -50,6 +53,40 @@ static func rider(mb: MeshBuilder, hip: Vector3, grip: Vector3, peg: Vector3, le
 	mb.append_builder(p.mb)
 
 
+## As juntas da perna de quem vai na moto, com o pé na pedaleira `peg`: quadril, joelho e tornozelo.
+static func riding_leg(hip: Vector3, peg: Vector3, side: float) -> PackedVector3Array:
+	var from := hip + Vector3(side * 0.09, -0.01, -0.03)
+	var ankle := Vector3(peg.x * side, peg.y + 0.09, peg.z + 0.03)
+	return PackedVector3Array([from, bend(from, ankle, LEG.x, LEG.y, Vector3(side * 0.35, 0.25, -1.0)), ankle])
+
+
+## Parada, a perna esquerda desce ao chão: o movimento da coxa, da canela e da bota, desde a pedaleira (o sombreador o
+## faz aos poucos, conforme a moto para).
+static func foot_down(hip: Vector3, peg: Vector3) -> Array[Transform3D]:
+	var up := riding_leg(hip, peg, -1.0)
+	var from := up[0] + Vector3(-0.02, -0.04, 0.0)
+	var fall := from.y - HEEL
+	var reach := (LEG.x + LEG.y - 0.005) ** 2 - fall * fall - 0.07 * 0.07
+	var ankle := Vector3(from.x - minf(sqrt(maxf(reach, 0.0)), 0.25), HEEL, from.z - 0.07)
+	var knee := bend(from, ankle, LEG.x, LEG.y, Vector3(-0.35, 0.25, -1.0))
+	var out: Array[Transform3D] = []
+	for part: Array in [[up[0], up[1], from, knee], [up[1], up[2], knee, ankle]]:
+		var turn := Basis(Quaternion(((part[1] as Vector3) - part[0]).normalized(), ((part[3] as Vector3) - part[2]).normalized()))
+		out.append(Transform3D(turn, (part[2] as Vector3) - turn * (part[0] as Vector3)))
+	out.append(Transform3D(Basis.IDENTITY, ankle - up[2]))
+	return out
+
+
+## A junta entre `a` e `b` com ossos de `l1` e `l2` metros, dobrada para o lado de `way`.
+static func bend(a: Vector3, b: Vector3, l1: float, l2: float, way: Vector3) -> Vector3:
+	var d := b - a
+	var len := clampf(d.length(), 0.05, l1 + l2 - 0.005)
+	var along := d.normalized()
+	var x := (l1 * l1 - l2 * l2 + len * len) / (2.0 * len)
+	var out := (way - along * way.dot(along)).normalized()
+	return a + along * x + out * sqrt(maxf(l1 * l1 - x * x, 0.0))
+
+
 class Figure:
 	var mb := MeshBuilder.new()
 	var turn := Basis.IDENTITY
@@ -76,23 +113,18 @@ class Figure:
 		_up = Vector3(0, cos(lean), -sin(lean))
 		_torso(hip, true)
 		for side: float in [-1.0, 1.0]:
-			var from := hip + Vector3(side * 0.09, -0.01, -0.03)
-			var ankle := Vector3(peg.x * side, peg.y + 0.09, peg.z + 0.03)
-			var knee := bend(from, ankle, 0.44, 0.42, Vector3(side * 0.35, 0.25, -1.0))
-			_limb(from, knee, 0.088, 0.062, Piece.PANTS)
-			_limb(knee, ankle, 0.06, 0.045, Piece.PANTS)
+			var leg := CarPeople.riding_leg(hip, peg, side)
+			var start := mb.verts.size()
+			_limb(leg[0], leg[1], 0.088, 0.062, Piece.PANTS)
+			var shin := mb.verts.size()
+			_limb(leg[1], leg[2], 0.06, 0.045, Piece.PANTS)
 			if joints:
-				_ball(Transform3D(Basis.IDENTITY, knee), Vector3.ONE * 0.064, PI, PI, Piece.PANTS)
-			_limb(ankle + Vector3(0, -0.04, 0.05), ankle + Vector3(0, -0.055, -0.15), 0.045, 0.04, Piece.VISOR)
-
-	## A junta entre `a` e `b` com ossos de `l1` e `l2` metros, dobrada para o lado de `way`.
-	static func bend(a: Vector3, b: Vector3, l1: float, l2: float, way: Vector3) -> Vector3:
-		var d := b - a
-		var len := clampf(d.length(), 0.05, l1 + l2 - 0.005)
-		var along := d.normalized()
-		var x := (l1 * l1 - l2 * l2 + len * len) / (2.0 * len)
-		var out := (way - along * way.dot(along)).normalized()
-		return a + along * x + out * sqrt(maxf(l1 * l1 - x * x, 0.0))
+				_ball(Transform3D(Basis.IDENTITY, leg[1]), Vector3.ONE * 0.064, PI, PI, Piece.PANTS)
+			var boot := mb.verts.size()
+			_limb(leg[2] + Vector3(0, -0.04, 0.05), leg[2] + Vector3(0, -0.055, -0.15), 0.045, 0.04, Piece.VISOR)
+			if side < 0.0:
+				for i in range(start, mb.verts.size()):
+					mb.uvs[i].x = _seat + BONE * (1 if i < shin else (2 if i < boot else 3))
 
 	func stand(feet: Vector3, yaw: float) -> void:
 		turn = Basis(Vector3.UP, yaw)

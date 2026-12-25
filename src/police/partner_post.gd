@@ -1,7 +1,7 @@
 class_name PartnerPost
 extends RefCounted
-## Onde o parceiro se põe em cada ocorrência: atrás de quem foi abordado, na calçada numa parada de carro, ao lado de quem
-## resiste à algema, com a segunda pessoa ferida, junto de quem ficou sob custódia. Sempre fora do quadro da conversa e
+## Onde o parceiro se põe em cada ocorrência: atrás de quem foi abordado, na calçada numa parada de carro ou de moto, ao
+## lado de quem resiste à algema, com a segunda pessoa ferida, junto de quem ficou sob custódia. Sempre fora do quadro da conversa e
 ## nunca na pista.
 ##
 ## Um posto é {key, pos, look, ref}: o lugar, para onde olha e o centro da cena; `pose`, `run` (vai correndo) e `done` (a
@@ -41,7 +41,7 @@ func pick() -> Dictionary:
 		return _at_door(c.ride.car) if c.ride.is_aboard() else _beside("custodia", c.npc.global_position)
 	var s := director.road.stop
 	if s != null and is_instance_valid(s.car) and s.chase == null and not s.is_handed_over() and s.phase != TrafficStop.Phase.ORDERED:
-		return _by_car(s.car, s.curb_side())
+		return _by_car(s.car, s.curb_side()) if s.rider == null else _by_bike(s)
 	var a := director.road.accident
 	if a != null:
 		return _help_with(a)
@@ -108,6 +108,18 @@ func _by_car(car: Vehicle, curb: float) -> Dictionary:
 	var same := car.to_local(player.global_position).x * curb > half.x * 0.5
 	var at := Vector3(curb * half.x * 0.7, 0.0, half.z + 0.75) if same else Vector3(curb * (half.x + 0.6), 0.0, half.z * 0.42)
 	return {"key": "parada%s" % same, "pos": _floor(car.to_global(at)), "look": car.to_global(Vector3(0.0, 0.0, car.seat(0).z)), "ref": car.global_position}
+
+
+## Parada de moto: espera na calçada, atrás dela; com a pessoa já de pé, fica do outro lado dela. Quando ela volta para a
+## moto, ele não sai do lugar.
+func _by_bike(s: TrafficStop) -> Dictionary:
+	if s.phase == TrafficStop.Phase.BACK:
+		return last
+	if is_instance_valid(s.npc) and s.npc.seating == null:
+		return _flank("parada_a_pe", s.npc.global_position, true)
+	var half := s.car.dims * 0.5
+	return {"key": "parada_moto", "pos": _floor(s.car.to_global(Vector3(s.curb_side() * (half.x + 1.1), 0.0, half.z + 0.6))),
+		"look": s.car.global_position, "ref": s.car.global_position}
 
 
 ## Atropelamento: enquanto Ventura cuida de uma pessoa, ele cuida da outra.

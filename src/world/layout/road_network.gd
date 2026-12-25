@@ -28,6 +28,7 @@ const GRID := 32.0
 const CROSS_GAP := 2.4                # conversões que passam a menos disto uma da outra se cruzam
 const SWEEP := 3.6                    # e a menos disto, se um dos dois for um ônibus: ele varre mais rua ao virar
 const LEVEL := 2.6                    # desnível a partir do qual uma faixa já é de outro andar
+const EDGE := 3.0                     # folga até a borda do mapa, onde ele acaba para quem anda (m)
 
 
 class Lane:
@@ -59,6 +60,7 @@ class Lane:
 	var blind := false                       # rua sem volta: o trânsito não entra, só quem vai parar nela
 	var edge := 0                            # −1 nasce na borda do mapa, 1 acaba nela
 	var goes_on := true                      # dá para seguir por ela sem nunca sair do mapa
+	var inside := 0.0                        # até onde ela está dentro do mapa (m): a que acaba na borda passa dela
 	var tunnels: Array[Vector2] = []         # trechos dela dentro de um túnel: (entra, sai)
 
 	func at(s: float) -> Vector3:
@@ -130,6 +132,7 @@ static func build(layout: CityLayout) -> RoadNetwork:
 	n.ways = layout.ways
 	for w in n.ways:
 		n._link_way(w)
+	n._measure_inside(layout)
 	for it: Dictionary in layout.entries("unsigned"):
 		var j := n._junction_at(Vector2(it.at[0], it.at[1]))
 		j.lights = false
@@ -246,6 +249,17 @@ func _link(layout: CityLayout, rd: Dictionary, a: float, b: float) -> void:
 			end -= dir * STOP_BACK
 		_abreast(rd, j0, j1, edge, func(off: float) -> PackedVector3Array: return PackedVector3Array([start + right * off, end + right * off]),
 			PackedFloat32Array())
+
+
+## Mede até onde cada faixa está dentro do mapa.
+func _measure_inside(layout: CityLayout) -> void:
+	for l in lanes:
+		l.inside = l.length
+		if l.edge != 1:
+			continue
+		var area := layout.regions[int(l.road.get("region", 0))].bounds.grow(-EDGE)
+		while l.inside > 0.0 and not area.has_point(Vector2(l.at(l.inside).x, l.at(l.inside).z)):
+			l.inside -= 1.0
 
 
 ## As faixas de uma via por trajeto, nos dois sentidos, entre os cruzamentos das pontas dela.

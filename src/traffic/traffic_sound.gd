@@ -8,6 +8,7 @@ const CHOOSE_EVERY := 0.2
 const FADE := 3.2
 const IDLE := 780.0
 const RECORDED := VehicleAudio.LOW_RPM
+const FLAT_OUT := Vector2(2650.0, 6400.0)      # o giro mais alto a que chegam: carro e moto
 const GEARS := [0.0, 4.6, 9.4, 15.0, 22.0]     # a que velocidade entra cada marcha (m/s)
 const SOUND_SPEED := 343.0
 
@@ -18,6 +19,7 @@ class Voice:
 	var motor := AudioStreamPlayer3D.new()
 	var roll := AudioStreamPlayer3D.new()
 	var heavy := false
+	var bike := false
 	var rpm := IDLE
 	var k := 0.0
 	var gone := false
@@ -102,7 +104,8 @@ func _lend(v: Voice, c: TrafficCar, ear: Vector3) -> void:
 	v.rpm = _rpm_of(c)
 	v.away = c.position().distance_to(ear)
 	v.heavy = c.long
-	v.motor.stream = AudioManager.get_stream("motor_diesel" if c.long or c.kind in ["van", "picape", "ambulancia"] else "motor_baixo", true)
+	v.bike = c.bike
+	v.motor.stream = AudioManager.get_stream("motor_diesel" if c.long or c.kind in ["van", "picape", "ambulancia"] else ("motor_moto" if c.bike else "motor_baixo"), true)
 	for p: AudioStreamPlayer3D in [v.motor, v.roll]:
 		if p.stream != null:
 			p.global_position = c.position() + Vector3(0, 0.6, 0)
@@ -117,7 +120,8 @@ static func _rpm_of(c: TrafficCar) -> float:
 	var k := clampf((c.v - GEARS[g]) / (GEARS[g + 1] - GEARS[g]), 0.0, 1.0)
 	var pull := clampf(c.a / 1.4, 0.0, 1.0)
 	var low := IDLE if g == 0 else lerpf(1120.0, 1500.0, pull)
-	return lerpf(low, lerpf(1750.0, 2650.0, pull), k)
+	var rpm := lerpf(low, lerpf(1750.0, FLAT_OUT.x, pull), k)
+	return remap(rpm, IDLE, FLAT_OUT.x, VehicleAudio.MOTO_IDLE, FLAT_OUT.y) if c.bike else rpm
 
 
 func _play(v: Voice, ear: Vector3, delta: float) -> void:
@@ -137,8 +141,8 @@ func _play(v: Voice, ear: Vector3, delta: float) -> void:
 	v.rpm = lerpf(v.rpm, _rpm_of(c), 1.0 - exp(-7.0 * delta))
 	var pull := clampf(c.a / 1.4, 0.0, 1.0)
 	v.motor.global_position = at
-	v.motor.pitch_scale = clampf(v.rpm / RECORDED * (0.62 if v.heavy else 1.0) * shift, 0.3, 2.4)
-	v.motor.volume_db = linear_to_db(maxf(v.k * lerpf(0.2, 0.5, pull) * (1.7 if v.heavy else 1.0), 0.001))
+	v.motor.pitch_scale = clampf(v.rpm / (VehicleAudio.MOTO.x if v.bike else RECORDED) * (0.62 if v.heavy else 1.0) * shift, 0.3, 2.4)
+	v.motor.volume_db = linear_to_db(maxf(v.k * lerpf(0.2, 0.5, pull) * (1.7 if v.heavy else (1.3 if v.bike else 1.0)), 0.001))
 	var wet := Weather.wet_at(at)
 	v.roll.global_position = at
 	v.roll.pitch_scale = clampf((0.6 + c.v / 38.0) * (1.0 + wet * 0.25) * shift, 0.4, 2.0)

@@ -2,6 +2,7 @@
   "_doc": [
     "Mandar um carro encostar (src/police/traffic_stop.gd): o que se diz e o que cada saída custa ou rende.",
     "Marcadores da pessoa: os de abordagem.json. Do carro: {carro} 'sedã prata', {um_carro}, {o_carro}, {do_carro}, {placa}, {falta} (o que há para multar).",
+    "De moto, algumas falas mudam: {\"carro\": \"...\", \"moto\": \"...\"}. Vale também uma versão só: {\"moto\": \"...\"} é dita apenas a quem está de moto. {veiculo}: 'carro' ou 'moto'.",
     "costumes: por Motorist.Habit. titulo e nota vão para a HUD e para o registro; motivo é a fala de Ventura; admite, desculpa e nega são as respostas.",
     "chances: sorteadas pela identidade do carro. Bairro, aparência e modelo não entram na conta.",
     "fuga: quem não encosta e acelera (src/police/car_chase.gd). chances: por motivo, também pela identidade do carro; a_pe: quem larga o carro e corre. {rumo} 'sentido praia', {na_rua} 'na Rua X'. Fugir não prova nada: o motivo só aparece na conversa."
@@ -18,18 +19,33 @@
   "costumes": {
     "farol": {
       "titulo": "Farol apagado",
-      "nota": "farol apagado à noite",
+      "nota": {
+        "carro": "farol apagado à noite",
+        "moto": "farol apagado"
+      },
       "motivo": [
-        "O farol tá apagado. De noite, quem atravessa não te vê chegando.",
-        "{Senhor}, o farol. A rua tá escura e ninguém enxerga esse carro."
+        {
+          "carro": "O farol tá apagado. De noite, quem atravessa não te vê chegando.",
+          "moto": "O farol tá apagado. De moto é aceso o dia inteiro: é ele que faz os outros te verem."
+        },
+        {
+          "carro": "{Senhor}, o farol. A rua tá escura e ninguém enxerga esse carro.",
+          "moto": "{Senhor}, o farol. Moto apagada some no retrovisor dos outros."
+        }
       ],
       "admite": [
-        "Nossa... saí da garagem iluminada e nem reparei. Desculpa.",
+        {
+          "carro": "Nossa... saí da garagem iluminada e nem reparei. Desculpa.",
+          "moto": "Nossa... saí correndo e nem reparei. Desculpa."
+        },
         "Tá apagado mesmo? Que vacilo o meu. Vou acender agora."
       ],
       "desculpa": [
         "É que o botão emperra. Eu achei que tinha acendido.",
-        "Com esse tanto de poste, a gente nem percebe..."
+        {
+          "carro": "Com esse tanto de poste, a gente nem percebe...",
+          "moto": "De cima da moto a gente nem percebe..."
+        }
       ],
       "nega": [
         "Apagado? Tava aceso até agora, {policial}.",
@@ -44,8 +60,14 @@
       "titulo": "Lanterna queimada",
       "nota": "lanterna traseira queimada",
       "motivo": [
-        "A lanterna da esquerda tá queimada. Quem vem atrás acha que é uma moto.",
-        "Você sabia que tá sem uma das lanternas de trás?"
+        {
+          "carro": "A lanterna da esquerda tá queimada. Quem vem atrás acha que é uma moto.",
+          "moto": "A lanterna de trás tá queimada. Sem ela, quem vem atrás só te vê em cima da hora."
+        },
+        {
+          "carro": "Você sabia que tá sem uma das lanternas de trás?",
+          "moto": "Você sabia que tá sem a lanterna de trás? Moto só tem uma."
+        }
       ],
       "admite": [
         "Sabia, não vou mentir. Tô esperando virar o mês pra trocar.",
@@ -73,7 +95,10 @@
       ],
       "admite": [
         "Eu sei... tô atrasad{o}, mas não justifica.",
-        "Me distraí conversando e o pé pesou. O erro foi meu."
+        {
+          "carro": "Me distraí conversando e o pé pesou. O erro foi meu.",
+          "moto": "Me distraí e a mão pesou no acelerador. O erro foi meu."
+        }
       ],
       "desculpa": [
         "A pista tava vazia, {policial}. Eu nem vi o ponteiro.",
@@ -85,7 +110,10 @@
       ],
       "orientar": [
         "Chega dez minutos depois, mas chega. Segue devagar.",
-        "Levanta o pé. Ninguém aqui quer te conhecer no hospital."
+        {
+          "carro": "Levanta o pé. Ninguém aqui quer te conhecer no hospital.",
+          "moto": "Alivia essa mão. Ninguém aqui quer te conhecer no hospital."
+        }
       ]
     },
     "sinal": {
@@ -138,13 +166,25 @@
     }
   },
   "ordem": [
-    "Motorista {do_carro}, encosta à direita, por favor.",
+    {
+      "carro": "Motorista {do_carro}, encosta à direita, por favor.",
+      "moto": "Você {do_carro}, encosta à direita, por favor."
+    },
     "{Carro} aí na frente: encosta à direita, com calma.",
-    "Motorista, encosta ali na frente. Pode escolher onde couber."
+    {
+      "carro": "Motorista, encosta ali na frente. Pode escolher onde couber.",
+      "moto": "{Carro}, encosta ali na frente. Pode escolher onde couber."
+    }
   ],
   "ordem_de_novo": [
-    "É com você mesmo, motorista {do_carro}. Encosta à direita.",
-    "Motorista {do_carro}, não ouviu? Encosta, por favor."
+    {
+      "carro": "É com você mesmo, motorista {do_carro}. Encosta à direita.",
+      "moto": "É com você mesmo, {do_carro}. Encosta à direita."
+    },
+    {
+      "carro": "Motorista {do_carro}, não ouviu? Encosta, por favor.",
+      "moto": "Você {do_carro}, não ouviu? Encosta, por favor."
+    }
   ],
   "consulta": [
     "Central, Carcará 14. Vou parar {um_carro}, {placa}.",
@@ -161,22 +201,37 @@
     ],
     "queixa": [
       "Carcará 14, atenção: {placa} consta com queixa de furto. Vai com calma, que o sistema às vezes demora a atualizar.",
-      "Carcará 14, tem uma queixa de furto em aberto pra {placa}. Confirma quem tá dirigindo antes de qualquer coisa."
+      {
+        "carro": "Carcará 14, tem uma queixa de furto em aberto pra {placa}. Confirma quem tá dirigindo antes de qualquer coisa.",
+        "moto": "Carcará 14, tem uma queixa de furto em aberto pra {placa}. Confirma quem tá pilotando antes de qualquer coisa."
+      }
     ],
     "engano": [
-      "Conferi aqui, Carcará 14. O carro foi achado e devolvido; faltou dar baixa. {Ele} é {o} don{o} mesmo.",
-      "Carcará 14, a delegacia confirmou: recuperado e devolvido. A baixa sai agora."
+      {
+        "carro": "Conferi aqui, Carcará 14. O carro foi achado e devolvido; faltou dar baixa. {Ele} é {o} don{o} mesmo.",
+        "moto": "Conferi aqui, Carcará 14. A moto foi achada e devolvida; faltou dar baixa. {Ele} é {o} don{o} mesmo."
+      },
+      {
+        "carro": "Carcará 14, a delegacia confirmou: recuperado e devolvido. A baixa sai agora.",
+        "moto": "Carcará 14, a delegacia confirmou: recuperada e devolvida. A baixa sai agora."
+      }
     ],
     "parente": [
       "Quem deu a queixa tá comigo na linha, Carcará 14. É da família, sim, e tá pedindo desculpa pelo susto.",
       "Confirmado com a família: ninguém furtou nada, faltou avisar. Tô tirando a queixa, Carcará 14."
     ],
     "comprou": [
-      "A queixa vale, Carcará 14. Mas tem outros dois recibos iguais a esse: andam vendendo carro furtado como se fosse deles.",
+      {
+        "carro": "A queixa vale, Carcará 14. Mas tem outros dois recibos iguais a esse: andam vendendo carro furtado como se fosse deles.",
+        "moto": "A queixa vale, Carcará 14. Mas tem outros dois recibos iguais a esse: andam vendendo moto furtada como se fosse deles."
+      },
       "Confirmado, é furto. E não é {o} primeir{o} que compra desse mesmo vendedor, Carcará 14."
     ],
     "furto": [
-      "Carcará 14, o dono tá comigo na linha. Não emprestou o carro pra ninguém.",
+      {
+        "carro": "Carcará 14, o dono tá comigo na linha. Não emprestou o carro pra ninguém.",
+        "moto": "Carcará 14, o dono tá comigo na linha. Não emprestou a moto pra ninguém."
+      },
       "O endereço que {ele} deu não existe, Carcará 14. A queixa vale."
     ]
   },
@@ -187,7 +242,10 @@
     ],
     "medo": [
       "{periodo}... eu fiz alguma coisa errada?",
-      "Calma, {policial}, tô com as mãos aqui no volante, tá?"
+      {
+        "carro": "Calma, {policial}, tô com as mãos aqui no volante, tá?",
+        "moto": "Calma, {policial}, tô com as mãos aqui na frente, tá?"
+      }
     ],
     "orgulho": [
       "Pois não? Eu tenho hora pra chegar.",
@@ -199,40 +257,73 @@
     ],
     "memoria": [
       "Você outra vez. O que é que foi agora?",
-      "De novo eu? Tem mais uns mil carros nessa avenida."
+      {
+        "carro": "De novo eu? Tem mais uns mil carros nessa avenida.",
+        "moto": "De novo eu? Tem mais umas mil motos nessa cidade."
+      }
     ]
   },
   "gestos": [
-    "{Ele} mantém as mãos no volante e espera.",
-    "{Ele} olha pelo retrovisor, para as luzes da viatura.",
-    "O rádio do carro ainda toca, baixinho.",
+    {
+      "carro": "{Ele} mantém as mãos no volante e espera.",
+      "moto": "{Ele} esfrega a marca do capacete na testa e espera."
+    },
+    {
+      "carro": "{Ele} olha pelo retrovisor, para as luzes da viatura.",
+      "moto": "{Ele} olha para as luzes da viatura, lá atrás."
+    },
+    {
+      "carro": "O rádio do carro ainda toca, baixinho.",
+      "moto": "O motor quente da moto estala, esfriando."
+    },
     "Um ônibus passa rente. {Ele} acompanha com os olhos.",
-    "{Ele} tamborila os dedos no volante."
+    {
+      "carro": "{Ele} tamborila os dedos no volante.",
+      "moto": "{Ele} gira a chave da moto no dedo."
+    }
   ],
   "ventura": {
     "abertura": [
       "{periodo}. Pode ficar tranquil{o}, é rápido.",
-      "{periodo}. Desliga o carro pra mim, por favor?"
+      {
+        "carro": "{periodo}. Desliga o carro pra mim, por favor?",
+        "moto": "{periodo}. Obrigado por encostar. É rapidinho."
+      }
     ],
     "abertura_queixa": [
       "{periodo}. Deixa as mãos onde eu veja, por favor. Já te explico.",
-      "{periodo}. Desliga o carro e fica comigo um instante, tá?"
+      {
+        "carro": "{periodo}. Desliga o carro e fica comigo um instante, tá?",
+        "moto": "{periodo}. Deixa a moto aí e fica comigo um instante, tá?"
+      }
     ],
     "rotina": [
       "Não fez nada, não. É verificação: vejo o documento e você segue.",
       "É só uma conferida de rotina. Hoje calhou de ser você."
     ],
     "documentos": [
-      "Deixa eu ver a habilitação e o documento do carro, por favor.",
-      "Habilitação e documento do carro, por gentileza."
+      {
+        "carro": "Deixa eu ver a habilitação e o documento do carro, por favor.",
+        "moto": "Deixa eu ver a habilitação e o documento da moto, por favor."
+      },
+      {
+        "carro": "Habilitação e documento do carro, por gentileza.",
+        "moto": "Habilitação e documento da moto, por gentileza."
+      }
     ],
     "destino": [
       "Tá indo pra onde a essa hora?",
       "De onde {os} vem vindo?"
     ],
     "queixa": [
-      "Esse carro tá com queixa de furto. Me ajuda a entender isso.",
-      "A placa desse carro consta como furtada. De quem é ele?"
+      {
+        "carro": "Esse carro tá com queixa de furto. Me ajuda a entender isso.",
+        "moto": "Essa moto tá com queixa de furto. Me ajuda a entender isso."
+      },
+      {
+        "carro": "A placa desse carro consta como furtada. De quem é ele?",
+        "moto": "A placa dessa moto consta como furtada. De quem é ela?"
+      }
     ],
     "queixa_consulta": [
       "Um instante. Central, confere essa história pra mim?",
@@ -243,8 +334,14 @@
       "Ciente, Central. Eu resolvo daqui."
     ],
     "descer": [
-      "Vou pedir {aos} que desça um instante. Sem pressa, e olha o trânsito antes de abrir a porta.",
-      "Desce um pouquinho, por favor? A gente conversa ali na calçada."
+      {
+        "carro": "Vou pedir {aos} que desça um instante. Sem pressa, e olha o trânsito antes de abrir a porta.",
+        "moto": "Vou pedir {aos} que venha um pouco mais pra cá, longe da moto. Sem pressa."
+      },
+      {
+        "carro": "Desce um pouquinho, por favor? A gente conversa ali na calçada.",
+        "moto": "Dá uns passos pra cá, por favor? A gente conversa melhor longe da moto."
+      }
     ],
     "orientar_papeis": [
       "Resolve isso essa semana. Na próxima blitz não vai ter conversa.",
@@ -259,8 +356,14 @@
       "Isso aqui vai render uma multa."
     ],
     "reter": [
-      "O carro fica: {falta}. Pega o que é seu, que o guincho leva.",
-      "Não posso deixar esse carro rodar: {falta}. Vamos ter que recolher."
+      {
+        "carro": "O carro fica: {falta}. Pega o que é seu, que o guincho leva.",
+        "moto": "A moto fica: {falta}. Pega o que é seu, que o guincho leva."
+      },
+      {
+        "carro": "Não posso deixar esse carro rodar: {falta}. Vamos ter que recolher.",
+        "moto": "Não posso deixar essa moto rodar: {falta}. Vamos ter que recolher."
+      }
     ],
     "liberar": [
       "Tudo certo por aqui. Boa viagem.",
@@ -294,7 +397,10 @@
     ],
     "licenciamento": [
       "O licenciamento venceu, eu sei. Ou eu pagava ele, ou pagava a luz.",
-      "Aqui... o do carro tá atrasado. Ia acertar no mês que vem."
+      {
+        "carro": "Aqui... o do carro tá atrasado. Ia acertar no mês que vem.",
+        "moto": "Aqui... o da moto tá atrasado. Ia acertar no mês que vem."
+      }
     ],
     "vencida": [
       "A carteira venceu faz dois meses. Marquei o exame, mas só tem vaga em março.",
@@ -302,30 +408,57 @@
     ],
     "esquecida": [
       "Ih... troquei de bolsa e a carteira ficou em casa. Serve a foto no celular?",
-      "A habilitação ficou na outra calça. O documento do carro tá aqui."
+      {
+        "carro": "A habilitação ficou na outra calça. O documento do carro tá aqui.",
+        "moto": "A habilitação ficou na outra calça. O documento da moto tá aqui."
+      }
     ],
     "do_patrao": [
-      "O carro é da firma. O documento fica sempre aqui no porta-luvas."
+      {
+        "carro": "O carro é da firma. O documento fica sempre aqui no porta-luvas.",
+        "moto": "A moto é da firma. O documento fica sempre comigo, aqui na carteira."
+      }
     ],
     "da_familia": [
-      "O carro é do meu irmão, ele me empresta quando tá de folga.",
-      "É da minha mãe. Eu que levo ela pra cima e pra baixo."
+      {
+        "carro": "O carro é do meu irmão, ele me empresta quando tá de folga.",
+        "moto": "A moto é do meu irmão, ele me empresta quando tá de folga."
+      },
+      {
+        "carro": "É da minha mãe. Eu que levo ela pra cima e pra baixo.",
+        "moto": "É da minha mãe. Ela só anda na garupa, e eu que levo."
+      }
     ],
     "destino": [
       "Tô vindo {vindo}, indo {indo}.",
       "Vim {vindo}. Agora vou {indo}, se o trânsito deixar."
     ],
     "engano": [
-      "Furtaram, foi, em março! Acharam o carro na mesma semana. Até hoje não deram baixa? Já é a terceira vez que me param.",
-      "É o meu carro! A queixa fui eu que fiz. Devolveram e esqueceram de tirar do sistema."
+      {
+        "carro": "Furtaram, foi, em março! Acharam o carro na mesma semana. Até hoje não deram baixa? Já é a terceira vez que me param.",
+        "moto": "Furtaram, foi, em março! Acharam a moto na mesma semana. Até hoje não deram baixa? Já é a terceira vez que me param."
+      },
+      {
+        "carro": "É o meu carro! A queixa fui eu que fiz. Devolveram e esqueceram de tirar do sistema.",
+        "moto": "É a minha moto! A queixa fui eu que fiz. Devolveram e esqueceram de tirar do sistema."
+      }
     ],
     "parente": [
       "É da minha irmã! Eu deixei um bilhete na geladeira... Ela deu queixa? De mim?",
-      "Esse carro é do meu cunhado! A chave tava em cima da mesa, eu ia devolver hoje mesmo."
+      {
+        "carro": "Esse carro é do meu cunhado! A chave tava em cima da mesa, eu ia devolver hoje mesmo.",
+        "moto": "Essa moto é do meu cunhado! A chave tava em cima da mesa, eu ia devolver hoje mesmo."
+      }
     ],
     "comprou": [
-      "Furtado? Não... eu comprei faz dois meses! Tenho recibo, paguei tudo, vendi minha moto pra isso...",
-      "Como assim, queixa? Eu paguei esse carro. O cara tinha até a chave reserva."
+      {
+        "carro": "Furtado? Não... eu comprei faz dois meses! Tenho recibo, paguei tudo, vendi minha moto pra isso...",
+        "moto": "Furtada? Não... eu comprei faz dois meses! Tenho recibo, paguei tudo, juntei um ano pra isso..."
+      },
+      {
+        "carro": "Como assim, queixa? Eu paguei esse carro. O cara tinha até a chave reserva.",
+        "moto": "Como assim, queixa? Eu paguei essa moto. O cara tinha até a chave reserva."
+      }
     ],
     "furto": [
       "É de um conhecido. Ele me emprestou. Não... agora não sei o telefone dele, não.",
@@ -336,8 +469,14 @@
       "Finalmente! Brigad{o} por ter conferido antes de me algemar."
     ],
     "descer": [
-      "Tá bom. Tô descendo.",
-      "Precisa mesmo? ...Tá. Deixa eu soltar o cinto."
+      {
+        "carro": "Tá bom. Tô descendo.",
+        "moto": "Tá bom. Tô indo."
+      },
+      {
+        "carro": "Precisa mesmo? ...Tá. Deixa eu soltar o cinto.",
+        "moto": "Precisa mesmo? ...Tá. Só deixa eu tirar a chave."
+      }
     ],
     "orientado": [
       "Pode deixar. Valeu pela conversa, {policial}.",
@@ -352,19 +491,31 @@
       "Beleza. Pode multar. Eu vou recorrer."
     ],
     "multado_sem_motivo": [
-      "Multa pelo quê? Você olhou o carro inteiro e não achou nada!",
+      {
+        "carro": "Multa pelo quê? Você olhou o carro inteiro e não achou nada!",
+        "moto": "Multa pelo quê? Você olhou a moto inteira e não achou nada!"
+      },
       "Isso tá errado. Me dá seu nome, que eu vou reclamar."
     ],
     "retido": [
-      "Eu trabalho com esse carro... tá. Deixa eu pegar minhas coisas.",
+      {
+        "carro": "Eu trabalho com esse carro... tá. Deixa eu pegar minhas coisas.",
+        "moto": "Eu trabalho com essa moto... tá. Deixa eu pegar minhas coisas."
+      },
       "E eu volto como? ...Tá bom. Vou de ônibus."
     ],
     "retido_comprou": [
-      "Então eu perdi o carro e o dinheiro? Eu fui na boa-fé, {policial}...",
+      {
+        "carro": "Então eu perdi o carro e o dinheiro? Eu fui na boa-fé, {policial}...",
+        "moto": "Então eu perdi a moto e o dinheiro? Eu fui na boa-fé, {policial}..."
+      },
       "Dois meses... Vou querer registrar isso também. Alguém vendeu pra mim."
     ],
     "retido_furto": [
-      "Leva. Não é meu mesmo.",
+      {
+        "carro": "Leva. Não é meu mesmo.",
+        "moto": "Leva. Não é minha mesmo."
+      },
       "Tá, tá. Posso ir embora, então?"
     ],
     "liberado": [
@@ -376,7 +527,10 @@
       "Opa. Então tá. Valeu!"
     ],
     "oferta": [
-      "{policial_c}... será que a gente não resolve isso aqui mesmo? Tô com um dinheiro no console.",
+      {
+        "carro": "{policial_c}... será que a gente não resolve isso aqui mesmo? Tô com um dinheiro no console.",
+        "moto": "{policial_c}... será que a gente não resolve isso aqui mesmo? Tô com um dinheiro aqui no bolso."
+      },
       "Multa leva um mês pra chegar. Um cafezinho chega agora. Que tal?"
     ],
     "recusado": [
@@ -395,15 +549,27 @@
   "a_pe": {
     "abertura": [
       "Pronto. Aqui a gente conversa sem ninguém buzinando.",
-      "Valeu por descer. Fica aqui comigo, longe da pista."
+      {
+        "carro": "Valeu por descer. Fica aqui comigo, longe da pista.",
+        "moto": "Valeu. Fica aqui comigo, longe da pista."
+      }
     ],
     "abertura_queixa": [
-      "Me explica com calma: de quem é esse carro?",
-      "Agora sem pressa. Como esse carro foi parar na sua mão?"
+      {
+        "carro": "Me explica com calma: de quem é esse carro?",
+        "moto": "Me explica com calma: de quem é essa moto?"
+      },
+      {
+        "carro": "Agora sem pressa. Como esse carro foi parar na sua mão?",
+        "moto": "Agora sem pressa. Como essa moto foi parar na sua mão?"
+      }
     ],
     "resposta": [
       "Tá. O que mais você precisa?",
-      "Tudo bem. Só não quero deixar o carro atrapalhando."
+      {
+        "carro": "Tudo bem. Só não quero deixar o carro atrapalhando.",
+        "moto": "Tudo bem. Só não quero deixar a moto atrapalhando."
+      }
     ],
     "resposta_orgulho": [
       "Todo mundo na rua tá me olhando, sabia?",
@@ -428,14 +594,20 @@
         "comunidade": 1
       },
       "xp": 14,
-      "registro": "Parou um carro, explicou o problema e orientou"
+      "registro": {
+        "carro": "Parou um carro, explicou o problema e orientou",
+        "moto": "Parou uma moto, explicou o problema e orientou"
+      }
     },
     "multou": {
       "rep": {
         "corporacao": 1
       },
       "xp": 18,
-      "registro": "Multou um motorista com motivo"
+      "registro": {
+        "carro": "Multou um motorista com motivo",
+        "moto": "Multou um motociclista com motivo"
+      }
     },
     "multou_sem_motivo": {
       "rep": {
@@ -443,7 +615,10 @@
         "imprensa": -1
       },
       "xp": 0,
-      "registro": "Multou um motorista sem motivo",
+      "registro": {
+        "carro": "Multou um motorista sem motivo",
+        "moto": "Multou um motociclista sem motivo"
+      },
       "filmado": {
         "imprensa": -3
       }
@@ -453,7 +628,10 @@
         "comunidade": 1
       },
       "xp": 8,
-      "registro": "Conferiu um carro e liberou"
+      "registro": {
+        "carro": "Conferiu um carro e liberou",
+        "moto": "Conferiu uma moto e liberou"
+      }
     },
     "deixou_passar": {
       "rep": {},
@@ -466,7 +644,10 @@
         "comunidade": -1
       },
       "xp": 24,
-      "registro": "Reteve um carro que não podia rodar"
+      "registro": {
+        "carro": "Reteve um carro que não podia rodar",
+        "moto": "Reteve uma moto que não podia rodar"
+      }
     },
     "reteve_furto": {
       "rep": {
@@ -474,7 +655,10 @@
         "comunidade": 1
       },
       "xp": 40,
-      "registro": "Recuperou um carro furtado"
+      "registro": {
+        "carro": "Recuperou um carro furtado",
+        "moto": "Recuperou uma moto furtada"
+      }
     },
     "suborno_recusou": {
       "rep": {
@@ -482,7 +666,10 @@
         "comunidade": 1
       },
       "xp": 30,
-      "registro": "Recusou dinheiro de um motorista e multou"
+      "registro": {
+        "carro": "Recusou dinheiro de um motorista e multou",
+        "moto": "Recusou dinheiro de um motociclista e multou"
+      }
     },
     "suborno_registrou": {
       "rep": {
@@ -512,19 +699,28 @@
         "comunidade": -2
       },
       "xp": 0,
-      "registro": "Mandou um carro parar e foi embora"
+      "registro": {
+        "carro": "Mandou um carro parar e foi embora",
+        "moto": "Mandou uma moto parar e foi embora"
+      }
     },
     "nao_parou": {
       "rep": {},
       "xp": 0,
-      "registro": "Mandou um carro encostar e o perdeu de vista"
+      "registro": {
+        "carro": "Mandou um carro encostar e o perdeu de vista",
+        "moto": "Mandou uma moto encostar e a perdeu de vista"
+      }
     },
     "fuga_alcancou": {
       "rep": {
         "corporacao": 2
       },
       "xp": 30,
-      "registro": "Alcançou um carro que não parou"
+      "registro": {
+        "carro": "Alcançou um carro que não parou",
+        "moto": "Alcançou uma moto que não parou"
+      }
     },
     "fuga_alcancou_batendo": {
       "rep": {
@@ -532,7 +728,10 @@
         "comunidade": -2
       },
       "xp": 15,
-      "registro": "Alcançou um carro em fuga na base da batida",
+      "registro": {
+        "carro": "Alcançou um carro em fuga na base da batida",
+        "moto": "Alcançou uma moto em fuga na base da batida"
+      },
       "filmado": {
         "imprensa": -3
       }
@@ -542,7 +741,10 @@
         "corporacao": -1
       },
       "xp": 4,
-      "registro": "Perdeu de vista um carro em fuga; a placa ficou anotada"
+      "registro": {
+        "carro": "Perdeu de vista um carro em fuga; a placa ficou anotada",
+        "moto": "Perdeu de vista uma moto em fuga; a placa ficou anotada"
+      }
     },
     "fuga_desistiu": {
       "rep": {
@@ -564,7 +766,10 @@
         "comunidade": 1
       },
       "xp": 25,
-      "registro": "Achou abandonado um carro que não parou"
+      "registro": {
+        "carro": "Achou abandonado um carro que não parou",
+        "moto": "Achou abandonada uma moto que não parou"
+      }
     },
     "fuga_acolheu_medo": {
       "rep": {
@@ -601,14 +806,23 @@
       "propina": 0.0
     },
     "ordem": [
-      "Motorista {do_carro}, para! Tem gente na rua!",
+      {
+        "carro": "Motorista {do_carro}, para! Tem gente na rua!",
+        "moto": "Você {do_carro}, para! Tem gente na rua!"
+      },
       "Encosta agora, antes que alguém se machuque!",
-      "Para esse carro! A gente conversa, mas para!",
+      {
+        "carro": "Para esse carro! A gente conversa, mas para!",
+        "moto": "Para essa moto! A gente conversa, mas para!"
+      },
       "{Carro}, encosta! Não vale a pena!",
       "Polícia! Reduz e encosta à direita!"
     ],
     "povo": [
-      "Olha o carro!",
+      {
+        "carro": "Olha o carro!",
+        "moto": "Olha a moto!"
+      },
       "Sai da rua, sai da rua!",
       "Que loucura é essa?!",
       "Segura as crianças!",
@@ -627,7 +841,10 @@
     "radio_rumo": [
       "Agora {na_rua}, sentido {rumo}.",
       "Central, virou {na_rua}, sentido {rumo}.",
-      "Segue {na_rua}, sentido {rumo}. Tô com o carro à vista."
+      {
+        "carro": "Segue {na_rua}, sentido {rumo}. Tô com o carro à vista.",
+        "moto": "Segue {na_rua}, sentido {rumo}. Tô com a moto à vista."
+      }
     ],
     "central_rumo": [
       "Copiado.",
@@ -655,12 +872,21 @@
       "Copiado, Carcará 14."
     ],
     "radio_vazio": [
-      "Central, achei {o_carro} {na_rua}. Vazio, porta aberta. Quem dirigia foi embora.",
-      "{Carro} tá aqui, {na_rua}, sem ninguém dentro."
+      {
+        "carro": "Central, achei {o_carro} {na_rua}. Vazio, porta aberta. Quem dirigia foi embora.",
+        "moto": "Central, achei {o_carro} {na_rua}. Largada no descanso, sem ninguém. Quem pilotava foi embora."
+      },
+      {
+        "carro": "{Carro} tá aqui, {na_rua}, sem ninguém dentro.",
+        "moto": "{Carro} tá aqui, {na_rua}, sem ninguém por perto."
+      }
     ],
     "central_vazio": [
       "Copiado. Com queixa de furto, o dono vai gostar de saber. Mando o guincho.",
-      "Copiado, Carcará 14. Carro achado já é notícia boa. O guincho tá indo."
+      {
+        "carro": "Copiado, Carcará 14. Carro achado já é notícia boa. O guincho tá indo.",
+        "moto": "Copiado, Carcará 14. Moto achada já é notícia boa. O guincho tá indo."
+      }
     ],
     "radio_escapou": [
       "Negativo, Central. Perdi de vez.",
@@ -679,7 +905,10 @@
       "Copiado. Todo mundo inteiro: é assim que termina bem."
     ],
     "radio_fim": [
-      "Parou, Central. {Na_rua}. Vou conversar com quem dirige.",
+      {
+        "carro": "Parou, Central. {Na_rua}. Vou conversar com quem dirige.",
+        "moto": "Parou, Central. {Na_rua}. Vou conversar com quem pilota."
+      },
       "Central, {o_carro} parou {na_rua}. Tá sob controle."
     ],
     "central_fim": [
@@ -687,11 +916,17 @@
       "Boa, Carcará 14. Qualquer coisa, chama."
     ],
     "radio_a_pe": [
-      "Largou o carro {na_rua} e correu! Vou atrás a pé!",
+      {
+        "carro": "Largou o carro {na_rua} e correu! Vou atrás a pé!",
+        "moto": "Largou a moto {na_rua} e correu! Vou atrás a pé!"
+      },
       "Central, abandonou {o_carro} {na_rua}. Fuga a pé!"
     ],
     "central_a_pe": [
-      "Copiado! O carro a gente recolhe.",
+      {
+        "carro": "Copiado! O carro a gente recolhe.",
+        "moto": "Copiado! A moto a gente recolhe."
+      },
       "Copiado, Carcará 14. Vai cantando a posição."
     ],
     "rendeu": [
@@ -701,11 +936,17 @@
     ],
     "cercado": [
       "Tá, tá! Não tem pra onde ir.",
-      "Calma! Minhas mãos tão no volante!"
+      {
+        "carro": "Calma! Minhas mãos tão no volante!",
+        "moto": "Calma! Tô com as mãos pra cima!"
+      }
     ],
     "bateu": [
       "Ai... já parei, já parei.",
-      "Acabou... o carro não anda mais.",
+      {
+        "carro": "Acabou... o carro não anda mais.",
+        "moto": "Acabou... a moto não anda mais."
+      },
       "Minha cabeça... tá tudo rodando."
     ],
     "achado": [
@@ -713,7 +954,10 @@
       "Tá. Cansei de me esconder."
     ],
     "abertura": [
-      "Desliga o carro e deixa as mãos onde eu veja. Por que você não parou?",
+      {
+        "carro": "Desliga o carro e deixa as mãos onde eu veja. Por que você não parou?",
+        "moto": "Deixa as mãos onde eu veja. Por que você não parou?"
+      },
       "Acabou. Respira. Agora me diz: por que não encostou quando eu pedi?"
     ],
     "abertura_bateu": [
@@ -721,7 +965,10 @@
       "Olha pra mim. Você se machucou? ...O que é que te deu pra fugir assim?"
     ],
     "abertura_atropelou": [
-      "Desliga o carro. Você atropelou uma pessoa lá atrás. Você viu?",
+      {
+        "carro": "Desliga o carro. Você atropelou uma pessoa lá atrás. Você viu?",
+        "moto": "Olha pra mim. Você atropelou uma pessoa lá atrás. Você viu?"
+      },
       "Mãos onde eu veja. Tem uma pessoa no chão por causa dessa corrida. Você sabe disso?"
     ],
     "atropelou": [
@@ -731,7 +978,10 @@
     ],
     "motivos": {
       "furto": [
-        "Eu... só ia levar o carro até um lugar. Quando vi a viatura, o pé foi sozinho.",
+        {
+          "carro": "Eu... só ia levar o carro até um lugar. Quando vi a viatura, o pé foi sozinho.",
+          "moto": "Eu... só ia levar a moto até um lugar. Quando vi a viatura, a mão foi sozinha."
+        },
         "Não sei explicar. Ouvi a sirene e não pensei em mais nada."
       ],
       "mandado": [
@@ -739,7 +989,10 @@
         "Eu tenho uma coisa antiga pra resolver. Achei que ia dar tempo de resolver antes."
       ],
       "carteira": [
-        "Minha carteira tá vencida. Se o carro fica preso, eu perco o emprego. Fiz besteira.",
+        {
+          "carro": "Minha carteira tá vencida. Se o carro fica preso, eu perco o emprego. Fiz besteira.",
+          "moto": "Minha carteira tá vencida. Se a moto fica presa, eu perco o emprego. Fiz besteira."
+        },
         "Sem carteira eu não trabalho, {policial}. Eu nem pensei, só fui."
       ],
       "medo": [

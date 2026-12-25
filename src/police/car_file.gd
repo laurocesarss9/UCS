@@ -11,6 +11,7 @@ const WORK := ["taxi", "van"]          # o carro costuma ser da firma
 
 var seed := 0
 var kind := ""
+var bike := false                      # é uma moto: muda o que se diz dela
 var plate := ""                        # o que está escrito nela
 var driver: PersonFile
 var look: Dictionary = {}              # aparência de quem dirige
@@ -35,6 +36,7 @@ static func of(c: TrafficCar, district: String, layout: CityLayout) -> CarFile:
 static func make(p_kind: String, paint: int, p_plate: int, district: String, layout: CityLayout) -> CarFile:
 	var f := CarFile.new()
 	f.kind = p_kind
+	f.bike = VehicleCatalog.is_moto(p_kind)
 	f.seed = Motorist.identity(p_kind, paint, p_plate)
 	f.plate = VehicleCatalog.plate_text(p_plate)
 	f.look = Motorist.look(p_plate)
@@ -54,7 +56,8 @@ static func make(p_kind: String, paint: int, p_plate: int, district: String, lay
 	var name := VehicleCatalog.describe(p_kind, paint)
 	var o := String(VehicleCatalog.model(p_kind).ending)
 	f._words = {"carro": name, "Carro": name.left(1).to_upper() + name.substr(1), "o_carro": "%s %s" % [o, name],
-		"um_carro": "%s %s" % ["uma" if o == "a" else "um", name], "Um_carro": "%s %s" % ["Uma" if o == "a" else "Um", name], "do_carro": "d%s %s" % [o, name], "placa": f.plate}
+		"um_carro": "%s %s" % ["uma" if o == "a" else "um", name], "Um_carro": "%s %s" % ["Uma" if o == "a" else "Um", name], "do_carro": "d%s %s" % [o, name], "placa": f.plate,
+		"veiculo": PoliceText.MOTO if f.bike else PoliceText.CAR}
 	var call: String = PersonFile.pick(["policial", "seu guarda", "policial"], f.seed, "chama")
 	f._words.merge({"policial": call, "policial_c": call.left(1).to_upper() + call.substr(1)})
 	return f
@@ -99,6 +102,11 @@ func label() -> String:
 	return String(_words.Carro)
 
 
+## O texto que serve a este veículo.
+func either(car: String, moto: String) -> String:
+	return moto if bike else car
+
+
 ## Marcadores das falas sobre este carro. `fault`: o que há para multar.
 func words(fault: String = "") -> Dictionary:
 	return _words if fault == "" else _words.merged({"falta": fault})
@@ -124,5 +132,6 @@ func is_unfit() -> bool:
 	return late or licence == "vencida"
 
 
-static func habit_text(h: Motorist.Habit, what: String) -> String:
-	return String(PoliceText.node("transito/costumes/%s/%s" % [HABITS[h], what])) if HABITS.has(h) else ""
+## `vehicle`: quem fez isso estava de carro ou de moto (PoliceText).
+static func habit_text(h: Motorist.Habit, what: String, vehicle: String = PoliceText.CAR) -> String:
+	return PoliceText.version(PoliceText.node("transito/costumes/%s/%s" % [HABITS[h], what]), vehicle) if HABITS.has(h) else ""

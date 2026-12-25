@@ -767,7 +767,6 @@
     "type": "moto",
     "ending": "a",
     "rim": "liga",
-    "color": "#7A1E22",
     "mechanics": {"mass": 128, "torque": 19, "gears": [2.95, 1.9, 1.4, 1.12, 0.94], "reverse": 6.0, "final": 7.2, "drive": "traseira", "grip": 1.08, "drag": 0.22, "redline": 9500},
     "form": {
       "length": 2.0,

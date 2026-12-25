@@ -37,8 +37,8 @@ static func habit_of(kind: String, paint: int, plate: int) -> Habit:
 	var x := absi(hash([identity(kind, paint, plate), "costume"])) % 1000
 	for h: int in PER_THOUSAND:
 		x -= int(PER_THOUSAND[h])
-		if x < 0:
-			return h as Habit
+		if x < 0:                       # de moto, as duas mãos estão no guidão
+			return h as Habit if h != Habit.PHONE or not VehicleCatalog.is_moto(kind) else Habit.NONE
 	return Habit.NONE
 
 

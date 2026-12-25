@@ -41,7 +41,8 @@ var _mounted := false                  # quem vai pilotar já a tirou do descans
 var _tread := 0.05                     # meia largura do pneu: em volta dela a moto rola para o lado
 var _tyres: Array[CollisionShape3D] = []       # só contam no chão, com ela deitada
 var _lifting: Tween
-var _helmet: Node3D                    # o de quem a pilota, em cima do banco (só nas que Ventura pode usar)
+var _saddle: WeakRef                   # o Saddle de quem está nela, enquanto existir
+var _helmet: Node3D                    # o de quem a pilota, em cima do banco (nas do trânsito, só quando alguém desce)
 var _wearer: HumanoidRig               # quem está com ele
 
 
@@ -93,13 +94,24 @@ func scraping() -> float:
 
 ## Tem alguém que a segura em pé?
 func is_held() -> bool:
-	return manned or hands or driver != null and _mounted
+	return manned or hands or _mounted and (driver != null or _saddle != null and _saddle.get_ref() != null)
 
 
 ## Quanto o que se vê está deitado em relação ao corpo físico: rola em volta do pneu, sem sair do chão.
 func tilt() -> Transform3D:
-	var turn := Basis(Vector3.BACK, bank)
-	return Transform3D(turn, Vector3(-_tread * bank, _tread, 0.0) - turn * Vector3(0.0, _tread, 0.0))
+	return leaned(bank, _tread)
+
+
+## O mesmo para qualquer moto, com pneus de `tread` metros de meia largura (a frota: FleetCar).
+static func leaned(angle: float, tread: float) -> Transform3D:
+	var turn := Basis(Vector3.BACK, angle)
+	return Transform3D(turn, Vector3(-tread * angle, tread, 0.0) - turn * Vector3(0.0, tread, 0.0))
+
+
+## Quanto deita quem faz, a `v` m/s, uma curva de `bend` (1/m, positiva para a esquerda); quase parado, pende para o pé
+## que está no chão.
+static func lean_for(v: float, bend: float) -> float:
+	return lerpf(clampf(atan(v * v * bend / G), -MOST, MOST), FOOT, Saddle.footing(v))
 
 
 ## O mais que dá para deitar aqui (rad): na terra, na areia e na chuva, menos.
@@ -209,9 +221,10 @@ func _body_forces(xf: Transform3D, v: Vector3, ground: int, delta: float) -> voi
 	apply_torque(xf.basis.z * (-roll * HOLD.x - angular_velocity.dot(xf.basis.z) * HOLD.y) * mass)
 
 
-## Levada pela faixa: deita conforme a curva.
+## Levada pela faixa: deita conforme a curva. Parada por lá e sem ninguém, fica no descanso.
 func follow_road(xf: Transform3D, distance: float, steer: float) -> void:
-	bank = clampf(atan(_pull.x / G), -MOST, MOST)
+	var to := lean_for(speed, _pull.x / maxf(speed * speed, 0.1)) if is_held() else REST * stand
+	bank = Util.damp(bank, to, 12.0, get_physics_process_delta_time())
 	super(xf, distance, steer)
 
 
@@ -355,7 +368,11 @@ func _door_local(i: int) -> Vector3:
 
 
 func take_seat(i: int, body: Node3D, settled: bool = false) -> Seating:
-	return Saddle.new(self, i, body, settled)
+	_bring_helmet()
+	_mounted = settled
+	var s := Saddle.new(self, i, body, settled)
+	_saddle = weakref(s)
+	return s
 
 
 ## Monta-se pelo lado em que se está.
@@ -373,6 +390,10 @@ func open_door(_i: int) -> void:
 
 
 func shut_door(_i: int, _quiet: bool = false) -> void:
+	pass
+
+
+func swing_door(_i: int, _left: bool = false, _seconds: float = 0.9) -> void:
 	pass
 
 
@@ -399,6 +420,20 @@ func hold(on: bool, quiet: bool = false) -> void:
 		AudioManager.play_sfx_3d("moto_descanso", global_position, -9.0, 1.05 if on else 0.94, 16.0)
 
 
+## A cor do capacete de quem anda nela: o do grupamento, ou o do motociclista daquela placa.
+func helmet_color() -> String:
+	return MotoHelmet.POLICE if has_siren() else Motorist.helmet(plate)
+
+
+## O capacete de quem anda nela passa a existir fora da cabeça: alguém vai montar ou descer.
+func _bring_helmet() -> void:
+	if _helmet != null:
+		return
+	_helmet = MotoHelmet.prop(MotoHelmet.colors({"outfit": "tactical"} if has_siren() else {"helmet_color": helmet_color()}))
+	_helmet.transform = _on_seat()
+	visual.add_child(_helmet)
+
+
 ## O capacete espera em cima do banco enquanto ninguém o usa. No espaço da moto, já com ela deitada no descanso.
 func helmet_place() -> Transform3D:
 	return tilt() * _on_seat()
@@ -414,7 +449,7 @@ func take_helmet(by: HumanoidRig) -> void:
 
 
 func _show_helmet() -> void:
-	_helmet.visible = not fallen and not (is_instance_valid(_wearer) and (_wearer.has_helmet() or _wearer.is_holding_helmet()))
+	_helmet.visible = not fallen and not manned and not (is_instance_valid(_wearer) and (_wearer.has_helmet() or _wearer.is_holding_helmet()))
 
 
 ## Uma pega só, no meio dela: serve dos dois lados, e também com ela no chão.
@@ -427,9 +462,7 @@ func add_handles(available: Callable, on_use: Callable) -> void:
 	it.available_provider = available.bind(self)
 	it.interacted.connect(func(_by: Node) -> void: on_use.call(self))
 	add_child(it)
-	_helmet = MotoHelmet.prop(MotoHelmet.colors({"outfit": "tactical"} if has_siren() else {"helmet_color": Motorist.helmet(plate)}))
-	_helmet.transform = _on_seat()
-	visual.add_child(_helmet)
+	_bring_helmet()
 
 
 ## Onde fica quem a levanta do chão (no mundo): do lado para onde o banco caiu, ou do outro, se ali não couber. `up`: com

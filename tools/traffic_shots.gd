@@ -1,7 +1,7 @@
 extends "res://tools/shot_stage.gd"
 ## Fotos do trânsito (validação visual): avenidas e ruas com carros, semáforos, gente atravessando, sirene e
 ## batida.
-##   xvfb-run godot --fixed-fps 20 --path . res://tools/traffic_shots.tscn -- <pasta> ruas sinal travessia ponto batida apoio parada fuga furtado ...
+##   xvfb-run godot --fixed-fps 20 --path . res://tools/traffic_shots.tscn -- <pasta> ruas sinal travessia ponto batida apoio parada parada_moto fuga furtado ...
 ## HORA e CLIMA (variáveis de ambiente) mudam a cena.
 
 var traffic: Traffic
@@ -152,6 +152,64 @@ func _parada() -> void:
 		await _seconds(0.3)
 		await _shot("parada_9b_parceiro")
 		session.camera_rig.release_shot()
+
+
+## A mesma parada com uma moto: a pessoa desce para a calçada, deixa o capacete no banco, conversa de pé e monta de
+## novo. PLACA escolhe quem é.
+func _parada_moto() -> void:
+	var o := await _behind({"kind": "moto", "plate": int(OS.get_environment("PLACA"))}, Motorist.Habit.NO_LIGHTS)
+	await _drive(3.0)
+	await _shot("moto_1_mira")
+	var stop := police.road.pull_over(o)
+	while stop.phase == TrafficStop.Phase.ORDERED:
+		await _drive(0.1)
+	await _drive(2.5)
+	bot.stop()
+	await _shot("moto_2_encostou")
+	session.driving.leave()
+	await _until(func() -> bool: return session.driving.phase == Driving.Phase.ON_FOOT, 8.0)
+	_move_to(stop.car.to_global(Vector3(-0.5, 0.05, 4.4)), stop.car.rotation.y)
+	session.camera_rig.set_shot(stop.car.to_global(Vector3(-2.9, 1.5, -2.6)), stop.car.to_global(Vector3(0.5, 0.85, 0.2)), 0.0, true, 48.0)
+	await _until(func() -> bool: return stop.npc.seating != null and stop.npc.seating.leaving, 4.0)
+	for i in 5:
+		await _seconds(0.35)
+		await _shot("moto_3_desce_%d" % i)
+	await _until(stop.rider.is_ready, 9.0)
+	session.camera_rig.release_shot()
+	var at := stop.npc.global_position
+	var from := at + (stop.car.to_global(Vector3(0.6, 0.0, 3.2)) - at).normalized() * 2.5
+	_move_to(Vector3(from.x, world.layout.floor_at(from) + 0.05, from.z), CityLayout.yaw_from_dir(at - from))
+	session.camera_rig.snap_behind(player.rotation.y)
+	await _seconds(0.7)
+	await _shot("moto_4_espera")
+	stop.npc._on_interacted(player)
+	await _until(func() -> bool: return stop.phase == TrafficStop.Phase.TALKING, 8.0)
+	await _seconds(1.4)
+	await _shot("moto_5_abertura")
+	await _line_by("driver", "moto_6_motociclista")
+	await _until_choice()
+	await _seconds(0.9)
+	await _shot("moto_7_escolhas")
+	await _pick("documentos")
+	await _until(func() -> bool: return String(DialogueManager.current_line.get("stage", "")) == "papeis" or _skip(), 8.0)
+	await _seconds(0.8)
+	await _shot("moto_8_papeis")
+	await _until_choice()
+	await _pick("encerrar")
+	await _until_choice()
+	await _pick("orientar")
+	await _until(func() -> bool: return stop.phase == TrafficStop.Phase.BACK or _skip(), 12.0)
+	session.camera_rig.set_shot(stop.car.to_global(Vector3(-2.9, 1.5, -2.6)), stop.car.to_global(Vector3(0.5, 0.85, 0.2)), 0.0, true, 48.0)
+	for i in 7:
+		await _seconds(0.5)
+		await _shot("moto_9_monta_%d" % i)
+
+
+## Muda Ventura de lugar sem encerrar o que está acontecendo (teleport encerraria).
+func _move_to(at: Vector3, yaw: float) -> void:
+	player.global_position = at
+	player.velocity = Vector3.ZERO
+	player.rotation.y = yaw
 
 
 ## Quem não para: a arrancada, a viatura colada nele, um tranco, a busca e o carro escondido. MOTIVO (medo, furto,

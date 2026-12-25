@@ -3,7 +3,7 @@ extends Node
 ## Um carro que Ventura mandou encostar, da ordem ao fim. O motorista procura onde parar (PullOver); Ventura desce,
 ## vai até uma das janelas e conversa (StopTalk). Dali a pessoa segue viagem, com ou sem multa, ou desce: para continuar
 ## a conversa na calçada, que é uma abordagem comum (Encounter) com este nó como cena, ou para ir embora a pé, se o
-## carro ficar retido.
+## carro ficar retido. Quem está de moto desce antes, e a conversa é em pé (RiderStop).
 ##
 ## Tem quem não encoste: finge que obedece e acelera (CarChase). Alcançada, a pessoa para e a conversa é a mesma, com
 ## mais uma pergunta; ou larga o carro e corre (Pursuit).
@@ -40,6 +40,7 @@ var person: PersonFile
 var npc: NPC                             # quem dirige, depois de parar
 var habit := Motorist.Habit.NONE         # o que Ventura o viu fazer
 var talk: StopTalk
+var rider: RiderStop                     # quem encostou está de moto (nulo num carro)
 var phase := Phase.ORDERED
 var orders := 0
 var checked := false                     # a Central já respondeu sobre a placa
@@ -76,6 +77,8 @@ func begin(p_road: RoadDuty, c: TrafficCar, p_habit: Motorist.Habit) -> void:
 	_district = _district if _district != "" else "princesa"
 	file = CarFile.of(c, _district, director.layout)
 	person = file.driver
+	if file.bike:
+		rider = RiderStop.new(self)
 	_before = road.memory.get(file.seed, {})
 	checked = not _before.is_empty() or director.calls.wants_car(c)      # a Central já falou deste
 	trip.notice = randf_range(0.7, 1.5)
@@ -170,11 +173,12 @@ func status_text() -> String:
 			return "Procurando onde encostar"
 		Phase.WAITING:
 			return record_text() + ("\n" if checked else "") \
-				+ ("Pare perto, desça e vá até a janela" if player.ride != null else "Fale com quem dirige, pela janela")
+				+ (file.either("Pare perto, desça e vá até a janela", "Pare perto, desça e vá até a moto") if player.ride != null
+					else file.either("Fale com quem dirige, pela janela", "Fale com quem pilota, na calçada"))
 		Phase.STEPPING_OUT, Phase.ON_FOOT:
-			return person.format("{Ele} vai a pé: o carro fica" if _walks_off else "Continue a conversa na calçada")
+			return person.format(file.either("{Ele} vai a pé: o carro fica", "{Ele} vai a pé: a moto fica") if _walks_off else "Continue a conversa na calçada")
 		Phase.RUNNING:
-			return "Largou o carro e correu. O guincho recolhe" if director.pursuit != null else ""
+			return file.either("Largou o carro e correu. O guincho recolhe", "Largou a moto e correu. O guincho recolhe") if director.pursuit != null else ""
 	return ""
 
 
@@ -205,6 +209,8 @@ func _physics_process(delta: float) -> void:
 				car.set_engine(false)
 			if player.ride == null and player.global_position.distance_to(car.global_position) < 8.0:
 				npc.rig.look_target = player.head_position()
+			if rider != null:
+				rider.wait(delta)
 			_watch_leaving(delta)
 		Phase.COMING:
 			_come_closer()
@@ -310,9 +316,9 @@ func _watch_leaving(delta: float) -> void:
 	_alone = _alone + delta if d > NEAR else 0.0
 	if _away < LEFT_TIME and _alone < PATIENCE:
 		return
-	npc.comment(PoliceText.line("transito/largado", person))
+	npc.comment(PoliceText.line("transito/largado", person, file.words()))
 	_conclude("largou")
-	_drive_off()
+	_send_off()
 
 
 # ------------------------------------------------------------------ fuga
@@ -336,7 +342,7 @@ func _on_chase_ended(outcome: String, how: String) -> void:
 	_hush()
 	if outcome in ["parou", "desceu"]:
 		GameState.service_count("alcancados")
-		director.apply_outcome("transito/fuga_alcancou" + ("_batendo" if c.hits >= 3 or c.worst > CarChase.DAZED else ""), null)
+		_judge("fuga_alcancou" + ("_batendo" if c.hits >= 3 or c.worst > CarChase.DAZED else ""), null)
 	_after_chase(outcome, c.hide)
 
 
@@ -384,7 +390,7 @@ func _bail_out() -> void:
 		_start_running()
 	elif not npc.seating.leaving and _t > 0.25:
 		car.swing_door(0)
-		npc.get_out(_ground(Vector3(signf(car.seat(0).x) * (car.dims.x * 0.5 + 0.5), 0.0, car.seat(0).z)))
+		npc.get_out(_out_spot())
 
 
 func _start_running() -> void:
@@ -393,7 +399,7 @@ func _start_running() -> void:
 			file.words().merged({"na_rua": director.where(place())}))]))
 	talk = StopTalk.new(self)
 	talk.explained = true
-	person.reason = {"kind": "transito", "scene": self, "opening": PoliceText.line("transito/fuga/abertura_atropelou" if hurt else "ventura/abertura/fuga", person),
+	person.reason = {"kind": "transito", "scene": self, "opening": PoliceText.line("transito/fuga/abertura_atropelou" if hurt else "ventura/abertura/fuga", person, file.words()),
 		"why": PoliceText.line("transito/fuga/" + ("atropelou" if hurt else "motivos/" + file.flight), person, file.words())}.merged(talk.reason())
 	npc.busy_by = null
 	npc.rig.mood = ""
@@ -419,9 +425,9 @@ func _watch_run() -> void:
 # ------------------------------------------------------------------ até a janela
 
 func npc_prompt(_n: NPC) -> String:
-	if phase != Phase.WAITING or player.ride != null or DialogueManager.is_active():
+	if phase != Phase.WAITING or player.ride != null or DialogueManager.is_active() or rider != null and not rider.is_ready():
 		return ""
-	return person.format("Falar com {o} motorista")
+	return person.format(file.either("Falar com {o} motorista", "Falar com {o} motociclista"))
 
 
 func npc_interacted(n: NPC, _by: Node) -> void:
@@ -431,6 +437,12 @@ func npc_interacted(n: NPC, _by: Node) -> void:
 	WorldRegistry.clear_marker(MARKER)
 	director.gunplay.holster(true)
 	player.set_control(false)
+	if rider != null:
+		_steps.clear()
+		for p in rider.way_to_face():
+			_steps.append(car.to_local(p))
+		_walk_on()
+		return
 	var at := car.to_local(player.global_position)
 	var edge := car.dims.x * 0.5
 	_side = signf(at.x) if absf(at.x) > edge * 0.6 else (1.0 if trip.car.side >= 0.0 else -1.0)
@@ -469,10 +481,13 @@ func _come_closer() -> void:
 		return
 	player.glide_to(null)
 	_enter(Phase.TALKING)
-	player.face_towards(car.to_global(Vector3(0.0, 0.0, car.to_local(player.global_position).z)))
-	var eyes := npc.head_position().y - player.global_position.y
-	player.rig.bow = clampf((1.66 - eyes) * 1.25, 0.1, 0.72)
-	player.rig.pose = "window"
+	if rider != null:
+		rider.face_to_face()
+	else:
+		player.face_towards(car.to_global(Vector3(0.0, 0.0, car.to_local(player.global_position).z)))
+		var eyes := npc.head_position().y - player.global_position.y
+		player.rig.bow = clampf((1.66 - eyes) * 1.25, 0.1, 0.72)
+		player.rig.pose = "window"
 	if talk == null:
 		talk = StopTalk.new(self)
 	talk.start(_before)
@@ -480,6 +495,8 @@ func _come_closer() -> void:
 
 ## O braço de Ventura apoiado no peitoril da janela.
 func _lean_on_sill() -> void:
+	if rider != null:
+		return
 	if player.rig.pose != "window":
 		player.rig.reach = {}
 		return
@@ -491,8 +508,11 @@ func _lean_on_sill() -> void:
 func _on_line(line: Dictionary) -> void:
 	if phase != Phase.TALKING or DialogueManager.active_id != StopTalk.ID:
 		return
-	# entrega os documentos pela janela
 	var giving := String(line.get("stage", "")) == "papeis"
+	if rider != null:
+		rider.hand_over(giving)
+		return
+	# entrega os documentos pela janela
 	npc.rig.set_prop("documento", giving, _side < 0.0)
 	npc.seating.limbs = {"mao_e" if _side < 0.0 else "mao_d": car.visual.sill_of(_door()) + Vector3(-_side * 0.06, 0.1, 0.02)} if giving else {}
 
@@ -509,6 +529,8 @@ func _on_talk_over(id: String) -> void:
 	if talk.steps_out:
 		talk.steps_out = false
 		_enter(Phase.STEPPING_OUT)
+		if rider != null:
+			return
 		player.glide_to(_ground(Vector3(_side * (car.dims.x * 0.5 + 1.5), 0.0, car.to_local(player.global_position).z + 1.2)), 1.7)
 		return
 	if talk.outcome == "":
@@ -522,7 +544,9 @@ func _straighten() -> void:
 	player.rig.reach = {}
 	if player.rig.pose == "window":
 		player.rig.pose = "idle"
-	if npc != null and npc.seating != null:
+	if rider != null:
+		rider.hand_over(false)
+	elif npc != null and npc.seating != null:
 		npc.seating.limbs = {}
 		npc.rig.set_prop("documento", false, _side < 0.0)
 
@@ -535,7 +559,13 @@ func _settle(outcome: String) -> void:
 		_enter(Phase.STEPPING_OUT)
 	elif _walks_off:
 		_walk_off()
-	elif npc.seating != null:
+	else:
+		_send_off()
+
+
+## Segue viagem. Quem já está de pé volta antes para o carro.
+func _send_off() -> void:
+	if npc.seating != null:
 		_drive_off()
 	else:
 		_go_back()
@@ -547,12 +577,15 @@ func _step_out() -> void:
 	if npc.seating != null:
 		if not npc.seating.leaving and _t > 0.35:
 			car.swing_door(0)
-			npc.get_out(_ground(Vector3(signf(car.seat(0).x) * (car.dims.x * 0.5 + 0.5), 0.0, car.seat(0).z)))
+			npc.get_out(_out_spot())
 			npc.rig.look_target = null
 			_t = 0.0
 		return
 	if not npc.is_walking() and _t < 1.6:
-		_walk_to(_sidewalk())
+		if rider != null:
+			rider.step_away()
+		else:
+			_walk_to(sidewalk())
 		_t = 1.6
 		return
 	if npc.is_walking() and _t < 14.0:
@@ -564,10 +597,15 @@ func _step_out() -> void:
 		return
 	_enter(Phase.ON_FOOT)
 	person.reason = {"kind": "transito", "scene": self,
-		"opening": PoliceText.line("transito/a_pe/" + ("abertura_queixa" if talk.must_ask() else "abertura"), person),
-		"answer": PoliceText.line("transito/a_pe/" + ("resposta_orgulho" if person.pride > 0.6 else "resposta"), person)}.merged(talk.reason())
+		"opening": PoliceText.line("transito/a_pe/" + ("abertura_queixa" if talk.must_ask() else "abertura"), person, file.words()),
+		"answer": PoliceText.line("transito/a_pe/" + ("resposta_orgulho" if person.pride > 0.6 else "resposta"), person, file.words())}.merged(talk.reason())
 	npc.busy_by = null
 	director.open_talk(npc, true)
+
+
+## Onde põe os pés quem desce do volante: ao lado da porta ou, de uma moto, do lado da calçada.
+func _out_spot() -> Vector3:
+	return rider.side_spot() if rider != null else _ground(Vector3(signf(car.seat(0).x) * (car.dims.x * 0.5 + 0.5), 0.0, car.seat(0).z))
 
 
 ## De que lado do carro fica a calçada: 1 direita, −1 esquerda (rua de mão única).
@@ -576,7 +614,7 @@ func curb_side() -> float:
 
 
 ## Na calçada, ao lado do carro.
-func _sidewalk() -> Vector3:
+func sidewalk() -> Vector3:
 	if other.loose:
 		return _ground(Vector3(car.dims.x * 0.5 + 1.1, 0.0, 0.0))
 	var left := curb_side() < 0.0
@@ -637,13 +675,19 @@ func _walk_off() -> void:
 
 ## Consequências do desfecho.
 func _conclude(outcome: String) -> void:
-	director.apply_outcome("transito/" + outcome, person)
+	_judge(outcome, person)
 	director.last_outcome = outcome
 	if outcome.begins_with("multou") or outcome in ["suborno_recusou", "suborno_registrou"]:
 		GameState.service_count("multas")
 	elif outcome.begins_with("reteve"):
 		GameState.service_count("carros_retidos")
 	_remember(outcome in ["orientou", "liberou", "multou"])
+
+
+## Reputação, XP e o que fica anotado, com as palavras deste veículo.
+func _judge(outcome: String, who: PersonFile) -> void:
+	var note: Variant = PoliceText.node("transito/consequencias/%s/registro" % outcome)
+	director.apply_outcome("transito/" + outcome, who, PoliceText.version(note, file.words().veiculo) if note != null else "")
 
 
 func _remember(kind: bool) -> void:

@@ -135,6 +135,9 @@ func park(car: Dictionary) -> FleetCar:
 	c.steer = [0.0, 0.0, 0.0, 0.32, -0.28, 0.12][(h >> 8) % 6]
 	c.measure()
 	c.at = Transform3D(Basis(Vector3.UP, float(car.get("yaw", 0.0))), pos)
+	if c.tread > 0.0:                        # no descanso, com o guidão virado para o lado dele
+		c.bank = Motorcycle.REST
+		c.steer = 0.42
 	_settle_in(c)
 	return c
 
@@ -339,6 +342,9 @@ func _become_vehicle(c: FleetCar) -> Vehicle:
 	for w in v.wheels:
 		w.spin = c.spin
 		w.steer = c.steer if w.front else 0.0
+	if v is Motorcycle:
+		(v as Motorcycle).bank = c.bank
+		(v as Motorcycle).stand = 0.0 if c.lights & FleetCar.DRIVER else 1.0
 	c.awake = v
 	awake.append(c)
 	_rest[c] = 0.0
@@ -409,6 +415,8 @@ func _sleep(c: FleetCar) -> void:
 	c.at = v.global_transform.orthonormalized()
 	c.spin = v.wheels[2].spin
 	c.steer = v.wheels[0].steer
+	c.bank = (v as Motorcycle).bank if v is Motorcycle else 0.0
+	c.foot = 0.0
 	c.awake = null
 	awake.erase(c)
 	_rest.erase(c)

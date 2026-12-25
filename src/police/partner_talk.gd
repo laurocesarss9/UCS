@@ -28,7 +28,7 @@ var _air_all := 1.0                     # ... e quanto ela dura
 var _since := INF                       # segundos desde que ele começou a última fala
 var _mine := false
 var _until: Dictionary = {}             # chave → quando pode dizer de novo
-var _waiting: Array[Dictionary] = []    # {key, at, until, calm}
+var _waiting: Array[Dictionary] = []    # {key, at, until, calm, extra}
 var _tick := 0.0
 var _calm := 0.0
 var _call := CallDirector.State.QUIET
@@ -135,8 +135,14 @@ func say(key: String, cooldown: float = 25.0, urgent: bool = false, extra: Dicti
 		return false
 	_until[key] = _now + cooldown
 	said.append(key)
-	_speak(partner.npc.character_key, line(key, extra))
+	_speak(partner.npc.character_key, line(key, _about().merged(extra, true)))
 	return true
+
+
+## As palavras do carro, ou da moto, que Ventura mandou encostar ou persegue.
+func _about() -> Dictionary:
+	var s := director.road.stop
+	return s.file.words() if s != null and s.file != null else {}
 
 
 ## O mesmo, para o que Ventura precisa saber: de longe, vai pelo rádio.
@@ -153,7 +159,7 @@ func tell(key: String, cooldown: float, extra: Dictionary = {}) -> bool:
 ## tudo quieto em volta.
 func later(key: String, delay: float, within: float = 10.0, calm: bool = false) -> void:
 	_waiting = _waiting.filter(func(w: Dictionary) -> bool: return w.key != key)
-	_waiting.append({"key": key, "at": _now + delay, "until": _now + delay + within, "calm": calm})
+	_waiting.append({"key": key, "at": _now + delay, "until": _now + delay + within, "calm": calm, "extra": _about()})
 
 
 ## Está perto o bastante para Ventura ouvir?
@@ -185,7 +191,7 @@ func _say_waiting() -> void:
 		return
 	_waiting = _waiting.filter(func(w: Dictionary) -> bool: return _now <= float(w.until))
 	for w in _waiting:
-		if _now >= float(w.at) and (not w.calm or _calm > 1.0) and say(w.key):
+		if _now >= float(w.at) and (not w.calm or _calm > 1.0) and say(w.key, 25.0, false, w.extra):
 			_waiting.erase(w)
 			return
 

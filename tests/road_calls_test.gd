@@ -780,14 +780,15 @@ func _batida_de_novo() -> void:
 	var before := _rep()
 	var c: TrafficCar = s.cars.b
 	world.streamer.ensure_loaded(s.place)
-	car.place(c.lane.at(c.s - 16.0) + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir(c.lane.dir))
+	var dir := c.lane.heading(c.s)                 # atrás dele, e não do meio da faixa: a batida pode tê-lo deixado de lado
+	car.place(c.position() - dir * 16.0 + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir(dir))
 	player.global_position = car.door_point(0) + Vector3(0, 0.05, 0)
 	await _seconds(0.5)
 	session.driving.enter(car)
 	await _until(func() -> bool: return session.driving.phase == Driving.Phase.DRIVING, 6.0)
 	await _until(func() -> bool: return s.entered, 6.0)
 	session.driving.autopilot = {"accel": 1.0}
-	car.start_moving(c.lane.dir * 9.0)
+	car.start_moving(dir * 9.0)
 	await _until(func() -> bool: return s._bumped, 6.0)
 	session.driving.autopilot = {"accel": -1.0}
 	_check(s._bumped and police.road.crash == null, "o tranco não foi notado, ou virou outra batida")

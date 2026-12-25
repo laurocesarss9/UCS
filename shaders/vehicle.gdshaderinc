@@ -22,6 +22,9 @@ uniform ivec2 crew = ivec2(-1, 1);                          // nela, as colunas 
 uniform float crowding = 0.6;                               // quanto dos lugares do ônibus vai ocupado
 uniform float half_track = 0.75;                            // do meio do carro ao centro da roda
 uniform vec4 fork = vec4(0.0);                              // moto: por onde passa o eixo da direção (y, z) e a inclinação dele (seno, cosseno)
+uniform mat4 thigh_down = mat4(1.0);                        // e, parada, por onde a perna esquerda de quem a pilota vai da
+uniform mat4 shin_down = mat4(1.0);                         // pedaleira ao chão (CarPeople.foot_down)
+uniform mat4 boot_down = mat4(1.0);
 uniform float flake = 0.3;                                  // brilho metálico da pintura
 uniform float dirt = 0.35;
 
@@ -87,8 +90,8 @@ void turn_wheel(inout vec3 p, inout vec3 n, vec2 at, float kind, float spin_angl
 
 // Gente dentro do carro (CarPeople): `at` = lugar e pedaço. Quem não está some num ponto só, debaixo do piso. As cores de
 // quem dirige vêm da textura `people` (uma coluna por placa, uma fileira por pedaço); as dos passageiros, de um sorteio.
-// Na moto, as mãos (e, em parte, os antebraços) vão com o guidão.
-void seat_person(inout vec3 p, inout vec3 n, inout vec4 col, vec2 at, int on, float plate, float steer_angle) {
+// Na moto, as mãos (e, em parte, os antebraços) vão com o guidão, e o pé esquerdo desce ao chão (`foot`: 0 na pedaleira).
+void seat_person(inout vec3 p, inout vec3 n, inout vec4 col, vec2 at, int on, float plate, float steer_angle, float foot) {
 	float seat = floor(at.x + 0.5);
 	vec2 who = vec2(seat * 1.7 + 0.3, plate * 3.1 + 0.7);
 	if ((on & L_CREW) == 0 || (seat > 0.5 && hash12(who) > crowding)) {
@@ -97,6 +100,12 @@ void seat_person(inout vec3 p, inout vec3 n, inout vec4 col, vec2 at, int on, fl
 	}
 	if (fork.w > 0.0 && abs(p.x) > 0.1 && (at.y < 0.5 || abs(at.y - 2.0) < 0.5)) {
 		turn_fork(p, n, steer_angle * (1.0 - smoothstep(fork.y + 0.14, fork.y + 0.36, p.z)));
+	}
+	float bone = floor((at.x - seat) * 10.0 + 0.5);
+	if (bone > 0.5 && foot > 0.0) {
+		mat4 down = bone < 1.5 ? thigh_down : (bone < 2.5 ? shin_down : boot_down);
+		p = mix(p, (down * vec4(p, 1.0)).xyz, foot);
+		n = normalize(mix(n, mat3(down) * n, foot));
 	}
 	if (seat < 0.5) {
 		int i = int(plate + 0.5);
@@ -125,14 +134,14 @@ void fold_leaf(inout vec3 p, inout vec3 n, vec2 at, float way, float open) {
 
 // O que se mexe dentro da malha (CarShell.Moves): 1 e 2 rodas, 3 gente, 4 e 5 folhas de porta, 6 frente da moto, 7 descanso
 // dela, recolhido enquanto houver alguém em cima.
-void move_part(inout vec3 p, inout vec3 n, inout vec4 col, vec2 at, float kind, float spin_angle, float steer_angle, float open, int on, float plate) {
+void move_part(inout vec3 p, inout vec3 n, inout vec4 col, vec2 at, float kind, float spin_angle, float steer_angle, float open, int on, float plate, float foot) {
 	if (kind < 0.5) {
 		return;
 	}
 	if (kind < 2.5) {
 		turn_wheel(p, n, at, kind, spin_angle, steer_angle);
 	} else if (kind < 3.5) {
-		seat_person(p, n, col, at, on, plate, steer_angle);
+		seat_person(p, n, col, at, on, plate, steer_angle, foot);
 	} else if (kind < 5.5) {
 		fold_leaf(p, n, at, kind < 4.5 ? 1.0 : -1.0, open);
 	} else if (kind < 6.5) {
@@ -150,7 +159,7 @@ float siren_flash(float t, float side) {
 
 // Energia da lâmpada deste vértice (`x`: lado do carro em que ele está).
 float lamp_glow(int channel, int on, float t, float x) {
-	if ((on & L_DEAD) != 0 && x < -0.2 && (channel == 3 || channel == 4)) return 0.0;
+	if ((on & L_DEAD) != 0 && (x < -0.2 || fork.w > 0.0) && (channel == 3 || channel == 4)) return 0.0;      // a moto só tem uma
 	float dark = mix(0.35, 1.0, night_factor);
 	float blink = smoothstep(0.42, 0.5, abs(fract(t * 1.45) - 0.5) * 2.0);
 	if (channel == 1) return (on & L_HEAD) != 0 ? 5.0 * dark : 0.0;

@@ -674,7 +674,7 @@ func apply(c: Dictionary, person: PersonFile = null, note: String = "") -> void:
 		GameState.add_reputation(f, int(rep[f]))
 	if int(c.xp) > 0:
 		GameState.add_xp(int(c.xp))
-	var text := note if note != "" else String(c.registro)
+	var text := note if note != "" else PoliceText.version(c.registro, PoliceText.CAR)
 	if person != null and person.name_known:
 		text += " · " + person.full_name()
 	if witnesses.filmed and (c.has("filmado") or total < 0):

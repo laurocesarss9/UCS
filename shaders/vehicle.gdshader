@@ -14,6 +14,7 @@ uniform float plate = 0.0;
 uniform float spin = 0.0;               // giro e esterço das rodas nas malhas de longe
 uniform float steer = 0.0;
 uniform float leaves = 0.0;             // portas do ônibus: 0 fechadas, 1 abertas
+uniform float foot = 0.0;               // moto: o pé esquerdo de quem a pilota, da pedaleira (0) ao chão (1)
 uniform vec3 dials = vec3(0.0);         // ponteiros: giro e velocidade (0 a 1) e combustível
 instance uniform vec3 part_offset = vec3(0.0);   // onde a peça (porta) fica no carro
 
@@ -66,7 +67,7 @@ vec3 screen(vec2 uv) {
 }
 
 void vertex() {
-	move_part(VERTEX, NORMAL, COLOR, UV, UV2.y, spin, steer, leaves, lights, plate);
+	move_part(VERTEX, NORMAL, COLOR, UV, UV2.y, spin, steer, leaves, lights, plate, foot);
 	vec3 p = VERTEX + part_offset;
 	v_pos = p;
 	v_nor = NORMAL;

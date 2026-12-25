@@ -6,7 +6,8 @@ extends "res://tests/game_test.gd"
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/traffic_test.tscn [-- _fluxo minutos=3 carros=54 vezes=5 semente=100 ...]
 
 const CASES := ["_sinais", "_fluxo", "_porto", "_andares", "_madrugada", "_travessia", "_na_frente", "_quase", "_batida", "_fuga", "_a_caminho",
-	"_imprudente", "_sirene", "_estreita", "_cruzamento", "_vez_do_onibus", "_fila", "_apertado", "_ziper", "_tiro", "_atropelado"]
+	"_imprudente", "_sirene", "_estreita", "_cruzamento", "_vez_do_onibus", "_fila", "_apertado", "_ziper", "_tiro", "_atropelado",
+	"_motos"]
 const STEP := 1.0 / 60.0
 
 var traffic: Traffic
@@ -991,6 +992,118 @@ func _atropelado() -> void:
 	_check(c.v < 4.0 or c.position().distance_to(player.global_position) > 4.0, "o carro não freou (%.1f m/s)" % c.v)
 	traffic.enabled = true
 	traffic.restart()
+
+
+## Motos: mais delas quando se entrega comida, menos de madrugada; deitam para dentro da curva, põem o pé no chão quando
+## param, andam de farol ligado de dia e com o som de um motor de moto.
+func _motos() -> void:
+	traffic.set_physics_process(false)
+	traffic.enabled = false
+	var share := {}
+	for hour: float in [3.0, 10.0, 12.5, 20.5]:
+		world.time_of_day.set_hour(hour)
+		await _seconds(0.1)
+		traffic.advance(STEP, hour)
+		share[hour] = range(3000).filter(func(_i: int) -> bool: return traffic._pick_kind(null) == "moto").size() / 30.0
+	print("  motos na rua: %s" % str(share))
+	_check(share[3.0] > 3.0 and share[12.5] < 30.0, "motos demais ou de menos: %s" % str(share))
+	_check(share[12.5] > share[10.0] * 1.2 and share[20.5] > share[10.0] and share[10.0] > share[3.0], "a hora não muda a parte das motos: %s" % str(share))
+	world.time_of_day.set_hour(14.0)
+	# o cruzamento com sinal mais perto da base onde se vira para os dois lados
+	var both: Array[Array] = []
+	for j in traffic.net.junctions:
+		var turns := [RoadNetwork.Turn.LEFT, RoadNetwork.Turn.RIGHT].map(func(way: RoadNetwork.Turn) -> RoadNetwork.Lane: return _turn_of(j, way))
+		if j.lights and not turns.has(null):
+			both.append([j.center.distance_to(Vector3(-262, 0, -152)), j, turns])
+	both.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	if not _check(not both.is_empty(), "nenhum cruzamento com sinal vira para os dois lados"):
+		_free_traffic()
+		return
+	for t: RoadNetwork.Lane in both[0][2]:
+		await _ride_through(both[0][1], t)
+	var paints := {}
+	var from: RoadNetwork.Lane = both[0][2][0].prev[0]
+	for i in 40:
+		var o := traffic.spawn("moto", from, 8.0)
+		if o != null:
+			paints[o.body.paint] = true
+			traffic.drop(o)
+	_check(paints.size() > 6, "motos de só %d cores" % paints.size())
+	_free_traffic()
+
+
+## Uma conversão de `j` para o lado `way`, vinda de uma faixa comprida e aberta; nulo se não houver.
+func _turn_of(j: RoadNetwork.Junction, way: RoadNetwork.Turn) -> RoadNetwork.Lane:
+	for t in j.turns:
+		var from: RoadNetwork.Lane = t.prev[0]
+		if t.turn == way and from.open and from.edge == 0 and from.length > 40.0:
+			return t
+	return null
+
+
+## Uma moto espera o verde para a conversão `t`, faz a curva e segue. Ventura olha da calçada.
+func _ride_through(j: RoadNetwork.Junction, t: RoadNetwork.Lane) -> void:
+	var from: RoadNetwork.Lane = t.prev[0]
+	player.teleport(Curb.sidewalk(world.layout, LanePath.curbside(from), from.length - 14.0, false) + Vector3(0, 0.1, 0), 0.0)
+	await _seconds(0.4)
+	traffic.restart()
+	var red := _aspect_time(j, t.group, SignalPlan.Aspect.RED, 12.0)
+	if not _check(red >= 0.0, "sem vermelho de 12 s no cruzamento %d" % j.id):
+		return
+	traffic.plan.time = red
+	var c := traffic.spawn("moto", from, from.length - 26.0)
+	if not _check(c != null, "a moto não surgiu"):
+		return
+	c.habit = Motorist.Habit.NONE
+	c.route.assign([t, t.next[0]])
+	traffic.extend(c)
+	for i in int(11.0 / STEP):
+		if c.waiting < 1.2:
+			traffic.advance(STEP, 14.0)
+	_check(c.waiting >= 1.2 and c.lane == from, "a moto não parou no sinal (%.1f m/s, %s)" % [c.v, c.why])
+	_check(c.body.foot > 0.98, "parada, o pé não está no chão (%.2f)" % c.body.foot)
+	_check(absf(c.body.bank - Motorcycle.FOOT) < 0.01, "parada, pende %.1f°" % rad_to_deg(c.body.bank))
+	_check(c.body.lights & Vehicle.Light.HEAD != 0, "de dia, a moto anda de farol apagado")
+	traffic.set_physics_process(true)
+	await _seconds(0.5)
+	traffic.set_physics_process(false)
+	var voice: Array = traffic.sound.voices.filter(func(v: TrafficSound.Voice) -> bool: return v.car == c)
+	if _check(voice.size() == 1, "a moto ao lado não faz barulho"):
+		_check(voice[0].motor.stream == AudioManager.get_stream("motor_moto", true), "a moto tem som de carro")
+	traffic.plan.time = _aspect_time(j, t.group, SignalPlan.Aspect.GREEN, 6.0)
+	var want := 1.0 if t.turn == RoadNetwork.Turn.LEFT else -1.0
+	var most := 0.0
+	var wrong := 0.0
+	var foot := 0.0
+	var steps := 0
+	while steps < int(14.0 / STEP) and (c.lane == from or c.lane == t):
+		traffic.advance(STEP, 14.0)
+		steps += 1
+		if c.lane == t and c.v > 3.0:
+			most = maxf(most, c.body.bank * want)
+			foot = maxf(foot, c.body.foot)
+			if c.s > t.length * 0.4 and c.s < t.length * 0.8:
+				wrong = maxf(wrong, -c.body.bank * want)
+	_check(c.lane != from and c.lane != t, "a moto não saiu do cruzamento (%s)" % c.why)
+	_check(most > deg_to_rad(6.0) and most < Motorcycle.MOST and wrong == 0.0,
+		"na curva para a %s, deitou %.0f° para dentro e %.0f° para fora" % ["esquerda" if want > 0.0 else "direita", rad_to_deg(most), rad_to_deg(wrong)])
+	_check(foot == 0.0, "fez a curva com o pé no chão")
+	print("  curva para a %s: deitou %.0f°, em %.1f s" % ["esquerda" if want > 0.0 else "direita", rad_to_deg(most), steps * STEP])
+	traffic.drop(c)
+
+
+## Um instante do plano dos sinais em que `group` está em `want` e assim continua por `seconds` (−1: não há).
+func _aspect_time(j: RoadNetwork.Junction, group: int, want: SignalPlan.Aspect, seconds: float) -> float:
+	var was := traffic.plan.time
+	var out := -1.0
+	var t := 0.0
+	while t < SignalPlan.CYCLE and out < 0.0:
+		traffic.plan.time = t
+		if traffic.plan.aspect(j, group) == want and _aspect_in(seconds, j, group) == want:
+			out = t
+		t += 0.5
+	traffic.plan.time = was
+	return out
 
 
 func _simulate(at: Vector3, hour: float, how_long: float) -> void:

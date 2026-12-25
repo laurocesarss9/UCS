@@ -48,6 +48,11 @@ func wish() -> float:
 	return 0.0
 
 
+## E quantos metros de rua ainda vai usar: quem está parado depois disso não o tira do lugar em que quer ficar.
+func span() -> float:
+	return INF
+
+
 ## Por que conversão sair da faixa `l` (nulo: tanto faz).
 func turn_at(_l: Lane) -> Lane:
 	return null

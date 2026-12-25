@@ -5,7 +5,7 @@ extends "res://tests/road_test.gd"
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/stop_test.tscn [-- _encosta _conversa ... detalhes]
 
 const CASES := ["_ficha", "_olhar", "_costumes", "_encosta", "_vermelho", "_conversa", "_desfechos", "_suborno", "_desce",
-	"_queixa", "_retem", "_largado", "_interrompe", "_tunel"]
+	"_queixa", "_retem", "_largado", "_interrompe", "_tunel", "_motociclista", "_moto_fica", "_moto_interrompe", "_borda"]
 
 
 func _ready() -> void:
@@ -430,3 +430,190 @@ func _tunel() -> void:
 		_check(await _to_window(), "de %s: não deu para conversar em %s" % [where, p])
 		_check(absf(player.global_position.y - world.layout.floor_at(player.global_position)) < 0.3, "Ventura não está no piso da via, em %s" % player.global_position)
 		await _clean()
+
+
+# ------------------------------------------------------------------ de moto
+
+const CAR_WORDS := ["carro", "volante", "janela", "porta-luvas", "motorista", "cinto"]
+
+
+## Uma moto cuja ficha não tem nada de errado.
+func _good_rider() -> Dictionary:
+	return _find(func(f: CarFile) -> bool: return f.complaint == "" and not f.late and f.licence == "em_dia" and not f.offers and not f.slow \
+		and f.driver.issue.is_empty(), ["moto"])
+
+
+## Quem pilota espera montado; com Ventura a pé por perto, desce para a calçada, deixa o capacete no banco e conversa de
+## pé, cara a cara. No fim põe o capacete, monta e segue. Em nenhum momento se fala em carro com ele.
+func _motociclista() -> void:
+	var said: Array[String] = []
+	var hear := func(_who: String, text: String, _s: float) -> void: said.append(text)
+	EventBus.subtitle_bark.connect(hear)
+	for where: Vector3 in [AVENUE, STREET, NARROW]:
+		var c := await _stage(where, _good_rider(), Motorist.Habit.NO_LIGHTS)
+		if c == null or not await _pull_over(c):
+			await _clean()
+			continue
+		var stop := police.road.stop
+		var npc := stop.npc
+		var moto := stop.car as Motorcycle
+		_check(moto != null and stop.rider != null, "não é uma moto")
+		_check(npc.seating != null and npc.rig.has_helmet() and stop.npc_prompt(npc) == "", "não esperou montado e de capacete")
+		_check(moto.stand < 0.01 and absf(moto.bank - Motorcycle.FOOT) < deg_to_rad(2.0), "montada: descanso %.2f, %.1f°" % [moto.stand, rad_to_deg(moto.bank)])
+		said.append(stop.status_text())
+		if not await _to_window():
+			await _clean()
+			continue
+		said.append(stop.npc_prompt(npc) if stop.phase == TrafficStop.Phase.WAITING else "")
+		_check(npc.seating == null and not npc.rig.has_helmet() and not npc.rig.is_holding_helmet(), "não desceu, ou ficou de capacete")
+		_check(moto.stand > 0.99 and absf(moto.bank - Motorcycle.REST) < deg_to_rad(1.5), "não ficou no descanso: %.2f, %.1f°" % [moto.stand, rad_to_deg(moto.bank)])
+		_check(moto._helmet != null and moto._helmet.visible, "o capacete não ficou no banco")
+		var to := (player.global_position - npc.global_position) * Vector3(1, 0, 1)
+		_check(to.length() > 0.8 and to.length() < 1.6, "conversam a %.2f m" % to.length())
+		await _seconds(0.6)
+		_check((-npc.global_transform.basis.z).angle_to(to) < 0.5 and (-player.global_transform.basis.z).angle_to(-to) < 0.5, "não estão de frente um para o outro")
+		_check(not world.layout.is_carriageway(npc.global_position.x, npc.global_position.z), "conversa na pista (%s)" % npc.global_position)
+		_check(player.rig.pose != "window" and not player.rig.reach.has("mao_d"), "Ventura se apoia numa janela que não existe (%s)" % player.rig.pose)
+		_check(_acts().has("motivo") and _acts().has("documentos"), "escolhas: %s" % str(_acts()))
+		await _choose("documentos")
+		await _until(func() -> bool:
+			DialogueManager.advance()
+			return String(DialogueManager.current_line.get("stage", "")) == "papeis", 6.0)
+		_check(npc.rig.has_prop("documento") and npc.rig.reach.has("mao_d") and player.rig.reach.has("mao_d"), "não estendeu os documentos")
+		await _advance_to_choice()
+		_check(not npc.rig.has_prop("documento") and player.rig.reach.is_empty(), "ficou com os documentos na mão")
+		for l: Dictionary in stop.talk._lines.values():
+			said.append(String(l.text))
+			for o: Dictionary in l.get("choices", []):
+				said.append(String(o.text))
+		await _say("encerrar")
+		for o: Dictionary in DialogueManager.current_line.choices:
+			said.append(String(o.text))
+		await _say("orientar" if _acts().has("orientar") else "liberar")
+		await _until(func() -> bool: return stop.phase == TrafficStop.Phase.BACK and npc.seating != null, 8.0)
+		_check(stop.phase == TrafficStop.Phase.BACK and npc.ride == moto, "não voltou para a moto")
+		await _until(func() -> bool: return police.road.stop == null, 6.0)
+		_check(moto.manned and not moto._helmet.visible, "saiu sem ninguém, ou deixou o capacete")
+		await _check_gone(c)
+		await _clean()
+	EventBus.subtitle_bark.disconnect(hear)
+	for t in said:
+		for w: String in CAR_WORDS:
+			_check(not t.to_lower().contains(w), "falou em %s com quem está de moto: '%s'" % [w, t])
+
+
+## Retida, a moto fica no descanso e a pessoa vai a pé. E, a pedido, ela se afasta da moto: a conversa vira uma abordagem
+## comum, alguns passos adiante, e depois ela volta e monta.
+func _moto_fica() -> void:
+	var late := _find(func(f: CarFile) -> bool: return f.complaint == "" and f.late and not f.offers and not f.slow, ["moto"])
+	var c := await _talk_to(late)
+	if c != null:
+		var who := police.road.stop.npc
+		await _say("documentos")
+		await _end_with("reter")
+		await _check_kept(c, "reteve", who)
+		_check((c.body.awake as Motorcycle).stand > 0.99 if c.body.awake != null else true, "a moto retida não ficou no descanso")
+	await _clean()
+	c = await _talk_to(_good_rider(), Motorist.Habit.NONE, STREET)
+	if c == null:
+		return
+	var stop := police.road.stop
+	var npc := stop.npc
+	await _say("descer")
+	await _until(func() -> bool: return stop.phase == TrafficStop.Phase.ON_FOOT, 12.0)
+	if not _check(stop.phase == TrafficStop.Phase.ON_FOOT and police.encounter != null, "a conversa não continuou na calçada (fase %d)" % stop.phase):
+		return
+	var off := npc.global_position.distance_to(stop.car.global_position)
+	_check(off > 1.8 and off < 5.0 and not world.layout.is_carriageway(npc.global_position.x, npc.global_position.z), "afastou-se %.1f m, para %s" % [off, npc.global_position])
+	_near(npc)
+	await _seconds(0.4)
+	police.encounter.talk()
+	await _advance_to_choice()
+	await _say("liberar")
+	await _say("liberar_gentil")
+	await _until(func() -> bool: return police.road.stop == null, 22.0)
+	await _check_gone(c)
+
+
+## Interrompida em cada momento: ninguém fica preso, e a moto segue com quem a pilota.
+func _moto_interrompe() -> void:
+	var guests := session.crowd.guests.size()
+	for moment in 6:
+		var c := await _stage(AVENUE, _good_rider())
+		if c == null or not await _pull_over(c):
+			continue
+		var stop := police.road.stop
+		if moment == 1:                        # descendo
+			session.driving.leave()
+			await _until(func() -> bool: return session.driving.phase == Driving.Phase.ON_FOOT, 8.0)
+			player.global_position = stop.car.door_point(0) + stop.car.global_transform.basis.z * 3.0
+			await _until(func() -> bool: return stop.npc.seating != null and stop.npc.seating.leaving, 3.0)
+			await _seconds(0.5)
+		elif moment >= 2 and not await _to_window():
+			continue
+		elif moment == 3:                      # os papéis na mão
+			await _choose("documentos")
+			await _until(func() -> bool:
+				DialogueManager.advance()
+				return String(DialogueManager.current_line.get("stage", "")) == "papeis", 6.0)
+		elif moment == 4:                      # afastando-se
+			await _say("descer")
+			await _seconds(0.6)
+		elif moment == 5:                      # montando de novo
+			await _end_with("liberar")
+			await _until(func() -> bool: return stop.npc != null and stop.npc.seating != null, 8.0)
+			await _seconds(0.4)
+		police.reset()
+		await _seconds(0.5)
+		_check(police.is_idle() and police.road.stop == null and not DialogueManager.is_active(), "momento %d: a parada continua" % moment)
+		_check(session.crowd.guests.size() == guests, "momento %d: sobrou gente da cena" % moment)
+		_check(not c.tended and (c.trip == null or not c.trip.needed) and (c.body.awake == null or c.body.awake.manned), "momento %d: a moto ficou presa, ou sem ninguém" % moment)
+		_check(_is_free(), "momento %d: Ventura ficou preso (%s, %s)" % [moment, player.rig.pose, player.rig.reach])
+		await _clean()
+
+
+# ------------------------------------------------------------------ na borda do mapa
+
+## Rua que sai do mapa, além de uma parede: quem já está nela não recebe a ordem. Quem ia para lá e a recebe antes muda
+## de caminho; sem outro, encosta onde Ventura ainda alcança.
+func _borda() -> void:
+	var ends := traffic.net.lanes.filter(func(l: RoadNetwork.Lane) -> bool: return l.edge == 1 and l.right == null)
+	_check(ends.size() >= 2, "só %d ruas saem do mapa" % ends.size())
+	for l: RoadNetwork.Lane in ends:
+		_check(_walkable(l.at(l.inside)) and (l.inside + 6.0 > l.length or not _walkable(l.at(l.inside + 6.0))), "a faixa %d não acaba na borda: %.0f de %.0f m" % [l.id, l.inside, l.length])
+		world.streamer.ensure_loaded(l.at(0.0))
+		for way: RoadNetwork.Lane in l.prev:
+			await _leaving(way, l, false)
+			if way.turn == RoadNetwork.Turn.STRAIGHT:
+				await _leaving(way, l, true)
+		traffic.enabled = false
+		traffic.restart()
+		var gone := traffic.spawn("sedan", l, 8.0)
+		_check(gone == null or not police.road.watch.can_stop(gone), "quem já sai do mapa ainda recebe a ordem")
+		await _clean()
+
+
+## Um carro a caminho da saída `l` pela conversão `way` recebe a ordem na rua de antes ou, com `late`, já no cruzamento.
+func _leaving(way: RoadNetwork.Lane, l: RoadNetwork.Lane, late: bool) -> void:
+	var c := await _stage(way.prev[0].at(200.0), _find(func(_f: CarFile) -> bool: return true))
+	if c == null:
+		return
+	_check(police.road.watch.can_stop(c), "não dá para mandar parar na faixa %d" % c.lane.id)
+	c.route.assign([way, l])
+	for i in 700:
+		if not late or c.lane == way:
+			break
+		await _drive_on(0.1)
+		if c.lane.junction == null and not c.route.has(l):
+			c.route.assign([way, l])
+	_check(not late or c.lane == way, "não chegou ao cruzamento (faixa %d, %s)" % [c.lane.id, c.why])
+	if await _pull_over(c, 60.0):
+		_check(_walkable(c.position() + c.forward() * (c.half.y + 0.5)), "parou fora do mapa: a %.1f de %.1f m, faixa %d" % [c.s, c.lane.inside, c.lane.id])
+		_check((c.lane == l) == (late or not way.prev[0].goes_on), "parou na faixa %d, e a que sai do mapa é a %d" % [c.lane.id, l.id])
+		_check(await _to_window(), "não dá para chegar à janela")
+	await _clean()
+
+
+## Dentro das paredes da borda do mapa.
+func _walkable(p: Vector3) -> bool:
+	return world.layout.regions.any(func(r: CityLayout.Region) -> bool: return r.bounds.has_point(Vector2(p.x, p.z)))
