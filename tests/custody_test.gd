@@ -218,10 +218,11 @@ func _report(acts: Array) -> void:
 ## A pessoa passou pela porta da custódia, e Cássio voltou ao lugar dele com a porta trancada.
 func _check_taken(n: NPC) -> void:
 	var t := {"": 0.0}
+	var who := n.person_seed
 	await _until(func() -> bool:
 		t[""] += STEP
-		return not n.visible, 25.0)
-	_check(not n.visible, "a pessoa não foi levada (%s, em %s)" % [StationDesk.Step.keys()[desk.step], n.global_position])
+		return _is_gone(n, who), 25.0)
+	_check(_is_gone(n, who), "a pessoa não foi levada (%s, em %s)" % [StationDesk.Step.keys()[desk.step], n.global_position])
 	await _until(func() -> bool: return desk.step == StationDesk.Step.IDLE, 15.0)
 	await _seconds(0.8)
 	var d := desk.door()
@@ -380,8 +381,9 @@ func _sozinho() -> void:
 	_check(custody != null and custody.extras.has("largou_no_carro"), "deixar alguém trancado não contou")
 	custody._alone = Custody.RESCUE - 1.0
 	var n := custody.npc
+	var who := n.person_seed
 	await _until(func() -> bool: return custody == null, 4.0)
-	_check(custody == null and police.last_outcome == "esqueceu_no_carro" and not n.visible, "ninguém veio buscar (%s)" % police.last_outcome)
+	_check(custody == null and police.last_outcome == "esqueceu_no_carro" and _is_gone(n, who), "ninguém veio buscar (%s)" % police.last_outcome)
 
 
 ## Batida com alguém algemado atrás: o susto, o machucado, e o que se diz disso no balcão.
@@ -589,10 +591,11 @@ func _deliver(post: HandoverPost, n: NPC, notes: Array, outcome: String) -> void
 	for note: String in notes:
 		_check(GameState.service.registros.any(func(e: Dictionary) -> bool: return String(e.texto).begins_with(note)), "na folha de serviço não há '%s'" % note)
 	var last := {"at": n.global_position}      # recolhida, a pessoa vai para longe: vale o último lugar em que foi vista
+	var who := n.person_seed
 	await _until(func() -> bool:
-		last.at = n.global_position if n.visible else last.at
-		return not n.visible, 14.0)
-	_check(not n.visible and last.at.distance_to(post.entrance()) < 0.6, "a pessoa não entrou na base: sumiu em %s" % last.at)
+		last.at = last.at if _is_gone(n, who) else n.global_position
+		return _is_gone(n, who), 14.0)
+	_check(_is_gone(n, who) and last.at.distance_to(post.entrance()) < 0.6, "a pessoa não entrou na base: sumiu em %s" % last.at)
 	await _until(func() -> bool: return post.step == HandoverPost.Step.IDLE, 16.0)
 	_check(post.officer().visible and post.officer().busy_by == null and post.officer().global_position.distance_to(post.counter()) < 0.4, "Prates não voltou ao posto")
 	await _seconds(0.3)

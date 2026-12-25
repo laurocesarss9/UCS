@@ -619,8 +619,9 @@ func _socorro() -> void:
 	_check(car.locked == "", "a viatura foi bloqueada mesmo com socorro")
 	var a := get_tree().get_first_node_in_group(Aftermath.GROUP)
 	_check(a != null, "ninguém chamou a ambulância")
-	await _until(func() -> bool: return not n.visible, 120.0)
-	_check(not n.visible, "a ambulância não levou a pessoa")
+	var who := n.person_seed
+	await _until(func() -> bool: return _is_gone(n, who), 120.0)
+	_check(_is_gone(n, who), "a ambulância não levou a pessoa")
 	police.reset()
 
 

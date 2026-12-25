@@ -148,38 +148,39 @@ Pista de testes (`tools/vehicle_bench.tscn`), pé no fundo e freada em linha ret
 
 | Teste | Resultado |
 |---|---|
-| Compilação dos 350 scripts | 0 erros |
-| Validação de dados (`validate_data`) | 11.669 verificações, 0 falhas |
+| Compilação dos 364 scripts | 0 erros |
+| Validação de dados (`validate_data`) | 17.221 verificações, 0 falhas |
 | Viatura: física, entrar e descer, batidas, atropelamento, socorro e rota (`vehicle_test`) | 58.855 verificações, 0 falhas |
-| Trânsito: fluxo de um dia, sinais, travessias e reações (`traffic_test`) | 7.869 verificações, 0 falhas |
+| Trânsito: fluxo de um dia, sinais, travessias e reações (`traffic_test`) | 7.873 verificações, 0 falhas |
 | Ônibus: linhas inteiras, pontos e embarque (`bus_test`) | 1.228 verificações, 0 falhas |
 | Viatura de apoio e ambulância pela malha das ruas (`support_test`) | 114 verificações, 0 falhas |
 | Mandar encostar: ordem, conversa e desfechos (`stop_test`) | 2.406 verificações, 0 falhas |
-| Perseguição de carro (`chase_test`) | 6.317 verificações, 0 falhas |
+| Perseguição de carro (`chase_test`) | 6.318 verificações, 0 falhas |
 | Parceiro de patrulha (`partner_test`) | 151 verificações, 0 falhas |
 | Do banco de trás ao balcão da delegacia (`custody_test`) | 479 verificações, 0 falhas |
-| Chamados de viatura: carro furtado e batida (`road_calls_test`) | 1.077 verificações, 0 falhas |
+| Chamados de viatura: carro furtado e batida (`road_calls_test`) | 1.081 verificações, 0 falhas |
 | Tudo o que se anda a pé, percorrido (`paths_test`), e quem se cruza na calçada (`manners_test`) | 222.686 verificações, 0 falhas |
-| Quem trabalha no porto: turnos, carga, chuva, ficha (`workers_test`) | 530 verificações, 0 falhas |
+| Quem trabalha no porto: turnos, carga, chuva, ficha (`workers_test`) | 520 verificações, 0 falhas |
 | Pronto-socorro, curativo e quem cai na água (`places_test`) | 69 verificações, 0 falhas |
 | O som de cada lugar (`sounds_test`) | 30 verificações, 0 falhas |
 | Partidas da 0.1.0, da 0.2.0 e da 0.3.0, arquivo cortado (`save_test`) | 1.289 verificações, 0 falhas |
-| Telas, HUD e toque em seis tamanhos (`ui_test`) | 8.597 verificações, 0 falhas |
+| Telas, HUD e toque em seis tamanhos (`ui_test`) | 11.447 verificações, 0 falhas |
 | Trabalho policial (`police_test`) | 83 verificações, 0 falhas |
 | Chamados, por todos os caminhos (`calls_test`) | 1.306 verificações, 0 falhas |
 | Perseguição a pé (`pursuit_test`) | 200 verificações, 0 falhas |
-| Confronto (`combat_test`) | 387 verificações, 0 falhas |
-| Capítulo 1 (`chapter_test`) | 268 verificações, 0 falhas |
-| Evidências (`evidence_test`) | 386 verificações, 0 falhas |
-| Rostos vivos (`faces_test`) | 160 verificações, 0 falhas |
-| Gerador de personagens (`characters_test`) | 1.044 verificações, 0 falhas |
-| Comércio, rotina, multidão e mapa por células (`shops_test`, `routine_test`, `crowd_test`, `streaming_test`) | 680 verificações, 0 falhas |
+| Confronto (`combat_test`) | 388 verificações, 0 falhas |
+| Capítulo 1 (`chapter_test`) | 269 verificações, 0 falhas |
+| A campanha na rua: viagem, vigia, prensa e perseguição (`story_test`) | 156 verificações, 0 falhas |
+| Evidências (`evidence_test`) | 631 verificações, 0 falhas |
+| Rostos vivos (`faces_test`) | 184 verificações, 0 falhas |
+| Gerador de personagens (`characters_test`) | 1.347 verificações, 0 falhas |
+| Comércio, rotina, multidão e mapa por células (`shops_test`, `routine_test`, `crowd_test`, `streaming_test`) | 688 verificações, 0 falhas |
 | Fechar com trabalho em segundo plano (`exit_test`) | o programa encerra |
-| Bot: Prólogo nos três desfechos, partida da 0.1.0 continuada, Capítulo 1 nos três planos e plantão com a viatura | sucesso em 8 de 8, 0 erros de engine |
-| Prévia exportada para Linux: Prólogo, Capítulo 1 e plantão com a viatura, jogados pelo bot | sucesso nos três; o plantão também com a tela desenhada |
-| Prévia exportada para Windows: Prólogo e plantão jogados pelo bot no Wine 9.0, sem janela | sucesso nos dois; a cópia de teste recebeu o mesmo ajuste da 0.1.0 que contorna uma falha do Wine, o arquivo entregue é o original |
+| Bot: Prólogo nos três desfechos, partida da 0.1.0 continuada, as duas partes do Capítulo 1 nos três planos de cada uma e plantão com a viatura | sucesso em 12 de 12, 0 erros de engine |
+| Prévia 4 exportada para Linux: Prólogo, as duas partes do Capítulo 1 e plantão com a viatura, jogados pelo bot | sucesso nos quatro; o plantão e a parte 2, da escolha do plano em diante, também com a tela desenhada |
+| Prévia 4 exportada para Windows: Prólogo, a parte 2 do Capítulo 1 e plantão jogados pelo bot no Wine 9.0, sem janela | sucesso nos três; a cópia de teste recebeu o mesmo ajuste da 0.1.0 que contorna uma falha do Wine, o arquivo entregue é o original |
 
-Tudo roda com `tests/run_all.sh`: 67 etapas em cerca de 23 minutos, sem janela. O robô também dirige: no `vehicle_test`,
+Tudo roda com `tests/run_all.sh`: 75 etapas em cerca de 30 minutos, sem janela. O robô também dirige: no `vehicle_test`,
 leva a viatura da base ao Centro Velho e de lá à orla com as ruas vazias. No plantão, faz uma ocorrência inteira:
 atravessa o trânsito da tarde de sirene ligada, acha um carro com queixa de furto, manda encostar, conversa, detém, leva
 no banco de trás e entrega na delegacia, só com os comandos de quem joga. As cenas foram conferidas em imagens feitas com

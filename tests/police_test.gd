@@ -226,8 +226,9 @@ func _test_custody() -> void:
 	await _until(func() -> bool: return n.ride != null, 15.0)
 	_check(n.ride != null and n.ride == s.vehicle, "a pessoa entrou na viatura")
 	var sid := s.get_instance_id()
+	var who := n.person_seed
 	await _until(func() -> bool: return not is_instance_id_valid(sid), 40.0)
-	_check(not is_instance_id_valid(sid) and not n.visible, "a viatura foi embora, com ela dentro")
+	_check(not is_instance_id_valid(sid) and _is_gone(n, who), "a viatura foi embora, com ela dentro")
 
 
 func _test_release_on_the_way() -> void:

@@ -136,6 +136,12 @@ func _walk_player(to: Vector3, limit: float) -> void:
 		t += get_physics_process_delta_time()
 
 
+## `n` saiu de cena? Quem é guardado pode virar outra pessoa, na rua, no mesmo instante (a multidão reaproveita os corpos):
+## `who` é a identidade (person_seed) de quem devia ir embora.
+func _is_gone(n: NPC, who: int) -> bool:
+	return not n.visible or n.person_seed != who
+
+
 func _until(cond: Callable, limit: float) -> void:
 	var t := 0.0
 	while t < limit and not cond.call():

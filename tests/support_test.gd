@@ -180,10 +180,11 @@ func _leva() -> void:
 	_check(gone[0] == n and n.ride == unit.vehicle, "a pessoa não entrou na viatura")
 	await _until(func() -> bool: return unit.phase == SupportUnit.Phase.LEAVING, 12.0)
 	_check(n.visible and n.seating.is_settled() and unit.vehicle.to_local(n.global_position).length() < 1.6, "a pessoa não foi no banco de trás")
+	var who := n.person_seed
 	_check(unit.phase == SupportUnit.Phase.LEAVING and unit.vehicle.manned and unit.vehicle.siren == Vehicle.Siren.OFF, "não saiu, ou saiu de sirene")
 	await _until(func() -> bool: return gone[1], SupportUnit.LINGER + 5.0)
 	_check(gone[1] and car.position().distance_to(at) > SupportUnit.GONE_AT - 1.0, "não foi embora (%.0f m)" % car.position().distance_to(at))
-	_check(not n.visible and n.seating == null, "a pessoa ficou no carro")
+	_check(_is_gone(n, who) and n.seating == null, "a pessoa ficou no carro")
 	_check(car.trip == null and traffic.cars.has(car) and not car.is_urgent(), "não virou um carro do trânsito")
 	await _until(func() -> bool: return not traffic.cars.has(car) or car.v > 2.0 or car.why != "", 8.0)
 	_check(not traffic.cars.has(car) or car.v > 1.0 or car.why != "", "ficou parada na rua sem motivo (%.1f m/s, %s, espera %.1f s, a %.1f m do fim)" \
