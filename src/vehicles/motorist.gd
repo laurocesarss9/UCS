@@ -81,8 +81,22 @@ static func crew_look(kind: String, index: int) -> Dictionary:
 
 # ------------------------------------------------------------------ o boneco da malha
 
-## Uma coluna por placa e, depois delas, uma por pessoa de farda; de cima para baixo, pele, cabelo, camisa e calça
-## (CarPeople.Piece).
+## Capacetes da rua, dos mais comuns aos mais raros (de cada dez, quantos).
+const HELMETS := [["#17181A", 4], ["#E9E9E6", 2], ["#8C1F1E", 1], ["#22407A", 1], ["#70747A", 1], ["#C9A227", 1]]
+
+
+## Cor do capacete de quem anda de moto com a placa `plate`.
+static func helmet(plate: int) -> String:
+	var x := absi(hash(["capacete", plate])) % 10
+	for h: Array in HELMETS:
+		x -= int(h[1])
+		if x < 0:
+			return h[0]
+	return HELMETS[0][0]
+
+
+## Uma coluna por placa e, depois delas, uma por pessoa de farda; de cima para baixo, pele, cabelo, camisa, calça,
+## capacete e viseira (CarPeople.Piece).
 static func people() -> ImageTexture:
 	if _people != null:
 		return _people
@@ -92,10 +106,10 @@ static func people() -> ImageTexture:
 	for kind: String in CREWS:
 		for i in (CREWS[kind] as Array).size():
 			list.append(crew_look(kind, i))
-	var img := Image.create_empty(list.size(), 4, false, Image.FORMAT_RGB8)
+	var img := Image.create_empty(list.size(), 6, false, Image.FORMAT_RGB8)
 	for i in list.size():
 		var a := list[i]
-		var rows := [a.skin, a.skin if a.hair == "bald" else a.hair_color, a.top, a.bottom]
+		var rows := [a.skin, a.skin if a.hair == "bald" else a.hair_color, a.top, a.bottom, helmet(i) if i < VehicleCatalog.PLATES else "#F2F2F0", "#0B0C0E"]
 		for k in rows.size():
 			img.set_pixel(i, k, Color(String(rows[k])))
 	_people = ImageTexture.create_from_image(img)

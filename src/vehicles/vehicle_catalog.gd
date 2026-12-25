@@ -73,6 +73,11 @@ static func describe(id: String, paint: int) -> String:
 	return "%s %s" % [m.type, String(PAINT_NAMES[paint]).format({"o": m.ending}, "{_}")]
 
 
+## É moto? (MotoBody no lugar de CarBody; Motorcycle no de Vehicle)
+static func is_moto(id: String) -> bool:
+	return (model(id).form as Dictionary).has("moto")
+
+
 static func dims(id: String) -> Vector3:
 	return kit(id, Detail.MID).dims
 
@@ -174,6 +179,8 @@ static func kit(id: String, detail: int) -> Dictionary:
 ## Geometria de um modelo num nível (roda em qualquer thread).
 static func _sculpt(id: String, detail: int) -> Dictionary:
 	var m := model(id)
+	if is_moto(id):
+		return _sculpt_moto(m, detail)
 	var b := CarBody.build(m, detail)
 	var f := b.form
 	var out := {"dims": b.dims(), "hubs": b.hubs(), "wheel_r": f.wheel_r}
@@ -204,6 +211,40 @@ static func _sculpt(id: String, detail: int) -> Dictionary:
 		CarWheel.build(w, xf, f.wheel_r, f.wheel_w, rim, 2 if detail == Detail.FAR else 1, Vector2(0.0, 2.0 if hub.z < 0.0 else 1.0))
 		w.uvs.fill(Vector2(hub.z, hub.y))
 		mb.append_builder(w)
+	out.body = mb
+	if b.shell.glass.has(CarShell.Part.BODY):
+		out.panes = b.shell.glass[CarShell.Part.BODY]
+	return out
+
+
+## O mesmo para uma moto. HERO: `joints` diz onde as peças que se mexem estão presas (MotoVisual), e a geometria delas já
+## vem medida a partir dali. Na frota, quem dirige vai na malha, de capacete.
+static func _sculpt_moto(m: Dictionary, detail: int) -> Dictionary:
+	var b := MotoBody.build(m, detail)
+	var out := {"dims": b.dims(), "hubs": b.hubs(), "wheel_r": b.wheel_r}
+	if detail == Detail.HERO:
+		out.hinges = {}
+		out.joints = b.joints()
+		for list: Dictionary in [b.shell.solid, b.shell.glass]:
+			for part: int in list:
+				if out.joints.has(part):
+					var mb: MeshBuilder = list[part]
+					mb.verts = Transform3D(Basis.IDENTITY, -(out.joints[part][0] as Vector3)) * mb.verts
+		out.solid = b.shell.solid
+		out.glass = b.shell.glass
+		var wheel := MeshBuilder.new()
+		MotoWheel.build(wheel, Vector3.ZERO, b.wheel_r, b.wheel_w, String(m.rim), 0)
+		out.wheel = wheel
+		out.grips = [b.grip(-1.0), b.grip(1.0)]
+		out.hulls = b.collision_hulls()
+		return out
+	var mb := b.shell.builder(CarShell.Part.BODY)
+	for hub: Vector3 in out.hubs:
+		var w := MeshBuilder.new()
+		MotoWheel.build(w, hub, b.wheel_r, b.wheel_w, String(m.rim), detail, Vector2(0.0, 2.0 if hub.z < 0.0 else 1.0))
+		w.uvs.fill(Vector2(hub.z, hub.y))
+		mb.append_builder(w)
+	b.crew(mb)
 	out.body = mb
 	if b.shell.glass.has(CarShell.Part.BODY):
 		out.panes = b.shell.glass[CarShell.Part.BODY]
@@ -259,6 +300,9 @@ static func _dress(sm: ShaderMaterial, id: String) -> void:
 	sm.set_shader_parameter("people", Motorist.people())
 	sm.set_shader_parameter("crew", Motorist.crew_columns(id))
 	sm.set_shader_parameter("half_track", float(f.track) * 0.5)
+	if f.has("moto"):
+		var rake := deg_to_rad(float(f.moto.fork.rake))
+		sm.set_shader_parameter("fork", Vector4(f.moto.fork.head[0], f.moto.fork.head[1], sin(rake), cos(rake)))
 	if m.has("livery"):
 		sm.set_shader_parameter("livery", load(TEXTURES + String(m.livery.file) + ".png"))
 		sm.set_shader_parameter("livery_box", Vector4(-l * 0.5, l, float(m.livery.y), l * 0.34))

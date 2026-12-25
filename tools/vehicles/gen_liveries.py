@@ -233,6 +233,29 @@ def ambulancia():
     return base
 
 
+def moto_policia():
+    """Moto do Grupamento Carcará: faixa azul na carenagem e no bauleto, com o fio laranja por baixo."""
+    base, right, left, top, rear = sheet("moto_policia", 0.56)
+    width = top.y_top
+    for r in (right, left):
+        # carenagem do tanque: a faixa nasce em ponta, na frente, e segue pela rabeta
+        r.poly(curve([(0.62, 0.86), (0.8, 0.905), (1.0, 0.925), (1.2, 0.93), (1.45, 0.905), (1.7, 0.888), (2.05, 0.9)])
+               + curve([(0.62, 0.845), (0.8, 0.795), (1.0, 0.8), (1.2, 0.83), (1.45, 0.845), (1.7, 0.862), (2.05, 0.888)])[::-1], NAVY)
+        r.poly(curve([(0.64, 0.832), (0.8, 0.781), (1.0, 0.784), (1.2, 0.814)]) + curve([(0.66, 0.822), (0.8, 0.764), (1.0, 0.768), (1.2, 0.804)])[::-1], ORANGE)
+        r.text("POLÍCIA", 0.915, 0.862, 0.058, WHITE, slant=0.12, track=0.03)
+        # bauleto
+        r.poly([(1.66, 1.19), (2.1, 1.19), (2.1, 1.255), (1.66, 1.255)], NAVY)
+        r.poly([(1.66, 1.03), (2.1, 1.03), (2.1, 1.043), (1.66, 1.043)], ORANGE)
+        r.text("CARCARÁ", 1.88, 1.217, 0.04, WHITE, track=0.08)
+        r.text("M-14", 1.805, 1.09, 0.052, NAVY, track=0.02)
+        paste_crest(r, 1.985, 1.095, 0.085)
+    top.text("M-14", 1.88, width / 2, 0.16, NAVY, width=0.33, turn=90)
+    rear.poly([(0, 1.19), (width, 1.19), (width, 1.255), (0, 1.255)], NAVY)
+    rear.text("POLÍCIA", width / 2, 1.217, 0.042, WHITE, track=0.1)
+    rear.poly([(0, 1.03), (width, 1.03), (width, 1.043), (0, 1.043)], ORANGE)
+    return base
+
+
 def onibus():
     """Viação Três Morros (fictícia): três morros em curvas verdes e laranja, do meio para a traseira."""
     base, right, left, top, rear, front = sheet("onibus", 0.0)
@@ -361,7 +384,7 @@ def placas(codes):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    arts = {"viatura": viatura, "taxi": taxi, "ambulancia": ambulancia, "onibus": onibus}
+    arts = {"viatura": viatura, "taxi": taxi, "ambulancia": ambulancia, "onibus": onibus, "moto_policia": moto_policia}
     want = sys.argv[1:] or list(arts) + ["placas", "letreiros"]
     for name in want:
         if name == "placas":
