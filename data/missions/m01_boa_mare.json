@@ -126,5 +126,6 @@
       "major": "O carimbo do depósito ficou só entre você e a Major.",
       "guardado": "Você guardou o recibo e não contou à Major."}}
   ],
-  "next_text": "A trilha segue para o ferro-velho do Galego, no Porto Novo, um bairro em construção. Até lá, a Central continua chamando."
+  "next_text": "A trilha segue para o ferro-velho do Galego, no Porto Novo. A Major Duarte vai chamar.",
+  "next_mission": "m02_dois_pesos"
 }

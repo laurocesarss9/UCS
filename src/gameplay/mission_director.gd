@@ -104,6 +104,8 @@ func run_action(a: Dictionary) -> void:
 				DialogueManager.start(id, {"ventura": player})
 		"dialogue":
 			var did := str(a.get("dialogue", ""))
+			if MissionManager.is_resuming():
+				return                   # num jogo continuado, a conversa espera Ventura ir até a pessoa
 			var parts := {"ventura": player}
 			for key: String in (a.get("participants", {}) as Dictionary).keys():
 				var e := WorldRegistry.get_entity(str(a["participants"][key]))
@@ -186,13 +188,28 @@ func _press(a: Dictionary) -> void:
 			m.reset()
 
 
+## Um ponto do chão: [x, z], ou {"entity": id ou "player", "offset": [x, y, z] no referencial dela}, como nas cinemáticas.
+func _ground(v: Variant) -> Vector3:
+	var at := Vector2.ZERO
+	if v is Dictionary:
+		var id := str(v.get("entity", ""))
+		var e: Node3D = player if id == "player" else WorldRegistry.get_entity(id)
+		if e == null:
+			push_warning("[MissionDirector] Lugar ao lado de quem não existe: %s" % str(v))
+			return player.global_position
+		var p := e.global_position + Basis(Vector3.UP, e.global_rotation.y) * Util.vec3(v.get("offset", [0, 0, 0]))
+		at = Vector2(p.x, p.z)
+	else:
+		at = Util.vec2(v)
+	return Vector3(at.x, world.layout.surface_height(at.x, at.y), at.y)
+
+
 func _teleport(a: Dictionary) -> void:
 	var pos: Variant = null
 	if a.has("target"):
 		pos = WorldRegistry.get_target_position(str(a["target"]))
 	elif a.has("pos"):
-		var v := Util.vec2(a["pos"])
-		pos = Vector3(v.x, world.layout.surface_height(v.x, v.y), v.y)
+		pos = _ground(a["pos"])
 	if pos == null:
 		push_warning("[MissionDirector] Destino de teletransporte inválido: %s" % str(a))
 		return
@@ -201,8 +218,7 @@ func _teleport(a: Dictionary) -> void:
 		p += Util.vec3(a["offset"])
 	var yaw := player.rotation.y
 	if a.has("face"):
-		var f := Util.vec2(a["face"])
-		yaw = CityLayout.yaw_from_dir(Vector3(f.x - p.x, 0, f.y - p.z))
+		yaw = CityLayout.yaw_from_dir(_ground(a["face"]) - p)
 	elif a.has("yaw"):
 		yaw = deg_to_rad(float(a["yaw"]))
 	player.teleport(p, yaw)
@@ -214,7 +230,7 @@ func _vehicle(a: Dictionary) -> void:
 	if car == null:
 		push_warning("[MissionDirector] Veículo inexistente: %s" % str(a.get("id", "")))
 		return
-	if a.has("place") and not (MissionManager.is_resuming() and car.visible):
+	if a.has("place") and not (MissionManager.is_resuming() and car.visible and car.drivable):     # o lugar das de dirigir vem salvo
 		var v := Util.vec2(a["place"])
 		var yaw := deg_to_rad(float(a["yaw"])) if a.has("yaw") else car.rotation.y
 		if a.has("face"):
@@ -229,8 +245,8 @@ func _vehicle(a: Dictionary) -> void:
 	car.set_present(bool(a.get("visible", true)))
 
 
-## {"action":"npc","id":..., "pose", "place":[x,z] | "place_at": alvo, "yaw"/"face", "when_hidden",
-##  "visible", "talk", "mood" (expressão do rosto), "walk": [[x,z], ...], "speed", "arrive_pose"}
+## {"action":"npc","id":..., "pose", "place": ponto (_ground) | "place_at": alvo, "yaw"/"face": ponto, "when_hidden",
+##  "visible", "talk", "mood" (expressão do rosto), "leva"/"solta" (HandProp), "walk": [ponto, ...], "speed", "arrive_pose"}
 func _npc(a: Dictionary) -> void:
 	var n := entities.npc(str(a.get("id", "")))
 	if n == null:
@@ -242,18 +258,20 @@ func _npc(a: Dictionary) -> void:
 		n.talk_enabled = bool(a["talk"])
 	if a.has("mood"):
 		n.rig.mood = str(a["mood"])
+	if a.has("leva"):
+		n.rig.set_prop(str(a["leva"]), true)
+	if a.has("solta"):
+		n.rig.set_prop(str(a["solta"]), false)
 	var target: Variant = null
 	if a.has("place"):
-		var v := Util.vec2(a["place"])
-		target = Vector3(v.x, world.layout.surface_height(v.x, v.y), v.y)
+		target = _ground(a["place"])
 	elif a.has("place_at"):
 		target = WorldRegistry.get_target_position(str(a["place_at"]))
 	if target != null:
 		var p: Vector3 = target
 		var yaw := n.rotation.y
 		if a.has("face"):
-			var f := Util.vec2(a["face"])
-			yaw = CityLayout.yaw_from_dir(Vector3(f.x - p.x, 0, f.y - p.z))
+			yaw = CityLayout.yaw_from_dir(_ground(a["face"]) - p)
 		elif a.has("yaw"):
 			yaw = deg_to_rad(float(a["yaw"]))
 		if bool(a.get("when_hidden", false)):
@@ -264,8 +282,7 @@ func _npc(a: Dictionary) -> void:
 	if a.has("walk"):
 		var pts := PackedVector3Array()
 		for q: Variant in a["walk"]:
-			var v := Util.vec2(q)
-			pts.append(Vector3(v.x, world.layout.surface_height(v.x, v.y), v.y))
+			pts.append(_ground(q))
 		n.walk_path(pts, false, float(a.get("speed", 1.4)), str(a.get("arrive_pose", "")))
 	elif a.has("pose") and not bool(a.get("when_hidden", false)):
 		n.set_pose(str(a["pose"]))

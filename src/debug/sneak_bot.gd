@@ -3,6 +3,7 @@ extends RefCounted
 ## Robô que entra sem ser visto: escolhe quem ninguém está olhando, dá a volta no campo de visão dos
 ## outros, chega pelas costas (a pé de longe, abaixado de perto) e rende em silêncio. Usa os comandos do
 ## jogador e não é perfeito: se alguém percebe, a cena segue para o impasse, como com qualquer pessoa.
+## Com um `errand` (um botão a apertar, por exemplo), vai primeiro até lá, sempre que ninguém olha para o lugar.
 ## Serve aos testes e ao robô que joga a campanha.
 
 const GRASP := 1.35               # a que distância das costas ele quer chegar
@@ -12,8 +13,10 @@ const SEEN_COST := 14.0           # quanto custa, no caminho, um passo à vista 
 var fight: Confrontation
 var player: Player
 var taken := 0
+var errand := Vector3.INF
 
 var _target: Opponent
+var _bound := false               # a caminho do `errand`
 var _path := PackedVector3Array()
 var _i := 0
 var _t := 0.0
@@ -54,7 +57,7 @@ func tick(delta: float) -> void:
 		_waited = 0.0
 		return
 	player.crouching = _near_someone(Opponent.BEHIND + 0.4) or _in_view(player.global_position, Opponent.SIGHT)
-	if _target == null or _i >= _path.size():
+	if _target == null and not _bound or _i >= _path.size():
 		_waited += delta
 		return
 	_walk(delta)
@@ -64,6 +67,11 @@ func tick(delta: float) -> void:
 
 func _think() -> void:
 	_target = null
+	_bound = errand.is_finite() and not _in_view(errand, Opponent.SIGHT)
+	if _bound:
+		_path = fight.grid.path(player.global_position, errand)
+		_i = 0
+		return
 	var best_d := INF
 	for o in fight.active_foes():
 		if _waited < PATIENCE and (_is_watched(o) or o.beat.size() > 1 and _faces(o)):

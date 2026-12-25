@@ -261,12 +261,17 @@ static func stall(b: CellBatcher, xf: Transform3D, goods: String, rng: RandomNum
 		for i in 5:
 			var c := _c(hues[i % hues.size()])
 			var x := -1.1 + i * 0.55
-			p.box_r(Vector3(x, 0.84, -0.2), Vector3(0.5, 0.12, 0.84), Basis(Vector3.RIGHT, 0.16), WOOD.lightened(0.15))
+			p.box_r(Vector3(x, 0.84, -0.2), Vector3(0.5, 0.12, 0.84), Basis(Vector3.RIGHT, 0.16), STEEL if goods == "pastel" else WOOD.lightened(0.15))
 			for k in 9:
 				var s := rng.randf_range(0.07, 0.095)
 				var at := Vector3(x - 0.15 + (k % 3) * 0.15, 0.93 + floorf(k / 3.0) * 0.045, -0.46 + floorf(k / 3.0) * 0.24)
-				var size := Vector3(s * 1.6, s * 0.5, s) if goods == "peixe" else Vector3(s, s, s)
+				var size: Vector3 = {"peixe": Vector3(s * 1.6, s * 0.5, s), "pastel": Vector3(s, s * 0.32, s * 1.5)}.get(goods, Vector3(s, s, s))
+				at.y -= 0.045 if goods == "pastel" else 0.0      # chatos: encostam na bandeja
 				p.m.add_mesh_arrays(PropBuilder.small_sphere_arrays(), xf * Transform3D(Basis.from_scale(size), at), c.lightened(rng.randf_range(-0.05, 0.12)))
+	if goods == "pastel":
+		p.box(Vector3(0, 1.91, -1.185), Vector3(2.0, 0.21, 0.02), WHITE)
+		b.add_sign({"text": "PASTEL · CALDO DE CANA", "pos": xf * Vector3(0, 1.91, -1.2), "yaw": xf.basis.get_euler().y, "width": 1.86, "height": 0.15,
+			"color": Color(0.72, 0.14, 0.1), "bg": Color(0, 0, 0, 0), "kind": "shop"})
 	for k in 3:
 		p.box(Vector3(-1.0 + k * 0.62, 0.14, 0.62), Vector3(0.55, 0.28, 0.36), WOOD.darkened(0.1 * k))
 	b.box_shape(xf * Vector3(0, 0.45, -0.1), Vector3(2.9, 0.9, 1.3), xf.basis)

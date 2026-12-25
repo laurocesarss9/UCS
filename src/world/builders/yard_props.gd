@@ -56,6 +56,8 @@ static func build_at(b: CellBatcher, pos: Vector3, yaw: float, it: Dictionary) -
 			scrap(b, pos, Util.vec2(it.size), float(it.height), rng)
 		"scale":
 			scale(b, _xf(pos, yaw), Util.vec2(it.size))
+			if it.has("dial"):
+				scale_dial(b, _xf(pos, yaw).translated_local(Vector3(float(it.dial[0]), 0.0, float(it.dial[1]))))
 		_:
 			push_warning("YardProps: objeto desconhecido: %s" % it.type)
 
@@ -347,6 +349,29 @@ static func scale(b: CellBatcher, xf: Transform3D, size: Vector2) -> void:
 		p.box(Vector3(0, 0.026, -size.y * 0.5 + 0.1 + k * (size.y - 0.2) / 4.0), Vector3(size.x, 0.006, 0.12), Color(0.24, 0.24, 0.25, Materials.K_METAL))
 	for sx: float in [-1.0, 1.0]:
 		p.box(Vector3(sx * size.x * 0.5, 0.02, 0), Vector3(0.14, 0.05, size.y), Color(0.78, 0.6, 0.14, Materials.K_MATTE))
+
+
+## O mostrador da balança, de pé ao lado da plataforma e virado para −Z. Sem nada em cima, o ponteiro não volta ao zero.
+static func scale_dial(b: CellBatcher, xf: Transform3D) -> void:
+	var p := PropBuilder.P.new(b.mb("prop", xf.origin), xf)
+	var paint := Color(0.24, 0.34, 0.3, Materials.K_PAINT)
+	var ink := Color(0.12, 0.12, 0.13, Materials.K_MATTE)
+	var c := Vector3(0, 1.72, 0)
+	p.box(Vector3(0, 0.05, 0), Vector3(0.5, 0.1, 0.42), Color(0.6, 0.59, 0.56, Materials.K_MATTE))
+	p.box(Vector3(0, 0.72, 0), Vector3(0.24, 1.3, 0.16), paint)
+	p.box(Vector3(0, 0.95, -0.09), Vector3(0.16, 0.1, 0.02), Color(0.72, 0.6, 0.3, Materials.K_METAL))
+	p.tube(c + Vector3(0, 0, 0.11), c + Vector3(0, 0, -0.11), 0.46, 0.46, 28, paint)
+	p.disc(c + Vector3(0, 0, 0.11), Vector3.BACK, 0.46, 28, paint)
+	p.disc(c + Vector3(0, 0, -0.111), Vector3.FORWARD, 0.455, 28, Color(0.72, 0.6, 0.3, Materials.K_METAL))
+	p.disc(c + Vector3(0, 0, -0.114), Vector3.FORWARD, 0.41, 28, Color(0.95, 0.94, 0.88, Materials.K_MATTE))
+	for k in 40:
+		var turn := Basis(Vector3.FORWARD, TAU * k / 40.0)
+		var long := k % 5 == 0
+		p.box_r(c + turn * Vector3(0, 0.36 if long else 0.375, 0) + Vector3(0, 0, -0.116), Vector3(0.016 if long else 0.007, 0.07 if long else 0.04, 0.003), turn, ink)
+	var lean := Basis(Vector3.FORWARD, 0.16)
+	p.box_r(c + lean * Vector3(0, 0.12, 0) + Vector3(0, 0, -0.122), Vector3(0.018, 0.42, 0.004), lean, Color(0.78, 0.12, 0.09, Materials.K_MATTE))
+	p.disc(c + Vector3(0, 0, -0.126), Vector3.FORWARD, 0.035, 12, ink)
+	b.box_shape(xf * Vector3(0, 1.1, 0), Vector3(0.5, 2.2, 0.42), xf.basis)
 
 
 # ------------------------------------------------------------------ galpão

@@ -5,7 +5,7 @@ está em [`00_ANALISE_TECNICA.md`](00_ANALISE_TECNICA.md).
 
 - Engine: Godot 4.8 (Forward+ no PC, Mobile no celular, Compatibilidade como alternativa), física Jolt.
 - Linguagem: GDScript com tipagem estática. Identificadores em inglês, comentários e textos em português.
-- 210 scripts e cerca de 51,5 mil linhas no jogo, mais 49 scripts e 12 mil linhas de testes e ferramentas.
+- 277 scripts e cerca de 70,6 mil linhas no jogo, mais 65 scripts e 20,3 mil linhas de testes e ferramentas.
   Nenhum asset externo além da fonte Barlow: geometria, personagens, materiais e áudio são gerados por
   código.
 - **Conteúdo fora do código**: mapa, missões, diálogos, cinemáticas, personagens, itens e capítulos
@@ -61,13 +61,15 @@ Arquivo: `data/missions/<id>.json`. Uma missão é uma lista de objetivos execut
 
 | Tipo | Conclui quando |
 |---|---|
-| `goto` | o jogador chega a `radius` metros do alvo |
+| `goto` | o jogador chega a `radius` metros do alvo; com `car`, de viatura, e só depois de descer dela (`on_foot`) |
 | `talk` | o diálogo indicado termina (iniciado ao interagir com o personagem-alvo) |
 | `interact` | o jogador interage com o alvo (porta, objeto) |
 | `collect` | todas as evidências de `targets` foram coletadas (com área de investigação opcional) |
 | `cinematic` | a cinemática termina ou é pulada |
 | `wait` | passam `seconds` segundos |
 | `confront` | a operação indicada em `operation` termina (ver [Operações de missão](#operações-de-missão)) |
+| `watch` | a vigia indicada em `watch` termina (ver [Vigia, viagem e fuga](#vigia-viagem-e-fuga)) |
+| `chase` | a perseguição indicada em `chase` termina, qualquer que seja o fim |
 
 Cada objetivo pode ter `requires` (condição sobre flags; se falsa, o objetivo é pulado), `on_start` e
 `on_complete` (listas de ações), `npc_dialogues` (falas extras liberadas durante o objetivo) e
@@ -285,7 +287,9 @@ câmera e chão que molha e seca aos poucos.
   pouco antes de entrar em cena (`HumanoidMesh.request`), e só as 64 malhas mais recentes ficam na memória.
 - `HumanoidRig` anima por código: parado, andar para qualquer lado, correr, agachar, cabeça que acompanha
   um alvo, gesto de fala, 34 poses (rádio, algemado, mãos à vista, ao volante, debruçado na janela de um carro, ferido,
-  enfaixando) e as camadas de quem está armado. `reach` leva a mão a um ponto exato: volante, maçaneta, peitoril. Só as poses em uso entram na conta de cada quadro. Usa a mesma API de ossos de um modelo importado, então trocar por arte final não muda o controle.
+  enfaixando) e as camadas de quem está armado. `reach` leva a mão a um ponto exato: volante, maçaneta, peitoril. Só
+  as poses em uso entram na conta de cada quadro. Usa a mesma API de ossos de um modelo importado, então trocar por
+  arte final não muda o controle.
 - `Player`: movimento relativo à câmera, com aceleração, degraus de até 0,42 m, pulo, agachar, fôlego,
   vida e queda. Ao "morrer", a tela escurece e Ventura acorda na UPA.
 - `CameraRig`: câmera sobre o ombro sem SpringArm; a cada quadro faz duas varreduras de esfera (pivô →
@@ -488,7 +492,8 @@ de retenção, antes da faixa de pedestres. São 233 faixas (16,7 km), 359 conve
   (IDM): o espaço que quer do carro da frente cresce com a velocidade e com a pressa com que se aproxima. Linha de
   retenção, gente, faixa de pedestres e carro parado entram na mesma conta, como se fossem um carro à frente.
 - **A vez no cruzamento é reservada** (`Traffic.claim`), e só por quem não cruza o caminho de outra reserva. Com
-  sinal, no verde; sem sinal, passa quem chegou antes. Ninguém entra no cruzamento sem espaço para sair dele.
+  sinal, no verde; sem sinal, passa quem chegou antes. Ninguém entra no cruzamento sem espaço para sair dele. Um ônibus
+  precisa de mais espaço: enquanto espera por ele, quem vem da faixa ao lado para a mesma rua não passa na frente.
 - **Mudar de faixa** leva tempo, e durante ela o carro conta nas duas, da frente ao para-choque de trás.
 - **O que os tira do sossego**: sirene, tiro por perto, gente na pista, carro atravessado (contornam ou mudam de rua) e
   batida (param com o alerta ligado).
@@ -716,6 +721,26 @@ jogador pode chegar por qualquer lado, qualquer que seja o plano. No fim, a oper
 (`patio_como`) e como cada pessoa saiu (`patio_como_<chave>`), e a missão segue. Se Ventura cair, a missão
 roda `on_retry`, volta a `retry_at` e ao objetivo `retry`.
 
+Uma operação pode ter um **perigo** correndo por fora (`StoryDanger`): no ferro-velho, a prensa (`PressLine`), com
+alguém preso no último carro da fila. Ligada, ela cobre o barulho dos passos; parada, todo mundo estranha o silêncio. Há
+três jeitos de pará-la: quem comanda a desliga ao saber do menino, Ventura chega ao botão, ou o último carro emperra a
+máquina. O pior que acontece é um braço quebrado (`caue_como`), e a tela conta quantos carros faltam. Cada plano pode
+mudar o tempo que se tem (`primeiro`), pôr um civil na cena e dizer por onde ele foge (`civis`, `correm`).
+
+### Vigia, viagem e fuga
+
+- **Vigia** (`StoryWatch`, `data/police/vigias.json`): de longe e sem ser notado, ver o que acontece num lugar na hora em
+  que acontece. O relógio da cena só anda com Ventura no ponto combinado, a pé, e corre quando não há nada para ver.
+  Observar é manter o olhar em quem interessa até completar; o que passou se perdeu, menos o essencial, que o parceiro
+  conta. Chegar perto demais fecha o portão antes da hora, e a história continua dali. Cada fato vira uma flag e, no fim,
+  uma prova no caderno, com só o que foi visto.
+- **Viagem**: num `goto` de viatura, a missão diz o carro, chama o parceiro para o banco do carona e lhe dá uma
+  `conversa`, dita aos poucos, que cala quando a rua pede atenção e continua de onde parou. O texto do objetivo muda com
+  o que falta: entrar no carro, seguir ou descer. Com a viatura quebrada, vale chegar a pé.
+- **Fuga** (`StoryChase`, `data/police/fugas.json`): a perseguição de carro do plantão (`CarChase`), com um personagem ao
+  volante e as falas dele. Alcançado, perdido ou deixado em paz, a história segue por um caminho próprio
+  (`fuga_aguiar`). Atropelar alguém no meio fica gravado, e tem quem lembre.
+
 ## 10. Investigação
 
 Recolher uma evidência é só o começo. No caderno, cada uma pode ser **examinada de perto**, o que se nota
@@ -771,11 +796,14 @@ vira **anotação** e duas anotações que se respondem viram **conclusão**. Tu
   na mira de uma ordem de encostar, com modelo, cor e placa, e quem Ventura viu errar; `CombatHud`,
   a mira, a munição, de onde veio o tiro, a tensão do impasse e a desconfiança de cada vigia; `StruggleHud`,
   a disputa da algema. A tensão e a disputa continuam na tela durante a conversa.
+- **HUD da vigia** (`WatchHud`): a hora, um ponto por fato a observar, a atenção de quem é vigiado e o anel que se
+  completa com o olhar em cima do que interessa. Enquanto se olha (`is_looking`), o cartão de quem passa na frente e o
+  aviso de interação ficam calados (`PoliceHud.quiet`).
 - Controles de toque: joystick virtual à esquerda, arrastar à direita para a câmera e botões que aparecem
-  quando servem: AGIR, PULAR, AGACHAR, CORRER, ABORDAR (o rótulo muda com a situação; ao volante, é ENCOSTAR), OLHAR, pausa, MAPA,
-  CADERNO e RÁDIO; no confronto, ARMA, FOGO, RECARGA, TROCAR e KIT, com a munição escrita neles. O toque
-  também funciona como clique nos menus e nas falas, dois dedos (`Pinch`) aproximam o mapa e as provas, e o
-  gesto de "voltar" do Android fecha a tela aberta ou pausa a partida.
+  quando servem: AGIR, PULAR, AGACHAR, CORRER, ABORDAR (o rótulo muda com a situação; ao volante, é ENCOSTAR),
+  OLHAR, pausa, MAPA, CADERNO e RÁDIO; no confronto, ARMA, FOGO, RECARGA, TROCAR e KIT, com a munição escrita
+  neles. O toque também funciona como clique nos menus e nas falas, dois dedos (`Pinch`) aproximam o mapa e as
+  provas, e o gesto de "voltar" do Android fecha a tela aberta ou pausa a partida.
 
 ## 13. Configurações, qualidade e plataformas
 
@@ -844,7 +872,8 @@ gravações com o mesmo nome de arquivo.
 ## 17. Como criar conteúdo
 
 1. **Personagem**: acrescente em `data/narrative/characters.json` (nome, cor, aparência).
-2. **NPC no mapa**: em `data/world/rio_fase1.json` → `npcs` (`id`, `character`, `pos`, `face`, `pose`, `barks`).
+2. **NPC no mapa**: em `data/world/rio_fase1.json` → `npcs` (`id`, `character`, `pos`, `face`, `pose`, `barks`). Com `hours`
+   (`[6, 20]`), fora de missão ele só está ali nesse horário; chega e sai quando ninguém está olhando.
 3. **Evidência ou item**: descreva em `data/items.json` e posicione em `evidence` no mapa (por
    coordenada ou âncora) ou entregue por um diálogo (`effects.evidence`). Evidência precisa de caso e
    exame em `data/narrative/analise.json`; se for objeto, também do modelo em `EvidenceModels`.
@@ -880,13 +909,14 @@ Ver as seções "Testes" e "Ferramentas" do [`README.md`](../README.md). Tudo ro
 | `partner_test`, `custody_test`, `support_test` | o parceiro em cada situação; o detido do banco de trás ao balcão, à base ou ao hospital; apoio e ambulância pelo trânsito |
 | `sounds_test` | a camada certa em cada lugar, o burburinho da feira, e os sons que vêm de um lugar na hora e de onde devem |
 | `places_test` | quem cai acorda no atendimento mais perto, o curativo, a volta de quem cai na baía |
-| `combat_test`, `chapter_test` | cobertura, impasse, tiroteio e socorro; a operação do Capítulo 1 nos três planos |
+| `combat_test`, `chapter_test` | cobertura, impasse, tiroteio e socorro; a operação da Boa Maré nos três planos |
+| `story_test` | a viatura e o parceiro na missão, a conversa da viagem; a vigia, com e sem ser notado; a prensa parada pela fala, pelo botão ou tarde demais; a perseguição da história, por todos os desfechos |
 | `vehicle_test` | malha das ruas, entrar e descer, robô ao volante, batida, carros parados que acordam, salvar e voltar, atropelamento, caminho no mapa |
-| `traffic_test` | ninguém bate, fura o vermelho nem fica preso, nem atrás de uma batida com a outra faixa cheia; pedestre espera a vez; sirene, tiro e rua fechada |
+| `traffic_test` | ninguém bate, fura o vermelho nem fica preso, nem atrás de uma batida com a outra faixa cheia; quem chegou antes ao cruzamento passa antes; pedestre espera a vez; sirene, tiro e rua fechada |
 | `bus_test` | as quatro linhas inteiras, parando em cada ponto; embarque, moradores que vêm de ônibus, batida com passageiros |
 | `evidence_test` | exame, anotação e ligação, por mouse, teclado, controle e toque |
 | `ui_test` | menus, HUD e botões de toque em cada formato de tela: nada cortado, nada sobreposto, tudo responde |
-| `--bot` | o Prólogo e o Capítulo 1 jogados do menu ao fim, com escolhas diferentes, um jogo salvo na 0.1.0 e, no plantão, uma ocorrência de viatura do começo ao fim |
+| `--bot` | o Prólogo e as duas partes do Capítulo 1 jogados do menu ao fim, com escolhas diferentes, um jogo salvo na 0.1.0 e, no plantão, uma ocorrência de viatura do começo ao fim |
 
 - `tests/game_test.gd` é a base dos testes que jogam de verdade: monta o mundo, começa um plantão e traz os
   gestos de quem testa. Os robôs dividem o mesmo jeito de andar (`BotStick`): empurram a direção como um
@@ -895,6 +925,12 @@ Ver as seções "Testes" e "Ferramentas" do [`README.md`](../README.md). Tudo ro
   queixa de furto, manda encostar, conversa, detém, leva e entrega na delegacia, só com os comandos de quem joga
   (`BotHands`: apertar, andar, usar, ouvir, escolher, dirigir; `BotPath`: a volta em torno de carros e gente). Como esses
   robôs vão no jogo exportado, os pacotes prontos também são conferidos assim. `road_test` é a base dos que mandam um carro encostar. `ErrorCounter` reprova qualquer erro de script ou da engine.
+- Na campanha, o `PlaythroughBot` joga cada tipo de objetivo e entrega o que é de rua ao `StoryBot` (dirigir até o lugar,
+  sair de um pátio pelo portão, manter o olhar no que a vigia pede, seguir o carro que foge) e ao `OperationBot` (o plano
+  combinado, a porta fechada em que se espera a hora de entrar, o botão da prensa, o impasse). `--desde=<objetivo>` começa
+  de um ponto da missão, como quem continua um jogo salvo ali, e `--ate=<objetivo>` para nele.
+- `tools/story_shots` abre cada objetivo de uma missão direto no lugar dele e fotografa os planos da cinemática e as
+  falas da conversa. Serve de revisão e confere se cada cenário basta sozinho para quem continua dali.
 - As ferramentas de foto (`tools/*_shots`, base comum em `shot_stage`) montam a cena pedida e gravam imagens
   para conferência. Entre uma foto e outra o 3D fica desligado (`Photo`), o que as deixa rápidas mesmo sem
   placa de vídeo. O robô usa o mesmo recurso.

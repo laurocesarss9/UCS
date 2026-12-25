@@ -219,8 +219,8 @@ func _saved() -> void:
 func _objects() -> void:
 	for s: Vector2i in SIZES:
 		GameState.reset()
-		_collect("conecta")
-		_collect("boa_mare")
+		for c: Dictionary in CaseFiles.cases():
+			_collect(c.id)
 		vp.size = s
 		ui.push(ui.mission_log)
 		ui.mission_log.show_tab(MissionLog.TAB_EVIDENCE)

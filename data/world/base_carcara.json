@@ -1,0 +1,11 @@
+{
+	"_doc": "O que a história pôs no pátio da base do Carcará, além do prédio, do muro e das viaturas (StreetFurniture._base_block): a porta do Depósito de Bens Apreendidos. Metros a partir do centro da quadra: u = leste, v = sul. Ver YardLayout e PlanLayout.",
+	"closed": true,
+	"pieces": [
+		{"type": "entry", "id": "deposito", "at": [23, -17], "yaw": 180, "size": [5.4, 1.2], "height": 3.2, "color": "#2A3B52", "text": "DEPÓSITO"},
+		{"type": "crate", "at": [29.6, -15.9], "yaw": 8}, {"type": "crate", "at": [30.9, -16.0], "yaw": -5}, {"type": "pallets", "count": 6, "at": [32.6, -15.9], "yaw": 3}
+	],
+	"notices": [
+		{"text": "BENS APREENDIDOS · CHAVES E CAUTELAS", "at": [23, -16.92], "h": 3.75, "width": 5.2, "height": 0.36, "bg": "#2A3B52"}
+	]
+}

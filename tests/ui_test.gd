@@ -4,7 +4,7 @@ extends "res://tests/game_test.gd"
 ##
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/ui_test.tscn [-- _buttons _panels ...]
 
-const CASES := ["_behind_menus", "_buttons", "_panels", "_cutout", "_touches", "_wheel", "_menus", "_ways_out", "_map", "_mark"]
+const CASES := ["_behind_menus", "_buttons", "_panels", "_cutout", "_touches", "_wheel", "_menus", "_board", "_ways_out", "_map", "_mark"]
 ## Em unidades da interface: monitor, 4:3, celular comprido, e os três com a escala no máximo (130%).
 const SIZES := [Vector2i(1920, 1080), Vector2i(1920, 1440), Vector2i(2400, 1080), Vector2i(1477, 831), Vector2i(1477, 1108), Vector2i(1846, 831)]
 
@@ -350,6 +350,35 @@ func _fill_summary() -> void:
 		"case": {"evidencias": 5, "evidencias_total": 5, "ligacoes": 5, "ligacoes_total": 5},
 		"reputation": {"comunidade": 12, "corporacao": -4, "imprensa": 2}, "next": "A parte 2 depende do Porto Novo.", "next_mission": "m01_boa_mare"})
 	ui.confirm_dialog.setup("Voltar ao menu principal?", "O progresso desde o último salvamento automático será perdido.", func() -> void: pass)
+
+
+## O mural com o caso inteiro resolvido: em todo formato, nenhuma ficha sai cortada nem fica em cima de outra.
+func _board() -> void:
+	var links := ui.mission_log.links
+	for c: Dictionary in CaseFiles.cases():
+		GameState.reset()
+		for ev: String in c.evidencias:
+			GameState.add_evidence(ev)
+			for p: Dictionary in CaseFiles.points(ev):
+				CaseFiles.take_note(ev, str(p.id))
+		for q: Dictionary in CaseFiles.questions(c.id):
+			CaseFiles.link(c.id, q.liga[0][0], q.liga[0][1])
+		ui.push(ui.mission_log)
+		ui.mission_log._tabs.current_tab = MissionLog.TAB_LINKS
+		links.show_case(c.id)
+		for s: Vector2i in SIZES:
+			await _resize(s)
+			var seen := {}
+			for key: String in links._cards:
+				var b: Button = links._cards[key]
+				var r := b.get_transform() * Rect2(Vector2.ZERO, b.size)
+				_check(Rect2(Vector2.ZERO, links._board.size).encloses(r), "%s, mural de '%s': a ficha '%s' sai cortada" % [s, c.id, key])
+				for other: String in seen:
+					_check(not r.grow(-1.0).intersects(seen[other]), "%s, mural de '%s': '%s' em cima de '%s'" % [s, c.id, key, other])
+				seen[key] = r
+			_check(seen.size() >= 8, "mural de '%s' com poucas fichas: %d" % [c.id, seen.size()])
+		ui.clear_menus()
+	GameState.reset()
 
 
 ## De toda tela se sai com um toque, e também com o gesto de "voltar" do celular.

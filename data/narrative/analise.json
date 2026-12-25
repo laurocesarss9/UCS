@@ -2,7 +2,9 @@
   "_doc": "Análise das evidências no caderno (CaseFiles). 'casos' agrupa as evidências; 'exames' diz o que há para notar em cada uma; 'deducoes' são as perguntas do caso, respondidas ligando duas anotações. tipo: objeto (girar o modelo), video (voltar e adiantar a gravação) ou relato (sublinhar trechos). O lugar de cada ponto no modelo está em EvidenceModels/RecordingScene, com o mesmo id. 'liga' aceita qualquer um dos pares; 'ded:<id>' é uma conclusão já tirada. Uma pergunta só aparece quando 'abre' está cumprido.",
   "casos": [
     {"id": "conecta", "missao": "m00_primeiro_plantao", "titulo": "Conecta Cell", "evidencias": ["ev_gravacao", "ev_mochila", "ev_depoimento"]},
-    {"id": "boa_mare", "missao": "m01_boa_mare", "titulo": "Boa Maré", "evidencias": ["ev_lote_celulares", "ev_caderno_entregas", "ev_radio_base", "ev_papel_carimbo", "ev_depoimento_patio"]}
+    {"id": "boa_mare", "missao": "m01_boa_mare", "titulo": "Boa Maré", "evidencias": ["ev_lote_celulares", "ev_caderno_entregas", "ev_radio_base", "ev_papel_carimbo", "ev_depoimento_patio"]},
+    {"id": "dois_pesos", "missao": "m02_dois_pesos", "titulo": "Dois Pesos",
+      "evidencias": ["ev_tres_horas", "ev_cautela", "ev_vigia", "ev_depoimento_caue", "ev_livro_pesagem", "ev_recibos_brancos", "ev_recado_telefone"]}
   ],
   "exames": {
     "ev_gravacao": {
@@ -70,6 +72,62 @@
         {"fala": "Foram duas vezes.", "id": "duas_vezes", "titulo": "Foram duas vezes", "texto": "Duas vezes: as mesmas duas equipes que acharam o pátio varrido."},
         {"fala": "Todo mundo aqui já sabia, menos vocês.", "comentario": "Essa doeu."}
       ]
+    },
+    "ev_tres_horas": {
+      "tipo": "objeto", "modelo": "hour_sheet",
+      "pontos": [
+        {"id": "salas", "titulo": "Três salas, três horas", "texto": "Depósito, dez. Sala de rádio, onze. Garagem, meio-dia. É a mesma operação contada três vezes. Nenhuma das três horas é a de verdade."},
+        {"id": "regra", "titulo": "\"Uma hora antes\"", "texto": "'Quem avisa, avisa uma hora antes.' É a conta da Jô, a do pátio. A Major leu aquele depoimento até a última linha."}
+      ]
+    },
+    "ev_cautela": {
+      "tipo": "objeto", "modelo": "slip",
+      "pontos": [
+        {"id": "assinatura", "titulo": "Assinatura arrastada", "texto": "A tinta foi puxada pra direita. Ele escreve com a mão esquerda, e a mão passa por cima do que acabou de assinar."},
+        {"id": "jaleco", "titulo": "Nota de um jaleco", "texto": "Grampeada no verso, por engano: 'jaleco branco, bordar enfermagem, sinal pago'. É o jaleco da afilhada. Da filha do sargento."}
+      ]
+    },
+    "ev_vigia": {
+      "tipo": "relato", "quem": "Suas anotações", "onde": "Mesa do canto, Feira do Elevado",
+      "trechos": [
+        {"fala": "O porteiro olha a rua, olha o relógio, olha a rua.", "se": {"flag": "vigia_porteiro"}, "comentario": "Espera um caminhão que ficou no Pátio da Boa Maré."},
+        {"fala": "Um rapaz atravessa o pátio com uma pilha de placas de carro.", "se": {"flag": "vigia_placas"}, "comentario": "Carro que morre de velho leva a placa junto. Esses morreram de outra coisa."},
+        {"fala": "O filho da Dona Marlene chega no portão. Um homem põe a mão no ombro dele e leva pra dentro.", "se": {"flag": "vigia_caue"}, "comentario": "Não foi um abraço."},
+        {"fala": "Nove horas em ponto: toca o telefone da portaria.", "id": "telefone", "titulo": "Nove em ponto", "texto": "O telefone tocou às nove, cravado. Quem liga em hora redonda não ligou por acaso: ligou por combinação."},
+        {"fala": "O portão fecha. Dez minutos depois, a prensa começa a trabalhar.", "id": "prensa", "titulo": "Portão fechado, prensa ligada", "texto": "Fecharam o portão em dia de feira, com a rua cheia de freguês. E ligaram a prensa sem ninguém pra vender."}
+      ]
+    },
+    "ev_depoimento_caue": {
+      "tipo": "relato", "quem": "Cauê Couto", "onde": "Ferro-velho do Galego",
+      "trechos": [
+        {"fala": "Eu só entrei no escritório pra pegar a chave do banheiro. O livro tava aberto.", "comentario": "Dois meses de casa, e ainda pede a chave."},
+        {"fala": "Era nome de gente, moço. Do lado, peso.", "id": "nomes", "titulo": "Nome de gente, com peso", "texto": "Livro de balança tem ferro, cobre, alumínio. O Cauê leu nome de gente."},
+        {"fala": "Ele perguntou se eu tinha lido. Eu disse que não leio muito bem.", "comentario": "Lê muito bem. Foi a mãe quem ensinou, atrás da barraca."},
+        {"fala": "O seu Galego perguntou por mim três vezes. Com educação.", "id": "educacao", "titulo": "Três vezes, com educação", "texto": "Ninguém gritou, ninguém ameaçou. Ele perguntou três vezes onde estava o menino, e o menino achou melhor caber num porta-malas."}
+      ]
+    },
+    "ev_livro_pesagem": {
+      "tipo": "objeto", "modelo": "weigh_book",
+      "pontos": [
+        {"id": "dois_pesos", "titulo": "Dois pesos por linha", "texto": "Cada carga tem dois pesos: o que a balança deu e o que foi pra nota. Nunca é o mesmo. 'Nota fiscal de tudo', menos da metade de tudo."},
+        {"id": "gente", "titulo": "Gente, em quilo", "texto": "Na outra página, nomes. 'Diego S., 60 quilos, seis na caixa.' Dívida medida em quilo e paga em serviço. O Cauê também está ali: bota e almoço."},
+        {"id": "caio", "titulo": "\"Caio V., 340\"", "texto": "'Caio V., 340 quilos. Repassado à Firma.' A tinta é velha. Tem muito Caio nessa cidade. Com V., eu conheço um."}
+      ]
+    },
+    "ev_recibos_brancos": {
+      "tipo": "objeto", "modelo": "receipt_pad",
+      "pontos": [
+        {"id": "em_branco", "titulo": "Assinado antes de preencher", "texto": "Termo de saída sem lote, sem destino e sem data, mas já com carimbo e assinatura. O Galego só completa o que quiser."},
+        {"id": "borrao", "titulo": "Borrada pra direita", "texto": "Todas as folhas, a mesma assinatura, a mesma tinta arrastada pra direita. Igual à do recibo que estava no mural do pátio."},
+        {"id": "canhotos", "titulo": "Canhotos: do 09 ao 14", "texto": "Seis canhotos, do lote 09 ao lote 14. São os lotes do caderno da Boa Maré, na mesma ordem."}
+      ]
+    },
+    "ev_recado_telefone": {
+      "tipo": "objeto", "modelo": "phone_pad",
+      "pontos": [
+        {"id": "dez_horas", "titulo": "\"10h, hoje. Esvaziar.\"", "texto": "'9h, ligou. 10h, hoje. Esvaziar.' A letra é do Seu Dirceu, o porteiro. Ele escreveu com o telefone ainda no ouvido."},
+        {"id": "letra", "titulo": "Assinado: \"A.\"", "texto": "No fim do recado, só uma letra, sublinhada duas vezes: 'A.' Quem atende sabe quem é. Ninguém escreve o nome inteiro."}
+      ]
     }
   },
   "deducoes": [
@@ -115,7 +173,34 @@
       "liga": [["ded:deposito", "ded:aviso"], ["ded:aviso", "ev_papel_carimbo:carimbo"], ["ded:aviso", "ev_papel_carimbo:verso"]],
       "titulo": "É gente nossa",
       "conclusao": "Quem avisa conhece o plano. Quem carimba tem a chave do depósito. Os dois estão do lado de cá do portão. Ou são um só.",
-      "flag": "deduziu_dentro", "xp": 40}
+      "flag": "deduziu_dentro", "xp": 40},
+
+    {"id": "avisou", "caso": "dois_pesos", "pergunta": "De que sala saiu o telefonema?", "abre": ["ev_tres_horas", "ev_vigia"],
+      "liga": [["ev_tres_horas:salas", "ev_vigia:telefone"], ["ev_tres_horas:regra", "ev_vigia:telefone"], ["ev_tres_horas:salas", "ev_recado_telefone:dez_horas"],
+        ["ev_tres_horas:regra", "ev_recado_telefone:dez_horas"]],
+      "titulo": "Saiu do depósito",
+      "conclusao": "O telefone tocou às nove, uma hora antes das dez. E dez era a hora que a Major tinha dado só pro depósito.",
+      "flag": "deduziu_avisou", "xp": 25},
+    {"id": "assina", "caso": "dois_pesos", "pergunta": "De quem é a assinatura do carimbo?", "abre": ["ev_cautela", "ev_recibos_brancos"],
+      "liga": [["ev_cautela:assinatura", "ev_recibos_brancos:borrao"], ["ev_cautela:assinatura", "ev_recibos_brancos:em_branco"]],
+      "titulo": "A mão que me deu a chave",
+      "conclusao": "O mesmo traço, o mesmo borrão, pro mesmo lado. Quem assina os papéis em branco assinou a minha cautela hoje de manhã.",
+      "flag": "deduziu_assina", "xp": 25},
+    {"id": "pesos", "caso": "dois_pesos", "pergunta": "O que o Galego pesa nesse livro?", "abre": ["ev_livro_pesagem", "ev_depoimento_caue"],
+      "liga": [["ev_livro_pesagem:gente", "ev_depoimento_caue:nomes"], ["ev_livro_pesagem:caio", "ev_depoimento_caue:nomes"]],
+      "titulo": "Ele pesa gente",
+      "conclusao": "Quem deve ao Galego não deve dinheiro, deve quilo. E quilo se paga com serviço. O Diego pagou com seis celulares.",
+      "flag": "deduziu_pesos", "xp": 20},
+    {"id": "prensa", "caso": "dois_pesos", "pergunta": "Por que ligaram a prensa hoje?", "abre": ["ev_vigia", "ev_recado_telefone"],
+      "liga": [["ev_vigia:prensa", "ev_recado_telefone:dez_horas"]],
+      "titulo": "Estavam comendo a prova",
+      "conclusao": "'Esvaziar' era aquilo: os carros da fila tinham placa, chassi e dono. Uma hora de prensa, e não sobrava nem um nem outro.",
+      "flag": "deduziu_prensa", "xp": 20},
+    {"id": "aguiar", "caso": "dois_pesos", "pergunta": "Quem é o amigo do Galego?", "abre": ["ded:assina"],
+      "liga": [["ded:avisou", "ded:assina"], ["ded:assina", "ev_recado_telefone:letra"]],
+      "titulo": "Subtenente Aguiar",
+      "conclusao": "O aviso saiu do depósito, e a assinatura é de quem cuida dele. É o Subtenente Aguiar. O compadre do Pacheco.",
+      "flag": "deduziu_aguiar", "xp": 40}
   ],
   "erros": [
     "Uma coisa não explica a outra.",

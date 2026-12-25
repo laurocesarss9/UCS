@@ -27,6 +27,7 @@ static func populate(layout: CityLayout) -> void:
 			match blk.special:
 				"base":
 					_base_block(layout, blk)
+					yard = YardLayout.place(layout, blk)
 				"praca":
 					_praca_block(layout, blk)
 				"praca_small":
@@ -599,12 +600,17 @@ static func _fixed_props(layout: CityLayout, reg: CityLayout.Region) -> void:
 		var v := Util.vec2(pd.get("pos", [0, 0]))
 		var p := pd.duplicate()
 		var h := layout.surface_height(v.x, v.y)
-		if pd.get("type", "") == "viatura":
+		if pd.get("type", "") in ["viatura", "carro"]:      # "carro": o de um personagem ("kind", "paint" e "plate")
 			var road := layout.road_at(v.x, v.y)
 			h = 0.0 if not road.is_empty() else h
-			layout.cars.append({"pos": Vector3(v.x, h, v.y), "yaw": deg_to_rad(float(pd.get("yaw", 0.0))),
-				"kind": "viatura", "color": Color(0.95, 0.95, 0.95), "seed": 3.0, "id": pd.get("id", ""),
-				"hidden": bool(pd.get("hidden", false)), "drive": bool(pd.get("drive", false)), "locked": pd.get("locked", "")})
+			var car := {"pos": Vector3(v.x, h, v.y), "yaw": deg_to_rad(float(pd.get("yaw", 0.0))),
+				"kind": String(pd.get("kind", "viatura")), "color": Color(0.95, 0.95, 0.95), "seed": 3.0, "id": pd.get("id", ""),
+				"hidden": bool(pd.get("hidden", false)), "drive": bool(pd.get("drive", false)), "locked": pd.get("locked", "")}
+			if pd.has("paint"):
+				car.color = Color(VehicleCatalog.PAINTS[VehicleCatalog.PAINT_NAMES.find(String(pd.paint))])
+			if pd.has("plate"):
+				car.plate = VehicleCatalog.plate_index(String(pd.plate))
+			layout.cars.append(car)
 			continue
 		p.pos = Vector3(v.x, h, v.y)
 		p.yaw = deg_to_rad(float(pd.get("yaw", 0.0)))

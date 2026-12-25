@@ -107,6 +107,7 @@ func put(pos: Vector3, yaw: float) -> void:
 	global_position = pos + Vector3(0, 0.05, 0)
 	_firm = global_position
 	rotation = Vector3(0, yaw, 0)
+	_face_yaw = NAN
 	velocity = Vector3.ZERO
 	reset_physics_interpolation()
 	glide_to(null)

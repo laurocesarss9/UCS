@@ -11,8 +11,8 @@ estabelecimentos.* O trabalho está no ramo `fase-4`, e o jogo se identifica com
 | F4.2 Trânsito com IA | **pronta** |
 | F4.3 Trabalho policial de viatura: parceiro ao lado, mandar encostar, perseguição de carro, levar o detido até a delegacia, chamados de viatura | **pronta** |
 | F4.4 Porto Novo: o segundo pedaço do mapa, com túnel, elevado, cais, armazéns, hospital e base | **pronta** |
-| F4.5 Capítulo 1, parte 2: o desmanche do Galego | a seguir |
-| F4.6 Motos, garagem e escolha de veículos, atividades secundárias, economia e estabelecimentos | não iniciada |
+| F4.5 Capítulo 1, parte 2: o desmanche do Galego | **pronta** |
+| F4.6 Motos, garagem e escolha de veículos, atividades secundárias, economia e estabelecimentos | a seguir |
 | F4.7 Fechamento: medição, builds e versão 0.4.0 | não iniciada |
 
 ### F4.1 Viatura dirigível
@@ -78,14 +78,34 @@ outro sem tela de carregamento.
   ferrovia, hospital e base da polícia. Cada uma é um arquivo de dados, não código.
 - **Lugares que funcionam**: a base recebe quem é detido no bairro; o hospital atende detido ferido e faz curativo; quem cai
   acorda no atendimento mais perto. Quem cai na baía, a pé ou com a viatura, volta à terra firme.
-- **Gente que trabalha**: 38 postos em 13 ofícios (estivador, conferente, feirante, soldador, aderecista, pescador…), cada um
+- **Gente que trabalha**: 37 postos em 13 ofícios (estivador, conferente, feirante, soldador, aderecista, pescador…), cada um
   com turno, roupa de serviço e assunto. Carregam a carga de um ponto a outro, param com a chuva e são rendidos no fim do
-  turno. Com o bairro, a cidade foi de 1.080 para 1.495 pessoas com rotina própria.
+  turno. Com o bairro, a cidade foi de 1.080 para 1.493 pessoas com rotina própria.
 - **Linha 409**, da Rua da Batucada ao Terminal do Porto, pelo túnel: 5,6 km e 16 pontos.
 - **Som de cada lugar**: guindaste e água no cais, gaivota, apito de navio, burburinho na feira, solda no barracão, eco no
   túnel.
 - **Chamados do lugar**: oito casos que só acontecem ali e na hora deles, do furto da furadeira no barracão à fila de caminhões
   que não anda. Os outros tipos também chegam ao bairro, e as pessoas falam do que há por perto: "pros trilhos", "pro cais".
+
+### F4.5 Capítulo 1, parte 2: *Dois Pesos*
+
+A primeira missão que usa a cidade inteira: começa no pátio da base, atravessa o túnel e acaba no cais. São 16 objetivos,
+10 cinemáticas, 203 falas e de 25 a 35 minutos de jogo. O enredo e as escolhas estão em [`03_HISTORIA.md`](03_HISTORIA.md).
+
+- **A viatura e o parceiro entram na campanha**: Pacheco no banco do carona, com uma conversa de viagem que cala quando a
+  rua pede atenção e continua de onde parou.
+- **Vigiar um portão**: da mesa de uma barraca de feira, manter o olhar no que interessa enquanto acontece. São cinco
+  fatos, e o que passou se perdeu. Quem chega perto demais é notado, e o portão se fecha antes da hora.
+- **Uma operação contra o tempo**: a prensa do ferro-velho come um carro a cada quatorze segundos, e há um rapaz no
+  porta-malas do último. Três planos: se anunciar e dizer a verdade a quem opera a máquina, dar a volta e chegar ao botão, ou
+  entrar enquanto a mãe dele distrai dois homens com café. Ninguém morre em nenhum deles.
+- **Cinco provas novas para examinar e cinco perguntas para ligar**, e a conversa com o Galego muda com o que foi
+  respondido.
+- **Perseguir alguém de casa**: alcançar, perder de vista ou desistir por causa de quem está na rua. As três levam ao
+  mesmo cais, por caminhos diferentes.
+- **As decisões se cruzam**: a Major compara como Ventura trouxe um rapaz do morro, no Prólogo, com como trouxe um
+  colega de farda.
+- **A base ganhou depósito de apreensões**, e a feira, uma barraca de pastel com quem vende.
 
 ### Desempenho
 
@@ -222,9 +242,24 @@ Com o Porto Novo:
 - A Central dizia "um motorista ligou de na Avenida Central". Eram quatro falas assim, e agora a validação dos dados
   recusa preposição em dobro.
 
+Com a parte 2 do Capítulo 1 (quase tudo achado pelo robô que joga a missão):
+
+- **Uma fila podia ficar presa num cruzamento por mais de um minuto e meio.** Um ônibus esperava espaço para entrar numa
+  rua, e os carros menores da faixa ao lado, que cabem antes, passavam na frente dele sem parar. Agora quem chegou antes
+  tem a vez; com a mesma rua e os mesmos carros, a maior espera caiu de 103 s para 33 s, que é um sinal vermelho.
+- Dois dos três planos da operação mandavam entrar por uma porta que a missão deixava trancada. A validação dos dados agora
+  acusa isso em qualquer operação.
+- No plano do café, os dois homens que a Dona Marlene distrai ficavam virados para a rua, e viam Ventura antes de ele
+  sair da mesa.
+- Pulando a cinemática, o carro que foge às vezes não achava lugar na rua, e a perseguição não começava.
+- Na vigia, o cartão de quem passava e o convite para falar com Pacheco apareciam em cima do portão. Com o olhar no alvo, a
+  tela agora só mostra a vigia.
+- Com todas as conclusões prontas, o mural de ligações cortava a última ficha. Agora ele se ajusta à quantidade.
+- Em tela 4:3, duas anotações do livro de pesagem ficavam na beirada e mal se deixavam clicar.
+
 ### Limitações conhecidas desta etapa
 
-- A viatura e o parceiro só estão nas ruas no plantão livre; na campanha, ainda não aparecem.
+- Na campanha, a viatura e o parceiro só aparecem na parte 2 do Capítulo 1; o Prólogo e a parte 1 continuam a pé.
 - Uma placa ou uma copa de árvore ainda pode ficar entre a câmera e quem fala.
 - Não há motos nem garagem, e Ventura ainda não anda de ônibus.
 - Continua sem medição em placa de vídeo e em celular reais, sem APK gerado e sem teste em Windows de verdade.
@@ -583,15 +618,14 @@ Tudo roda com `tests/run_all.sh` (cerca de 3 minutos, sem janela).
 | F1 Fundação | personagem, câmera, mapa inicial, interação, missão demonstrativa, UI base | **concluída** |
 | F2 Primeiro bairro | carregamento do mapa por células (streaming), interiores extras, rotinas de NPC (trabalho, casa, comércio), trânsito de pedestres mais denso, arte final dos personagens principais | **concluída** (versão 0.2.0) |
 | F3 Gameplay policial | abordagem e rendição, algemas e condução, rádio e chamados aleatórios, perseguição a pé, combate cinematográfico não operacional, ferimentos e socorro, evidências com análise | **concluída** (versão 0.3.0) |
-| F4 Mundo aberto | veículos dirigíveis, viatura, trânsito com IA, túneis e avenidas, Porto Novo, Zona Oeste, mata, hospitais e bases, atividades secundárias, economia | **em andamento**: viatura, trânsito, trabalho policial de viatura e Porto Novo prontos |
-| F5 Modo história | Capítulos 1 a 4, cinemáticas, escolhas com efeito entre capítulos, imprensa, dublagem | Prólogo e primeira parte do Capítulo 1 prontos; o resto só como sinopse |
+| F4 Mundo aberto | veículos dirigíveis, viatura, trânsito com IA, túneis e avenidas, Porto Novo, Zona Oeste, mata, hospitais e bases, atividades secundárias, economia | **em andamento**: viatura, trânsito, trabalho policial de viatura, Porto Novo e a parte 2 do Capítulo 1 prontos |
+| F5 Modo história | Capítulos 1 a 4, cinemáticas, escolhas com efeito entre capítulos, imprensa, dublagem | Prólogo e Capítulo 1 completo (duas partes) prontos; o resto só como sinopse |
 | F6 Polimento | otimização medida em aparelhos, acessibilidade, localização, arte e áudio finais, lojas | não iniciada |
 
 ## Próximos passos (Fase 4 — Mundo aberto)
 
-1. **Capítulo 1, parte 2** (F4.5): o ferro-velho do Galego, no Porto Novo.
-2. **Motos, garagem, atividades secundárias e economia** (F4.6).
-3. **Fechar a versão 0.4.0** (F4.7).
-4. **Medir desempenho em hardware real** (PC médio e um Android intermediário) com o painel F3 e ajustar os
+1. **Motos, garagem, atividades secundárias e economia** (F4.6).
+2. **Fechar a versão 0.4.0** (F4.7).
+3. **Medir desempenho em hardware real** (PC médio e um Android intermediário) com o painel F3 e ajustar os
    perfis de qualidade, agora também com trânsito.
-5. **Gerar e testar o APK Android** e ajustar os controles de toque em aparelho.
+4. **Gerar e testar o APK Android** e ajustar os controles de toque em aparelho.

@@ -30,6 +30,7 @@ var _partner_name := ""
 var _join := -1.0                   # segundos até o parceiro entrar (−1: ainda não foi chamado)
 var _posted := false                # o parceiro já foi mandado para onde espera
 var _civis: Dictionary = {}         # quem está ali sem ter nada com isso → o que sussurra a Ventura
+var _gone: Array[NPC] = []          # quem correu no primeiro grito
 var _said: Array[String] = []
 var _how := ""
 var _closing := false               # ninguém mais ameaça ninguém, mas o perigo ainda corre
@@ -212,8 +213,27 @@ func _announce(cue: Dictionary) -> void:
 
 
 func _on_alarmed(_by: Opponent) -> void:
+	_send_away()
 	if _partner != null and _join < 0.0 and not _is_joined():
 		_join = float(plan.get("entra", 3.0))
+
+
+## Quem combinou correr no primeiro grito ("correm": {npc: {por: [[u, v], ...], passo}}) larga o que leva e corre.
+func _send_away() -> void:
+	var list: Dictionary = plan.get("correm", {})
+	for k: String in list:
+		var n := director.entities.npc(k)
+		if n == null or not n in fight.civilians:
+			continue
+		fight.civilians.erase(n)
+		_gone.append(n)
+		n.busy_by = self
+		n.rig.clear_props()
+		n.set_pose("idle")
+		var way := PackedVector3Array()
+		for uv: Array in list[k].por:
+			way.append(at(uv))
+		n.walk_path(way, false, float(list[k].get("passo", 3.8)))
 
 
 ## Portão que alguém abre (quem ouviu a polícia se anunciar) ou que precisa estar aberto para o socorro entrar.
@@ -329,6 +349,7 @@ func _on_ended(r: Dictionary) -> void:
 
 func _close() -> void:
 	_over = true
+	_let_go()
 	if danger != null:
 		if _how == "":
 			danger.cancel()
@@ -380,11 +401,18 @@ func _settle() -> void:
 			DialogueManager.start(dialogue, {String(talks[k].personagem): npc, "ventura": who}))
 
 
+func _let_go() -> void:
+	for n in _gone:
+		if n.busy_by == self:
+			n.hand_back()
+
+
 ## Desfaz sem consequências (fim da partida).
 func cancel() -> void:
 	if _over:
 		return
 	_over = true
+	_let_go()
 	if is_instance_valid(fight) and police.confrontation == fight:
 		fight.ended.disconnect(_on_ended)
 		fight.cancel()

@@ -266,6 +266,11 @@ func _stage() -> void:
 	await _seconds(0.5)
 	_check(not light.visible, "e a luz se apaga com o fim da conversa")
 	await _framing(pacheco)
+	player.face_towards(pacheco.global_position)
+	var away := CityLayout.yaw_from_dir(player.global_position - pacheco.global_position)
+	player.put(player.global_position, away)
+	await _seconds(0.5)
+	_check(absf(angle_difference(player.rotation.y, away)) < 0.05, "levado a outro lugar, Ventura não se vira de volta para quem olhava")
 
 
 ## Os planos de uma conversa: a câmera não troca de lado, e no plano fechado só há o rosto de quem fala.

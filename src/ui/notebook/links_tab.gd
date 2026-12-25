@@ -9,6 +9,8 @@ const SIDE_W := 450.0
 const COLUMNS := 4
 const CARD := Vector2(276, 102)
 const GAP := Vector2(28, 20)
+const GAP_MIN := 10.0                # com muitas filas, o espaço entre elas aperta até aqui; depois, tudo encolhe
+const EDGE := Vector2(12, 20)
 const PAPER := Color("#EAE4D4")
 const NOTE_YELLOW := Color("#F2C84B")
 const INK := Color("#1D2129")
@@ -25,6 +27,7 @@ var _strip_text: Label
 var _cards := {}                     # chave da anotação → botão no mural
 var _new := ""                       # conclusão que acabou de sair
 var _held := false                   # a faixa de baixo mostra o resultado de uma ligação
+var _fit := 1.0                      # tamanho das fichas, para caberem todas
 
 
 func _ready() -> void:
@@ -171,18 +174,27 @@ func _fill_cards() -> void:
 		_board.add_child(b)
 	_board.add_child(_strings)       # por cima das fichas
 	_place_cards()
+	if _cards.has(CaseFiles.DEDUCTION + _new):
+		_pin_up(_cards[CaseFiles.DEDUCTION + _new])
 
 
 func _place_cards() -> void:
-	var step := CARD + GAP
-	var left := maxf(12.0, (_board.size.x - step.x * COLUMNS + GAP.x) * 0.5)
+	var rows := maxi(1, ceili(float(_cards.size()) / COLUMNS))
+	var room := _board.size - EDGE * 2.0
+	var gap := Vector2(GAP.x, clampf((room.y - rows * CARD.y) / maxf(1.0, rows - 1.0), GAP_MIN, GAP.y))
+	var need := Vector2(COLUMNS, rows) * (CARD + gap) - gap
+	_fit = clampf(minf(room.x / need.x, room.y / need.y), 0.5, 1.0)
+	var step := (CARD + gap) * _fit
+	var first := Vector2((_board.size.x - need.x * _fit) * 0.5, EDGE.y) + CARD * 0.5 * _fit
 	var i := 0
 	for key: String in _cards:
 		var b: Button = _cards[key]
 		var seed_value := absi(hash(key))
+		var stray := Vector2(float(seed_value % 9) - 4.0, float(seed_value / 9 % 7) - 3.0)
 		b.size = CARD
 		b.pivot_offset = CARD * 0.5
-		b.position = Vector2(left + (i % COLUMNS) * step.x + float(seed_value % 9) - 4.0, 20.0 + (i / COLUMNS) * step.y + float(seed_value / 9 % 7) - 3.0)
+		b.scale = Vector2.ONE * _fit
+		b.position = first + Vector2(i % COLUMNS, i / COLUMNS) * step + stray * _fit - CARD * 0.5
 		b.rotation = (float(seed_value % 11) - 5.0) * 0.0035
 		i += 1
 	_board.queue_redraw()
@@ -218,13 +230,16 @@ func _card(key: String) -> Button:
 	for l: Label in [t, s]:
 		l.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0))
 		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	if key == CaseFiles.DEDUCTION + _new:
-		b.scale = Vector2.ONE * 1.35
-		b.modulate.a = 0.0
-		var tw := b.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_parallel()
-		tw.tween_property(b, "scale", Vector2.ONE, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tw.tween_property(b, "modulate:a", 1.0, 0.2)
 	return b
+
+
+## A conclusão que acabou de sair chega ao mural.
+func _pin_up(b: Button) -> void:
+	b.scale = Vector2.ONE * _fit * 1.35
+	b.modulate.a = 0.0
+	var tw := b.create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS).set_parallel()
+	tw.tween_property(b, "scale", Vector2.ONE * _fit, 0.35).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(b, "modulate:a", 1.0, 0.2)
 
 
 func _style_card(b: Button, col: Color, on: bool) -> void:
@@ -320,7 +335,7 @@ func _draw_board() -> void:
 ## Alfinete de uma ficha, no mural.
 func _pin(key: String) -> Vector2:
 	var b: Button = _cards[key]
-	return b.position + CARD * 0.5 + Vector2(0, 9.0 - CARD.y * 0.5).rotated(b.rotation)
+	return b.position + CARD * 0.5 + Vector2(0, (9.0 - CARD.y * 0.5) * _fit).rotated(b.rotation)
 
 
 func _draw_strings() -> void:

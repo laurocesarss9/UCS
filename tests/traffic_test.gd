@@ -6,11 +6,25 @@ extends "res://tests/game_test.gd"
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/traffic_test.tscn [-- _fluxo minutos=3 carros=54 vezes=5 semente=100 ...]
 
 const CASES := ["_sinais", "_fluxo", "_porto", "_andares", "_madrugada", "_travessia", "_na_frente", "_quase", "_batida", "_fuga", "_a_caminho",
-	"_imprudente", "_sirene", "_estreita", "_cruzamento", "_fila", "_apertado", "_ziper", "_tiro", "_atropelado"]
+	"_imprudente", "_sirene", "_estreita", "_cruzamento", "_vez_do_onibus", "_fila", "_apertado", "_ziper", "_tiro", "_atropelado"]
 const STEP := 1.0 / 60.0
 
 var traffic: Traffic
 var minutes := 3.0
+
+
+## Um ônibus de linha: o caminho dele é aquele, por mais que demore.
+class Itinerary extends RoadTrip:
+	var turn: RoadNetwork.Lane
+
+	func _init(t: RoadNetwork.Lane) -> void:
+		turn = t
+
+	func turn_at(l: RoadNetwork.Lane) -> RoadNetwork.Lane:
+		return turn if l == turn.prev[0] else null
+
+	func may_use(_l: RoadNetwork.Lane) -> bool:
+		return true
 
 
 ## O que se vê de fora durante a simulação.
@@ -698,6 +712,84 @@ func _follow(car: Vehicle, o: TrafficCar, gap: float) -> void:
 	var want := clampf((d - gap) * 0.8, 0.0, 9.0)
 	session.driving.autopilot = {"accel": clampf((want - car.speed) * 0.6, -1.0, 0.7) if want > 0.3 or car.speed > 0.4 else 0.0,
 		"steer": 0.0, "handbrake": want < 0.3 and car.speed < 0.5}
+
+
+## Um ônibus no sinal e, na faixa ao lado, carros pequenos que entram na mesma rua, onde a fila anda aos poucos: eles cabem
+## antes dele, mas a vez é de quem chegou primeiro. Sem isso o ônibus nunca sai do lugar, nem quem está atrás.
+func _vez_do_onibus() -> void:
+	var a: RoadNetwork.Lane = null            # a conversão do ônibus...
+	var b: RoadNetwork.Lane = null            # ... e a dos outros, para a mesma faixa
+	for j in traffic.net.junctions:
+		for t in j.turns:
+			for o in j.turns:
+				if j.lights and t != o and t.next[0] == o.next[0] and t.group == o.group and o.prev[0] in [t.prev[0].left, t.prev[0].right] \
+						and t.next[0].length > 40.0 and t.prev[0].length > 50.0 \
+						and (a == null or j.center.distance_to(AVENUE) < a.junction.center.distance_to(AVENUE)):
+					a = t
+					b = o
+	if not _check(a != null, "nenhum cruzamento serve para o teste"):
+		return
+	traffic.enabled = false
+	traffic.restart()
+	player.teleport(Curb.sidewalk(world.layout, b.prev[0], b.prev[0].length - 20.0, true) + Vector3(0, 0.1, 0), 0.0)
+	await _seconds(0.3)
+	traffic.restart()
+	traffic.set_physics_process(false)
+	var green := 0.0
+	while traffic.plan.aspect(a.junction, a.group) != SignalPlan.Aspect.GREEN or traffic.plan.since(a.junction, a.group) < 4.0:
+		green += 0.5
+		traffic.plan.time = green
+	var from: RoadNetwork.Lane = a.prev[0]
+	var beside: RoadNetwork.Lane = b.prev[0]
+	var out: RoadNetwork.Lane = a.next[0]
+	var room := 8.0                           # do começo da rua até a fila: cabe um carro, não um ônibus
+	var plug := traffic.spawn("hatch", out, room + 3.0)
+	var bus := traffic.spawn("onibus", from, from.length - 8.0, Itinerary.new(a))
+	if not _check(plug != null and bus != null, "não surgiram os carros"):
+		_free_traffic()
+		return
+	traffic.shift(bus, from.length - bus.half.y - 0.6)
+	bus.v = 0.0
+	bus.settle()
+	var row := _line_up(beside, b, beside.length - 0.6, 6)
+	_line_up(from, a, bus.s - bus.half.y - TrafficCar.GAP, 5)
+	_check(row.size() == 6, "só %d carros na faixa ao lado" % row.size())
+	var t := 0.0
+	while t < 60.0 and bus.lane == from:
+		traffic.plan.time = green                 # sempre verde: quem segura é só a fila, que anda um carro a cada 9 s
+		room += 0.7 * STEP
+		plug.v = 0.7
+		plug.a = 0.0
+		traffic.shift(plug, room + plug.half.y)
+		traffic.advance(STEP, 12.0)
+		t += STEP
+	var passed := row.filter(func(c: TrafficCar) -> bool: return c.lane != beside).size()
+	print("  o ônibus esperou %.0f s; %d dos %d carros pequenos entraram antes" % [t, passed, row.size()])
+	_check(bus.lane != from and t < 40.0, "o ônibus saiu do lugar só depois de %.0f s: %d carros pequenos passaram na frente" % [t, passed])
+	_free_traffic()
+
+
+## Uma fila de carros pequenos parados em `l`, o primeiro com a frente a `s` metros do começo dela, todos para a conversão `t`.
+func _line_up(l: RoadNetwork.Lane, t: RoadNetwork.Lane, s: float, n: int) -> Array[TrafficCar]:
+	var out: Array[TrafficCar] = []
+	for i in n:
+		var c := traffic.spawn("hatch", l, 6.0)          # nasce lá atrás e vem para o lugar
+		if c == null:
+			break
+		c.habit = Motorist.Habit.NONE
+		c.v = 0.0
+		traffic.shift(c, s - c.half.y - i * (c.half.y * 2.0 + TrafficCar.GAP))
+		c.route.assign([t, t.next[0]])
+		traffic.extend(c)
+		c.settle()
+		out.append(c)
+	return out
+
+
+func _free_traffic() -> void:
+	traffic.set_physics_process(true)
+	traffic.enabled = true
+	traffic.restart()
 
 
 ## Fila parada no vermelho com a sirene atrás: os da frente passam um pouco da linha e todos abrem o corredor,

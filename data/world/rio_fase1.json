@@ -78,7 +78,7 @@
   ],
 
   "special_blocks": [
-    {"id": "base_carcara", "at": [-245, -195], "type": "base", "name": "Base do Grupamento Carcará"},
+    {"id": "base_carcara", "at": [-245, -195], "type": "base", "name": "Base do Grupamento Carcará", "plan": "res://data/world/base_carcara.json"},
     {"id": "praca_rosario", "at": [-335, -280], "type": "praca", "name": "Largo do Rosário", "church": "Igreja do Rosário"},
     {"id": "largo_arcos", "at": [-60, -440], "type": "praca_small", "name": "Largo dos Arcos"},
     {"id": "patio_alfandega", "at": [-515, -510], "type": "patio", "name": "Pátio da Boa Maré", "plan": "res://data/world/patio_alfandega.json"}
@@ -187,6 +187,8 @@
       "barks": ["Eu sei o que eu fiz."]},
     {"id": "npc_duarte", "character": "duarte", "pos": [-258.8, -204.6], "face": [-252, -205], "pose": "idle", "hidden": true,
       "barks": ["O relatório não se escreve sozinho, soldado.", "Procedimento é o que sobra quando a sorte acaba."]},
+    {"id": "npc_aguiar", "character": "aguiar", "pos": [-222, -211.2], "yaw": 180, "pose": "idle", "hidden": true,
+      "barks": ["Tudo que entra aqui tem etiqueta, filho. Até eu.", "Chave se pede com bom-dia. Se devolve com tanque cheio."]},
     {"id": "npc_cida", "character": "cida", "pos": [-485.9, -486.2], "face": [-485.9, -480], "pose": "idle",
       "barks": ["Café coado agora, ó!", "Bolo de fubá, moço? É o último pedaço.", "Nessa esquina eu conheço até o passo do povo."]},
     {"id": "npc_wesley", "character": "wesley", "pos": [-540.0, -524.6], "face": [-540.0, -527], "pose": "search", "hidden": true,

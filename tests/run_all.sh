@@ -23,6 +23,7 @@
 #                   gente que sai da frente, atropelamento com e sem socorro, carro parado na calçada
 #      transito_*   sinais, motoristas que não batem nem furam o vermelho, pedestre que espera a vez;
 #                   batida com e sem fuga, corredor para a sirene, tiro por perto, Ventura na frente;
+#                   quem chegou primeiro ao cruzamento passa primeiro, mesmo sendo um ônibus;
 #                   preso atrás de uma batida: recua, vira tudo, pede passagem na outra faixa
 #      onibus_*     as linhas, os pontos, parada com portas abertas, quem sobe e desce, batida com passageiros
 #      parada_*     mandar um carro encostar: quem Ventura vê errar, onde o carro para (até no túnel e no elevado), a
@@ -47,7 +48,8 @@
 #      capitulo_*   Capítulo 1: operação nos três planos, queda, desistência, jogo salvo, rejogar
 #   4. joga o Prólogo inteiro com o bot, nos três desfechos, investigando ou não, e termina um que
 #      foi salvo na 0.1.0
-#   5. joga o Capítulo 1 inteiro com o bot, com planos diferentes, investigando ou não
+#   5. joga as duas partes do Capítulo 1 inteiras com o bot, com planos diferentes, investigando ou não: na segunda, de
+#      viatura até o Porto Novo, a vigia, a operação com a prensa ligada, a perseguição e o cais, por cada escolha
 #   6. no plantão, o bot assume a viatura, atravessa a cidade, para um carro furtado e entrega quem dirigia na delegacia
 #
 # Uso: tests/run_all.sh
@@ -99,6 +101,7 @@ passo importar           "$GODOT" --headless --path . --import
 passo compilar_scripts   "$GODOT" --headless --path . res://tools/check_scripts.tscn
 
 # os mais demorados primeiro, para o fim não esperar um só
+robo  bot_cap1b_inteiro      --missao=m02_dois_pesos --plano=portao
 teste confronto_reacoes      combat _stun _breaks_free _worsen _pickup _walk_away _street _no_reason
 teste chamados_assalto       calls assalto
 teste capitulo_operacao      chapter _doors _story _talked _silent
@@ -106,7 +109,7 @@ teste chamados_ajuda         calls mal_subito ronda promessa
 teste veiculos_passeio       vehicle _malha _passeio _tunel
 teste veiculos_uso           vehicle _entrar _descer _tamanhos _batida _estacionados _empurrao _interrompido _salvar
 teste veiculos_gente         vehicle _desvio _contorno _socorro _fuga _assalto _rota
-teste transito_reacao        traffic _quase _batida _fuga _a_caminho _imprudente _sirene _estreita _cruzamento _fila _apertado _ziper _tiro _atropelado
+teste transito_reacao        traffic _quase _batida _fuga _a_caminho _imprudente _sirene _estreita _cruzamento _vez_do_onibus _fila _apertado _ziper _tiro _atropelado
 teste transito_fluxo         traffic _sinais _fluxo _madrugada _travessia _na_frente
 teste transito_porto         traffic _porto _andares
 teste onibus_linhas          bus _mapa _volta _contorno _agenda
@@ -167,6 +170,9 @@ robo  bot_plantao            --missao=plantao
 robo  bot_cap1_cerco         --missao=m01_boa_mare --plano=cerco
 robo  bot_cap1_silencio      --missao=m01_boa_mare --plano=silencio --carimbo=major --cida=nao --analise=nao
 robo  bot_cap1_frente        --missao=m01_boa_mare --plano=frente --carimbo=guardado
+robo  bot_cap1b_lateral      --missao=m02_dois_pesos --desde=plano --plano=lateral --carimbo=guardado --entrega=sozinho --folha=guardada --analise=nao --cida=nao
+robo  bot_cap1b_feira        --missao=m02_dois_pesos --desde=plano --plano=feira --carimbo=relatorio --entrega=sem_algema --folha=entregue
+robo  bot_cap1b_nega         --missao=m02_dois_pesos --carimbo=guardado --recibo=nega --ate=viagem
 wait
 # este corre em tempo real e sozinho, como num computador de verdade
 passo bot_conduzido          "$GODOT" --headless --path . -- --bot --desfecho=conduzido

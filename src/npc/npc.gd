@@ -25,6 +25,7 @@ var character_key := "pedestre"
 var display_name := ""
 var mode := Mode.STORY
 var barks: Array[String] = []
+var _remarks: Array = []         # frases de um personagem da história: "texto" ou ["texto", condição] (só depois de algo acontecer)
 var district := ""
 var rig: HumanoidRig
 var interactable: Interactable
@@ -98,8 +99,7 @@ func setup_story(def: Dictionary) -> void:
 	name = npc_id
 	character_key = str(def.get("character", "pedestre"))
 	display_name = DialogueManager.speaker_name(character_key)
-	for b: Variant in def.get("barks", []):
-		barks.append(str(b))
+	_remarks = def.get("barks", [])
 	home_pose = str(def.get("pose", "idle"))
 	_init_body(Appearance.for_character(character_key))
 	rig.pose = home_pose
@@ -174,6 +174,12 @@ func set_pose(p: String) -> void:
 func set_present(on: bool) -> void:
 	visible = on
 	collision_layer = 4 if on else 0
+
+
+## O mesmo, mas só quando ninguém está olhando.
+func set_present_unseen(on: bool) -> void:
+	if visible != on and _is_hidden():
+		set_present(on)
 
 
 ## Caminha pelos pontos; ao chegar adota a pose/direção dadas.
@@ -587,6 +593,8 @@ func _add_company(dialogue: String, parts: Dictionary) -> void:
 
 
 func say_bark(listener: Node3D = null) -> void:
+	if not _remarks.is_empty():
+		barks.assign(_remarks_now())
 	if barks.is_empty() or _bark_cooldown > 0.0:
 		return
 	_bark_cooldown = 2.5
@@ -596,6 +604,14 @@ func say_bark(listener: Node3D = null) -> void:
 	if listener != null:
 		face_point(listener.global_position)
 		rig.look_target = listener.global_position + Vector3(0, 1.6, 0)
+
+
+## O que ele tem a dizer agora: o que depende do que já aconteceu toma o lugar das frases de sempre.
+func _remarks_now() -> Array:
+	var due := _remarks.filter(func(b: Variant) -> bool: return b is Array and Util.check_condition(b[1], GameState.flags))
+	if not due.is_empty():
+		return due.map(func(b: Array) -> String: return str(b[0]))
+	return _remarks.filter(func(b: Variant) -> bool: return b is String)
 
 
 ## Diz uma frase dada (legenda com "Morador", "Pedestre" ou o nome, se já souber).

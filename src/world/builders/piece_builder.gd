@@ -16,7 +16,7 @@ const FEET := {
 	"quarter_pipe": Vector2(5.0, 2.6), "funbox": Vector2(2.6, 6.0), "gym": Vector2(1.6, 1.4), "game_table": Vector2(1.9, 1.9),
 	"samba_table": Vector2(5.2, 3.0), "bush": Vector2(1.4, 1.4), "planter": Vector2(2.4, 1.0), "float": Vector2(6.0, 13.0),
 	"press": Vector2(3.2, 5.4), "conveyor": Vector2(2.2, 18.0), "car_lift": Vector2(3.4, 4.6), "board": Vector2(1.6, 0.3), "obelisk": Vector2(2.6, 2.6),
-	"module": Vector2(6.06, 2.44),
+	"module": Vector2(6.06, 2.44), "gatehouse": Vector2(2.0, 1.8),
 }
 const UNMAPPED := ["track", "bollard", "fence", "bush", "goal", "gym", "game_table", "board", "ladder", "fender", "lines", "entry"]
 ## Peças que não barram o caminho de quem anda.
@@ -97,6 +97,8 @@ static func near(b: CellBatcher, it: Dictionary) -> void:
 			SquareProps.module(b, xf, col)
 		"entry":
 			SquareProps.entry(b, xf, foot(it), float(it.get("height", 3.2)), col, String(it.get("text", "")))
+		"gatehouse":
+			PortProps.gatehouse(b, xf, col)
 		"press":
 			PortProps.press(b, xf, col, it.has("line"))
 		"conveyor":

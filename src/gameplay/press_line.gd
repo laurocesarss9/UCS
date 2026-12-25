@@ -223,7 +223,7 @@ func _physics_process(delta: float) -> void:
 		_knock(delta)
 	if phase == Phase.HALT:
 		_set_lid(move_toward(_lid_amount(), 1.0, delta * 0.45))
-		_boot.rotation.x = move_toward(_boot.rotation.x, BOOT_OPEN * _boot_open, delta * 3.2)
+		_boot.rotation.x = move_toward(_boot.rotation.x, BOOT_OPEN * _boot_open, delta * 2.0)
 		var out := last.position.z > FIRST
 		if out and _lid_amount() > 0.85:
 			_put(last, maxf(FIRST, last.position.z - BACK * delta))

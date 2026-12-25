@@ -95,7 +95,9 @@ func _turnos() -> void:
 
 func _feira() -> void:
 	var stalls := _posts("praca_elevado_3", "feirante")
-	_check(stalls.size() == 12, "%d barracas com posto" % stalls.size())
+	_check(stalls.size() == 11, "%d barracas com posto" % stalls.size())
+	var marlene := session.entities.npc("npc_marlene")             # a décima segunda barraca é dela
+	_check(marlene.visible, "de dia, a barraca da Marlene está sem ela")
 	await _stand(FAIR, Vector3(750, 0, -510), 10.0)
 	var first := _manned()
 	var there := stalls.filter(func(i: int) -> bool: return first.has(i))
@@ -125,7 +127,9 @@ func _feira() -> void:
 		var off: float = (second[i].npc as NPC).global_position.distance_to(world.layout.work_posts[i].pos)
 		_check(off < 0.4, "quem entrou no segundo turno ficou a %.1f m do posto" % off)
 	await _stand(FAIR, Vector3(750, 0, -510), 3.0, "limpo", 4.0)
-	_check(_manned().is_empty(), "gente na feira às 3 h")
+	_check(_manned().is_empty() and not marlene.visible, "gente na feira às 3 h")
+	await _stand(FAIR, Vector3(750, 0, -510), 10.0, "limpo", 2.0)
+	_check(marlene.visible, "de manhã, a Marlene não voltou")
 
 
 func _carga() -> void:

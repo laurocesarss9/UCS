@@ -99,6 +99,8 @@ static func check_condition(cond: Variant, flags: Dictionary) -> bool:
 		var v: Variant = flags.get(cond["flag"], null)
 		if cond.has("equals"):
 			return v != null and str(v) == str(cond["equals"])
+		if cond.has("differs"):
+			return v == null or str(v) != str(cond["differs"])
 		return truthy(v)
 	if cond.has("not_flag"):
 		return not truthy(flags.get(cond["not_flag"], null))

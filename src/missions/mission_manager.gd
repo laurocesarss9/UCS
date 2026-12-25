@@ -5,7 +5,8 @@ extends Node
 ## Cada objetivo pode ter: "requires" (condição por flags), "on_start"/"on_complete"
 ## (listas de ações), "npc_dialogues" (conversas opcionais: {dialogue, evidence, if, then: [ações]}),
 ## "checkpoint" (autosave).
-## Ações de estado são resolvidas aqui; ações de mundo vão para EventBus.mission_action.
+## Ações de estado são resolvidas aqui; ações de mundo vão para EventBus.mission_action. Com "ao_continuar", a ação só
+## vale ao abrir um jogo salvo: refaz o que a cinemática pulada teria feito (onde Ventura está, quem está com ele).
 ##
 ## "confront" entrega o objetivo a uma operação (StoryFight, data/police/operacoes.json): ela diz o que
 ## a HUD pede a cada momento (set_hint) e avisa o fim. Se Ventura cair, a missão roda "on_retry", leva o
@@ -442,6 +443,8 @@ func _on_chase_finished(chase_id: String, _outcome: String) -> void:
 func _run_actions(actions: Array) -> void:
 	for a: Dictionary in actions:
 		if a.has("if") and not Util.check_condition(a["if"], GameState.flags):
+			continue
+		if a.get("ao_continuar", false) and not _loading:
 			continue
 		var kind := str(a.get("action", ""))
 		match kind:

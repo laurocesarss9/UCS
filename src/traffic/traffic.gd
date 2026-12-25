@@ -133,6 +133,7 @@ func restart() -> void:
 	_blocked.clear()
 	_warm = WARM
 	_lanes_at = Vector3.INF
+	_look()                                   # o que está parado em volta mudou junto
 
 
 # ------------------------------------------------------------------ ciclo
@@ -570,9 +571,11 @@ func claim(c: TrafficCar, t: Lane, d: float) -> bool:
 		var pushed := (o.is_pushed() or o.is_urgent()) and c.can_stop(d, 4.0)
 		if way == null or way.junction != j or signed and not pushed and plan.aspect(j, way.group) != SignalPlan.Aspect.GREEN:
 			continue                          # o sinal fechou para ele: não segura quem está no verde
+		# chegou antes, ou tem uma sirene (nele ou atrás). Indo os dois para a mesma faixa, a vez é dele mesmo sem caber
+		# ainda: senão um ônibus nunca entra, porque os carros menores cabem antes
 		if (pushed or o.line_t > (10.0 if signed else 0.3)) and _clash(c, t, o, way) \
-				and (o.is_urgent() or _room_beyond(o, way, box)):
-			return false                      # chegou antes, ou tem uma sirene (nele ou atrás)
+				and (o.is_urgent() or way.next[0] == t.next[0] or _room_beyond(o, way, box)):
+			return false
 	box.queue.erase(c)
 	box.claims[c] = t
 	c.claims.append(t)

@@ -32,9 +32,11 @@ static func excerpts(evidence: String) -> Array:
 		return not s.has("se") or Util.check_condition(s.se, GameState.flags))
 
 
-## O que dá para anotar numa evidência: pontos de um objeto ou gravação, trechos de um relato.
-static func points(evidence: String) -> Array:
-	return (exam(evidence).get("pontos", []) as Array) + excerpts(evidence).filter(func(s: Dictionary) -> bool: return s.has("id"))
+## O que dá para anotar numa evidência: pontos de um objeto ou gravação, trechos de um relato. `ever`: contando os trechos
+## que não valem nesta partida.
+static func points(evidence: String, ever: bool = false) -> Array:
+	var told: Array = exam(evidence).get("trechos", []) if ever else excerpts(evidence)
+	return (exam(evidence).get("pontos", []) as Array) + told.filter(func(s: Dictionary) -> bool: return s.has("id"))
 
 
 static func has_note(evidence: String, point: String) -> bool:

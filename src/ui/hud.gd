@@ -286,6 +286,9 @@ func _process(delta: float) -> void:
 		if _evidence_timer <= 0.0:
 			_evidence_card.visible = false
 	_prompt_key.text = InputConfig.interact_glyph()
+	if police.quiet != watch.is_looking():
+		police.quiet = watch.is_looking()
+		_apply_cinematic()
 	if _objective_note.visible:
 		_objective_note.text = "%s · há prova para analisar no caderno" % InputConfig.glyph("mission_log")
 	if _evidence_card.visible:
@@ -437,7 +440,7 @@ func _on_letterbox(on: bool) -> void:
 
 func _apply_cinematic() -> void:
 	_objective_box.visible = _objective_wanted and not _cinematic
-	_prompt_box.visible = _prompt_wanted and not _cinematic
+	_prompt_box.visible = _prompt_wanted and not _cinematic and not police.quiet
 	_top_right.visible = not _cinematic
 	_left_bottom.visible = not _cinematic
 	_district_box.visible = not _cinematic

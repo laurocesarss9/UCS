@@ -233,7 +233,7 @@ func _check_analysis() -> void:
 		var e: Dictionary = data.exames[ev]
 		_expect(in_case.has(ev), "exame de '%s', que não é de caso nenhum" % ev)
 		var ids: Array[String] = []
-		for p: Dictionary in CaseFiles.points(ev):
+		for p: Dictionary in CaseFiles.points(ev, true):
 			var where := "%s:%s" % [ev, p.id]
 			_expect(not ids.has(str(p.id)), "%s: detalhe repetido" % where)
 			ids.append(str(p.id))
@@ -257,6 +257,7 @@ func _check_analysis() -> void:
 				_expect(str(e.get("quem", "")) != "" and str(e.get("onde", "")) != "", "%s: relato sem quem ou onde" % ev)
 				for s: Dictionary in e.trechos:
 					_expect(str(s.get("fala", "")) != "" and (s.has("id") or str(s.get("comentario", "")) != ""), "%s: trecho sem fala ou sem o que dizer dela" % ev)
+					_check_condition_flags(s.get("se"), ev)
 			_:
 				_expect(false, "%s: tipo de exame desconhecido '%s'" % [ev, e.get("tipo", "")])
 	var read := _flags_read()
@@ -277,7 +278,7 @@ func _check_analysis() -> void:
 			else:
 				var ev := k.get_slice(":", 0)
 				_expect(in_case.get(ev, "") == q.caso, "pergunta '%s': '%s' não é deste caso" % [q.id, k])
-				_expect(not k.contains(":") or CaseFiles.points(ev).any(func(p: Dictionary) -> bool: return p.id == k.get_slice(":", 1)), "pergunta '%s': '%s' não existe" % [q.id, k])
+				_expect(not k.contains(":") or CaseFiles.points(ev, true).any(func(p: Dictionary) -> bool: return p.id == k.get_slice(":", 1)), "pergunta '%s': '%s' não existe" % [q.id, k])
 	_expect((data.erros as Array).size() >= 2, "faltam comentários para quando a ligação não encaixa")
 
 
@@ -629,6 +630,12 @@ func _check_layout(layout: CityLayout) -> void:
 		ids[id] = true
 		_expect(DialogueManager.characters.has(str(def.get("character", ""))), "NPC '%s' usa personagem inexistente '%s'" % [id, def.get("character", "")])
 		_expect(WorldRegistry.get_entity(id) != null, "NPC '%s' não foi criado no mundo" % id)
+		var hours: Array = def.get("hours", [0, 24])
+		_expect(hours.size() == 2 and float(hours[0]) >= 0.0 and float(hours[0]) < float(hours[1]) and float(hours[1]) <= 24.0, "NPC '%s': horário %s" % [id, hours])
+		var says: Array = def.get("barks", [])
+		_check_lines(says.map(func(b: Variant) -> String: return str(b[0]) if b is Array else str(b)), "falas de '%s'" % id)
+		for b: Variant in says:
+			_check_condition_flags(b[1] if b is Array else null, "falas de '%s'" % id)
 	for ev: Dictionary in layout.evidence:
 		var item := str(ev.get("id", ""))
 		_expect(GameState.items_db.has(item), "evidência do mapa '%s' não existe em items.json" % item)
@@ -762,15 +769,22 @@ func _check_actions(actions: Array, where: String) -> void:
 			"chase":
 				_expect(str(a.get("id", "")) in _story_chases(), "%s: perseguição inexistente '%s'" % [where, a.get("id", "")])
 			"prensa":
-				_expect(WorldRegistry.get_entity(str(a.get("id", ""))) is PressLine and str(a.get("modo", "")) in ["tampa", "fila", "parada", "nova"],
+				_expect(WorldRegistry.get_entity(str(a.get("id", ""))) is PressLine and str(a.get("modo", "")) in ["tampa", "fila", "parada", "abrir", "nova"],
 					"%s: máquina ou modo inexistente (%s, %s)" % [where, a.get("id", ""), a.get("modo", "")])
+				_expect(not a.has("quem") or WorldRegistry.get_entity(str(a.quem)) is NPC, "%s: '%s' não é ninguém" % [where, a.get("quem", "")])
 			"teleport_player":
 				_expect(a.has("pos") or WorldRegistry.has_target(str(a.get("target", ""))), "%s: teletransporte para lugar inexistente '%s'" % [where, a.get("target", "")])
+				_check_ground(a, where)
 			"partner":
 				_expect(not a.has("id") or WorldRegistry.get_entity(str(a.id)) is NPC, "%s: parceiro inexistente '%s'" % [where, a.get("id", "")])
 			"conversa":
 				_expect(not a.has("id") or _trip_talks().has(str(a.id)), "%s: conversa inexistente '%s'" % [where, a.get("id", "")])
 			"npc", "door", "siren", "vehicle":
+				_check_ground(a, where)
+				for k: String in ["pose", "arrive_pose"]:
+					_expect(str(a.get(k, "idle")) in ["", "idle"] + HumanoidRig.UPPER_POSES + HumanoidRig.FULL_POSES, "%s: pose desconhecida '%s'" % [where, a.get(k, "")])
+				for k: String in ["leva", "solta"]:
+					_expect(not a.has(k) or str(a[k]) in HandProp.HELD + HandProp.LOADS, "%s: objeto desconhecido '%s'" % [where, a.get(k, "")])
 				_expect(not a.has("mood") or str(a.mood) == "" or FaceRig.has_mood(str(a.mood)), "%s: expressão inexistente '%s'" % [where, a.get("mood", "")])
 				_expect(WorldRegistry.get_entity(str(a.get("id", ""))) != null, "%s: '%s' cita entidade inexistente '%s'" % [where, kind, a.get("id", "")])
 			"play_cinematic":
@@ -787,6 +801,15 @@ func _check_actions(actions: Array, where: String) -> void:
 				_expect(GameState.items_db.has(str(a.get("id", ""))), "%s: item inexistente '%s'" % [where, a.get("id", "")])
 
 
+## Lugares de uma ação: [x, z], ou ao lado de alguém que existe ({"entity", "offset"}).
+func _check_ground(a: Dictionary, where: String) -> void:
+	for v: Variant in [a.get("place"), a.get("pos"), a.get("face")] + a.get("walk", []):
+		if v is Array:
+			_expect((v as Array).size() == 2, "%s: lugar no chão deve ter 2 números %s" % [where, str(v)])
+		elif v is Dictionary:
+			_check_point(v, where)
+
+
 # ------------------------------------------------------------------ cinemáticas
 func _check_cinematics() -> void:
 	for cid: String in cinematics.keys():
@@ -797,6 +820,8 @@ func _check_cinematics() -> void:
 			var s: Dictionary = shots[i]
 			var where := "%s[plano %d]" % [cid, i]
 			_expect(float(s.get("duration", 0.0)) > 0.0, "%s: plano sem duração" % where)
+			_check_condition_flags(s.get("if"), where)
+			_expect(not (s.get("actions", []) as Array).any(func(a: Dictionary) -> bool: return a.has("ao_continuar")), "%s: 'ao_continuar' só vale em missão" % where)
 			for key: String in ["from", "to", "look", "look_to"]:
 				if s.has(key):
 					_check_point(s[key], "%s.%s" % [where, key])
@@ -1163,6 +1188,8 @@ func _check_operations(layout: CityLayout) -> void:
 				_check_spot(yard, plan.lugares[k], "%s/%s, %s" % [where, v, k])
 			for n: String in (plan.get("civis", {}) as Dictionary):
 				_expect(WorldRegistry.get_entity(n) is NPC, "%s/%s: personagem inexistente '%s'" % [where, v, n])
+			for n: String in (plan.get("correm", {}) as Dictionary):
+				_expect(plan.get("civis", {}).has(n) and (plan.correm[n].por as Array).size() >= 2, "%s/%s: corre alguém que não está ali, ou para lugar nenhum ('%s')" % [where, v, n])
 			var cue: Dictionary = plan.get("anuncio", {})
 			if not cue.is_empty():
 				_check_lines([cue.fala, cue.resposta], "%s/%s" % [where, v])
@@ -1170,6 +1197,27 @@ func _check_operations(layout: CityLayout) -> void:
 				_expect(not cue.has("abre") or str(cue.abre) in o.portas, "%s/%s: abre uma porta que não é da operação" % [where, v])
 		if o.has("perigo"):
 			_check_danger(o, keys, where)
+		_check_doors(id, o)
+
+
+## A porta por onde cada plano manda entrar não pode estar trancada quando a operação começa, a não ser que se abra com o
+## anúncio dele.
+func _check_doors(id: String, o: Dictionary) -> void:
+	for m: String in MissionManager.missions:
+		var def: Dictionary = MissionManager.missions[m]
+		for obj: Dictionary in def.objectives:
+			if str(obj.get("operation", "")) != id:
+				continue
+			for v: String in o.variantes:
+				var plan: Dictionary = o.variantes[v]
+				var door := WorldRegistry.get_entity(str(plan.alvo)) as Door
+				if door == null or str(plan.get("anuncio", {}).get("abre", "")) == str(plan.alvo):
+					continue
+				var locked: bool = door.locked
+				for a: Dictionary in (def.setups[obj.setup].enter as Array) + (obj.get("on_start", []) as Array):
+					if a.action == "door" and a.id == plan.alvo and a.has("locked") and Util.check_condition(a.get("if"), {str(o.variante): v}):
+						locked = a.locked
+				_expect(not locked, "%s, operação '%s': o plano '%s' manda entrar por '%s', que está trancada" % [m, id, v, plan.alvo])
 
 
 ## O que corre por fora de uma operação: a máquina existe, tem o que dizer a cada momento e um jeito de ser parada.

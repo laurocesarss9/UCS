@@ -12,7 +12,7 @@ signal footstep(left: bool)
 
 const BLEND_RATE := 9.0
 const UPPER_POSES := ["arms_crossed", "phone", "hands_up", "cuffed", "resist", "talk", "point", "radio", "umbrella",
-	"halt", "hands_head", "palms", "film", "search", "cuffing", "peek", "grab", "bandage", "carry", "carry_reach", "window", "work", "wristwatch"]
+	"halt", "hands_head", "palms", "film", "search", "cuffing", "peek", "grab", "bandage", "carry", "carry_reach", "window", "work", "wristwatch", "hug"]
 const FULL_POSES := ["sit", "sit_floor", "kneel", "tend", "dance", "tired", "cower", "wounded", "sit_cuffed", "stunned",
 	"drive", "ride", "ride_cuffed"]
 const ARM_LAYERS := ["armed", "aim", "aim_one", "ready_high", "reload"]
@@ -621,6 +621,14 @@ func _pose_target(p: String, breathe: float) -> Dictionary:
 				HumanoidMesh.SPINE: _q(-0.32 + jolt), HumanoidMesh.CHEST: _q(-0.12, jolt), HumanoidMesh.HEAD: _q(-0.2 - jolt),
 				HumanoidMesh.UARM_L: _q(0.55 + jolt, 0.0, 0.08), HumanoidMesh.LARM_L: _q(1.7, 0.0, 0.4),
 				HumanoidMesh.UARM_R: _q(0.55 - jolt, 0.0, -0.08), HumanoidMesh.LARM_R: _q(1.7, 0.0, -0.4),
+			}
+		"hug":
+			# abraçado a quem está à frente (a 0,31 m): um braço por cima do ombro, o outro nas costas; os dois se inclinam
+			# para a própria esquerda, e as cabeças ficam lado a lado
+			return {
+				HumanoidMesh.UARM_L: _q(1.35, 0.0, -0.42), HumanoidMesh.LARM_L: _q(0.0, 0.0, 1.6),
+				HumanoidMesh.UARM_R: _q(0.75, 0.0, 0.45), HumanoidMesh.LARM_R: _q(0.2, 0.0, -1.6),
+				HumanoidMesh.SPINE: _q(-0.05 + breathe, 0.0, 0.09), HumanoidMesh.CHEST: _q(-0.05, 0.0, 0.1), HumanoidMesh.HEAD: _q(-0.15, -0.15, 0.1),
 			}
 		"grab":
 			# segura pelo ombro: um braço esticado, o outro meio dobrado

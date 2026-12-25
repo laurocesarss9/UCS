@@ -24,12 +24,16 @@ Sgt. Pacheco é *"Tático é quem resolve sem precisar dar um tiro."*
 | **Seu Nonato** | jornaleiro da Rua das Amendoeiras há 38 anos; conhece todo mundo |
 | **Dona Conceição** | presidente da Associação de Moradores do Sabiá, professora aposentada |
 | **Diego Santos** | 19 anos, ex-aluno do Projeto Sabiá Social; a mãe, Dona Lúcia, tem diabetes |
-| **Galego** | dono de um ferro-velho no Porto Novo; só um nome por enquanto |
+| **Galego** (Baltasar Nogueira) | dono de um ferro-velho no Porto Novo, sessenta e um anos; cortês, nunca levanta a voz e oferece café a quem vem prendê-lo. Pesa gente num livro, e é pesado pela Firma |
 | **Bira** (Ubirajara Monteiro) | encarregado do pátio da Boa Maré; orgulhoso, cansado, pai de uma menina que ele busca na escola |
 | **Nando, Tito e Léo** | seguranças contratados e o olheiro do pátio; ninguém ali é chefe de nada |
 | **Wesley** | diarista da Boa Maré, estuda à noite e tem prova no dia da operação |
 | **Jô** | diarista da Boa Maré; viu os caminhões e lembra de tudo |
 | **Dona Cida** | vende café na esquina do pátio há onze anos; sabe quem entra, quem sai e por quê |
+| **Subtenente Osvaldo Aguiar** | cuida do depósito de apreensões da base; compadre de Pacheco e padrinho da filha dele, canhoto, de prancheta sempre na mão |
+| **Dona Marlene** | vende pastel na Feira do Elevado, na frente do portão do Galego; trabalha em feira desde os doze anos |
+| **Cauê** | filho dela, 19 anos, aprendiz no ferro-velho há dois meses; leu no livro da balança uma coisa que não era para ele |
+| **Nilo, Célio, Ítalo e Dirceu** | quem toca a prensa e gosta do menino, dois que só vigiam, e o porteiro que escreve os recados. Nenhum deles sabe que há alguém na fila da prensa |
 | **Telma** | escrivã da Delegacia Distrital, dezenove anos de balcão; escreve o que ouve, e pergunta quando não acredita |
 | **Cássio** | inspetor da delegacia; recebe quem fica sob custódia e lembra do nome de cada um |
 | **Rute** | chefia a emergência do Hospital Municipal do Porto há trinta anos; seca, engraçada e difícil de enganar |
@@ -52,8 +56,12 @@ Sgt. Pacheco é *"Tático é quem resolve sem precisar dar um tiro."*
 - **Expressões**: a atuação também está nos dados. Cada fala pode mudar o rosto de quem está em cena
   (`moods`), inclusive o de quem só escuta. As falas que decidem a cena pedem plano fechado
   (`"shot": "close"`): são poucas, e por isso pesam.
-- **Dublagem**: as 81 falas do Prólogo e as 113 do Capítulo 1 têm chave de voz (`vo`), prontas para
-  gravação em PT-BR.
+- **O que se vê também conta**: numa vigia, o jogador observa de longe, na hora em que as coisas acontecem.
+  O que ele viu, ou deixou de ver, volta nas conversas e no caderno.
+- **Falhar não trava a história**: quem cai numa operação tenta de novo, e quem perde um carro de vista
+  encontra a pessoa por outro caminho. O que mudou fica dito por alguém.
+- **Dublagem**: as 81 falas do Prólogo e as 316 do Capítulo 1 (113 na parte 1, 203 na parte 2) têm chave
+  de voz (`vo`), prontas para gravação em PT-BR.
 
 ## 4. Prólogo — Primeiro Plantão (jogável)
 
@@ -161,7 +169,67 @@ O que cada um faz depois do fim (preso, ferido, fugiu) fica gravado por pessoa (
 | Para onde ia a carga? | o giz "22H" + a última linha do caderno | Ventura conta à Major antes que ela conte a ele |
 | O que essas respostas têm em comum? | duas conclusões entre si | quem mostrou o carimbo diz em voz alta: é gente nossa. E a Major explica por que não escreveu nada (`major_sabe_dentro`) |
 
-## 6. O plantão com Pacheco
+## 6. Capítulo 1 — Ferro-Velho, parte 2: Dois Pesos (jogável)
+
+Duração estimada: 25 a 35 minutos. Uma semana depois da Boa Maré, de manhã. O tema é o que se faz com um
+papel, e se a farda pesa igual para todo mundo.
+
+A Major armou uma armadilha com um relógio: contou que haveria uma operação no Porto a três salas da base, e a
+cada uma deu uma hora diferente (ao depósito, dez; ao rádio, onze; à garagem, meio-dia). Falta alguém olhar o
+portão do Galego para ver a que horas o aviso chega. Ventura e Pacheco vão, dizendo que estão de ronda no Centro.
+
+| # | Objetivo | O que acontece |
+|---|---|---|
+| 1 | Fale com a Major Duarte | O começo muda com o destino do carimbo. Quem o guardou ouve a pergunta outra vez |
+| 2 | Pegue a chave no depósito | O Subtenente Aguiar entrega a Carcará 14, pergunta para onde vão, e Pacheco mente para o compadre |
+| 3 | Vá até o Porto Novo | De viatura, pelo Túnel da Pedra. Pacheco fala do que não quer pensar |
+| 4 | Peça um pastel | Dona Marlene: o filho entrou no ferro-velho ontem e não voltou |
+| 5 | Vigie o portão | Da mesa da feira: quem abre, os carros sem placa, o rapaz de camisa amarela, o telefone que toca às nove em ponto, a prensa que começa a andar |
+| 6 | Leia a mensagem do Cauê | "Mãe, tô no porta-malas do carro azul." O carro azul é o último da fila da prensa |
+| 7 | Faça a prensa parar | A operação, por um de três caminhos (abaixo), com a fila andando |
+| 8 | Abra o porta-malas | Cauê, ileso ou com o braço quebrado |
+| 9 | Recolha as provas (3) | O livro da balança, os recibos em branco já assinados, o bloco do telefone. Nilo, Dirceu e o próprio Galego têm o que dizer |
+| 10 | Mostre ao Galego o que achou | A conversa depende do que Ventura ligou no caderno: ele pode contar a Pacheco quem é, ou deixar que o papel conte |
+| 11 | Não perca o carro do Aguiar | Ele chega às dez, vê a viatura e vai embora. Dá para alcançar, perder ou desistir, por causa de quem está na rua |
+| 12 | Praça do Cais | Aguiar olhando a água. Quem o perdeu de vista o encontra ali do mesmo jeito |
+| 13 | Preste contas à Major | Duas perguntas: a mesma medida para os dois? E de quem é o nome na última página? |
+
+### Os três planos
+
+A prensa come um carro a cada quatorze segundos, e só para no botão ao lado dela. Ninguém ali dentro sabe
+do menino: dizer isso em voz alta, no impasse, faz Nilo desligar a máquina com a própria mão.
+
+| Plano | Como começa | O que muda |
+|---|---|---|
+| **Pelo portão, às claras** | Ventura se anuncia, com Pacheco ao lado, e Dirceu abre | a máquina já está andando; o jeito mais rápido de pará-la é falar do menino |
+| **Pela porta da Rua do Farol** | Pacheco espera no portão; Ventura entra sozinho | o barulho cobre os passos, e há mais tempo; mas, quando a máquina para, todo mundo estranha |
+| **Com o café da Dona Marlene** | ela segura dois homens no portão | sobram dois lá dentro. No primeiro grito, ela larga a bandeja e corre para a feira |
+
+Se ninguém age, a prensa chega ao carro azul e emperra: Cauê sai vivo, com o braço quebrado, e isso volta em
+todas as conversas seguintes. Quem cai, ou vai embora, recomeça da feira.
+
+### Escolhas e consequências
+
+| Momento | Opções | Efeito |
+|---|---|---|
+| A Major pergunta do recibo (só quem o guardou) | entregar / negar | `carimbo_entregue` (corporação +2) ou `carimbo_negou` (−4): a Major não diz a que horas foi o aviso, e no fim mostra que sabia |
+| Dona Marlene | prometer / não prometer | `prometeu_marlene`; comunidade +2 ou +1 |
+| O plano | portão / Rua do Farol / café | `plano_porto`; dá para trocar numa nova tentativa |
+| A perseguição | alcançar / perder / desistir | `fuga_aguiar`; no cais, a pasta com quinze anos de cópias está inteira ou pela metade |
+| **Como levar Aguiar** | algemado / sem algema / entra sozinho | `entrega_aguiar`; Pacheco e a Major comparam com o que Ventura fez com Diego, no Prólogo |
+| **A página do Caio** | contar / entregar sem dizer / guardar | `folha_caio`: corporação +3, 0 ou −4. A Major já sabia, e estava esperando |
+
+### O que o caderno revela
+
+| Pergunta | Quem nota e liga | O que muda |
+|---|---|---|
+| De que sala saiu o telefonema? | as três horas da Major + o telefone das nove (visto na vigia ou anotado no bloco) | Ventura diz ao Galego de onde veio o aviso |
+| De quem é a assinatura do carimbo? | a cautela da viatura + os recibos em branco: o mesmo borrão, para o mesmo lado | ele reconhece a mão que lhe deu a chave de manhã |
+| O que o Galego pesa nesse livro? | os nomes na coluna da direita + o que Cauê leu | o Galego fala de igual para igual: "até que enfim alguém que lê" |
+| Por que ligaram a prensa hoje? | a fila da prensa + "esvaziar até as dez" | a pressa era para sumir com as placas |
+| Quem é o amigo do Galego? | duas conclusões entre si | Ventura conta a Pacheco antes que o Galego conte |
+
+## 7. O plantão com Pacheco
 
 No plantão livre não há missão, mas há história: quem patrulha com Ventura é o Sgt. Pacheco, e a conversa vai se fazendo
 no caminho.
@@ -185,19 +253,19 @@ no caminho.
 
 A regra de escrita é a mesma do Prólogo: a primeira impressão nunca basta, e o jogo não diz qual decisão era a certa.
 
-## 7. Capítulos planejados
+## 8. Capítulos planejados
 
 | Capítulo | Título | Resumo |
 |---|---|---|
-| 1 | **Ferro-Velho** (parte 2) | A trilha da Boa Maré chega ao desmanche do Galego, no Porto Novo, e a nomes que não deveriam estar lá. |
-| 2 | **A Firma** | Uma milícia fictícia oferece "segurança" ao comércio da Zona Oeste. Alguém de dentro da corporação está do lado errado. |
+| 2 | **A Firma** | Uma milícia fictícia oferece "segurança" ao comércio da Zona Oeste. Foi para lá que passaram a dívida de Caio. |
 | 3 | **Maré Cheia** | Uma operação mal planejada coloca civis em risco. Ventura precisa escolher entre a ordem e a própria consciência. |
 | 4 | **Asfalto e Morro** | A imprensa expõe a unidade. Reputação, lealdade e a vida de quem Ventura ama entram em jogo. |
 
 As decisões continuam valendo de um capítulo para o outro: quem liberou Diego chega à Major com um
-segredo, e o destino do carimbo decide quem está do lado de Ventura na parte 2.
+segredo, o destino do carimbo muda o começo da parte 2, e a página do livro decide com que confiança
+Ventura começa o Capítulo 2.
 
-## 8. Regras de escrita
+## 9. Regras de escrita
 
 1. **Original sempre.** Nada de personagens, falas, bordões, cenas ou símbolos de obras existentes, nem
    de pessoas, facções, milícias ou unidades reais.

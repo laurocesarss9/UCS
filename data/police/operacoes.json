@@ -1,5 +1,5 @@
 {
-  "_doc": "Operações de missão (objetivo 'confront'), lidas por src/gameplay/story_fight.gd. Pontos [u, v] em metros a partir do centro do pátio (u = leste, v = sul). envolvidos: papel (perfil de confronto.json), ficha escrita e onde cada um fica; variantes: o que muda com o plano escolhido (tensão de quando a polícia se anuncia, o que o parceiro faz, quem está onde); jeitos: argumentos que só esta história tem, com a condição em 'se'; conversas: quem foi preso e ainda tem o que dizer; depois: para onde vai cada pessoa da história quando acaba; abre_depois: portas que o socorro precisa abertas; perigo: o que corre por fora (src/gameplay/story_danger.gd): a máquina, segundos até o primeiro carro entrar e entre um e outro, o jeito de falar que a faz parar e os que passam a valer depois, a flag do resultado (salvo ou ferido), avisos da HUD e falas por momento.",
+  "_doc": "Operações de missão (objetivo 'confront'), lidas por src/gameplay/story_fight.gd. Pontos [u, v] em metros a partir do centro do pátio (u = leste, v = sul). envolvidos: papel (perfil de confronto.json), ficha escrita e onde cada um fica; variantes: o que muda com o plano escolhido (tensão de quando a polícia se anuncia, o que o parceiro faz, quem está onde, quem combinou correr no primeiro grito); jeitos: argumentos que só esta história tem, com a condição em 'se'; conversas: quem foi preso e ainda tem o que dizer; depois: para onde vai cada pessoa da história quando acaba; abre_depois: portas que o socorro precisa abertas; perigo: o que corre por fora (src/gameplay/story_danger.gd): a máquina, segundos até o primeiro carro entrar e entre um e outro, o jeito de falar que a faz parar e os que passam a valer depois, a flag do resultado (salvo ou ferido), avisos da HUD e falas por momento.",
   "boa_mare": {
     "patio": "patio_alfandega", "bairro": "centro", "centro": [0, 0], "meia": [46, 32],
     "acesso": "portao_patio:front", "saidas": ["portao_patio:front", "porta_lateral_patio:front"],
@@ -69,7 +69,7 @@
   "desmanche": {
     "patio": "desmanche", "bairro": "porto", "centro": [0, 0], "meia": [48, 37],
     "acesso": "portao_desmanche:front", "saidas": ["portao_desmanche:front", "porta_desmanche:front"],
-    "lider": "nilo", "flag": "desmanche_como", "variante": "plano_porto", "espera_viatura": 34,
+    "lider": "nilo", "flag": "desmanche_como", "variante": "plano_porto", "espera_viatura": 120,
     "parceiro": {"npc": "npc_pacheco", "nome": "Sgt. Pacheco"},
     "portas": ["portao_desmanche", "porta_desmanche", "porta_escritorio_desmanche"], "abre_depois": ["portao_desmanche"],
     "civis": {},
@@ -152,9 +152,10 @@
         "tensao": 0.55, "nervo": -0.05, "junto": false, "entra": 5.0, "primeiro": 48, "espera": [-21, 35.4], "espera_olhar": [-14, 25],
         "aviso": "Marlene segura dois no portão: entre pela porta da Rua do Farol", "alvo": "porta_desmanche",
         "civis": {"npc_marlene": ""},
+        "correm": {"npc_marlene": {"por": [[-13.6, 29.5], [-12.6, 36.5], [-11.2, 42]], "passo": 3.8}},
         "lugares": {
-          "dirceu": {"posto": [-14.8, 24.6], "olhar": [-13, 25.4], "pose": "idle"},
-          "celio": {"posto": [-11.4, 24.5], "olhar": [-13, 25.4], "pose": "idle", "ronda": []}
+          "dirceu": {"posto": [-14.2, 25.2], "olhar": [-13.4, 23.2], "pose": "idle"},
+          "celio": {"posto": [-11.9, 25.3], "olhar": [-12.8, 23.2], "pose": "idle", "ronda": []}
         }
       }
     }

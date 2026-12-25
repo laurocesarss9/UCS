@@ -84,7 +84,7 @@ das ruas acha o resto, e nas esquinas em que o ônibus vira não fica carro esta
 
 | Ponto | Bairro | Função na Fase 1 |
 |---|---|---|
-| Base do Grupamento Carcará | Centro Velho | início do jogo: muro, portão, guarita, mastros e pátio com viaturas |
+| Base do Grupamento Carcará | Centro Velho | início do jogo: muro, portão, guarita, mastros e pátio com viaturas; ao lado do prédio, o Depósito de Bens Apreendidos |
 | Conecta Cell | Princesa | loja com interior, cena do furto, DVR da câmera |
 | Área da ocorrência | Princesa | investigação: mochila, depoimento do jornaleiro |
 | Entrada do Morro do Sabiá | Princesa / Sabiá | chegada de viatura, pé da escadaria |
@@ -100,11 +100,11 @@ das ruas acha o resto, e nas esquinas em que o ônibus vira não fica carro esta
 | Hospital Municipal do Porto | Porto Novo | pronto-socorro: atende detido ferido e quem precisa de curativo; é onde Ventura acorda se cair por ali |
 | Base Avançada do Porto | Porto Novo | recebe quem é detido no bairro, com vaga de viatura; três viaturas no pátio |
 | Terminal do Porto | Porto Novo | o ponto final da linha 409 |
-| Feira do Elevado, Pista do Elevado | Porto Novo | barracas e trailers; quadra, pista de skate e academia, debaixo da via |
+| Feira do Elevado, Pista do Elevado | Porto Novo | barracas e trailers, entre elas a de pastel da Dona Marlene (das 6h às 20h), de frente para o ferro-velho; quadra, pista de skate e academia, debaixo da via |
 | Largo da Estiva, Mirante da Estiva | Porto Novo | praça com casario, coreto e roda de samba; vista do porto |
 | Praça do Cais, Armazéns do Cais | Porto Novo | o passeio da beira da baía, com guindastes, galpões e pescadores |
 | Barracão da Unidos do Sabiá | Porto Novo | escola de samba o ano inteiro: solda, adereço e ensaio de ala |
-| Ferro-velho do Galego | Porto Novo | o desmanche do Capítulo 1, parte 2 (só aparece no mapa pela missão) |
+| Ferro-velho do Galego | Porto Novo | o desmanche do Capítulo 1, parte 2 (só aparece no mapa pela missão): balança, prensa com esteira, pilhas de carros, escritório no fundo; portão na Rua da Alfândega Nova, em frente à feira, e porta na Rua do Farol |
 
 O mapa da cidade (tecla M) mostra todos com ícones e legenda; o minimapa gira com a câmera.
 
@@ -129,7 +129,7 @@ a 7,6 m do chão, com os dois sentidos separados pela faixa amarela. Ela desce a
 estaciona, não há ponto de ônibus nem acontece chamado; se um carro é mandado encostar ali, para na beirada da faixa da
 direita. Dentro do túnel não chove, o farol acende e o som faz eco.
 
-- **Trabalho com hora marcada.** Estivadores, conferentes, feirantes, soldador, pescador: 38 postos (`posts`), cada um com seus
+- **Trabalho com hora marcada.** Estivadores, conferentes, feirantes, soldador, pescador: 37 postos (`posts`), cada um com seus
   turnos. Um cuida da carga, outro da portaria; com a chuva, quem está a céu aberto sai.
 - **Chamados do lugar.** A fila de caminhões nos armazéns, a descarga na feira, a vez na quadra, a furadeira que some do
   barracão, o ensaio que passa da hora: só acontecem ali e no horário deles. No terminal de contêineres, na base, no pátio da

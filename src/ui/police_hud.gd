@@ -10,6 +10,7 @@ const STATUS_LOW := -132.0
 const STATUS_ABOVE_STICK := -350.0
 
 var director: PoliceDirector
+var quiet := false                    # numa vigia, quem passa na frente não vira assunto (WatchHud.is_looking)
 var touch: TouchControls               # o rótulo do botão de ordem acompanha a situação
 
 var _card: PanelContainer
@@ -292,7 +293,7 @@ func _update_card() -> void:
 	var novice := GameState.service_total("abordagens") < PoliceDirector.HINTS
 	var verb := director.order_verb()
 	var on := t != null and is_instance_valid(t) and director.can_act() and (director.aiming or (novice and verb != ""))
-	if director.gunplay.drawn or director.confrontation != null:
+	if quiet or director.gunplay.drawn or director.confrontation != null:
 		on = false
 	if director.encounter != null and verb == "" or director.pursuit != null and not director.aiming:
 		on = false
@@ -363,10 +364,10 @@ func _draw_reticle() -> void:
 	if not director.aiming or director.gunplay.drawn:
 		return
 	var c := _reticle.size * 0.5
-	var col := UITheme.ACCENT if director.target != null else Color(1, 1, 1, 0.75)
+	var t := director.target if not quiet else null
+	var col := UITheme.ACCENT if t != null else Color(1, 1, 1, 0.75)
 	_reticle.draw_circle(c, 5.0, Color(0, 0, 0, 0.45))
 	_reticle.draw_circle(c, 3.0, col)
-	var t := director.target
 	var cam := WorldRegistry.camera
 	if t == null or not is_instance_valid(t) or cam == null or cam.is_position_behind(t.global_position):
 		return

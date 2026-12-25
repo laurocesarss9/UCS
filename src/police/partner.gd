@@ -29,6 +29,7 @@ const GIVE_UP := Vector2(110.0, 25.0)  # Ventura longe assim (m), há tanto temp
 const LIFT_TIME := 30.0
 const ARRIVE := Vector2(24.0, 52.0)    # e aparece a esta distância dele, fora da vista (m)
 const COVERS := 5.0                    # perto assim de alguém, ajuda a segurar
+const CLOSE_BY := 7.0                  # já estava perto assim quando passou a acompanhar: vem de onde está (m)
 const SEAT := 1
 
 var director: PoliceDirector
@@ -69,7 +70,7 @@ func setup(d: PoliceDirector) -> void:
 
 # ------------------------------------------------------------------ quem é
 
-## Passa a patrulhar com Ventura, a partir de agora, ao lado dele.
+## Passa a patrulhar com Ventura a partir de agora: de onde está, se já está perto, ou direto ao lado dele.
 func join(n: NPC) -> void:
 	leave()
 	npc = n
@@ -85,7 +86,9 @@ func join(n: NPC) -> void:
 	follower.abreast = true
 	follower.max_speed = PACE
 	talk.begin()
-	_regroup = true
+	_regroup = not n.visible or distance() > CLOSE_BY or absf(n.global_position.y - player.global_position.y) > 1.0
+	if not _regroup:
+		_stand_up()
 	_enter(State.WALK)
 
 

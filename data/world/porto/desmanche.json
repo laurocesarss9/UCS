@@ -27,6 +27,8 @@
 	"pieces": [
 		{"type": "press", "id": "prensa", "at": [22, 2], "yaw": 90, "color": "#B8541F",
 			"line": {"id": "prensa_desmanche", "cars": ["#8C3A2E", "#C9C6BC", "#5C6A5A", "#2F6DB5"], "rescue": "carro_azul", "prompt": "Abrir o porta-malas"}},
+		{"type": "scale", "id": "balanca", "at": [-14, 16.4], "yaw": 180, "size": [3.4, 7.6], "dial": [2.2, -2.0]},
+		{"type": "gatehouse", "id": "portaria", "at": [-22.4, 18.6], "yaw": -90, "color": "#A7A294"},
 		{"type": "car_lift", "id": "elevador", "at": [-35, -14], "yaw": 180, "color": "#8C3A2E"},
 		{"type": "car_lift", "at": [-27, -14], "yaw": 180, "color": "#3E5A78"},
 		{"type": "bench", "at": [-19.4, -19.8], "yaw": 180}, {"type": "shelf", "at": [-15, -19.9], "yaw": 180}, {"type": "shelf", "at": [-12.4, -16], "yaw": 90},

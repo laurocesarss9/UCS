@@ -2,31 +2,38 @@ extends Node
 ## Bot de testes de jogabilidade: joga um capítulo do começo ao fim usando os sistemas reais
 ## (Interactor, NPCs, DialogueManager, cinemáticas, HUD e menus). Para chegar aos alvos ele se
 ## teletransporta para um ponto livre e com linha de visada; depois interage pelo mesmo caminho
-## do botão "E". As operações ele joga a pé, sem atalho (OperationBot). Ao final testa
-## salvamento/continuação e os menus, e sai com código 0 (sucesso) ou 1 (falhas). Erros de
-## script/engine capturados durante a execução também reprovam.
+## do botão "E". As operações ele joga a pé, sem atalho (OperationBot), e as viagens de viatura, a vigia e
+## a perseguição também (StoryBot). Ao final testa salvamento/continuação e os menus, e sai com código 0
+## (sucesso) ou 1 (falhas). Erros de script/engine capturados durante a execução também reprovam.
 ##
 ## Uso: godot --headless --path . -- --bot [--capturas=/caminho/absoluto]
 ##   Prólogo:    [--desfecho=algemado|conduzido|liberado] [--carona=sim|nao] [--conceicao=sim|nao]
 ##               [--abordagem=associacao|direta]
 ##   Capítulo 1: --missao=m01_boa_mare [--plano=cerco|silencio|frente] [--carimbo=relatorio|major|guardado]
-##               [--cida=sim|nao]
+##               [--cida=sim|nao]   (fala também com quem é opcional)
+##               --missao=m02_dois_pesos [--plano=portao|lateral|feira] [--carimbo=…] [--recibo=entrega|nega]
+##               [--entrega=algemado|sem_algema|sozinho] [--folha=contou|entregue|guardada] [--cida=sim|nao]
 ##   Plantão:    --missao=plantao assume a viatura, atravessa a cidade e atende uma ocorrência inteira (ShiftBot)
 ##   Capítulos:  [--analise=sim|nao] examina as provas no caderno e liga as anotações, clicando nos detalhes
 ##   Jogo salvo: --salvo=<arquivo.json>#<chave> abre um dos salvamentos do arquivo (tests/saves) pelo menu
 ##               e joga o resto da missão
 ## Capturas só com renderização real, ex.: xvfb-run; com --planos=sim, uma de cada plano das cinemáticas
-## e de cada fala, para conferir enquadramentos. --ate=<objetivo> para ao chegar nele (só para fotos).
+## e de cada fala, para conferir enquadramentos. --ate=<objetivo> para ao chegar nele; --desde=<objetivo> salva o jogo no
+## começo da missão, põe o salvamento nesse objetivo e continua dali, como quem abre uma partida salva (sem provas: use
+## com --analise=nao).
 
 const PROLOGUE := "m00_primeiro_plantao"
 const SHIFT := "plantao"
 const DESFECHOS := {"algemado": 0, "conduzido": 1, "liberado": 2}
-const PLANOS := {"cerco": 0, "silencio": 1, "frente": 2}
+const PLANOS := {"cerco": 0, "silencio": 1, "frente": 2, "portao": 0, "lateral": 1, "feira": 2}
 const CARIMBOS := {"relatorio": 0, "major": 1, "guardado": 2}
+const ENTREGAS := {"algemado": 0, "sem_algema": 1, "sozinho": 2}
+const FOLHAS := {"contou": 0, "entregue": 1, "guardada": 2}
 ## Falas que só quem investigou ouve.
 const INSIGHTS := {
 	"m00_primeiro_plantao": ["dlg_pacheco_pistas:q2x", "dlg_pacheco_pistas:q3a", "dlg_conceicao:c4x", "dlg_diego:d2x", "dlg_diego:d4x"],
 	"m01_boa_mare": ["dlg_m01_carimbo:k2x", "dlg_m01_carimbo:k5x", "dlg_m01_relatorio:t6x", "dlg_m01_relatorio:t7x"],
+	"m02_dois_pesos": ["dlg_m02_galego:p1", "dlg_m02_galego:q1", "dlg_m02_galego:x1"],
 }
 
 
@@ -39,8 +46,8 @@ var notes: Array[String] = []
 var shots_dir := ""
 var plan: Dictionary = {}
 var opts := {"desfecho": "conduzido", "carona": "sim", "conceicao": "sim", "abordagem": "associacao",
-	"missao": PROLOGUE, "plano": "cerco", "carimbo": "relatorio", "cida": "sim", "analise": "sim", "planos": "nao", "ate": "",
-	"salvo": ""}
+	"missao": PROLOGUE, "plano": "", "carimbo": "", "cida": "sim", "analise": "sim", "planos": "nao", "ate": "",
+	"recibo": "entrega", "entrega": "algemado", "folha": "contou", "salvo": "", "desde": ""}
 var _logger := ErrorCounter.new()
 var _t0 := 0
 var _shots_taken: Dictionary = {}
@@ -75,6 +82,13 @@ func run(m: Node) -> void:
 		"dlg_diego:d6": int(DESFECHOS.get(opts.desfecho, 1)),
 		"dlg_m01_duarte:m6": int(PLANOS.get(opts.plano, 0)),
 		"dlg_m01_carimbo:k6": int(CARIMBOS.get(opts.carimbo, 0)),
+		"dlg_m02_duarte:g1": 0 if opts.recibo == "entrega" else 1,
+		"dlg_m02_aguiar:a11": 0 if opts.cida == "sim" else 1,
+		"dlg_m02_marlene:m6": 0 if opts.cida == "sim" else 1,
+		"dlg_m02_plano:p9": int(PLANOS.get(opts.plano, 0)), "dlg_m02_de_novo:r3": int(PLANOS.get(opts.plano, 0)),
+		"dlg_m02_galego:i1": 0 if opts.analise == "sim" else 1,
+		"dlg_m02_cais:d1": int(ENTREGAS.get(opts.entrega, 0)),
+		"dlg_m02_fim:f5": int(FOLHAS.get(opts.folha, 0)),
 	}
 	DialogueManager.line_started.connect(func(l: Dictionary) -> void: _spoken.append("%s:%s" % [DialogueManager.active_id, l.id]))
 	_play.call_deferred()
@@ -116,12 +130,16 @@ func _play() -> void:
 	await _wait(1.4)
 	if int(main.get("state")) != 2:
 		_fail("o jogo não entrou no estado JOGANDO")
+	if opts.missao == "m02_dois_pesos" and opts.salvo == "" and opts.carimbo != "":
+		GameState.set_flag("carimbo", opts.carimbo)          # o que ficou decidido na parte 1
 	if opts.missao == SHIFT:
 		await _shift()
 		_finish()
 		return
 	if opts.salvo == "":
 		await _movement_test()
+	if opts.desde != "":
+		await _jump_to(opts.desde)
 	await _mission_loop()
 	if opts.ate != "":
 		return                       # parou no meio, para fotos: _finish já foi chamado
@@ -129,6 +147,61 @@ func _play() -> void:
 	await _menus_test()
 	await _save_load_test()
 	_finish()
+
+
+## Continua a missão de um dos objetivos dela, como se a partida tivesse sido salva ali.
+func _jump_to(oid: String) -> void:
+	if opts.plano != "":
+		GameState.set_flag("plano_porto", opts.plano)
+	for o: Dictionary in MissionManager.missions[opts.missao].objectives:
+		if o.id == oid:
+			break
+		for ev in _evidence_of(o):
+			GameState.add_evidence(ev)
+	SaveSystem.save_game()
+	var d := SaveSystem.read_save()
+	d.mission.objective = oid
+	var f := FileAccess.open(SaveSystem.slot_path(SaveSystem.CAMPAIGN), FileAccess.WRITE)
+	f.store_string(JSON.stringify(d))
+	f.close()
+	main.call("_quit_to_menu")
+	await _wait(1.6)
+	main.call("_on_ui_action", "continue", null)
+	await _wait(1.6)
+	var here := str(MissionManager.current_objective().get("id", ""))
+	_log("continuou em '%s'" % here)
+	var list: Array = MissionManager.missions[opts.missao].objectives
+	for i in range(list.find_custom(func(o: Dictionary) -> bool: return o.id == here), list.size()):
+		var at: Variant = _place_of(list[i])
+		if at == null:
+			continue                  # uma cinemática: vale o lugar do que vem depois dela
+		if player.global_position.distance_to(at) > 60.0:
+			player.teleport((at as Vector3) + Vector3(0, 0.1, 0), 0.0)
+			await _wait(0.6)
+		return
+
+
+## As provas que um objetivo dá a quem passa por ele.
+func _evidence_of(obj: Dictionary) -> Array:
+	var out: Array = obj.targets.duplicate() if obj.type == "collect" else []
+	for a: Dictionary in obj.get("on_complete", []):
+		if a.action == "evidence":
+			out.append(str(a.id))
+	for l: Dictionary in DialogueManager.dialogues.get(str(obj.get("dialogue", "")), {}).get("lines", {}).values():
+		if (l.get("effects", {}) as Dictionary).has("evidence"):
+			out.append(str(l.effects.evidence))
+	return out
+
+
+## Onde Ventura começa um objetivo (nulo se ele não tem lugar).
+func _place_of(obj: Dictionary) -> Variant:
+	match str(obj.type):
+		"watch":
+			return WorldRegistry.get_target_position(str(StoryWatch.data()[obj.watch].lugar.alvo))
+		"confront":
+			return WorldRegistry.get_target_position(str(obj.retry_at.target))
+	var at: Variant = WorldRegistry.get_target_position(str(obj.targets[0] if obj.has("targets") else obj.get("target", "")))
+	return null if at == null else (at as Vector3) + Vector3(0, 0, 3.0)
 
 
 ## Põe no lugar do salvamento da campanha um dos que estão no arquivo: "res://tests/saves/0.1.0.json#04".
@@ -170,6 +243,7 @@ func _movement_test() -> void:
 	await _wait(0.6)
 	if not player.control_enabled:
 		_fail("controle não voltou após pular a cinemática")
+	player.camera_rig.yaw = _open_way()
 	var start := player.global_position
 	player.use_input_override = true
 	player.input_override = Vector2(0, -1)   # para frente
@@ -184,6 +258,26 @@ func _movement_test() -> void:
 	if player.global_position.y < start.y - 1.0:
 		_fail("o personagem caiu do chão")
 	await _shot("03_jogo_base")
+
+
+## Para que lado Ventura tem mais caminho livre, a começar por onde já está olhando.
+func _open_way() -> float:
+	var space := player.get_world_3d().direct_space_state
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = WalkProbe.shape(0.32)
+	q.collision_mask = BotPath.MASK
+	q.exclude = [player.get_rid()]
+	q.transform = Transform3D(Basis.IDENTITY, player.global_position + Vector3(0, (WalkProbe.LOW + WalkProbe.HIGH) * 0.5 + 0.1, 0))
+	var best := player.camera_rig.yaw
+	var most := 0.0
+	for k: int in [0, 1, -1, 2, -2, 3, -3, 4]:
+		var yaw := player.camera_rig.yaw + k * PI * 0.25
+		q.motion = Vector3.FORWARD.rotated(Vector3.UP, yaw) * 8.0
+		var free := space.cast_motion(q)[0]
+		if free > most + 0.1:
+			most = free
+			best = yaw
+	return best
 
 
 func _mission_loop() -> void:
@@ -206,7 +300,14 @@ func _mission_loop() -> void:
 					await _investigate()
 				await _do_talk(obj)
 			"goto":
-				await _do_goto(obj)
+				if obj.has("car"):
+					await _on_the_street(func(b: StoryBot) -> void: await b.travel(obj))
+				else:
+					await _do_goto(obj)
+			"watch":
+				await _on_the_street(func(b: StoryBot) -> void: await b.keep_watch())
+			"chase":
+				await _on_the_street(func(b: StoryBot) -> void: await b.hunt())
 			"interact":
 				await _do_interact(obj)
 			"collect":
@@ -309,7 +410,7 @@ func _tap(c: Control, at: Vector2) -> void:
 ## Quem investigou ouve as falas a mais; quem não investigou não ouve nenhuma.
 func _check_insights() -> void:
 	var want: Array = (INSIGHTS.get(opts.missao, []) as Array).duplicate()
-	if opts.missao != PROLOGUE and opts.carimbo != "guardado":
+	if opts.missao == "m01_boa_mare" and opts.carimbo != "guardado":
 		want.append("dlg_m01_relatorio:t8x")
 	for id: String in want:
 		if _spoken.has(id) != (opts.analise == "sim"):
@@ -361,14 +462,33 @@ func _do_talk(obj: Dictionary) -> void:
 	await _run_dialogue(dlg)
 
 
-## Conversas opcionais do objetivo, com quem está por perto.
+## Uma parte que se joga na rua, com as mãos do StoryBot. O que ele não conseguir é falha.
+func _on_the_street(part: Callable) -> void:
+	await _wait_until(_can_act, 6.0)
+	_on_foot = true
+	var b := StoryBot.new(session)
+	b.moment.connect(func(m: String) -> void: _shot(m))
+	await part.call(b)
+	for f in b.hands.failures:
+		_fail(f)
+	for n in b.notes:
+		_log("  " + n)
+	notes.append_array(Array(b.notes))
+
+
+## Conversas opcionais do objetivo, com quem está por perto (as que valem prova são da coleta). Quem tem uma prova à mão
+## fica para depois dela: é nela que o jogador pousa os olhos primeiro.
 func _do_extras(obj: Dictionary) -> void:
 	var extra: Dictionary = obj.get("npc_dialogues", {})
 	for id: String in extra:
+		if extra[id] is Dictionary and extra[id].has("evidence"):
+			continue
 		await _wait_until(_can_act, 6.0)
 		var dlg := MissionManager.get_dialogue_for(id)
 		var npc := WorldRegistry.get_entity(id) as NPC
-		if dlg != "" and npc != null and await _interact_with(npc.interactable, npc.global_position.y, _npc_front(npc)):
+		if dlg == "" or npc == null or not npc.visible:
+			continue                       # já disse o que tinha a dizer, ou fugiu
+		if await _interact_with(npc.interactable, npc.global_position.y, _npc_front(npc)):
 			await _run_dialogue(dlg)
 
 
@@ -377,11 +497,12 @@ func _do_confront(obj: Dictionary) -> void:
 	_on_foot = true
 	var op := OperationBot.new(session)
 	op.moment.connect(func(m: String) -> void: _shot("operacao_" + m))
-	var t0 := Time.get_ticks_msec()
 	var ended := await op.play()
-	var flag := str((StoryFight.data()[str(obj.operation)] as Dictionary).flag)
+	var def: Dictionary = StoryFight.data()[str(obj.operation)]
+	var flag := str(def.flag)
 	_log("  operação: %.0f s, plano '%s', fim '%s', %d rendidos em silêncio, %d conversas, vida %.0f" % [
-		(Time.get_ticks_msec() - t0) / 1000.0, GameState.get_flag("plano", ""), GameState.get_flag(flag, ""), op.taken, op.spoke, player.health])
+		op.clock, GameState.get_flag(str(def.variante), ""), GameState.get_flag(flag, ""), op.taken, op.spoke, player.health])
+	_log("  passo a passo: " + ", ".join(op.diary))
 	if not ended:
 		_fail("a operação não acabou")
 		return
@@ -420,6 +541,9 @@ func _do_interact(obj: Dictionary) -> void:
 		prefer = _door_out(id)
 	elif e is EvidencePickup:
 		it = (e as EvidencePickup).interactable
+	elif e != null:                  # peça de uma máquina: o que ela oferece com este nome
+		await _wait_until(func() -> bool: return _handle(e, id) != null, 20.0)
+		it = _handle(e, id)
 	if it == null:
 		_fail("alvo de interação inexistente: " + id)
 		return
@@ -427,9 +551,19 @@ func _do_interact(obj: Dictionary) -> void:
 	await _interact_with(it, _floor_below(p, p.y - 1.0), prefer)
 
 
+func _handle(e: Node, id: String) -> Interactable:
+	for n: Interactable in e.find_children("*", "Interactable", true, false):
+		if n.interact_id == id and n.is_available():
+			return n
+	return null
+
+
 func _do_collect(obj: Dictionary) -> void:
 	var extra: Dictionary = obj.get("npc_dialogues", {})
-	for t: Variant in obj.get("targets", []):
+	var targets: Array = obj.get("targets", [])
+	for t: Variant in targets:
+		if t == targets[-1] and opts.cida == "sim":
+			await _do_extras(obj)              # antes da última: com ela, o objetivo acaba
 		var id := str(t)
 		if GameState.has_evidence(id) or MissionManager.collected.has(id):
 			continue
@@ -525,7 +659,9 @@ func _door_out(id: String) -> Vector3:
 ## Teleporta para pontos livres perto do alvo até o Interactor focar nele; então interage.
 func _interact_with(it: Interactable, base_y: float, prefer: Vector3) -> bool:
 	var p := it.get_interaction_point()
-	var spots := _spots(p, base_y, prefer, [1.0, 1.4, 1.9])
+	var spots := _spots(p, base_y, prefer, [1.0, 1.4, 1.9, 2.5])
+	if spots.is_empty():          # em cima de um balcão alto: o chão é o da rua
+		spots = _spots(p, session.world.layout.surface_height(p.x, p.z), prefer, [1.0, 1.4, 1.9, 2.5])
 	var tries := 0
 	for s: Vector3 in spots:
 		tries += 1
@@ -549,11 +685,8 @@ func _interact_with(it: Interactable, base_y: float, prefer: Vector3) -> bool:
 func _place(p: Vector3, yaw: float) -> void:
 	if not _on_foot:
 		player.teleport(p, yaw)
-		return
-	player.global_position = p
-	player.rotation.y = yaw
-	player.velocity = Vector3.ZERO
-	player.camera_rig.snap_behind(yaw)
+	else:
+		player.put(p, yaw)
 
 
 func _floor_below(p: Vector3, fallback: float) -> float:
@@ -564,9 +697,11 @@ func _floor_below(p: Vector3, fallback: float) -> float:
 	return (hit.position as Vector3).y if not hit.is_empty() else fallback
 
 
-## Pontos de chão livres ao redor de p (no mesmo nível de base_y), com visada até p.
+## Pontos de chão livres ao redor de p (no mesmo nível de base_y), com visada até p. Primeiro os do lado de `prefer`,
+## dos mais perto aos mais longe: com um balcão no meio, fala-se da frente dele, não de cima nem de trás.
 func _spots(p: Vector3, base_y: float, prefer: Vector3, radii: Array) -> Array[Vector3]:
 	var out: Array[Vector3] = []
+	var aside: Array[Vector3] = []
 	var space := player.get_world_3d().direct_space_state
 	var base_angle := atan2(prefer.x, prefer.z) if prefer.length() > 0.01 else 0.0
 	var cap := CapsuleShape3D.new()
@@ -584,7 +719,7 @@ func _spots(p: Vector3, base_y: float, prefer: Vector3, radii: Array) -> Array[V
 			if hit.is_empty():
 				continue
 			var f: Vector3 = hit.position
-			if absf(f.y - base_y) > 1.0:
+			if absf(f.y - base_y) > 0.6:
 				continue
 			var sq := PhysicsShapeQueryParameters3D.new()
 			sq.shape = cap
@@ -598,8 +733,8 @@ func _spots(p: Vector3, base_y: float, prefer: Vector3, radii: Array) -> Array[V
 			var h2 := space.intersect_ray(los)
 			if not h2.is_empty() and (h2.position as Vector3).distance_to(p) > 0.6:
 				continue
-			out.append(f)
-	return out
+			(out if absi(step) <= 3 or prefer == Vector3.ZERO else aside).append(f)
+	return out + aside
 
 
 # ------------------------------------------------------------------ telas e persistência
@@ -657,15 +792,20 @@ func _save_load_test() -> void:
 	main.call("_on_ui_action", "continue", null)
 	await _wait(1.6)
 	var d := player.global_position.distance_to(pos)
-	_log("continuar: jogador a %.2f m do ponto salvo; evidências %d; flags iguais: %s" % [
-		d, GameState.evidence.size(), str(GameState.flags == flags)])
+	var other := flags.keys().filter(func(k: Variant) -> bool: return not _same(flags[k], GameState.flags.get(k)))
+	_log("continuar: jogador a %.2f m do ponto salvo; evidências %d; flags diferentes: %s" % [d, GameState.evidence.size(), other])
 	if d > 1.5:
 		_fail("posição não restaurada (%.2f m)" % d)
-	if GameState.evidence.size() != evidence or GameState.flags != flags or book != [GameState.notes, GameState.deductions]:
+	if GameState.evidence.size() != evidence or not _same(GameState.flags, flags) or not _same(book, [GameState.notes, GameState.deductions]):
 		_fail("estado do jogo não restaurado")
 	if not MissionManager.completed_missions.has(opts.missao):
 		_fail("missões concluídas não restauradas")
 	await _shot("continuar_orla")
+
+
+## O mesmo estado, antes e depois de passar pelo arquivo (no JSON, 1 volta como 1.0).
+static func _same(a: Variant, b: Variant) -> bool:
+	return JSON.parse_string(JSON.stringify(a, "", true)) == JSON.parse_string(JSON.stringify(b, "", true))
 
 
 func _finish() -> void:

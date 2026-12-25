@@ -11,6 +11,7 @@ extends RefCounted
 const FAR := 4.2                     # além disso, os dois não cabem juntos num plano de conversa
 const CLOSE := 1.3                   # plano fechado: da câmera ao rosto
 const PUSH := 0.16                   # quanto ela ainda se aproxima, devagar, enquanto a pessoa fala
+const LAP := 0.8                     # até onde vão, à frente do corpo, as pernas e as mãos de quem está sentado
 
 
 ## Um enquadramento a experimentar.
@@ -39,6 +40,7 @@ class Pair:
 	var fwd: Vector3                      # de quem ouve para quem fala
 	var ventura_speaks: bool
 	var side := 1.0
+	var lap := 0.0                        # quem ouve está sentado (LAP): a câmera não fica entre os joelhos dele
 
 	func _init(v: Vector3, o: Vector3, fallback: Vector3, by_ventura: bool) -> void:
 		ventura = v
@@ -83,9 +85,11 @@ static func over_shoulder(p: Pair) -> Shot:
 	s.fov = 40.0
 	s.listener_blocks = true
 	if p.listener.y - p.subject.y > 0.45:
-		# quem fala está sentado ou abaixado: a câmera desce para perto, em vez de olhar das costas de quem está em pé
+		# quem fala está sentado ou abaixado (ou quem ouve, sentado no alto): a câmera desce para perto, em vez de olhar das
+		# costas de quem está mais alto
+		var room := maxf(p.dist - p.lap, 0.9) if p.lap > 0.0 else INF
 		for k: float in [0.5, -0.5, 0.9, -0.9]:
-			s.from.append(p.subject - p.fwd * (1.55 if absf(k) < 0.6 else 1.3) + p.right * k * p.side + Vector3(0, 0.22, 0))
+			s.from.append(p.subject - p.fwd * minf(1.55 if absf(k) < 0.6 else 1.3, room) + p.right * k * p.side + Vector3(0, 0.22, 0))
 	for k: float in [0.5, -0.5, 0.85, -0.85]:
 		s.from.append(p.listener - p.fwd * (0.95 if absf(k) < 0.6 else 0.75) + p.right * k * p.side + Vector3(0, 0.08, 0))
 	for k: float in [1.0, -1.0]:

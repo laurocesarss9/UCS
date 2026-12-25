@@ -8,7 +8,8 @@ extends BoneAttachment3D
 
 const MUZZLE := Vector3(0.0, -0.27, -0.06)      # boca da arma, no referencial da mão
 
-const LOADS := ["caixa", "saco", "caixote", "placas"]
+const HELD := ["celular", "radio", "documento", "pistola", "revolver", "enguia", "prancheta"]
+const LOADS := ["caixa", "saco", "caixote", "placas", "bandeja"]
 const IN_ARMS := Vector3(0.0, -0.05, -0.3)      # onde a carga se apoia nos antebraços, a partir do osso do peito
 
 static var _cache: Dictionary = {}
@@ -53,6 +54,8 @@ static func mesh_for(kind: String) -> ArrayMesh:
 			_fish_crate(mb)
 		"placas":
 			_plates(mb)
+		"bandeja":
+			_tray(mb)
 		_:
 			push_warning("[HandProp] objeto desconhecido: %s" % kind)
 			_card(mb)
@@ -132,6 +135,27 @@ static func _plates(mb: MeshBuilder) -> void:
 		if k == 13:                          # a de cima mostra os caracteres
 			for i in 7:
 				mb.add_box_xf(xf * Transform3D(Basis.IDENTITY, Vector3(-0.15 + 0.05 * i, 0.0052, -0.012)), Vector3(0.028, 0.002, 0.066), Color(0.08, 0.08, 0.09, Materials.K_MATTE))
+
+
+## Bandeja de alumínio com a garrafa térmica, os copos de café e um prato de pastel.
+static func _tray(mb: MeshBuilder) -> void:
+	var c := IN_ARMS + Vector3(0.0, 0.03, 0.0)
+	var metal := Color(0.72, 0.74, 0.76, Materials.K_METAL)
+	mb.add_box_xf(Transform3D(Basis.IDENTITY, c), Vector3(0.46, 0.012, 0.32), metal)
+	for side: float in [-1.0, 1.0]:
+		mb.add_box_xf(Transform3D(Basis.IDENTITY, c + Vector3(0.0, 0.014, 0.156 * side)), Vector3(0.46, 0.022, 0.01), metal)
+		mb.add_box_xf(Transform3D(Basis.IDENTITY, c + Vector3(0.226 * side, 0.014, 0.0)), Vector3(0.01, 0.022, 0.32), metal)
+	var flask := c + Vector3(-0.13, 0.006, 0.03)
+	mb.add_cylinder(flask, 0.052, 0.05, 0.2, 14, Color(0.72, 0.13, 0.12, Materials.K_PLASTIC))
+	mb.add_cylinder(flask + Vector3(0.0, 0.2, 0.0), 0.046, 0.036, 0.055, 14, Color(0.1, 0.1, 0.11, Materials.K_PLASTIC))
+	for k in 5:
+		var cup := c + Vector3(-0.03 + 0.062 * (k % 3), 0.006, -0.1 + 0.066 * floori(k / 3.0))
+		mb.add_cylinder(cup, 0.018, 0.025, 0.05, 10, Color(0.93, 0.93, 0.9, Materials.K_PLASTIC))
+		mb.add_cylinder(cup + Vector3(0.0, 0.05, 0.0), 0.022, 0.022, 0.001, 10, Color(0.16, 0.08, 0.04, Materials.K_PLASTIC))
+	mb.add_cylinder(c + Vector3(0.12, 0.006, 0.08), 0.07, 0.085, 0.012, 16, Color(0.95, 0.95, 0.93, Materials.K_PLASTIC))
+	for k in 3:
+		mb.add_rounded_box(Transform3D(Basis(Vector3.UP, 0.5 * (k - 1)), c + Vector3(0.12, 0.032 + 0.012 * k, 0.08)), Vector3(0.11, 0.024, 0.062), 0.011,
+			Color(0.82, 0.58, 0.24, Materials.K_MATTE), 2)
 
 
 ## Boca da arma no mundo (clarão e rastro do disparo).

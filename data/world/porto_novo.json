@@ -111,7 +111,8 @@
     {"id": "armazens_cais", "name": "Armazéns do Cais", "pos": [978, -400], "icon": "landmark"},
     {"id": "barracao_unidos", "name": "Barracão da Unidos do Sabiá", "pos": [650, -598], "icon": "community"},
     {"id": "ferro_velho", "name": "Ferro-velho do Galego", "pos": [736, -543], "icon": "", "map": false},
-    {"id": "vigia_feira", "name": "Mesa da feira, de frente para o ferro-velho", "pos": [739, -529.6], "icon": "", "map": false}
+    {"id": "vigia_feira", "name": "Mesa da feira, de frente para o ferro-velho", "pos": [739, -529.6], "icon": "", "map": false},
+    {"id": "patio_desmanche", "name": "Pátio do ferro-velho", "pos": [756, -569], "icon": "", "map": false}
   ],
 
   "npcs": [
@@ -119,9 +120,32 @@
       "barks": ["Ambulância pela direita, visita pela esquerda, fofoca lá fora.", "Trinta anos de emergência. Eu sei quem vai chorar antes da agulha.", "Se veio só perguntar, pergunta andando."]},
     {"id": "npc_prates", "character": "prates", "pos": [842.4, -335.2], "yaw": -50, "pose": "idle",
       "barks": ["Base do Porto. Pequena, mas com café.", "Se vier com alguém, traz aqui. Se vier com fome, a feira é debaixo do elevado.", "Contêiner que some aparece vazio. Sempre vazio."]},
-    {"id": "npc_marlene", "character": "marlene", "pos": [729.6, -513.45], "yaw": 0, "pose": "idle",
-      "barks": ["Pastel de feira, na hora! Queijo, carne, e o de vento é brinde.", "Se queimar a língua, a culpa é da pressa.", "Meu ponto é esse. Daqui eu vejo a rua inteira."]},
+    {"id": "npc_marlene", "character": "marlene", "pos": [729.6, -513.45], "yaw": 0, "pose": "idle", "hours": [6, 20],
+      "barks": ["Pastel de feira, na hora! Queijo, carne, e o de vento é brinde.", "Se queimar a língua, a culpa é da pressa.", "Meu ponto é esse. Daqui eu vejo a rua inteira.",
+        ["O Cauê voltou pra escola, moço. Eu que levei, e fiquei na porta até ele entrar.", {"flag": "cap1_parte2"}],
+        ["Pastel do senhor é por conta da casa. Não discute, que eu também sei ser autoridade.", {"flag": "cap1_parte2"}],
+        ["Hoje ele toma café comigo às sete. Todo dia, às sete.", {"flag": "cap1_parte2"}]]},
     {"id": "npc_caue", "character": "caue", "pos": [736, -560], "yaw": 180, "pose": "idle", "hidden": true,
-      "barks": ["Eu só varro o pátio, moço.", "Minha mãe tá na feira."]}
+      "barks": ["Eu só varro o pátio, moço.", "Minha mãe tá na feira.",
+        ["Tô no caixa. Minha mãe diz que quem lê livro alheio pode muito bem ler o troco.", {"flag": "cap1_parte2"}],
+        ["Agora eu leio tudo em voz alta, moço. Até bula.", {"flag": "cap1_parte2"}]]},
+    {"id": "npc_galego", "character": "galego", "pos": [782.6, -590.05], "yaw": 180, "pose": "sit", "hidden": true,
+      "barks": ["Pode mexer. Só devolva no lugar.", "Trinta anos de balança. Ela nunca me contradisse."]},
+    {"id": "npc_nilo", "character": "nilo", "pos": [731.8, -555.2], "yaw": -90, "pose": "sit_cuffed", "hidden": true,
+      "barks": ["Fala pra Dona Marlene que eu não sabia. Só isso.", "Aquele botão devia ser mais difícil de apertar."]},
+    {"id": "npc_dirceu", "character": "dirceu", "pos": [730.8, -553.0], "yaw": -90, "pose": "cuffed", "hidden": true,
+      "barks": ["Se o telefone tocar, alguém atende? É costume.", "Eu só abria o portão, moço."]}
+  ],
+
+  "props_fixed": [
+    {"type": "carro", "kind": "sedan", "paint": "cinza", "plate": "FN79HG3", "pos": [745.6, -542.7], "yaw": 90, "id": "carro_aguiar", "hidden": true}
+  ],
+
+  "evidence": [
+    {"id": "ev_livro_pesagem", "label": "Ler o livro de pesagem", "model": "weigh_book", "anchor": "escritorio_desmanche:mesa", "marker_height": 0.45},
+    {"id": "ev_recibos_brancos", "label": "Abrir o talão da gaveta", "model": "receipt_pad", "anchor": "escritorio_desmanche:mesa",
+      "offset": [0.5, 0, 0.04], "marker_height": 0.4},
+    {"id": "ev_recado_telefone", "label": "Ler o bloco do telefone", "model": "phone_pad", "anchor": "desmanche:portaria",
+      "offset": [0.12, 1.06, -1.04], "marker_height": 0.4}
   ]
 }

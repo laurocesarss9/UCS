@@ -67,6 +67,7 @@ func _on_line(line: Dictionary) -> void:
 		crowd.clear_stage([player.global_position, _partner.global_position], STAGE)
 	var pair := DialogueShots.Pair.new(player.head_position(), _head(_partner), -player.global_transform.basis.z, speaker == "ventura")
 	pair.side = _side
+	pair.lap = DialogueShots.LAP if pair.ventura_speaks and _partner is NPC and (_partner as NPC).is_seated() else 0.0
 	_show(_shot_for(line, pair), pair)
 	camera_rig.light_face(pair.subject, player if pair.ventura_speaks else _partner)
 	player.rig.listening = speaker != "ventura"

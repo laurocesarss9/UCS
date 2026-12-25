@@ -1,0 +1,348 @@
+{
+  "_doc": "Cinemáticas do Capítulo 1, parte 2. Mesmo formato das outras. Lugares das ações e das câmeras podem ser relativos a alguém ({entity, offset}): o carro azul para num ponto da esteira que depende de quantos entraram na prensa.",
+  "cinematics": {
+    "cin_m02_intro": {
+      "letterbox": true,
+      "skippable": true,
+      "on_start": [
+        {"action": "set_time", "hour": 6.2},
+        {"action": "set_weather", "id": "limpo", "transition": 0.0},
+        {"action": "player_control", "enabled": false},
+        {"action": "music", "name": "tema_prologo", "fade": 2.0}
+      ],
+      "shots": [
+        {"duration": 7.5, "fade_in": 2.0,
+          "from": [996, 3.0, -522], "to": [993, 5.6, -531], "look": [984, 11, -590], "look_to": [982, 11, -592],
+          "title": {"title": "CAPÍTULO 1 — FERRO-VELHO", "subtitle": "Parte 2 · Dois Pesos", "duration": 6.5}},
+        {"duration": 6.5,
+          "from": [735.9, 1.15, -548.4], "to": [735.1, 1.6, -549.4], "look": [733.8, 1.66, -551.8], "look_to": [733.7, 1.72, -552.0],
+          "actions": [{"action": "set_time", "hour": 6.8}],
+          "subtitle": {"speaker": "ventura", "text": "O ferro-velho do Galego tem uma balança na entrada. Tudo que passa ali, alguém pesa."}},
+        {"duration": 6.5, "if": {"flag": "carimbo", "equals": "relatorio"},
+          "from": [-252.6, 2.0, -197.2], "to": [-253.4, 1.75, -199.2], "look": [-257.4, 1.35, -204.4], "look_to": [-257.5, 1.4, -204.4],
+          "actions": [{"action": "set_time", "hour": 7.3}, {"action": "teleport_player", "pos": [-255.4, -204.0], "face": [-258.8, -204.6]}],
+          "subtitle": {"speaker": "ventura", "text": "Uma semana desde que eu botei o carimbo no papel. O depósito respondeu antes de alguém perguntar."}},
+        {"duration": 6.5, "if": {"flag": "carimbo", "equals": "major"},
+          "from": [-252.6, 2.0, -197.2], "to": [-253.4, 1.75, -199.2], "look": [-257.4, 1.35, -204.4], "look_to": [-257.5, 1.4, -204.4],
+          "actions": [{"action": "set_time", "hour": 7.3}, {"action": "teleport_player", "pos": [-255.4, -204.0], "face": [-258.8, -204.6]}],
+          "subtitle": {"speaker": "ventura", "text": "Uma semana. A Major não falou mais do recibo. Nem comigo, nem com ninguém."}},
+        {"duration": 6.5, "if": {"flag": "carimbo", "equals": "guardado"},
+          "from": [-252.6, 2.0, -197.2], "to": [-253.4, 1.75, -199.2], "look": [-257.4, 1.35, -204.4], "look_to": [-257.5, 1.4, -204.4],
+          "actions": [{"action": "set_time", "hour": 7.3}, {"action": "teleport_player", "pos": [-255.4, -204.0], "face": [-258.8, -204.6]}],
+          "subtitle": {"speaker": "ventura", "text": "Uma semana com o recibo no bolso. Papel dobrado faz barulho quando a gente senta."}},
+        {"duration": 3.8,
+          "from": {"entity": "player", "offset": [0.75, 1.68, -1.7]}, "to": {"entity": "player", "offset": [0.5, 1.64, -1.15]},
+          "look": {"entity": "player", "head": true, "offset": [0, -0.05, 0]},
+          "actions": [{"action": "set_time", "hour": 7.3}, {"action": "teleport_player", "pos": [-255.4, -204.0], "face": [-258.8, -204.6]}],
+          "subtitle": {"speaker": "duarte", "text": "Cedo, os dois. Bom."}}
+      ],
+      "on_end": [
+        {"action": "player_control", "enabled": true},
+        {"action": "stop_music", "fade": 8.0}
+      ]
+    },
+
+    "cin_m02_feira": {
+      "letterbox": true,
+      "skippable": true,
+      "on_start": [
+        {"action": "player_control", "enabled": false},
+        {"action": "partner", "fica": true}
+      ],
+      "shots": [
+        {"duration": 1.3, "fade_out": 1.0,
+          "from": {"entity": "player", "offset": [1.5, 1.9, 2.4]}, "look": {"entity": "player", "head": true}},
+        {"duration": 1.1,
+          "from": [716.5, 2.3, -501.0], "look": [748, 1.6, -512.5],
+          "actions": [
+            {"action": "set_time", "hour": 8.3},
+            {"action": "teleport_player", "pos": [730.4, -516.9], "face": [729.7, -513.6]},
+            {"action": "npc", "id": "npc_pacheco", "place": [728.7, -517.2], "face": [729.5, -513.6], "pose": "idle"},
+            {"action": "npc", "id": "npc_marlene", "visible": true, "place": [729.6, -513.45], "yaw": 0, "pose": "work"}
+          ]},
+        {"duration": 7.0, "fade_in": 1.2,
+          "from": [716.5, 2.3, -501.0], "to": [719.5, 2.0, -502.2], "look": [748, 1.6, -512.5], "look_to": [752, 1.6, -512.0],
+          "subtitle": {"speaker": "ventura", "text": "Oito e pouco. Debaixo do elevado, o dia já tinha começado fazia tempo."}},
+        {"duration": 5.0,
+          "from": [726.0, 1.7, -520.0], "to": [726.7, 1.65, -519.2], "look": [729.6, 1.4, -516.2], "look_to": [729.6, 1.4, -515.8],
+          "subtitle": {"speaker": "pacheco", "text": "Vinte e três anos de polícia, novato. O melhor disfarce que eu já vi é fome."}}
+      ],
+      "on_end": [
+        {"action": "npc", "id": "npc_marlene", "pose": "idle"},
+        {"action": "player_control", "enabled": true}
+      ]
+    },
+
+    "cin_m02_recado": {
+      "letterbox": true,
+      "skippable": true,
+      "on_start": [
+        {"action": "player_control", "enabled": false},
+        {"action": "partner", "fica": true}
+      ],
+      "shots": [
+        {"duration": 3.4,
+          "from": [739.2, 1.72, -533.4], "to": [738.9, 1.68, -532.8], "look": [736.4, 1.3, -522.0], "look_to": [737.6, 1.4, -526.6],
+          "actions": [
+            {"action": "teleport_player", "pos": [739.4, -529.2], "face": [736.4, -524.4]},
+            {"action": "npc", "id": "npc_pacheco", "place": [736.9, -529.7], "face": [736.0, -524.0], "pose": "idle"},
+            {"action": "npc", "id": "npc_marlene", "visible": true, "place": [732.4, -518.2], "face": [737.8, -527.2], "leva": "celular", "mood": "medo",
+              "walk": [[735.6, -523.0], [738.0, -527.6]], "speed": 3.4}
+          ],
+          "subtitle": {"speaker": "pacheco", "text": "Novato. A Dona Marlene. Ela tá correndo."}}
+      ],
+      "on_end": [
+        {"action": "npc", "id": "npc_marlene", "place": [738.0, -527.6], "face": {"entity": "player"}, "pose": "idle"},
+        {"action": "dialogue", "dialogue": "dlg_m02_plano", "participants": {"marlene": "npc_marlene", "pacheco": "npc_pacheco"}}
+      ]
+    },
+
+    "cin_m02_prensa": {
+      "letterbox": true,
+      "skippable": true,
+      "on_start": [{"action": "player_control", "enabled": false}],
+      "shots": [
+        {"duration": 5.2, "if": {"not_flag": "desmanche_de_novo"},
+          "from": [755.0, 4.0, -559.2], "to": [752.0, 4.4, -557.8], "look": [769, 1.8, -568], "look_to": [760, 1.2, -568],
+          "subtitle": {"speaker": "ventura", "text": "Quatro carros na esteira. O azul era o último."}},
+        {"duration": 3.6, "if": {"not_flag": "desmanche_de_novo"},
+          "from": [748.4, 1.7, -565.4], "to": [749.0, 1.55, -566.0], "look": [752.4, 1.1, -568.0],
+          "actions": [{"action": "sfx", "name": "lata_batida", "volume": 2.0}]},
+        {"duration": 4.6, "if": {"flag": "plano_porto", "equals": "portao"},
+          "from": [729.6, 1.6, -540.6], "to": [730.4, 1.6, -541.4], "look": [737.0, 1.6, -548.0],
+          "subtitle": {"speaker": "pacheco", "text": "Três na frente dele, novato. Atravessa e grita."}},
+        {"duration": 4.6, "if": {"flag": "plano_porto", "equals": "lateral"},
+          "from": [798.6, 1.7, -574.6], "to": [798.0, 1.65, -575.6], "look": [792.8, 1.3, -582.0],
+          "subtitle": {"speaker": "pacheco", "text": "A porta da Rua do Farol. Eu seguro o portão. Corre, novato."}},
+        {"duration": 5.0, "if": {"flag": "plano_porto", "equals": "feira"},
+          "from": [741.6, 1.65, -541.0], "to": [741.0, 1.6, -541.6], "look": [736.8, 1.35, -545.6],
+          "subtitle": {"speaker": "marlene", "text": "Seu Dirceu! Olha o café!"}}
+      ],
+      "on_end": [{"action": "player_control", "enabled": true}]
+    },
+
+    "cin_m02_porta_malas": {
+      "letterbox": true,
+      "skippable": true,
+      "on_start": [
+        {"action": "player_control", "enabled": false},
+        {"action": "partner", "fica": true}
+      ],
+      "shots": [
+        {"duration": 3.6, "fov": 42,
+          "from": {"entity": "carro_azul", "offset": [-0.28, 0.46, 1.44]}, "to": {"entity": "carro_azul", "offset": [-0.22, 0.52, 1.46]},
+          "look": {"entity": "player", "head": true, "offset": [0.12, 0, 0]},
+          "actions": [
+            {"action": "prensa", "id": "prensa_desmanche", "modo": "abrir"},
+            {"action": "teleport_player", "pos": {"entity": "carro_azul", "offset": [1.52, 0, 2.0]}, "face": {"entity": "carro_azul", "offset": [0, 0, 1.6]}},
+            {"action": "npc", "id": "npc_pacheco", "place": {"entity": "carro_azul", "offset": [2.3, 0, 3.1]}, "face": {"entity": "carro_azul", "offset": [0, 0, 1.7]}, "pose": "idle"}
+          ],
+          "subtitle": {"speaker": "ventura", "text": "Cauê? É a polícia. ...Pode sair. Acabou.", "narration": false}}
+      ],
+      "on_end": [
+        {"action": "prensa", "id": "prensa_desmanche", "modo": "abrir", "quem": "npc_caue"},
+        {"action": "dialogue", "dialogue": "dlg_m02_caue", "participants": {"caue": "npc_caue", "pacheco": "npc_pacheco"}}
+      ]
+    },
+
+    "cin_m02_mae": {
+      "letterbox": true,
+      "skippable": true,
+      "on_start": [{"action": "player_control", "enabled": false}],
+      "shots": [
+        {"duration": 3.2, "ease": false,
+          "from": {"entity": "npc_marlene", "offset": [0.7, 1.5, -2.9]}, "to": {"entity": "npc_marlene", "offset": [0.45, 1.52, -2.3]},
+          "look": {"entity": "npc_marlene", "head": true, "offset": [0, -0.16, 0]},
+          "actions": [
+            {"action": "npc", "id": "npc_marlene", "visible": true, "place": [738.6, -549.0], "face": [745.4, -558.8], "solta": "bandeja", "mood": "medo",
+              "walk": [[745.4, -558.8]], "speed": 3.7}
+          ],
+          "subtitle": {"speaker": "marlene", "text": "Cauê! ...Cauê!"}},
+        {"duration": 4.2,
+          "from": {"entity": "npc_caue", "offset": [-2.4, 1.5, -0.95]}, "to": {"entity": "npc_caue", "offset": [-2.0, 1.5, -0.75]},
+          "look": {"entity": "npc_caue", "offset": [0, 1.4, -0.16]},
+          "actions": [
+            {"action": "npc", "id": "npc_caue", "visible": true, "place": [752.0, -562.6], "face": [741, -557], "pose": "hug", "mood": "triste"},
+            {"action": "npc", "id": "npc_marlene", "place": {"entity": "npc_caue", "offset": [0, 0, -0.31]}, "face": {"entity": "npc_caue"}, "pose": "hug", "mood": "alivio"},
+            {"action": "teleport_player", "pos": [753.9, -560.9], "face": {"entity": "npc_caue"}},
+            {"action": "npc", "id": "npc_pacheco", "place": [755.4, -562.4], "face": {"entity": "npc_caue"}, "pose": "idle"}
+          ],
+          "subtitle": {"speaker": "marlene", "text": "Ô, meu filho. Ô, meu filho..."}},
+        {"duration": 3.6, "if": {"flag": "caue_como", "differs": "ferido"},
+          "from": {"entity": "npc_caue", "offset": [-0.66, 1.64, -1.4]}, "to": {"entity": "npc_caue", "offset": [-0.6, 1.62, -1.25]},
+          "look": {"entity": "npc_caue", "head": true},
+          "subtitle": {"speaker": "caue", "text": "Eu tô com fome, mãe."}},
+        {"duration": 4.0, "if": {"flag": "caue_como", "equals": "ferido"},
+          "from": {"entity": "npc_caue", "offset": [-0.66, 1.64, -1.4]}, "to": {"entity": "npc_caue", "offset": [-0.6, 1.62, -1.25]},
+          "look": {"entity": "npc_caue", "head": true},
+          "subtitle": {"speaker": "caue", "text": "Foi só o braço, mãe. ...Eu tô com fome."}},
+        {"duration": 4.8, "if": {"flag": "prometeu_marlene"},
+          "from": {"entity": "player", "offset": [0.5, 1.72, 0.7]}, "look": {"entity": "npc_marlene", "head": true},
+          "actions": [
+            {"action": "npc", "id": "npc_marlene", "place": [751.85, -561.7], "face": {"entity": "player"}, "pose": "idle"},
+            {"action": "npc", "id": "npc_caue", "place": [752.0, -562.6], "face": {"entity": "player"}, "pose": "idle"},
+            {"action": "teleport_player", "pos": [753.9, -560.9], "face": {"entity": "npc_marlene"}}
+          ],
+          "subtitle": {"speaker": "marlene", "text": "O senhor prometeu. ...Eu já tava com a cobrança pronta."}},
+        {"duration": 4.8, "if": {"not_flag": "prometeu_marlene"},
+          "from": {"entity": "player", "offset": [0.5, 1.72, 0.7]}, "look": {"entity": "npc_marlene", "head": true},
+          "actions": [
+            {"action": "npc", "id": "npc_marlene", "place": [751.85, -561.7], "face": {"entity": "player"}, "pose": "idle"},
+            {"action": "npc", "id": "npc_caue", "place": [752.0, -562.6], "face": {"entity": "player"}, "pose": "idle"},
+            {"action": "teleport_player", "pos": [753.9, -560.9], "face": {"entity": "npc_marlene"}}
+          ],
+          "subtitle": {"speaker": "marlene", "text": "O senhor não prometeu nada, moço. E trouxe ele."}},
+        {"duration": 1.0, "fade_out": 0.8,
+          "from": {"entity": "player", "offset": [0.5, 1.72, 0.7]}, "look": {"entity": "npc_marlene", "head": true}}
+      ],
+      "on_end": [{"action": "player_control", "enabled": true}]
+    },
+
+    "cin_m02_aguiar": {
+      "letterbox": true,
+      "skippable": true,
+      "on_start": [
+        {"action": "player_control", "enabled": false},
+        {"action": "partner", "fica": true}
+      ],
+      "shots": [
+        {"duration": 5.0,
+          "from": [731.4, 1.5, -537.6], "to": [732.0, 1.5, -538.4], "look": [744.0, 1.1, -543.6], "look_to": [740.6, 1.3, -544.4],
+          "actions": [
+            {"action": "set_time", "hour": 10.0},
+            {"action": "teleport_player", "pos": [738.0, -550.6], "face": [738.6, -545.0]},
+            {"action": "npc", "id": "npc_pacheco", "place": [736.6, -548.4], "face": [739.4, -544.8], "pose": "idle"},
+            {"action": "vehicle", "id": "carro_aguiar", "visible": true, "place": [745.6, -542.7], "yaw": 90},
+            {"action": "npc", "id": "npc_aguiar", "visible": true, "place": [743.4, -544.6], "face": [736, -545.4], "leva": "prancheta", "mood": "neutro",
+              "walk": [[739.4, -545.2]], "speed": 1.2}
+          ],
+          "subtitle": {"speaker": "ventura", "text": "Dez em ponto. Ele veio na hora certa de uma operação que não existia."}},
+        {"duration": 3.2,
+          "from": {"entity": "npc_pacheco", "offset": [0.4, 1.68, -1.35]}, "to": {"entity": "npc_pacheco", "offset": [0.32, 1.66, -1.1]},
+          "look": {"entity": "npc_pacheco", "head": true},
+          "actions": [{"action": "npc", "id": "npc_pacheco", "mood": "triste"}],
+          "subtitle": {"speaker": "pacheco", "text": "...Osvaldo."}},
+        {"duration": 2.8,
+          "from": {"entity": "npc_aguiar", "offset": [-0.42, 1.66, -1.4]}, "to": {"entity": "npc_aguiar", "offset": [-0.34, 1.64, -1.15]},
+          "look": {"entity": "npc_aguiar", "head": true},
+          "actions": [
+            {"action": "npc", "id": "npc_aguiar", "place": [739.4, -545.2], "face": {"entity": "npc_pacheco"}, "pose": "idle", "mood": "medo"}
+          ]},
+        {"duration": 2.0, "fade_out": 0.5,
+          "from": [735.4, 1.85, -549.8], "look": [742.6, 1.1, -543.4],
+          "actions": [
+            {"action": "npc", "id": "npc_aguiar", "solta": "prancheta", "walk": [[743.0, -544.4]], "speed": 4.4},
+            {"action": "sfx", "name": "pneu_canta", "volume": -4.0}
+          ]}
+      ],
+      "on_end": [
+        {"action": "npc", "id": "npc_pacheco", "mood": ""},
+        {"action": "npc", "id": "npc_aguiar", "mood": "", "solta": "prancheta", "visible": false},
+        {"action": "vehicle", "id": "carro_aguiar", "visible": false}
+      ]
+    },
+
+    "cin_m02_cais": {
+      "letterbox": true,
+      "skippable": true,
+      "on_start": [
+        {"action": "player_control", "enabled": false},
+        {"action": "partner", "fica": true}
+      ],
+      "shots": [
+        {"duration": 1.3, "fade_out": 0.9, "if": {"flag": "fuga_aguiar", "differs": "alcancado"},
+          "from": {"entity": "player", "offset": [1.5, 1.9, 2.4]}, "look": {"entity": "player", "head": true}},
+        {"duration": 1.0,
+          "from": [983.6, 2.3, -506.6], "look": [999.0, 1.3, -515.6],
+          "actions": [
+            {"action": "set_time", "hour": 10.4},
+            {"action": "vehicle", "id": "viatura_plantao", "visible": true, "place": [916.2, -511.0], "yaw": 0, "if": {"flag": "fuga_aguiar", "equals": "alcancado"}},
+            {"action": "npc", "id": "npc_aguiar", "visible": true, "place": [998.7, -515.0], "yaw": -90, "pose": "idle", "mood": "triste"},
+            {"action": "teleport_player", "pos": [996.9, -514.0], "face": [998.7, -515.0]},
+            {"action": "npc", "id": "npc_pacheco", "place": [997.0, -516.1], "face": [998.7, -515.0], "pose": "idle"}
+          ]},
+        {"duration": 6.0, "fade_in": 1.2, "if": {"flag": "fuga_aguiar", "equals": "alcancado"},
+          "from": [984.4, 2.2, -507.4], "to": [989.2, 1.9, -510.2], "look": [999.0, 1.3, -515.6], "look_to": [998.4, 1.35, -515.2],
+          "subtitle": {"speaker": "ventura", "text": "Cinco minutos, longe da rua. Os dois aprenderam a nadar nessa água."}},
+        {"duration": 6.0, "fade_in": 1.2, "if": {"flag": "fuga_aguiar", "differs": "alcancado"},
+          "from": [984.4, 2.2, -507.4], "to": [989.2, 1.9, -510.2], "look": [999.0, 1.3, -515.6], "look_to": [998.4, 1.35, -515.2],
+          "subtitle": {"speaker": "ventura", "text": "Ele não olhou pra trás. Conheceu o Pacheco pelo passo, o que puxa da perna."}}
+      ],
+      "on_end": [
+        {"action": "dialogue", "dialogue": "dlg_m02_cais", "participants": {"aguiar": "npc_aguiar", "pacheco": "npc_pacheco"}}
+      ]
+    },
+
+    "cin_m02_major": {
+      "letterbox": true,
+      "skippable": true,
+      "on_start": [{"action": "player_control", "enabled": false}],
+      "shots": [
+        {"duration": 1.3, "fade_out": 1.0,
+          "from": {"entity": "player", "offset": [1.5, 1.9, 2.4]}, "look": {"entity": "player", "head": true}},
+        {"duration": 1.1,
+          "from": [-268.0, 2.6, -198.4], "look": [-257.2, 1.3, -204.4],
+          "actions": [
+            {"action": "set_time", "hour": 17.3},
+            {"action": "npc", "id": "npc_aguiar", "visible": false, "mood": ""},
+            {"action": "npc", "id": "npc_duarte", "visible": true, "place": [-258.8, -204.6], "face": [-256.7, -204.2], "pose": "idle"},
+            {"action": "npc", "id": "npc_pacheco", "place": [-222.4, -211.8], "face": [-222.4, -216], "pose": "idle"},
+            {"action": "teleport_player", "pos": [-256.7, -204.2], "face": [-258.8, -204.6]}
+          ]},
+        {"duration": 6.0, "fade_in": 1.2,
+          "from": [-268.0, 2.6, -198.4], "to": [-265.4, 2.2, -200.2], "look": [-257.2, 1.3, -204.4], "look_to": [-257.6, 1.4, -204.4],
+          "subtitle": {"speaker": "ventura", "text": "Quinze anos de papel. A Major leu a tarde inteira, em pé."}}
+      ],
+      "on_end": [
+        {"action": "dialogue", "dialogue": "dlg_m02_fim", "participants": {"duarte": "npc_duarte"}}
+      ]
+    },
+
+    "cin_m02_fim": {
+      "letterbox": true,
+      "skippable": true,
+      "on_start": [
+        {"action": "player_control", "enabled": false},
+        {"action": "music", "name": "tema_prologo", "fade": 3.0}
+      ],
+      "shots": [
+        {"duration": 6.5, "fade_in": 0.8,
+          "from": [735.0, 1.8, -549.4], "to": [736.4, 2.7, -547.9], "look": [733.8, 1.66, -552.0], "look_to": [734.6, 1.3, -556.0],
+          "actions": [
+            {"action": "set_time", "hour": 18.1},
+            {"action": "npc", "id": "npc_duarte", "visible": false}
+          ],
+          "subtitle": {"speaker": "ventura", "text": "O ferro-velho fechou. A balança ficou ligada, sem ninguém em cima."}},
+        {"duration": 7.0,
+          "from": [-231.0, 2.2, -204.6], "to": [-228.4, 1.9, -206.4], "look": [-222.2, 1.4, -212.4],
+          "actions": [
+            {"action": "set_time", "hour": 23.4},
+            {"action": "npc", "id": "npc_pacheco", "place": [-222.4, -212.0], "face": [-222.4, -216], "pose": "idle"}
+          ],
+          "subtitle": {"speaker": "ventura", "text": "O sargento contou as prateleiras até de madrugada. Não faltava mais nada. Só quem cuidava delas."}},
+        {"duration": 6.0, "if": {"flag": "folha_caio", "equals": "contou"},
+          "from": {"entity": "player", "offset": [0.7, 1.66, -1.6]}, "to": {"entity": "player", "offset": [0.45, 1.64, -1.1]}, "look": {"entity": "player", "head": true},
+          "subtitle": {"speaker": "ventura", "text": "Contei do Caio. Foi a primeira vez que eu disse o nome dele de farda."}},
+        {"duration": 6.0, "if": {"flag": "folha_caio", "equals": "entregue"},
+          "from": {"entity": "player", "offset": [0.7, 1.66, -1.6]}, "to": {"entity": "player", "offset": [0.45, 1.64, -1.1]}, "look": {"entity": "player", "head": true},
+          "subtitle": {"speaker": "ventura", "text": "Não menti. Só deixei ela achar sozinha. Não sei se é muito diferente."}},
+        {"duration": 6.0, "if": [{"flag": "folha_caio", "equals": "guardada"}, {"flag": "carimbo", "equals": "guardado"}],
+          "from": {"entity": "player", "offset": [0.7, 1.66, -1.6]}, "to": {"entity": "player", "offset": [0.45, 1.64, -1.1]}, "look": {"entity": "player", "head": true},
+          "subtitle": {"speaker": "ventura", "text": "A folha ficou comigo. Segunda vez. Papel dobrado eu já sei guardar."}},
+        {"duration": 6.0, "if": [{"flag": "folha_caio", "equals": "guardada"}, {"flag": "carimbo", "differs": "guardado"}],
+          "from": {"entity": "player", "offset": [0.7, 1.66, -1.6]}, "to": {"entity": "player", "offset": [0.45, 1.64, -1.1]}, "look": {"entity": "player", "head": true},
+          "subtitle": {"speaker": "ventura", "text": "A folha do Caio foi comigo pra casa. Agora eu sei como começa com um homem bom."}},
+        {"duration": 8.5, "fade_out": 2.0,
+          "from": [900.0, 18.0, -470.0], "to": [886.0, 40.0, -452.0], "look": [985, 6, -560], "look_to": [1000, 10, -600],
+          "actions": [{"action": "set_time", "hour": 5.9}],
+          "subtitle": {"speaker": "ventura", "text": "O Galego pesava gente em quilo. A gente pesa em farda. Não sei qual das duas balanças mente mais.", "duration": 6.6},
+          "title": {"title": "FERRO-VELHO", "subtitle": "Fim do capítulo 1", "duration": 7.0}}
+      ],
+      "on_end": [
+        {"action": "set_time", "hour": 7.6},
+        {"action": "player_control", "enabled": true},
+        {"action": "stop_music", "fade": 8.0}
+      ]
+    }
+  }
+}

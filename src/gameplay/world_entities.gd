@@ -11,11 +11,13 @@ var vehicles: Dictionary = {}   # id -> Vehicle
 var machines: Dictionary = {}   # id -> PressLine
 
 var _door_markers: Dictionary = {}
+var _hours: Dictionary = {}     # id do personagem → [chega, sai]: fora de missão, só está lá nesse horário
 var _accum := 0.0
 
 
 func spawn(layout: CityLayout) -> void:
 	name = "Entidades"
+	MissionManager.mission_started.connect(_on_mission_started)
 	for def: Dictionary in layout.npcs:
 		var n := NPC.new()
 		n.setup_story(def)
@@ -25,6 +27,8 @@ func spawn(layout: CityLayout) -> void:
 		if str(def.get("seat", "")) != "":
 			n.add_child(_seat(str(def["seat"])))
 		npcs[n.npc_id] = n
+		if def.has("hours"):
+			_hours[n.npc_id] = def.hours
 		WorldRegistry.register_entity(n.npc_id, n)
 	for key: String in layout.anchors.keys():
 		if not key.ends_with(":door_info"):
@@ -104,6 +108,17 @@ func _process(delta: float) -> void:
 		var m: ObjectiveMarker = _door_markers[id]
 		if m.active != on:
 			m.active = on
+	if not MissionManager.is_active() and WorldRegistry.world_clock.is_valid():
+		var h: float = WorldRegistry.world_clock.call()
+		for id: String in _hours:
+			(npcs[id] as NPC).set_present_unseen(h >= float(_hours[id][0]) and h < float(_hours[id][1]))
+
+
+## A missão conta com todos, mesmo que comece com alguém fora do horário.
+func _on_mission_started(_id: String) -> void:
+	if not MissionManager.is_resuming():
+		for id: String in _hours:
+			(npcs[id] as NPC).set_present(true)
 
 
 ## Banquinho de madeira (jornaleiro sentado na banca).
@@ -160,6 +175,8 @@ func reset_to_layout(layout: CityLayout) -> void:
 			continue
 		n.stop_walking()
 		n.busy_by = null
+		n.rig.clear_props()
+		n.rig.mood = ""
 		n.set_present(not bool(def.get("hidden", false)))
 		n.talk_enabled = true
 		n.place(def["position"], float(def.get("yaw_rad", 0.0)))

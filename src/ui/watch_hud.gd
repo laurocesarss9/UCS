@@ -41,6 +41,12 @@ func _watch() -> StoryWatch:
 	return director.watch if director != null and is_instance_valid(director.watch) else null
 
 
+## Ventura está com o olhar no lugar vigiado? A HUD cala o resto: quem passa na frente e com quem dá para falar.
+func is_looking() -> bool:
+	var w := _watch()
+	return visible and w != null and director.police.aiming and w.in_place()
+
+
 func _process(_delta: float) -> void:
 	var w := _watch()
 	visible = w != null and w.is_running() and not DialogueManager.is_active()
@@ -88,7 +94,7 @@ func _draw() -> void:
 		draw_rect(bar, Color(0, 0, 0, 0.5))
 		draw_rect(Rect2(bar.position, Vector2(bar.size.x * (1.0 if w.noticed else w.wary), bar.size.y)),
 			UITheme.DANGER if w.noticed or w.wary > StoryWatch.WHISPER else UITheme.TEXT)
-	if director.police.aiming and w.in_place():
+	if is_looking():
 		_draw_subjects(w)
 
 

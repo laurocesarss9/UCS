@@ -9,7 +9,7 @@ Morro do Sabiá. A história é original, com tom dramático, decisões que muda
 resolvidos com abordagem, rendição e prisão, sem conteúdo operacional real.
 
 > **Estado atual: Fase 4 (Mundo aberto) em andamento, versão 0.4.0-dev.** A última versão fechada é a 0.3.0.
-> Dá para jogar o Prólogo, *Primeiro Plantão*, e a primeira parte do Capítulo 1, *Ferro-Velho*, do começo ao
+> Dá para jogar o Prólogo, *Primeiro Plantão*, e o Capítulo 1 inteiro, *Ferro-Velho* (duas partes), do começo ao
 > fim, e também o plantão livre: abordar, atender chamados da Central, perseguir a pé, investigar, negociar e,
 > quando não há outro jeito, enfrentar. Da Fase 4, já dá para patrulhar de viatura, com um parceiro ao lado, numa cidade
 > com trânsito, sinais e ônibus: mandar um carro encostar, perseguir quem não para, atender chamados mais longe e levar o
@@ -26,6 +26,9 @@ resolvidos com abordagem, rendição e prisão, sem conteúdo operacional real.
 | ![Conversa com Dona Rosa, na porta da loja](docs/capturas/03_dialogo_rosa.jpg) | ![Escolha decisiva com Diego](docs/capturas/04_dialogo_diego.jpg) |
 | ![Operação da Boa Maré: rendição em silêncio, entre os contêineres](docs/capturas/17_operacao_silencio.jpg) | ![Operação da Boa Maré: impasse, com a opção de conversar](docs/capturas/18_operacao_impasse.jpg) |
 | ![Exame do caderno de entregas, com as anotações circuladas](docs/capturas/20_exame_prova.jpg) | ![Mural: anotações ligadas umas às outras](docs/capturas/21_mural_ligacoes.jpg) |
+| ![Capítulo 1, parte 2: vigiar o portão do ferro-velho da mesa da feira](docs/capturas/44_vigia_do_portao.jpg) | ![A escolha do plano: três jeitos de entrar](docs/capturas/46_escolha_do_plano.jpg) |
+| ![A prensa do ferro-velho, com quatro carros na esteira](docs/capturas/45_prensa.jpg) | ![Conversa com o Galego, no escritório](docs/capturas/48_conversa_galego.jpg) |
+| ![Exame do livro de pesagem: dois pesos em cada linha](docs/capturas/47_livro_de_pesagem.jpg) | ![Perseguição da história pelas ruas do Porto Novo](docs/capturas/49_perseguicao_historia.jpg) |
 
 **Trabalho policial**
 
@@ -99,8 +102,11 @@ Capturas feitas com renderização por software (sem placa de vídeo), no perfil
 
 **História**
 
-- **Prólogo**, *Primeiro Plantão*: três desfechos. **Capítulo 1**, *Ferro-Velho* (parte 1): uma operação com três
-  planos (se anunciar no portão, entrar em silêncio, entrar rápido), que muda com o que foi decidido antes.
+- **Prólogo**, *Primeiro Plantão*: três desfechos. **Capítulo 1**, *Ferro-Velho*, parte 1, *Boa Maré*: uma operação com
+  três planos (se anunciar no portão, entrar em silêncio, entrar rápido), que muda com o que foi decidido antes.
+- **Capítulo 1, parte 2**, *Dois Pesos*: de viatura até o Porto Novo, a vigia de um portão da mesa da feira, um rapaz preso
+  no último carro da fila de uma prensa ligada, um nome no livro errado e a perseguição de alguém de casa. Quem falha
+  numa etapa segue por outro caminho, e as decisões das partes anteriores voltam nas conversas.
 - **Investigação**: evidências examinadas de perto (objetos, recibos, um rádio, a gravação de uma loja,
   relatos), anotações e ligações num mural. Quem investigou ouve e fala coisas diferentes nas conversas.
 - **Rostos vivos**: piscam, acompanham com o olhar, reagem com expressão, e a boca segue cada sílaba da
@@ -176,7 +182,7 @@ Opções de linha de comando (depois de `--`):
 |---|---|
 | `--novo-jogo` | começa o Prólogo direto, sem passar pelo menu |
 | `--continuar` | carrega o último salvamento |
-| `--missao=m01_boa_mare` | começa direto num capítulo |
+| `--missao=m01_boa_mare` | começa direto num capítulo (a parte 2 é `m02_dois_pesos`) |
 | `--plantao` | começa um plantão livre (patrulha, sem missão) |
 | `--pular-intro` | pula a cinemática de abertura |
 | `--qualidade=baixo` | usa este perfil só desta vez (`baixo`, `medio`, `alto` ou `ultra`) |
@@ -264,7 +270,7 @@ projeto e compila todos os scripts; depois:
 
 | Teste | O que confere |
 |---|---|
-| `validate_data` | integridade dos dados: cerca de 11.700 verificações entre missões, diálogos, cinemáticas, itens, exames, chamados, operações, sons, expressões e o mapa montado; toda fala é alcançável e todo alvo existe |
+| `validate_data` | integridade dos dados: cerca de 17.200 verificações entre missões, diálogos, cinemáticas, itens, exames, chamados, operações, sons, expressões e o mapa montado; toda fala é alcançável e todo alvo existe |
 | `save_test` | partidas salvas na 0.1.0, na 0.2.0 e na 0.3.0 abrem nesta versão; arquivo cortado no meio não perde o progresso |
 | `exit_test` | fechar o jogo com trabalho em segundo plano não deixa o programa preso |
 | `streaming_test` | mapa por células: montagem igual em qualquer ordem e em segundo plano, teleporte, descarga |
@@ -294,8 +300,9 @@ projeto e compila todos os scripts; depois:
 | `traffic_test` | trânsito: ninguém bate, fura o vermelho nem fica preso; pedestre espera a vez; reação a sirene, tiro, batida e rua fechada |
 | `bus_test` | ônibus: as cinco linhas inteiras, parando em cada ponto; quem sobe e desce; batida com passageiros |
 | `chapter_test` | Capítulo 1: os três planos, queda com nova tentativa, desistência, jogo salvo, capítulo rejogado |
+| `story_test` | o que a campanha usa na rua: viatura e parceiro na missão, conversa da viagem, vigia, prensa ligada, perseguição de um personagem por todos os desfechos |
 
-Por fim, um bot joga o Prólogo três vezes (uma para cada desfecho) e o Capítulo 1 outras três (um plano em
+Por fim, um bot joga o Prólogo três vezes (uma para cada desfecho) e cada parte do Capítulo 1 outras três (um plano em
 cada), com escolhas diferentes no caminho, e termina uma partida salva na 0.1.0. No plantão, assume a viatura,
 atravessa o trânsito até o Centro, para um carro furtado, conversa, detém quem dirigia, leva no banco de trás e entrega na
 delegacia (`--bot --missao=plantao`). Ele testa também movimento, menus, caderno, resumo da
@@ -336,6 +343,7 @@ Capturas de conferência, cada uma com o uso explicado no começo do arquivo `.g
 | `tools/character_shots.tscn` | personagens principais de corpo inteiro e de rosto, ou em fila no mundo |
 | `tools/face_shots.tscn` | rostos de perto: ângulos, formas da boca, expressões, olhar e gente da rua |
 | `tools/talk_shots.tscn` | as falas de qualquer diálogo, enquadradas como no jogo |
+| `tools/story_shots.tscn` | qualquer objetivo de uma missão, no lugar e com o cenário dele: planos da cinemática e falas da conversa |
 | `tools/police_shots.tscn`, `tools/call_shots.tscn`, `tools/chase_shots.tscn` | abordagem, disputa da algema, chamados e perseguição |
 | `tools/vehicle_shots.tscn` | cada modelo de veículo, em cada nível de detalhe, por fora e por dentro |
 | `tools/drive_shots.tscn`, `tools/traffic_shots.tscn` | dirigindo (câmeras, rota, túnel, mapa, fumaça, socorro, parceiro) e o trânsito (sinal, travessia, ônibus, batida, parada, fuga, carro furtado) |

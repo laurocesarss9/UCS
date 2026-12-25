@@ -242,9 +242,36 @@ func _keep_looking(limit: float, until: Callable) -> void:
 	Input.action_release("aim")
 
 
+## Com o olhar no portão, quem passa na frente não vira assunto da HUD, nem quem está ao lado; sem ele, volta tudo.
+func _check_quiet_hud() -> void:
+	await _keep_looking(0.5, func() -> bool: return false)
+	var ray := session.camera_rig.view_ray()
+	var n := session.crowd.borrow(session.crowd.appearance_of_row(5), "porto")
+	n.place(Vector3(ray[0].x + ray[1].x * 6.0, player.global_position.y, ray[0].z + ray[1].z * 6.0), 1.2)
+	n.set_present(true)
+	var seen := {"na_mira": false, "calada": false, "cartao": false, "aviso": false}
+	await _keep_looking(1.5, func() -> bool:
+		seen.na_mira = seen.na_mira or police.target == n
+		if ui.hud.police.quiet:
+			seen.calada = true
+			seen.cartao = seen.cartao or ui.hud.police._card.visible
+			seen.aviso = seen.aviso or ui.hud._prompt_box.visible
+		return false)
+	_check(seen.na_mira, "quem passou na frente não entrou na mira")
+	_check(seen.calada and not seen.cartao and not seen.aviso, "olhando o portão, a HUD fala de quem passa ou de quem está ao lado: %s" % [seen])
+	await _seconds(0.2)
+	_check(not ui.hud.police.quiet, "sem olhar, a HUD continuou calada")
+	session.crowd.dismiss(n, true)
+
+
 ## Quem fica no lugar e olha na hora certa vê tudo; o relógio só anda ali; e o objetivo termina com o portão fechado.
 func _vigia() -> void:
+	var marlene := session.entities.npc("npc_marlene")
+	world.time_of_day.set_hour(3.0)
+	await _until(func() -> bool: return not marlene.visible, 2.0)
+	var at_night := marlene.visible
 	await _begin_watch()
+	_check(not at_night and marlene.visible, "de madrugada (%s) ou na missão (%s), a barraca da Marlene está errada" % [at_night, marlene.visible])
 	var gate := session.entities.door("portao_desmanche")
 	_check(gate.is_open and watch.clock() == "08:36", "a vigia não começou com o portão aberto, às 8h36: %s" % watch.clock())
 	_check(MissionManager.objective_text().begins_with("Observe"), "a HUD não diz o que fazer: %s" % MissionManager.objective_text())
@@ -254,6 +281,7 @@ func _vigia() -> void:
 	await _seconds(1.5)
 	_check(is_equal_approx(watch.t, at) and MissionManager.objective_text().begins_with("Volte") and _aim_of("vigia_feira"), "fora do lugar, a cena continuou ou a HUD não chama de volta")
 	_go_to_table()
+	await _check_quiet_hud()
 	var caught := {"mostrou": false}
 	var phone := func(w: String, _p: String) -> void: caught[w] = watch.clock() if is_instance_valid(watch) else ""
 	EventBus.notification_requested.connect(phone)

@@ -27,7 +27,9 @@
 		{"type": "bin", "at": [-14.6, -10], "yaw": 0}, {"type": "bin", "at": [14.6, 10.8], "yaw": 180}
 	],
 	"pieces": [
-		{"type": "stall", "goods": ["fruta", "verdura", "fruta", "peixe", "pastel"], "at": [-34, -4.7], "to": [-17, -4.7], "every": 3.4, "yaw": 0},
+		{"type": "stall", "goods": ["fruta", "verdura", "fruta", "peixe", "pastel"], "at": [-34, -4.7], "to": [-23.8, -4.7], "every": 3.4, "yaw": 0},
+		{"type": "stall", "goods": ["pastel"], "at": [-20.4, -4.7], "yaw": 0},
+		{"type": "stall", "goods": ["fruta", "verdura", "fruta", "peixe", "pastel"], "at": [-17, -4.7], "yaw": 0},
 		{"type": "stall", "goods": ["fruta", "verdura", "flor"], "at": [-8.5, -4.7], "to": [8.5, -4.7], "every": 3.4, "yaw": 0},
 		{"type": "stall", "goods": ["roupa", "roupa", "fruta"], "at": [17, -4.7], "to": [34, -4.7], "every": 3.4, "yaw": 0},
 		{"type": "stall", "goods": ["verdura", "fruta", "peixe"], "at": [-34, 4.7], "to": [-17, 4.7], "every": 3.4, "yaw": 180},

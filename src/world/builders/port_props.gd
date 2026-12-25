@@ -433,3 +433,44 @@ static func car_lift(b: CellBatcher, xf: Transform3D, col: Color) -> void:
 		b.box_shape(xf * Vector3(s * 1.5, 1.6, 0), Vector3(0.4, 3.2, 0.5), xf.basis)
 	p.box(Vector3(0, 3.2, 0), Vector3(3.3, 0.18, 0.3), blue)
 	YardProps.shell(b, xf * Transform3D(Basis.IDENTITY, Vector3(0, 1.48, 0)), col, Util.pos_rng(xf.origin, 31))
+
+
+## Guarita de portão: por cima do balcão, na janela aberta para −Z, o telefone da portaria; ao lado dele fica o bloco.
+static func gatehouse(b: CellBatcher, xf: Transform3D, col: Color) -> void:
+	var p := _p(b, xf)
+	var wall := Color(col.r, col.g, col.b, Materials.K_MATTE)
+	var inside := Color(0.8, 0.78, 0.69, Materials.K_MATTE)
+	var wood := Color(0.42, 0.3, 0.2, Materials.K_MATTE)
+	var cream := Color(0.86, 0.82, 0.7, Materials.K_PLASTIC)
+	p.box(Vector3(0, 0.05, 0), Vector3(2.12, 0.1, 1.92), CONCRETE)
+	p.box(Vector3(0, 1.25, 0.85), Vector3(2.0, 2.3, 0.1), wall)
+	p.box(Vector3(0, 1.25, 0.79), Vector3(1.8, 2.3, 0.02), inside)
+	for s: float in [-1.0, 1.0]:
+		p.box(Vector3(s * 0.95, 1.25, -0.03), Vector3(0.1, 2.3, 1.74), wall)
+		p.box(Vector3(s * 0.89, 1.25, -0.03), Vector3(0.02, 2.3, 1.66), inside)
+	p.box(Vector3(0, 0.55, -0.85), Vector3(2.0, 0.9, 0.1), wall)
+	p.box(Vector3(0, 2.2, -0.85), Vector3(2.0, 0.4, 0.1), wall)
+	p.box(Vector3(0, 0.3, -0.905), Vector3(2.0, 0.4, 0.02), wall.darkened(0.35))
+	p.box(Vector3(0, 1.03, -0.98), Vector3(1.96, 0.06, 0.56), wood)
+	p.box(Vector3(0, 2.45, -0.1), Vector3(2.44, 0.1, 2.4), Color(0.48, 0.44, 0.38, Materials.K_MATTE))
+	p.box(Vector3(0, 2.37, -0.2), Vector3(0.7, 0.05, 0.12), Color(1.0, 0.96, 0.86, Materials.K_EMISSIVE), Vector2(2.2, 1.2))
+	# relógio de parede e calendário, ao fundo
+	p.disc(Vector3(0.42, 1.82, 0.772), Vector3.FORWARD, 0.17, 20, DARK)
+	p.disc(Vector3(0.42, 1.82, 0.768), Vector3.FORWARD, 0.15, 20, WHITE)
+	p.box(Vector3(0.42, 1.872, 0.764), Vector3(0.011, 0.115, 0.004), DARK)
+	p.box(Vector3(0.455, 1.82, 0.764), Vector3(0.078, 0.014, 0.004), DARK)
+	p.box(Vector3(-0.4, 1.7, 0.772), Vector3(0.34, 0.46, 0.008), Color(0.72, 0.2, 0.16, Materials.K_MATTE))
+	p.box(Vector3(-0.4, 1.6, 0.766), Vector3(0.28, 0.22, 0.008), WHITE)
+	# telefone de mesa, com o fone no gancho e o fio descendo pelo balcão
+	var at := Vector3(-0.52, 1.06, -0.98)
+	p.box_r(at + Vector3(0, 0.035, 0), Vector3(0.2, 0.06, 0.2), Basis(Vector3.RIGHT, 0.12), cream)
+	p.box_r(at + Vector3(0.0, 0.068, -0.04), Vector3(0.11, 0.008, 0.09), Basis(Vector3.RIGHT, 0.12), DARK)
+	p.tube(at + Vector3(-0.1, 0.105, 0.055), at + Vector3(0.1, 0.105, 0.055), 0.017, 0.017, 7, cream.darkened(0.08))
+	for s: float in [-1.0, 1.0]:
+		p.box(at + Vector3(s * 0.095, 0.088, 0.055), Vector3(0.05, 0.036, 0.056), cream.darkened(0.08))
+	p.tube(at + Vector3(-0.1, 0.03, 0.06), at + Vector3(-0.26, 0.012, 0.13), 0.006, 0.006, 4, DARK)
+	p.tube(at + Vector3(-0.26, 0.012, 0.13), at + Vector3(-0.3, 0.012, 0.3), 0.006, 0.006, 4, DARK)
+	b.add_sign({"text": "PORTARIA", "pos": xf * Vector3(0, 2.2, -0.908), "yaw": xf.basis.get_euler().y, "width": 1.3, "height": 0.24,
+		"color": Color(0.95, 0.94, 0.88), "bg": Color(0, 0, 0, 0), "kind": "street"})
+	b.box_shape(xf * Vector3(0, 1.25, 0), Vector3(2.0, 2.5, 1.8), xf.basis)
+	b.box_shape(xf * Vector3(0, 0.53, -1.05), Vector3(1.96, 1.06, 0.42), xf.basis)

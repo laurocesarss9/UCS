@@ -23,6 +23,11 @@ const VIEW := {
 	"desk_radio": {"yaw": 152.0, "pitch": 14.0, "radius": 0.215, "center": Vector3(0.01, 0.1, 0)},
 	"receipt": {"yaw": 168.0, "pitch": 4.0, "radius": 0.205, "center": Vector3.ZERO},
 	"phone_tray": {"yaw": -14.0, "pitch": 48.0, "radius": 0.275, "center": Vector3(0, 0.02, 0)},
+	"weigh_book": {"yaw": 0.0, "pitch": 62.0, "radius": 0.228, "center": Vector3(0, 0.015, 0)},
+	"receipt_pad": {"yaw": 0.0, "pitch": 64.0, "radius": 0.142, "center": Vector3(0.004, 0.01, 0)},
+	"phone_pad": {"yaw": 0.0, "pitch": 62.0, "radius": 0.098, "center": Vector3(0.008, 0.008, 0)},
+	"slip": {"yaw": 172.0, "pitch": 4.0, "radius": 0.13, "center": Vector3.ZERO},
+	"hour_sheet": {"yaw": 0.0, "pitch": 66.0, "radius": 0.128, "center": Vector3(0, 0.004, 0)},
 }
 
 
@@ -57,6 +62,9 @@ static func build(model: String) -> Node3D:
 		"phone_tray":
 			_phone_tray(mb)
 			return mb.to_instance(Materials.get_material("prop"), "Bandeja")
+		"weigh_book", "receipt_pad", "phone_pad":
+			ScrapyardPapers.on_desk(mb, model)
+			return mb.to_instance(Materials.get_material("prop"), "Papel")
 	return null
 
 
@@ -73,6 +81,8 @@ static func build_close(model: String) -> Node3D:
 			return _close_receipt()
 		"phone_tray":
 			return _close_tray()
+		"weigh_book", "receipt_pad", "phone_pad", "slip", "hour_sheet":
+			return ScrapyardPapers.close(model)
 	return null
 
 
@@ -485,29 +495,8 @@ static func _close_receipt() -> Node3D:
 	_print(front, "Ordem judicial nº", Vector2(-0.066, 0.0525), 0.0105, ink)
 	_print(front, "Destino:", Vector2(-0.0885, 0.035), 0.0105, ink)
 	_write(front, "Boa Maré", Vector2(-0.042, 0.036), 0.0135, INK, 0.25)
-	# carimbo redondo, com o nome do depósito em volta e falhas de tinta
-	var st := _sub(front, Vector2(0.046, -0.07), 0.16)
-	_ring_flat(st, Vector2.ZERO, [0.056, 0.0535, 0.037], 0.0011, _matte(STAMP), 48)
-	var around := "DEPÓSITO DE BENS APREENDIDOS ·"
-	for k in around.length():
-		var a := PI * 0.5 - TAU * (k + 0.5) / around.length()
-		var l := _sub(st, Vector2(cos(a), sin(a)) * 0.0452, a - PI * 0.5)
-		_print(l, around[k], Vector2.ZERO, 0.0108, STAMP)
-	_print(st, "14", Vector2(0, 0.0035), 0.034, STAMP)
-	_print(st, "SAÍDA", Vector2(0, -0.0175), 0.0092, STAMP)
-	_speckle(st, Rect2(-0.058, -0.058, 0.116, 0.116), 120, 0.0011, PAPER)
-	# assinatura por cima, com a tinta arrastada para a direita
-	var dark := Color(0.09, 0.1, 0.2)
-	var last := Vector2.ZERO
-	for k in 91:
-		var t := k / 90.0
-		var p := Vector2(-0.056 + 0.118 * t + 0.0052 * sin(t * 44.0), -0.099 + 0.008 * t + 0.0135 * (1.0 - 0.6 * t) * sin(t * 21.0 + 0.4) + 0.005 * sin(t * 44.0 + 1.4) * (1.0 - t))
-		if k > 0:
-			_stroke(front, last, p, 0.0012 + 0.0004 * sin(t * 21.0), dark)
-		last = p
-	for k in 9:
-		var y := -0.108 + 0.0024 * k
-		_stroke(front, Vector2(0.026 + 0.004 * (k * 5 % 4), y), Vector2(0.074 + 0.005 * (k * 3 % 4), y + 0.0014), 0.0011, PAPER.lerp(dark, 0.2 - 0.012 * k))
+	_depot_stamp(front, Vector2(0.046, -0.07), 0.16, "14")
+	_depot_signature(front, Vector2(0.003, -0.095))
 	_patch(front, Vector2(0.0, -0.128), Vector2(0.15, 0.0008), Color(0.6, 0.62, 0.66, Materials.K_MATTE))
 	_print(front, "Responsável", Vector2(0.0, -0.137), 0.0095, ink)
 	_hole(front, Vector2(0.0, 0.168))
@@ -521,6 +510,39 @@ static func _close_receipt() -> Node3D:
 		"carimbo": [Vector3(-0.108, -0.034, -0.002), Vector3.FORWARD, Vector3(-0.046, -0.07, -0.002), Vector2(0.068, 0.068)],
 		"verso": [Vector3(0.09, 0.014, 0.002), Vector3.BACK, Vector3(-0.01, 0.028, 0.002), Vector2(0.1, 0.038)],
 	})
+
+
+## Carimbo redondo do depósito de apreendidos, com o nome em volta e falhas de tinta; no meio, o número do lote.
+static func _depot_stamp(s: Node3D, at: Vector2, turn: float, lot: String, size: float = 1.0) -> void:
+	var st := _sub(s, at, turn)
+	st.scale = Vector3(size, size, 1.0)
+	_ring_flat(st, Vector2.ZERO, [0.056, 0.0535, 0.037], 0.0011, _matte(STAMP), 48)
+	var around := "DEPÓSITO DE BENS APREENDIDOS ·"
+	for k in around.length():
+		var a := PI * 0.5 - TAU * (k + 0.5) / around.length()
+		var l := _sub(st, Vector2(cos(a), sin(a)) * 0.0452, a - PI * 0.5)
+		_print(l, around[k], Vector2.ZERO, 0.0108, STAMP)
+	_print(st, lot, Vector2(0, 0.0035), 0.034, STAMP)
+	_print(st, "SAÍDA", Vector2(0, -0.0175), 0.0092, STAMP)
+	_speckle(st, Rect2(-0.058, -0.058, 0.116, 0.116), 120, 0.0011, PAPER)
+
+
+## Assinatura de quem responde pelo depósito: a mesma mão em todo papel que passa por ele, sempre com a tinta
+## arrastada para a direita.
+static func _depot_signature(s: Node3D, at: Vector2, size: float = 1.0) -> void:
+	var g := _sub(s, at, 0.0)
+	g.scale = Vector3(size, size, 1.0)
+	var dark := Color(0.09, 0.1, 0.2)
+	var last := Vector2.ZERO
+	for k in 91:
+		var t := k / 90.0
+		var p := Vector2(-0.059 + 0.118 * t + 0.0052 * sin(t * 44.0), -0.004 + 0.008 * t + 0.0135 * (1.0 - 0.6 * t) * sin(t * 21.0 + 0.4) + 0.005 * sin(t * 44.0 + 1.4) * (1.0 - t))
+		if k > 0:
+			_stroke(g, last, p, 0.0012 + 0.0004 * sin(t * 21.0), dark)
+		last = p
+	for k in 9:
+		var y := -0.013 + 0.0024 * k
+		_stroke(g, Vector2(0.023 + 0.004 * (k * 5 % 4), y), Vector2(0.071 + 0.005 * (k * 3 % 4), y + 0.0014), 0.0011, PAPER.lerp(dark, 0.2 - 0.012 * k))
 
 
 static func _hole(s: Node3D, at: Vector2) -> void:

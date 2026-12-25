@@ -179,6 +179,8 @@ func step_out() -> bool:
 	if not await until(func() -> bool: return session.driving.phase == Driving.Phase.ON_FOOT, 9.0):
 		return fail("Ventura não desceu")
 	await seconds(0.5)
+	if session.cinematics.is_playing():
+		return true                      # a história seguiu assim que ele pôs o pé no chão
 	if player.ride != null or not player.control_enabled or car.mover.covers(player.global_position, 0.0):
 		return fail("desceu, mas ficou em %s, com a viatura em %s" % [player.global_position, car.global_position])
 	return true

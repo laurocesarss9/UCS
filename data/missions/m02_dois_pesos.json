@@ -1,0 +1,344 @@
+{
+  "_doc": "Capítulo 1, parte 2. A vigia é o objetivo 'watch' (data/police/vigias.json), a operação é o 'confront' (operacoes.json) e a fuga é o 'chase' (fugas.json). O relógio fica parado do começo ao fim: cada trecho tem a sua hora. Os 'setups' trazem o cenário inteiro do trecho, para um jogo salvo abrir certo; as ações com 'ao_continuar' só valem nesse caso, no lugar da cinemática que foi pulada.",
+  "id": "m02_dois_pesos",
+  "title": "Capítulo 1 — Ferro-Velho · Dois Pesos",
+  "chapter": 1,
+  "after": "m01_boa_mare",
+  "assume": {"desfecho": "conduzido", "abordagem": "associacao", "prologo_concluido": true, "contou_major": true, "plano": "cerco", "patio_como": "conversa", "carimbo": "major", "cap1_parte1": true},
+  "description": "A Major contou três horas diferentes a três salas da base. Agora Ventura e Pacheco só precisam sentar numa feira, de frente para o ferro-velho do Galego, e esperar o telefone tocar.",
+  "start": {"hour": 7.3, "weather": "limpo"},
+  "offer": {
+    "target": "base_patio", "radius": 13.0, "label": "Major Duarte", "text": "A Major Duarte espera você na base do Carcará.",
+    "if": [{"flag": "cap1_parte1"}, {"not_flag": "cap1_parte2"}]
+  },
+  "setups": {
+    "manha": {
+      "enter": [
+        {"action": "set_time", "hour": 7.3, "paused": true},
+        {"action": "npc", "id": "npc_duarte", "visible": true, "place": [-258.8, -204.6], "face": [-255.4, -204.0], "pose": "idle"},
+        {"action": "npc", "id": "npc_pacheco", "place": [-258.3, -202.2], "face": [-255.4, -204.2], "pose": "arms_crossed"},
+        {"action": "npc", "id": "npc_aguiar", "visible": true, "place": [-222, -211.2], "yaw": 180, "pose": "idle", "leva": "prancheta"},
+        {"action": "vehicle", "id": "viatura_plantao", "visible": true, "place": [-217, -204], "yaw": 180, "repair": true, "locked": "Peça a chave ao Subtenente Aguiar, no depósito"}
+      ],
+      "leave": []
+    },
+    "viagem": {
+      "enter": [
+        {"action": "set_time", "hour": 7.3, "paused": true},
+        {"action": "npc", "id": "npc_duarte", "visible": true},
+        {"action": "npc", "id": "npc_aguiar", "visible": true, "leva": "prancheta"},
+        {"action": "vehicle", "id": "viatura_plantao", "visible": true, "locked": ""}
+      ],
+      "leave": []
+    },
+    "feira": {
+      "enter": [
+        {"action": "set_time", "hour": 8.3, "paused": true},
+        {"action": "npc", "id": "npc_duarte", "visible": false},
+        {"action": "npc", "id": "npc_aguiar", "visible": false, "solta": "prancheta"},
+        {"action": "npc", "id": "npc_marlene", "visible": true, "place": [729.6, -513.45], "yaw": 0, "pose": "idle", "mood": ""},
+        {"action": "npc", "id": "npc_caue", "visible": false},
+        {"action": "door", "id": "portao_desmanche", "locked": true},
+        {"action": "vehicle", "id": "viatura_plantao", "visible": true, "locked": ""}
+      ],
+      "leave": []
+    },
+    "prensa": {
+      "enter": [
+        {"action": "set_time", "hour": 9.1, "paused": true},
+        {"action": "npc", "id": "npc_duarte", "visible": false},
+        {"action": "npc", "id": "npc_aguiar", "visible": false, "solta": "prancheta"},
+        {"action": "npc", "id": "npc_marlene", "visible": true, "place": [738.0, -527.6], "face": [739.4, -529.2], "pose": "idle", "leva": "celular", "mood": "medo"},
+        {"action": "npc", "id": "npc_caue", "visible": false},
+        {"action": "npc", "id": "npc_galego", "visible": true, "talk": false, "place": [782.6, -590.05], "yaw": 180, "pose": "sit"},
+        {"action": "door", "id": "portao_desmanche", "locked": true},
+        {"action": "door", "id": "porta_desmanche", "locked": true},
+        {"action": "door", "id": "porta_escritorio_desmanche", "locked": true},
+        {"action": "prensa", "id": "prensa_desmanche", "modo": "tampa", "primeiro": 1.5, "intervalo": 2.5},
+        {"action": "vehicle", "id": "viatura_plantao", "visible": true, "locked": ""}
+      ],
+      "leave": []
+    },
+    "resgate": {
+      "enter": [
+        {"action": "set_time", "hour": 9.1, "paused": true},
+        {"action": "npc", "id": "npc_duarte", "visible": false},
+        {"action": "npc", "id": "npc_aguiar", "visible": false, "solta": "prancheta"},
+        {"action": "npc", "id": "npc_galego", "visible": true, "talk": false, "place": [782.6, -590.05], "yaw": 180, "pose": "sit"},
+        {"action": "npc", "id": "npc_pacheco", "place": [748.6, -565.2], "face": [752.4, -567.8], "pose": "idle", "ao_continuar": true},
+        {"action": "door", "id": "portao_desmanche", "locked": false, "open": true, "instant": true},
+        {"action": "door", "id": "porta_desmanche", "locked": false},
+        {"action": "prensa", "id": "prensa_desmanche", "modo": "parada", "alguem": true},
+        {"action": "vehicle", "id": "viatura_plantao", "visible": true, "locked": ""}
+      ],
+      "leave": []
+    },
+    "escritorio": {
+      "enter": [
+        {"action": "set_time", "hour": 9.6, "paused": true},
+        {"action": "npc", "id": "npc_duarte", "visible": false},
+        {"action": "npc", "id": "npc_aguiar", "visible": false, "solta": "prancheta"},
+        {"action": "npc", "id": "npc_galego", "visible": true, "talk": true, "place": [782.6, -590.05], "yaw": 180, "pose": "sit"},
+        {"action": "npc", "id": "npc_nilo", "visible": true, "place": [731.8, -555.2], "yaw": -90, "pose": "sit_cuffed", "if": {"flag": "desmanche_como_nilo", "equals": "preso"}},
+        {"action": "npc", "id": "npc_dirceu", "visible": true, "place": [730.8, -553.0], "yaw": -90, "pose": "cuffed", "if": {"flag": "desmanche_como_dirceu", "equals": "preso"}},
+        {"action": "npc", "id": "npc_prates", "place": [732.2, -550.4], "face": [731.2, -554.4], "pose": "arms_crossed"},
+        {"action": "npc", "id": "npc_marlene", "visible": true, "place": [729.6, -513.45], "yaw": 0, "pose": "idle", "mood": "", "solta": "celular", "if": {"flag": "caue_como", "differs": "ferido"}},
+        {"action": "npc", "id": "npc_caue", "visible": true, "place": [731.0, -513.4], "yaw": 0, "pose": "idle", "mood": "", "if": {"flag": "caue_como", "differs": "ferido"}},
+        {"action": "npc", "id": "npc_marlene", "visible": false, "mood": "", "solta": "celular", "if": {"flag": "caue_como", "equals": "ferido"}},
+        {"action": "npc", "id": "npc_caue", "visible": false, "mood": "", "if": {"flag": "caue_como", "equals": "ferido"}},
+        {"action": "door", "id": "portao_desmanche", "locked": false, "open": true, "instant": true},
+        {"action": "door", "id": "porta_desmanche", "locked": false},
+        {"action": "door", "id": "porta_escritorio_desmanche", "locked": false, "open": true, "instant": true},
+        {"action": "prensa", "id": "prensa_desmanche", "modo": "parada"},
+        {"action": "vehicle", "id": "viatura_plantao", "visible": true, "locked": ""},
+        {"action": "vehicle", "id": "viatura_porto_1", "visible": true, "place": [727.0, -542.8], "yaw": 90, "locked": "Essa fica aqui com a Cabo Prates"},
+        {"action": "siren", "id": "viatura_porto_1", "on": true}
+      ],
+      "leave": []
+    },
+    "fuga": {
+      "enter": [
+        {"action": "set_time", "hour": 10.0, "paused": true},
+        {"action": "npc", "id": "npc_duarte", "visible": false},
+        {"action": "npc", "id": "npc_aguiar", "visible": false},
+        {"action": "vehicle", "id": "carro_aguiar", "visible": false},
+        {"action": "door", "id": "portao_desmanche", "locked": false, "open": true, "instant": true},
+        {"action": "vehicle", "id": "viatura_plantao", "visible": true, "locked": ""}
+      ],
+      "leave": []
+    },
+    "cais": {
+      "enter": [
+        {"action": "set_time", "hour": 10.4, "paused": true},
+        {"action": "npc", "id": "npc_duarte", "visible": false},
+        {"action": "npc", "id": "npc_aguiar", "visible": true, "place": [998.7, -515.0], "yaw": -90, "pose": "idle", "mood": "triste", "solta": "prancheta"},
+        {"action": "npc", "id": "npc_pacheco", "place": [997.0, -516.1], "face": [998.7, -515.0], "pose": "idle"},
+        {"action": "teleport_player", "pos": [996.9, -514.0], "face": [998.7, -515.0], "ao_continuar": true},
+        {"action": "npc", "id": "npc_galego", "visible": false},
+        {"action": "npc", "id": "npc_nilo", "visible": false},
+        {"action": "npc", "id": "npc_dirceu", "visible": false},
+        {"action": "npc", "id": "npc_prates", "place": [842.4, -335.2], "yaw": -50, "pose": "idle"},
+        {"action": "siren", "id": "viatura_porto_1", "on": false},
+        {"action": "vehicle", "id": "viatura_porto_1", "place": [871.4, -319], "yaw": 0, "locked": ""},
+        {"action": "vehicle", "id": "viatura_plantao", "visible": true, "locked": ""}
+      ],
+      "leave": []
+    },
+    "tarde": {
+      "enter": [
+        {"action": "set_time", "hour": 17.3, "paused": true},
+        {"action": "npc", "id": "npc_aguiar", "visible": false, "mood": ""},
+        {"action": "npc", "id": "npc_duarte", "visible": true, "place": [-258.8, -204.6], "face": [-256.7, -204.2], "pose": "idle"},
+        {"action": "npc", "id": "npc_pacheco", "place": [-222.4, -211.8], "face": [-222.4, -216], "pose": "idle", "mood": ""},
+        {"action": "teleport_player", "pos": [-256.7, -204.2], "face": [-258.8, -204.6], "ao_continuar": true},
+        {"action": "vehicle", "id": "carro_aguiar", "visible": false},
+        {"action": "vehicle", "id": "viatura_plantao", "visible": true, "place": [-217, -204], "yaw": 180, "locked": ""}
+      ],
+      "leave": [
+        {"action": "set_time", "paused": false},
+        {"action": "npc", "id": "npc_duarte", "visible": false},
+        {"action": "npc", "id": "npc_pacheco", "place": [-246, -213], "face": [-252, -205], "pose": "idle", "when_hidden": true},
+        {"action": "npc", "id": "npc_marlene", "visible": true, "place": [729.6, -513.45], "yaw": 0, "pose": "idle", "mood": ""},
+        {"action": "npc", "id": "npc_caue", "visible": true, "place": [731.0, -513.4], "yaw": 0, "pose": "idle", "mood": ""},
+        {"action": "door", "id": "porta_escritorio_desmanche", "locked": true},
+        {"action": "door", "id": "porta_desmanche", "locked": true},
+        {"action": "door", "id": "portao_desmanche", "locked": true},
+        {"action": "prensa", "id": "prensa_desmanche", "modo": "nova"},
+        {"action": "vehicle", "id": "viatura_plantao", "visible": false}
+      ]
+    }
+  },
+  "objectives": [
+    {"id": "intro", "type": "cinematic", "cinematic": "cin_m02_intro", "setup": "manha", "checkpoint": false},
+
+    {"id": "briefing", "type": "talk", "target": "npc_duarte", "dialogue": "dlg_m02_duarte", "setup": "manha",
+      "text": "Fale com a Major Duarte no pátio da base"},
+
+    {"id": "chave", "type": "talk", "target": "npc_aguiar", "dialogue": "dlg_m02_aguiar", "setup": "manha",
+      "text": "Pegue a chave da viatura com o Subtenente Aguiar, no depósito",
+      "dica": "Como num dia qualquer, novato. Pega a chave, assina e agradece. ...E não olha pra minha cara.",
+      "on_start": [{"action": "partner", "id": "npc_pacheco"}]},
+
+    {"id": "viagem", "type": "goto", "target": "terminal_porto", "radius": 45.0, "car": "viatura_plantao", "on_foot": true, "setup": "viagem",
+      "text": "Vá com Pacheco até o Terminal do Porto", "car_text": "Entre na Carcará 14, no pátio da base", "park_text": "Pare a viatura e desça: até a feira, a pé",
+      "dica": "Para longe do portão, novato. Viatura na porta espanta até quem não deve.",
+      "on_start": [{"action": "partner", "id": "npc_pacheco"}, {"action": "conversa", "id": "viagem"}]},
+
+    {"id": "feira", "type": "cinematic", "cinematic": "cin_m02_feira", "setup": "viagem", "checkpoint": false},
+
+    {"id": "marlene", "type": "talk", "target": "npc_marlene", "dialogue": "dlg_m02_marlene", "setup": "feira",
+      "text": "Peça um pastel na barraca da feira",
+      "dica": "Pede um pastel. Quem não come em feira tá fazendo outra coisa.",
+      "on_start": [
+        {"action": "teleport_player", "pos": [730.4, -516.9], "face": [729.7, -513.6], "ao_continuar": true},
+        {"action": "partner", "id": "npc_pacheco"}
+      ]},
+
+    {"id": "vigia", "type": "watch", "watch": "portao_galego", "setup": "feira",
+      "text": "Observe o portão do ferro-velho", "dica": "Olho no portão e orelha no telefone. E come esse pastel, que esfria.",
+      "on_start": [{"action": "partner", "id": "npc_pacheco"}],
+      "on_complete": [{"action": "evidence", "id": "ev_vigia"}]},
+
+    {"id": "recado", "type": "cinematic", "cinematic": "cin_m02_recado", "setup": "feira", "checkpoint": false},
+
+    {"id": "plano", "type": "talk", "target": "npc_marlene", "dialogue": "dlg_m02_plano", "setup": "prensa", "announce": false, "checkpoint": false,
+      "text": "Leia a mensagem do Cauê para a Dona Marlene",
+      "on_start": [
+        {"action": "teleport_player", "pos": [739.4, -529.2], "face": [738.0, -527.6], "ao_continuar": true},
+        {"action": "npc", "id": "npc_pacheco", "place": [736.9, -529.7], "face": [738.0, -527.6], "pose": "idle", "ao_continuar": true}
+      ]},
+
+    {"id": "voltar", "type": "talk", "target": "npc_pacheco", "dialogue": "dlg_m02_de_novo", "setup": "prensa", "requires": {"flag": "desmanche_de_novo"}, "checkpoint": false,
+      "text": "Combine outra entrada com o Sgt. Pacheco",
+      "on_start": [
+        {"action": "partner", "fica": true},
+        {"action": "npc", "id": "npc_pacheco", "place": [740.9, -530.6], "face": [739.0, -529.6], "pose": "idle"},
+        {"action": "npc", "id": "npc_marlene", "visible": true, "place": [738.0, -527.4], "face": [739.0, -529.6], "pose": "carry", "leva": "bandeja", "solta": "celular", "mood": "medo"}
+      ]},
+
+    {"id": "prensa", "type": "cinematic", "cinematic": "cin_m02_prensa", "setup": "prensa", "checkpoint": false,
+      "on_start": [
+        {"action": "npc", "id": "npc_marlene", "solta": "celular"},
+        {"action": "npc", "id": "npc_marlene", "place": [737.0, -544.4], "face": [736.4, -548], "pose": "carry", "leva": "bandeja", "mood": "", "if": {"flag": "plano_porto", "equals": "feira"}},
+        {"action": "npc", "id": "npc_marlene", "place": [729.6, -513.45], "yaw": 0, "pose": "idle", "solta": "bandeja", "mood": "medo", "if": {"flag": "plano_porto", "differs": "feira"}}
+      ]},
+
+    {"id": "operacao", "type": "confront", "operation": "desmanche", "setup": "prensa",
+      "text": "Faça a prensa parar antes do carro azul",
+      "on_start": [
+        {"action": "door", "id": "porta_desmanche", "locked": false},
+        {"action": "door", "id": "portao_desmanche", "locked": false, "open": true, "instant": true, "if": {"flag": "plano_porto", "equals": "feira"}},
+        {"action": "npc", "id": "npc_marlene", "place": [736.9, -546.15], "face": [736.9, -540.0], "if": {"flag": "plano_porto", "equals": "feira"}}
+      ],
+      "retry": "voltar", "lost_flag": "desmanche_caiu",
+      "retry_at": {"action": "teleport_player", "target": "vigia_feira", "face": [740.9, -530.6]},
+      "on_retry": [
+        {"action": "set_flag", "flag": "desmanche_de_novo", "value": true},
+        {"action": "door", "id": "portao_desmanche", "locked": true},
+        {"action": "door", "id": "porta_desmanche", "locked": true},
+        {"action": "door", "id": "porta_escritorio_desmanche", "locked": true}
+      ]},
+
+    {"id": "abrir", "type": "interact", "target": "carro_azul", "setup": "resgate", "checkpoint": false,
+      "text": "Abra o porta-malas do carro azul"},
+
+    {"id": "porta_malas", "type": "cinematic", "cinematic": "cin_m02_porta_malas", "setup": "resgate", "checkpoint": false},
+
+    {"id": "resgate", "type": "talk", "target": "npc_caue", "dialogue": "dlg_m02_caue", "setup": "resgate", "announce": false,
+      "text": "Fale com o Cauê",
+      "on_start": [{"action": "prensa", "id": "prensa_desmanche", "modo": "abrir", "quem": "npc_caue", "ao_continuar": true}]},
+
+    {"id": "mae", "type": "cinematic", "cinematic": "cin_m02_mae", "setup": "resgate", "checkpoint": false},
+
+    {"id": "recolher", "type": "collect", "setup": "escritorio",
+      "targets": ["ev_livro_pesagem", "ev_recibos_brancos", "ev_recado_telefone"],
+      "area": "patio_desmanche", "area_radius": 46.0,
+      "text": "Recolha as provas: escritório e portaria ({count}/{total})",
+      "on_start": [
+        {"action": "partner", "fica": true},
+        {"action": "npc", "id": "npc_pacheco", "place": [780.4, -584.4], "yaw": 180, "pose": "arms_crossed"}
+      ],
+      "npc_dialogues": {
+        "npc_galego": {"dialogue": "dlg_m02_cafe", "if": {"not_flag": "falou_galego"}},
+        "npc_nilo": {"dialogue": "dlg_m02_nilo", "if": {"not_flag": "falou_nilo"}, "then": [{"action": "set_flag", "flag": "falou_nilo", "value": true}]},
+        "npc_dirceu": {"dialogue": "dlg_m02_dirceu", "if": {"not_flag": "falou_dirceu"}, "then": [{"action": "set_flag", "flag": "falou_dirceu", "value": true}]}
+      }},
+
+    {"id": "galego", "type": "talk", "target": "npc_galego", "dialogue": "dlg_m02_galego", "setup": "escritorio", "analise": true,
+      "text": "Mostre ao Galego o que você achou",
+      "on_start": [{"action": "npc", "id": "npc_pacheco", "place": [779.7, -587.4], "face": [782.6, -590.05], "pose": "idle", "when_hidden": true}],
+      "npc_dialogues": {
+        "npc_nilo": {"dialogue": "dlg_m02_nilo", "if": {"not_flag": "falou_nilo"}, "then": [{"action": "set_flag", "flag": "falou_nilo", "value": true}]},
+        "npc_dirceu": {"dialogue": "dlg_m02_dirceu", "if": {"not_flag": "falou_dirceu"}, "then": [{"action": "set_flag", "flag": "falou_dirceu", "value": true}]}
+      }},
+
+    {"id": "aguiar", "type": "cinematic", "cinematic": "cin_m02_aguiar", "setup": "fuga", "checkpoint": false},
+
+    {"id": "fuga", "type": "chase", "chase": "aguiar", "setup": "fuga",
+      "text": "Não perca o carro do Aguiar"},
+
+    {"id": "cais_ida", "type": "goto", "target": "praca_cais", "radius": 30.0, "car": "viatura_plantao", "on_foot": true, "setup": "fuga",
+      "requires": {"flag": "fuga_aguiar", "differs": "alcancado"},
+      "text": "Vá até a Praça do Cais", "car_text": "Volte para a viatura", "park_text": "Pare a viatura e desça",
+      "dica": "Praça do Cais, novato. No fim da rua, onde acaba a pedra.",
+      "on_start": [
+        {"action": "partner", "id": "npc_pacheco"},
+        {"action": "conversa", "id": "cais"},
+        {"action": "npc", "id": "npc_aguiar", "visible": true, "place": [998.7, -515.0], "yaw": -90, "pose": "idle", "mood": "triste"},
+        {"action": "vehicle", "id": "carro_aguiar", "visible": true, "place": [916.4, -522.0], "yaw": 0}
+      ]},
+
+    {"id": "cais_cena", "type": "cinematic", "cinematic": "cin_m02_cais", "setup": "fuga", "checkpoint": false},
+
+    {"id": "cais", "type": "talk", "target": "npc_aguiar", "dialogue": "dlg_m02_cais", "setup": "cais", "announce": false,
+      "text": "Fale com o Aguiar"},
+
+    {"id": "major", "type": "cinematic", "cinematic": "cin_m02_major", "setup": "cais", "checkpoint": false},
+
+    {"id": "relatorio", "type": "talk", "target": "npc_duarte", "dialogue": "dlg_m02_fim", "setup": "tarde", "announce": false,
+      "text": "Preste contas à Major Duarte"},
+
+    {"id": "fim", "type": "cinematic", "cinematic": "cin_m02_fim", "setup": "tarde",
+      "on_complete": [
+        {"action": "xp", "amount": 160},
+        {"action": "set_flag", "flag": "cap1_parte2", "value": true},
+        {"action": "set_weather", "id": "limpo", "transition": 0.0}
+      ]}
+  ],
+  "conversas": {
+    "viagem": [
+      ["pacheco", "Você viu. Eu disse ronda, no Centro. A vida inteira, e foi a primeira mentira.", {"not_flag": "carimbo_negou"}],
+      ["pacheco", "Às dez. Ele falou em operação no Porto, às dez. A Major não falou em hora nenhuma.", {"flag": "carimbo_negou"}],
+      ["ventura", "Ela disse que eu não ia saber o porquê.", {"flag": "carimbo_negou"}],
+      ["pacheco", "Quando a minha menina nasceu, ele chegou na maternidade antes de mim."],
+      ["pacheco", "O pai dele carregava saco de café no cais, do lado do meu. Os dois voltavam pra casa com o mesmo cheiro. Eu achava que era cheiro de pai."],
+      ["pacheco", "Duas páginas. O Osvaldo nunca escreveu duas páginas na vida. Nem no casamento dele.", {"flag": "carimbo", "equals": "relatorio"}],
+      ["pacheco", "Uma folha cortada na régua. ...Ele corta papel na régua. Sempre cortou.", {"flag": "carimbo", "equals": "major"}],
+      ["pacheco", "Fez certo de entregar o papel. Tarde, mas fez.", {"flag": "carimbo_entregue"}],
+      ["pacheco", "Eu te ouvi mentir pra ela, novato. E olhei pro chão de novo. Tô ficando bom nisso.", {"flag": "carimbo_negou"}],
+      ["pacheco", "Se for a garagem, eu pago o almoço.", {"not_flag": "carimbo_negou"}],
+      ["ventura", "E se for o depósito?", {"not_flag": "carimbo_negou"}],
+      ["pacheco", "...Olha o sinal, Ventura.", {"not_flag": "carimbo_negou"}]
+    ],
+    "cais": [
+      ["pacheco", "Deixa ele. ...Eu sei onde ele tá. Vai pro cais, novato."],
+      ["pacheco", "Quando a coisa aperta, ele vai olhar a água. Desde recruta."],
+      ["ventura", "E se ele não quiser voltar com a gente?"],
+      ["pacheco", "Aí eu olho a água com ele. Até ele querer."]
+    ]
+  },
+  "summary_flags": [
+    {"flag": "carimbo_entregue", "labels": {"true": "Você entregou à Major o recibo que tinha guardado."}},
+    {"flag": "carimbo_negou", "labels": {"true": "Você negou à Major que tivesse o recibo."}},
+    {"flag": "plano_porto", "labels": {
+      "portao": "Você entrou no ferro-velho pelo portão, às claras.",
+      "lateral": "Você entrou no ferro-velho pela Rua do Farol, sem ser visto.",
+      "feira": "Dona Marlene segurou dois homens no portão para você entrar."}},
+    {"flag": "desmanche_como", "labels": {
+      "conversa": "Os homens do Galego largaram as armas na conversa.",
+      "silencio": "Todos foram rendidos em silêncio.",
+      "rendicao": "Houve tiros, e ninguém se feriu.",
+      "feridos": "Houve feridos, todos socorridos.",
+      "grave": "Um ferido ficou em estado grave por demora no socorro.",
+      "fugiram": "Os homens do Galego fugiram."}},
+    {"flag": "caue_como", "labels": {
+      "salvo": "Cauê saiu ileso do porta-malas.",
+      "ferido": "Cauê saiu vivo da prensa, com o braço quebrado."}},
+    {"flag": "prometeu_marlene", "labels": {
+      "true": "Você prometeu o filho de volta à Dona Marlene, e cumpriu.",
+      "false": "Você não prometeu nada à Dona Marlene, e trouxe o filho dela."}},
+    {"flag": "fuga_aguiar", "labels": {
+      "alcancado": "Você alcançou o Subtenente Aguiar.",
+      "escapou": "Aguiar escapou de carro e esperou por vocês no cais.",
+      "desistiu": "Você deixou Aguiar ir, para ninguém se ferir na rua."}},
+    {"flag": "entrega_aguiar", "labels": {
+      "algemado": "Aguiar chegou à base algemado, como qualquer um.",
+      "sem_algema": "Aguiar chegou à base sem algema, com o compadre do lado.",
+      "sozinho": "Aguiar entrou na base andando, sozinho."}},
+    {"flag": "folha_caio", "labels": {
+      "contou": "Você contou à Major que o nome do seu irmão está no livro.",
+      "entregue": "Você entregou o livro sem dizer de quem é a última página.",
+      "guardada": "Você guardou a folha do livro que fala do seu irmão."}}
+  ],
+  "next_text": "No livro do Galego, quem paga é sempre a mesma: a Firma. O caminho segue para a Zona Oeste. Até lá, a Central continua chamando."
+}
