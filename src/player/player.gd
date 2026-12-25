@@ -191,8 +191,9 @@ func cover_near() -> Dictionary:
 # ------------------------------------------------------------------ no carro
 
 ## Senta no banco `seat` do veículo: daqui em diante o corpo acompanha o carro.
-func sit_in(car: Vehicle, seat: int) -> void:
-	_seating = Seating.new(car, seat, self)
+## `settled`: já estava lá dentro, não precisa entrar.
+func sit_in(car: Vehicle, seat: int, settled: bool = false) -> void:
+	_seating = Seating.new(car, seat, self, settled)
 	cover.leave()
 	crouching = false
 	sprinting = false

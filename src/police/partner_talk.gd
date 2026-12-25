@@ -208,7 +208,7 @@ func on_leave(_car: Vehicle) -> void:
 
 
 func _on_noticed(what: String) -> void:
-	if director.road.accident != null:
+	if director.road.accident != null or director.road.is_scripted():
 		return
 	if what.begins_with("batida") and director.road.chase() != null:
 		say("perseguicao/tranco", 18.0, true)
@@ -289,6 +289,9 @@ func _watch_calls() -> void:
 
 
 func _watch_chase() -> void:
+	if director.road.is_scripted():
+		_chase = -1                          # o que ele diz nesta fuga, a história já escreveu
+		return
 	var c := director.road.chase()
 	var phase := int(c.phase) if c != null else -1
 	if phase != _chase:
@@ -310,6 +313,8 @@ func _watch_chase() -> void:
 
 ## A opinião sobre o que acabou de acontecer; a mais nova toma o lugar da anterior.
 func _judge(key: String) -> void:
+	if director.road.is_scripted():
+		return
 	_waiting = _waiting.filter(func(w: Dictionary) -> bool: return not String(w.key).begins_with("desfecho/"))
 	if PoliceText.node("parceiro/desfecho/" + key) != null:
 		later("desfecho/" + key, JUDGE.x, JUDGE.y - JUDGE.x)

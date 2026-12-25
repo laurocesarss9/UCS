@@ -48,6 +48,7 @@ var fled := false                        # tentou fugir, e como terminou: rendeu
 var fled_how := ""
 var hurt := false                        # atropelou alguém no caminho
 var kept := false                        # o carro ficou, sem ninguém: retido ou largado
+var texts := ""                          # falas próprias desta fuga (PoliceText), se é a história que a conduz (StoryChase)
 
 var _t := 0.0                            # segundos nesta fase
 var _order_t := 0.0                      # e desde a última ordem
@@ -120,6 +121,16 @@ func spook() -> void:
 
 func can_insist() -> bool:
 	return phase == Phase.ORDERED and not fled and _order_t > (HELD if is_held_by_light() else INSIST)
+
+
+## A história está no meio de uma fala: a rua no rádio e quem passa na calçada esperam.
+func is_speaking() -> bool:
+	return false
+
+
+## O que quem foge tem de diferente dos outros (StoryChase).
+func brief(_flight: Getaway) -> void:
+	pass
 
 
 ## A conversa agora é com a abordagem, ou a corrida é a pé: o PoliceDirector está livre para elas.
@@ -228,13 +239,18 @@ func _follow_order() -> void:
 	if not _asked_plate and _t > PLATE_AT and not checked:
 		_asked_plate = true
 		director.radio(PLATE, [["ventura", PoliceText.line("transito/consulta", person, file.words())], _plate_answer()])
-	if other.loose and other.body.awake != null and other.body.awake.is_parked() and other.loose_t > 1.0:
-		_on_docked()                         # bateu no caminho: fica onde parou
+	if _is_stranded():
+		_on_docked()
 		return
 	var far := player.global_position.distance_to(place()) > LOST
 	if far or _t > LIMIT:
 		director.last_outcome = "nao_parou"
 		_let_go()
+
+
+## Bateu no caminho e já parou: fica onde está.
+func _is_stranded() -> bool:
+	return other.loose and other.body.awake != null and other.body.awake.is_parked() and other.loose_t > 1.0
 
 
 func _plate_answer() -> Array:
@@ -321,10 +337,15 @@ func _on_chase_ended(outcome: String, how: String) -> void:
 	if outcome in ["parou", "desceu"]:
 		GameState.service_count("alcancados")
 		director.apply_outcome("transito/fuga_alcancou" + ("_batendo" if c.hits >= 3 or c.worst > CarChase.DAZED else ""), null)
+	_after_chase(outcome, c.hide)
+
+
+## `hidden`: onde ele já estava parado, se foi achado no esconderijo.
+func _after_chase(outcome: String, hidden: PullOver) -> void:
 	match outcome:
 		"parou":
 			_enter(Phase.ORDERED)
-			_pull_in(c.hide)
+			_pull_in(hidden)
 		"desceu":
 			_embody()
 			_enter(Phase.BAILING)
@@ -334,8 +355,13 @@ func _on_chase_ended(outcome: String, how: String) -> void:
 			_leave_car()
 			_finish("vazio")
 		"escapou", "desistiu":
-			_conclude("fuga_carro_escapou" if outcome == "escapou" else "fuga_desistiu" + ("_risco" if how == "risco" else ""))
+			_conclude(_way_out(outcome))
 			_let_go()
+
+
+## Sem alcançar ninguém: perdeu de vista, desistiu, ou desistiu porque havia gente demais na rua.
+func _way_out(outcome: String) -> String:
+	return "fuga_carro_escapou" if outcome == "escapou" else "fuga_desistiu" + ("_risco" if fled_how == "risco" else "")
 
 
 ## Desistiu de fugir: encosta onde der. `hidden`: já estava parado, escondido.

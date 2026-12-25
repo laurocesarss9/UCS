@@ -81,17 +81,29 @@ func pull_over(c: TrafficCar) -> TrafficStop:
 
 
 func _begin_stop(c: TrafficCar) -> void:
-	stop = TrafficStop.new()
-	add_child(stop)
+	var s := TrafficStop.new()
+	add_child(s)
+	take(s)
+	s.begin(self, c, watch.fault_of(c))
+
+
+## Este carro passa a ser o assunto de Ventura na rua: o que ele mandou encostar, ou o que a história pôs lá (StoryChase).
+func take(s: TrafficStop) -> void:
+	stop = s
 	stop.resolved.connect(_on_stop_resolved)
-	stop.begin(self, c, watch.fault_of(c))
+
+
+## É a história que conduz esta fuga, com as falas dela?
+func is_scripted() -> bool:
+	return stop != null and stop.texts != ""
 
 
 func _on_stop_resolved(outcome: String) -> void:
 	var s := stop
 	stop = null
 	director.calls.on_stop_ended(s, outcome)
-	s.queue_free()
+	if s.get_parent() == self:
+		s.queue_free()
 
 
 # ------------------------------------------------------------------ gente

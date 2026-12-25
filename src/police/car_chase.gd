@@ -119,6 +119,7 @@ func _take_off(p_pressure: float) -> void:
 	_seen = true
 	_boxed = 0.0
 	flight = Getaway.new(patrol, stop.person.calm)
+	stop.brief(flight)
 	flight.shaken.connect(func(_strength: float) -> void: pressure = minf(pressure + HIT * 0.5, 1.0))
 	Traffic.current.assign(other, flight)
 	AudioManager.play_music("perseguicao", 0.8)
@@ -195,7 +196,7 @@ func _press(d: float, delta: float) -> void:
 	if d > SLACK or not _seen:
 		rate = -EASE
 	else:
-		rate = PRESS * clampf((FAR - d) / (FAR - NEAR), 0.0, 1.0) * lerpf(NERVE.x, NERVE.y, flight.nerve)
+		rate = PRESS * clampf((FAR - d) / (FAR - NEAR), 0.0, 1.0) * lerpf(NERVE.x, NERVE.y, flight.nerve) / flight.wind
 		if patrol.siren == Vehicle.Siren.SOUND:
 			rate *= SIREN
 	pressure = clampf(pressure + rate * delta, 0.0, 1.0)
@@ -240,7 +241,7 @@ func _close_in(p_how: String) -> void:
 	WorldRegistry.clear_marker(MARKER)
 	_stop_effects()
 	var bails := file.bails and not is_dazed() and director.can_chase_from(other.position())
-	DialogueManager.bark_as(stop.person.label(), PoliceText.line("transito/fuga/" + how, stop.person), other.body.awake)
+	DialogueManager.bark_as(stop.person.label(), _pick(how), other.body.awake)
 	if not bails:
 		_say_radio("fim")
 		_end("parou")
@@ -350,7 +351,7 @@ func _find() -> void:
 		_say_radio("vazio")
 		_end("vazio")
 		return
-	DialogueManager.bark_as(stop.person.label(), PoliceText.line("transito/fuga/" + how, stop.person), other.body.awake)
+	DialogueManager.bark_as(stop.person.label(), _pick(how), other.body.awake)
 	if file.bails and not is_dazed() and director.can_chase_from(other.position()):
 		_end("desceu")
 		return
@@ -389,7 +390,7 @@ func _mark() -> void:
 ## Quem está na calçada vê passar.
 func _comment(delta: float) -> void:
 	_talk_t -= delta
-	if _talk_t > 0.0 or other.v < 5.0:
+	if _talk_t > 0.0 or other.v < 5.0 or stop.is_speaking():
 		return
 	_talk_t = 0.6
 	for n in director.crowd.people_near(other.position(), TALK_RANGE):
@@ -406,7 +407,7 @@ func _say_where() -> void:
 		return
 	var street := director.where(other.position())
 	_radio_t = 0.5
-	if street == _street or director.radio_net.is_busy():
+	if street == _street or director.radio_net.is_busy() or stop.is_speaking():
 		return
 	_street = street
 	_radio_t = RADIO_EVERY
@@ -422,8 +423,14 @@ func _say_radio(key: String) -> void:
 
 func _line(key: String, at: Vector3 = last_seen) -> String:
 	var where := director.where(at)
-	return PoliceText.line("transito/fuga/" + key, stop.person,
-		file.words().merged({"na_rua": where, "Na_rua": where.left(1).to_upper() + where.substr(1), "rumo": director.toward(other.position(), other.forward()).sentido}))
+	return _pick(key, file.words().merged({"na_rua": where, "Na_rua": where.left(1).to_upper() + where.substr(1),
+		"rumo": director.toward(other.position(), other.forward()).sentido}))
+
+
+## A fala que a história escreveu para esta fuga, se houver; senão, a de qualquer motorista.
+func _pick(key: String, words: Dictionary = {}) -> String:
+	var own := "%s/%s" % [stop.texts, key]
+	return PoliceText.line(own if PoliceText.node(own) != null else "transito/fuga/" + key, stop.person, words)
 
 
 # ------------------------------------------------------------------ fim
@@ -452,5 +459,5 @@ func _close() -> void:
 	WorldRegistry.clear_marker(MARKER)
 	if director.crowd.sense.scared.is_connected(_on_scared):
 		director.crowd.sense.scared.disconnect(_on_scared)
-	if flight != null and other.trip == flight:
+	if flight != null and flight.car != null and other.trip == flight:
 		flight.calm_down()

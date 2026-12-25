@@ -426,6 +426,20 @@ func board(car: Vehicle) -> void:
 			talk.say("carro/voltou", 30.0, true)
 
 
+## Já no banco do carona, sem andar até a porta (Driving.start_at_wheel).
+func ride_in(car: Vehicle) -> void:
+	if npc == null:
+		return
+	_regroup = false
+	_stand_up()
+	npc.busy_by = self
+	npc.place(car.global_position, car.rotation.y, false)
+	npc.sit_in(car, SEAT, true)
+	_car = car
+	_enter(State.RIDE)
+	talk.watch.begin(car)
+
+
 func _get_in(delta: float) -> void:
 	if _seat_t >= 0.0:
 		_seat_t += delta

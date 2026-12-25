@@ -2,7 +2,7 @@ class_name MissionDirector
 extends Node
 ## Executa as ações de mundo pedidas pelas missões e cinemáticas (EventBus.mission_action):
 ## cinemáticas, clima, hora, teletransporte, fade, portas, máquinas, NPCs, viaturas, parceiro, música e rádio; e põe em
-## andamento a operação ou a vigia de um objetivo.
+## andamento a operação, a vigia ou a perseguição de um objetivo.
 ## O MissionManager resolve as ações de estado (flags, reputação, XP, itens).
 
 var world: World
@@ -12,8 +12,10 @@ var entities: WorldEntities
 var crowd: Crowd
 var cinematics: CinematicPlayer
 var police: PoliceDirector
+var driving: Driving
 var operation: StoryFight = null     # operação em andamento (objetivo "confront")
 var watch: StoryWatch = null         # vigia em andamento (objetivo "watch")
+var chase: StoryChase = null         # perseguição em andamento (objetivo "chase")
 
 
 func setup(w: World, p: Player, cam: CameraRig, ents: WorldEntities, c: Crowd, cin: CinematicPlayer) -> void:
@@ -79,6 +81,8 @@ func run_action(a: Dictionary) -> void:
 			_start_operation(str(a.get("id", "")))
 		"watch":
 			_start_watch(str(a.get("id", "")))
+		"chase":
+			_start_chase(str(a.get("id", "")))
 		"prensa":
 			_press(a)
 		"music":
@@ -133,7 +137,13 @@ func _start_watch(id: String) -> void:
 	watch = StoryWatch.start(self, id)
 
 
-## Encerra a operação e a vigia em andamento, sem consequências (fim da partida, novo jogo).
+func _start_chase(id: String) -> void:
+	if chase != null and is_instance_valid(chase):
+		chase.drop()
+	chase = StoryChase.start(self, id)
+
+
+## Encerra a operação, a vigia e a perseguição em andamento, sem consequências (fim da partida, novo jogo).
 func reset() -> void:
 	if operation != null and is_instance_valid(operation):
 		operation.cancel()
@@ -141,6 +151,9 @@ func reset() -> void:
 	if watch != null and is_instance_valid(watch):
 		watch.cancel()
 	watch = null
+	if chase != null and is_instance_valid(chase):
+		chase.drop()
+	chase = null
 	for id: String in entities.machines:
 		entities.machine(id).reset()
 

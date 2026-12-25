@@ -165,6 +165,83 @@ func _talk_to(id: Dictionary, habit: Motorist.Habit = Motorist.Habit.NONE, where
 	return c
 
 
+## O robô dirige como quem persegue, ou volta ao passo de sempre.
+func _press_on(yes: bool) -> void:
+	bot.careful = yes
+	bot.cruise = 27.0 if yes else 13.0
+	bot.grip = 6.5 if yes else 3.6
+
+
+## Persegue como quem joga: atrás do carro, por onde ele passar; na busca, sem sirene, até a área marcada.
+func _hunt(c: TrafficCar, limit: float) -> Dictionary:
+	var r := {"t": 0.0, "perto": 0.0, "longe": 0.0, "media": 0.0, "buscas": 0, "trancos": 0, "toques": 0.0, "sustos": 0, "km": 0.0, "topo": 0.0, "fim": "", "como": ""}
+	var stop := police.road.stop
+	var chase := police.road.chase()
+	var ends := [""]
+	chase.ended.connect(func(outcome: String, how: String) -> void: ends.assign([outcome, how]))
+	_press_on(true)
+	bot.tail(c, 5.0)
+	var searching := false
+	var center := Vector3.INF
+	var before := c.position()
+	while r.t < limit and ends[0] == "":
+		await get_tree().physics_frame
+		if ends[0] != "" or not is_instance_valid(chase):
+			break
+		r.t += STEP
+		bot.tick(STEP)
+		r.media += chase.gap() * STEP
+		r.longe = maxf(r.longe, chase.gap())
+		r.perto += STEP if chase.gap() < CarChase.FAR else 0.0
+		r.km += c.position().distance_to(before)
+		r.topo = maxf(r.topo, c.v * 3.6)
+		for o in traffic.cars:
+			if o != c and not o.loose and not c.loose and o.position().distance_to(c.position()) < 9.0 \
+					and Fleet.touching(c.transform(), Vector3(c.half.x, 0.7, c.half.y), o.transform(), Vector3(o.half.x, 0.7, o.half.y), 0.0):
+				r.toques += STEP
+		r.trancos = chase.hits
+		r.sustos = chase.scares
+		before = c.position()
+		if verbose and int(r.t / 5.0) != int((r.t - STEP) / 5.0):
+			print("      %3.0f s: %s a %.0f m, cerco %.2f, ele a %.0f km/h (%s), viatura a %.0f, visto %s" % [r.t, ["fuga", "busca", "parando", "fim"][chase.phase],
+				chase.gap(), chase.pressure, c.v * 3.6, c.why, car.speed * 3.6, chase.is_seen()])
+		if player.ride == null or police.road.accident != null:
+			ends.assign(["atropelou", ""])       # quem joga pararia para socorrer: esta fuga fica por aqui
+			break
+		var now := chase.phase == CarChase.Phase.SEARCH
+		if now and not searching:
+			r.buscas += 1
+			car.set_siren_mode(Vehicle.Siren.OFF)
+			center = Vector3.INF
+		elif searching and not now:
+			bot.tail(c, 5.0)
+			bot.cruise = 27.0
+		searching = now
+		if searching and (chase._center != center or bot.done):
+			bot.cruise = 11.0
+			var to: Vector3 = chase._center + (Vector3.ZERO if chase._center != center else Vector3(randf_range(-50, 50), 0, randf_range(-50, 50)))
+			center = chase._center
+			if not bot.go(traffic.net, to):
+				bot.done = true
+	_press_on(false)
+	r.media /= maxf(r.t, 0.1)
+	r.fim = ends[0]
+	r.como = ends[1] if ends.size() > 1 else ""
+	return r
+
+
+## Em que pé está a perseguição (-1: acabou).
+func _phase() -> int:
+	var chase := police.road.chase()
+	return chase.phase if chase != null else -1
+
+
+## Na faixa mais perto do ponto.
+func _put_patrol(p: Vector3) -> void:
+	var at := traffic.net.nearest(p)
+	car.place(at.lane.at(at.s) + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir(at.lane.dir))
+
+
 ## Escolhe, ouve a resposta e volta às escolhas (ou ao fim).
 func _say(act: String) -> void:
 	await _choose(act)

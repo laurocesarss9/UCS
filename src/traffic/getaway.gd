@@ -26,7 +26,9 @@ const STUCK := 3.0                     # parado por tanto tempo com a rua fechad
 var threat: Vehicle                    # de quem foge
 var nerve := 0.5                       # 0: apavorado; 1: frio
 var pressure := 0.0                    # quanto a perseguição já o apertou (0 a 1)
+var wind := 1.0                        # fôlego: demora tantas vezes mais para se cansar do cerco
 var stuck := false                     # não tem para onde ir
+var local := false                     # foge sem sair do bairro que conhece (home e leash)
 
 var _halt := INF                       # metros até onde vai parar
 var _wheelman: Wheelman
@@ -132,6 +134,8 @@ func _worth(l: Lane, t: Lane, to: Lane) -> float:
 		out += 3.0 if to.count > 1 else 0.0
 	elif t.turn == RoadNetwork.Turn.RIGHT or to.count == 1:
 		out += 3.0
+	if local:
+		out -= _homesick(to)
 	return out
 
 

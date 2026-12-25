@@ -1,7 +1,7 @@
 extends Node
 ## Máquina de objetivos das missões (data/missions/*.json).
 ##
-## Tipos de objetivo: goto, talk, interact, collect, cinematic, wait, confront, watch.
+## Tipos de objetivo: goto, talk, interact, collect, cinematic, wait, confront, watch, chase.
 ## Cada objetivo pode ter: "requires" (condição por flags), "on_start"/"on_complete"
 ## (listas de ações), "npc_dialogues" (conversas opcionais: {dialogue, evidence, if, then: [ações]}),
 ## "checkpoint" (autosave).
@@ -12,7 +12,8 @@ extends Node
 ## jogador a "retry_at" e volta ao objetivo "retry"; um jogo salvo no meio da operação também recomeça dali.
 ##
 ## "watch" o entrega a uma vigia (StoryWatch, data/police/vigias.json), que também diz o que a HUD pede e avisa o fim;
-## salva no meio, recomeça do início.
+## salva no meio, recomeça do início. "chase" faz o mesmo com uma perseguição de carro (StoryChase, data/police/fugas.json):
+## ela sempre termina, com ou sem quem fugia, e as flags dela dizem como.
 ##
 ## "goto" com "car" (id da viatura): longe do destino e a pé, a HUD aponta para ela ("car_text"). Com "on_foot", só vale
 ## chegar a pé: quem para na porta recebe "park_text". Dá para ir de qualquer jeito, inclusive andando.
@@ -28,7 +29,7 @@ signal mission_completed(mission_id: String, summary: Dictionary)
 
 const DIR := "res://data/missions"
 const STATE_ACTIONS := ["set_flag", "rep", "xp", "item", "evidence", "notify", "set_chapter"]
-const GUIDED := ["confront", "watch"]      # objetivos conduzidos por um módulo, que diz o que pedir (set_hint)
+const GUIDED := ["confront", "watch", "chase"]      # objetivos conduzidos por um módulo, que diz o que pedir (set_hint)
 const CAR_FROM := 70.0              # destino mais longe que isto: vale a pena ir de viatura (m)
 
 var missions: Dictionary = {}
@@ -56,6 +57,7 @@ func _ready() -> void:
 	EventBus.cinematic_finished.connect(_on_cinematic_finished)
 	EventBus.operation_finished.connect(_on_operation_finished)
 	EventBus.watch_finished.connect(_on_watch_finished)
+	EventBus.chase_finished.connect(_on_chase_finished)
 
 
 func reload_data() -> void:
@@ -137,7 +139,7 @@ func is_target_active(target_id: String) -> bool:
 			return obj.get("target") == target_id
 		"collect":
 			return (obj.get("targets", []) as Array).has(target_id) and not collected.has(target_id)
-		"confront", "watch":
+		"confront", "watch", "chase":
 			return target_id != "" and str(_hint.get("target", "")) == target_id
 	return false
 
@@ -173,7 +175,7 @@ func get_waypoints() -> Array[Dictionary]:
 			var area: Variant = WorldRegistry.get_target_position(str(obj.get("area", "")))
 			if area != null:
 				out.append({"position": area, "kind": "area", "radius": float(obj.get("area_radius", 25.0))})
-		"confront", "watch":
+		"confront", "watch", "chase":
 			var target := str(_hint.get("target", ""))
 			var at: Variant = WorldRegistry.get_target_position(target) if target != "" else null
 			if at != null:
@@ -320,6 +322,8 @@ func _enter_objective(index: int) -> void:
 		EventBus.mission_action.emit({"action": "confront", "id": str(obj.get("operation", ""))})
 	elif obj.get("type") == "watch":
 		EventBus.mission_action.emit({"action": "watch", "id": str(obj.get("watch", ""))})
+	elif obj.get("type") == "chase":
+		EventBus.mission_action.emit({"action": "chase", "id": str(obj.get("chase", ""))})
 	elif obj.get("type") == "collect" and _collected_count(obj) >= (obj.get("targets", []) as Array).size():
 		_complete_objective.call_deferred()
 
@@ -425,6 +429,12 @@ func _on_operation_finished(operation_id: String, how: String) -> void:
 func _on_watch_finished(watch_id: String) -> void:
 	var obj := current_objective()
 	if obj.get("type") == "watch" and str(obj.get("watch", "")) == watch_id:
+		_complete_objective()
+
+
+func _on_chase_finished(chase_id: String, _outcome: String) -> void:
+	var obj := current_objective()
+	if obj.get("type") == "chase" and str(obj.get("chase", "")) == chase_id:
 		_complete_objective()
 
 

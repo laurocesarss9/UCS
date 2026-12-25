@@ -61,6 +61,12 @@ static func plate_text(i: int) -> String:
 	return String(_plate_texts[i % _plate_texts.size()])
 
 
+## A placa em que está escrito `text` (−1: nenhuma).
+static func plate_index(text: String) -> int:
+	plate_text(0)
+	return _plate_texts.find(text)
+
+
 ## Como se diz qual é o carro: "sedã prata", "picape branca".
 static func describe(id: String, paint: int) -> String:
 	var m := model(id)

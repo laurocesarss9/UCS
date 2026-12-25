@@ -40,6 +40,8 @@ signal district_alert(district: String, active: bool)
 signal operation_finished(operation_id: String, how: String)
 ## Vigia de missão (StoryWatch) encerrada: o que havia para ver já aconteceu.
 signal watch_finished(watch_id: String)
+## Perseguição de missão (StoryChase) encerrada: "alcancado", "escapou" ou "desistiu".
+signal chase_finished(chase_id: String, outcome: String)
 
 # --- Estado do jogo ---
 signal game_state_changed(state: String)

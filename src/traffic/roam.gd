@@ -70,8 +70,13 @@ func _worth(_l: Lane, t: Lane, to: Lane) -> float:
 		RoadNetwork.Turn.LEFT:
 			out -= 1.0
 	if home.is_finite():
-		out -= 12.0 * maxf(to.at(to.length).distance_to(home) - leash.x, 0.0) / (leash.y - leash.x)
+		out -= _homesick(to)
 	return out
+
+
+## O que custa se afastar de casa: nada até a ponta da guia, e cada vez mais dali em diante.
+func _homesick(to: Lane) -> float:
+	return 12.0 * maxf(to.at(to.length).distance_to(home) - leash.x, 0.0) / (leash.y - leash.x)
 
 
 ## O que custa voltar a uma rua por onde acabou de passar (as mais recentes, mais).

@@ -6,13 +6,13 @@ extends Node
 ## Uso: godot --headless --path . res://tests/validate_data.tscn
 ## Sai com código 0 se tudo estiver certo e 1 se houver erro (avisos não reprovam).
 
-const OBJECTIVE_TYPES := ["cinematic", "talk", "goto", "interact", "collect", "wait", "confront", "watch"]
+const OBJECTIVE_TYPES := ["cinematic", "talk", "goto", "interact", "collect", "wait", "confront", "watch", "chase"]
 ## Ações tratadas pelo MissionManager (estado) e pelo MissionDirector (mundo/câmera/áudio).
 const STATE_ACTIONS := ["set_flag", "rep", "xp", "item", "evidence", "notify", "set_chapter"]
 const WORLD_ACTIONS := ["play_cinematic", "set_weather", "set_time", "teleport_player", "fade", "door",
 	"npc", "siren", "music", "stop_music", "sfx", "crowd", "radio", "dialogue", "title_card",
 	"player_pose", "player_control", "save", "alerta", "vehicle", "confront", "partner", "conversa",
-	"watch", "prensa"]
+	"watch", "prensa", "chase"]
 const CIVIL_POSES := ["idle", "arms_crossed", "phone", "radio", "talk", "sit", "search", "cower", "tired", "point"]
 const WATCH_POSES := CIVIL_POSES + ["carry", "grab", "wristwatch"]
 const SIDEWALK := 3.0            # da borda de dentro de uma quadra até o meio-fio (m)
@@ -64,6 +64,7 @@ func _ready() -> void:
 	_check_posts(world.layout)
 	_check_operations(world.layout)
 	await _check_watches(world.layout)
+	_check_story_chases(world.layout)
 	_check_plans(world.layout)
 	_check_trades()
 	_check_work_posts(world)
@@ -153,6 +154,9 @@ func _collect_flags() -> void:
 			flags_set[str(fact.flag)] = true
 		for beat: Dictionary in o.momentos + o.atencao.notado:
 			all_actions.append_array(beat.get("acoes", []))
+	for h: String in _story_chases():
+		for part: String in ["", "_como", "_ferido"]:
+			flags_set[str(PoliceText.node("fugas/%s/flag" % h)) + part] = true
 	for cid: String in cinematics.keys():
 		all_actions.append_array(cinematics[cid].get("on_start", []))
 		all_actions.append_array(cinematics[cid].get("on_end", []))
@@ -169,6 +173,10 @@ func _operations() -> Array:
 
 func _watches() -> Array:
 	return StoryWatch.data().keys().filter(func(k: String) -> bool: return not k.begins_with("_"))
+
+
+func _story_chases() -> Array:
+	return (PoliceText.node("fugas") as Dictionary).keys().filter(func(k: String) -> bool: return not k.begins_with("_"))
 
 
 func _add_flags(src: Variant) -> void:
@@ -681,6 +689,8 @@ func _check_missions() -> void:
 						_expect(WorldRegistry.has_target(str(obj["area"])), "%s: área '%s' não existe no mapa" % [where, obj["area"]])
 				"watch":
 					_expect(str(obj.get("watch", "")) in _watches(), "%s: vigia inexistente '%s'" % [where, obj.get("watch", "")])
+				"chase":
+					_expect(str(obj.get("chase", "")) in _story_chases(), "%s: perseguição inexistente '%s'" % [where, obj.get("chase", "")])
 				"confront":
 					_expect(str(obj.get("operation", "")) in _operations(), "%s: operação inexistente '%s'" % [where, obj.get("operation", "")])
 					_expect(obj_ids.has(str(obj.get("retry", ""))), "%s: 'retry' precisa ser um objetivo anterior ('%s')" % [where, obj.get("retry", "")])
@@ -749,6 +759,8 @@ func _check_actions(actions: Array, where: String) -> void:
 				_expect(str(a.get("id", "")) in _operations(), "%s: operação inexistente '%s'" % [where, a.get("id", "")])
 			"watch":
 				_expect(str(a.get("id", "")) in _watches(), "%s: vigia inexistente '%s'" % [where, a.get("id", "")])
+			"chase":
+				_expect(str(a.get("id", "")) in _story_chases(), "%s: perseguição inexistente '%s'" % [where, a.get("id", "")])
 			"prensa":
 				_expect(WorldRegistry.get_entity(str(a.get("id", ""))) is PressLine and str(a.get("modo", "")) in ["tampa", "fila", "parada", "nova"],
 					"%s: máquina ou modo inexistente (%s, %s)" % [where, a.get("id", ""), a.get("modo", "")])
@@ -1224,6 +1236,56 @@ func _check_watches(layout: CityLayout) -> void:
 				_expect(DialogueManager.characters.has(str(l[0])), "%s: personagem inexistente '%s'" % [w, l[0]])
 				_check_lines([l[1]], w)
 			last = float(f.de)
+
+
+## Perseguições de missão: quem foge e o carro dele, os dois na mesma rua, um atrás do outro, o bairro de que ele não sai e
+## o que se diz, do começo ao fim.
+func _check_story_chases(layout: CityLayout) -> void:
+	for id: String in _story_chases():
+		var o: Dictionary = PoliceText.node("fugas/" + id)
+		var where := "perseguição '%s'" % id
+		var patrol := WorldRegistry.get_entity(str(o.viatura.id)) as Vehicle
+		_expect(DialogueManager.characters.has(str(o.quem)) and WorldRegistry.get_entity(str(o.parceiro)) is NPC, "%s: quem foge ou o parceiro não existe" % where)
+		_expect(patrol != null and patrol.drivable, "%s: '%s' não é uma viatura que dá para dirigir" % [where, o.viatura.id])
+		_expect(VehicleCatalog.models().has(str(o.carro.modelo)) and VehicleCatalog.PAINT_NAMES.has(str(o.carro.cor)) and VehicleCatalog.plate_index(str(o.carro.placa)) >= 0,
+			"%s: modelo, cor ou placa que não existe" % where)
+		_expect(float(o.calma) >= 0.0 and float(o.calma) <= 1.0 and float(o.folego) >= 1.0, "%s: calma ou fôlego fora do lugar" % where)
+		var spots: Array[Vector2] = []
+		for part: String in ["viatura", "largada"]:
+			var at := Util.vec2(o[part].em)
+			var way := Util.vec2(o[part].rumo)
+			var on := layout.streets.nearest(Vector3(at.x, 0.0, at.y), Vector3(way.x, 0.0, way.y), 12.0)
+			if not _expect(not on.is_empty() and float(on.gap) < 6.0 and (on.lane as RoadNetwork.Lane).heading(on.s).dot(Vector3(way.x, 0.0, way.y)) > 0.8,
+					"%s: '%s' fora da rua, ou na contramão" % [where, part]):
+				return
+			var p: Vector3 = on.lane.at(on.s)
+			spots.append(Vector2(p.x, p.z))
+			_expect(str(layout.district_at(p.x, p.z).id) == str(o.bairro), "%s: '%s' fica fora do bairro '%s'" % [where, part, o.bairro])
+		var ahead := (spots[1] - spots[0]).dot(Util.vec2(o.viatura.rumo).normalized())
+		_expect(ahead > 20.0 and ahead < 60.0, "%s: ele larga %.0f m à frente da viatura" % [where, ahead])
+		var leash := Util.vec2(o.casa.guia)
+		_expect(leash.x < leash.y and spots[1].distance_to(Util.vec2(o.casa.em)) < leash.y, "%s: larga longe de casa" % where)
+		for key: String in ["fuga", "busca", "parado"]:
+			_check_lines([o.avisos.get(key, "")], "%s, aviso '%s'" % [where, key], 60)
+		for key: String in o.falas:
+			_expect(PoliceText.node("transito/fuga/" + key) is Array, "%s: a fala '%s' não troca nenhuma de transito.json/fuga" % [where, key])
+			_check_lines(o.falas[key], "%s, fala '%s'" % [where, key])
+		for m: Dictionary in o.conversa:
+			_expect(int(m.has("em")) + int(m.has("aperto")) + int(m.has("quando")) == 1 and str(m.get("quando", "busca")) in ["busca", "tranco", "risco"],
+				"%s: momento da conversa sem hora, ou com duas" % where)
+			_expect(float(m.get("aperto", 0.5)) > 0.0 and float(m.get("aperto", 0.5)) < 1.0, "%s: aperto fora de 0 a 1" % where)
+			_check_said(m.falas, where)
+		for key: String in ["parou", "bateu"]:
+			_check_said(o.fim[key], where + ", fim")
+			_expect((o.fim[key] as Array).any(func(l: Array) -> bool: return str(l[0]) == str(o.quem)), "%s: parado, ele não diz nada" % where)
+
+
+## Falas em [[quem, texto], …].
+func _check_said(lines: Array, where: String) -> void:
+	for l: Array in lines:
+		_expect(DialogueManager.characters.has(str(l[0])), "%s: personagem inexistente '%s'" % [where, l[0]])
+		_expect(l.size() < 3 or l[2] == "luzes", "%s: gesto desconhecido '%s'" % [where, l[-1]])
+	_check_lines(lines.map(func(l: Array) -> String: return str(l[1])), where)
 
 
 func _check_rising(list: Array, where: String) -> void:

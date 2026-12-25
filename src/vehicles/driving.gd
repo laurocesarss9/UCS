@@ -90,6 +90,20 @@ func enter(v: Vehicle) -> void:
 	police.partner.board(car)
 
 
+## Já ao volante, com o carro andando a `speed` (m/s): a cena começa daí, sem mostrar ninguém entrando.
+func start_at_wheel(v: Vehicle, speed: float) -> void:
+	abandon()
+	car = v
+	car.driver = player
+	_door = car.visual.door_of(0)
+	police.gunplay.holster(true)
+	player.sit_in(car, 0, true)
+	camera_rig.drive.view = _view
+	camera_rig.follow_vehicle(car)
+	_take_wheel()
+	car.start_moving(-car.global_transform.basis.z * speed)
+
+
 func _sit() -> void:
 	phase = Phase.BOARDING
 	_t = 0.0

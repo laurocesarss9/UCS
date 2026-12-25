@@ -1,12 +1,13 @@
 extends "res://tests/road_test.gd"
 ## Teste do motor da história com viatura (MissionManager, MissionDirector, Partner, PartnerTalk), numa missão de mentira:
 ## o destino a que se vai dirigindo, o parceiro que entra em cena e conversa pelo caminho, e a partida continuada no meio;
-## a vigia (StoryWatch), a prensa do ferro-velho (PressLine) e a operação com ela ligada (StoryFight, StoryDanger).
+## a vigia (StoryWatch), a prensa do ferro-velho (PressLine), a operação com ela ligada (StoryFight, StoryDanger) e a
+## perseguição de um personagem (StoryChase).
 ##
-## Uso: godot --headless --fixed-fps 60 --path . res://tests/story_test.tscn [-- _viatura _viagem ... vezes=N]
+## Uso: godot --headless --fixed-fps 60 --path . res://tests/story_test.tscn [-- _viatura _viagem ... detalhes vezes=N]
 
 const CASES := ["_viatura", "_viagem", "_parceiro", "_continua", "_vigia", "_vigia_visto", "_prensa", "_fala", "_botao", "_tarde",
-	"_volta"]
+	"_volta", "_alcanca", "_encurrala", "_deixa_ir", "_perde", "_no_meio"]
 const CAR := "viatura_plantao"
 const TALK := "dlg_teste_motor"
 const PLOT := {
@@ -48,6 +49,15 @@ const RAID := {
 		{"id": "fim", "type": "wait", "setup": "patio", "seconds": 9999.0, "text": "Espere"}],
 }
 
+const HUNT := {
+	"id": "teste_fuga", "title": "Teste", "chapter": 1,
+	"setups": {"rua": {"enter": [{"action": "partner", "id": "npc_pacheco"}],
+		"leave": [{"action": "partner"}, {"action": "vehicle", "id": CAR, "visible": false}]}},
+	"objectives": [
+		{"id": "fugir", "type": "chase", "chase": "aguiar", "setup": "rua", "text": "Não perca o carro"},
+		{"id": "fim", "type": "wait", "setup": "rua", "seconds": 9999.0, "text": "Espere"}],
+}
+
 var partner: Partner:
 	get:
 		return police.partner
@@ -61,6 +71,7 @@ func _ready() -> void:
 	MissionManager.missions[PLOT.id] = PLOT
 	MissionManager.missions[WATCH.id] = WATCH
 	MissionManager.missions[RAID.id] = RAID
+	MissionManager.missions[HUNT.id] = HUNT
 	DialogueManager.dialogues[TALK] = {"start": "a", "lines": {"a": {"speaker": "pacheco", "text": "É aqui.", "next": "end"}}}
 	WorldRegistry.register_poi("teste_longe", Vector3(66.0, 0.16, 12.0))
 	await _run_cases(CASES)
@@ -555,5 +566,173 @@ func _volta() -> void:
 	_check(session.continue_game(), "a partida salva não abriu")
 	await _seconds(0.8)
 	_check(_objective() == "abrir" and press.entered() == gone and press.hatch.enabled, "continuada, a prensa tem %d carros a menos (eram %d)" % [press.entered(), gone])
+	SaveSystem.delete_save(SaveSystem.CAMPAIGN)
+	SaveSystem.current_slot = SaveSystem.SHIFT
+
+
+# ------------------------------------------------------------------ perseguição
+
+var hunt: StoryChase:
+	get:
+		return session.mission_director.chase
+
+
+## Corta para a rua com os dois carros andando. Devolve o carro que foge (nulo se a cena não começar).
+func _begin_hunt() -> TrafficCar:
+	for k: String in GameState.flags.keys():
+		if k.begins_with("fuga_aguiar"):
+			GameState.flags.erase(k)
+	player.teleport(Vector3(736.0, 0.2, -529.0), 0.0)
+	await _seconds(0.3)
+	MissionManager.start_mission(HUNT.id)
+	await _until(func() -> bool: return is_instance_valid(hunt) and hunt.is_running(), 4.0)
+	if not _check(is_instance_valid(hunt) and hunt.chase != null, "a perseguição não começou"):
+		return null
+	return hunt.other
+
+
+func _ways_out() -> String:
+	return "%s/%s" % [GameState.get_flag("fuga_aguiar", ""), GameState.get_flag("fuga_aguiar_como", "")]
+
+
+## Tudo o que a cena usou voltou ao lugar?
+func _check_over(where: String) -> void:
+	_check(police.road.stop == null and police.is_idle(), "%s: a perseguição ficou presa em Ventura" % where)
+	_check(not session.camera_rig.chase and not WorldRegistry.markers.has(CarChase.MARKER), "%s: sobrou câmera ou marca de fuga" % where)
+	_check(partner.npc == session.entities.npc("npc_pacheco"), "%s: o parceiro sumiu" % where)
+
+
+## A cena já abre com Ventura ao volante, o parceiro no carona e o personagem no carro que foge; quem corre atrás o faz
+## parar, os dois se falam, e a história segue com a rua livre.
+func _alcanca() -> void:
+	var c := await _begin_hunt()
+	if c == null:
+		return
+	_check(session.driving.phase == Driving.Phase.DRIVING and player.ride == car and car.linear_velocity.length() > 4.0, "Ventura não está ao volante, andando (%.1f m/s)" % car.linear_velocity.length())
+	_check(partner.is_riding() and partner.npc.is_visible_in_tree(), "o parceiro não está no carona")
+	var ahead := (c.position() - car.global_position).dot(-car.global_transform.basis.z)
+	_check(ahead > 15.0 and ahead < 60.0 and c.v > 6.0, "ele está a %.0f m, a %.1f m/s" % [ahead, c.v])
+	_check(MissionManager.objective_text().begins_with("Não perca"), "a HUD diz '%s'" % MissionManager.objective_text())
+	_check(hunt.person.label() == DialogueManager.speaker_name("aguiar") and VehicleCatalog.plate_text(c.body.plate) == hunt.def.carro.placa, "não é ele: %s" % hunt.person.label())
+	var told: Array[String] = []
+	var hear := func(who: String, text: String, _s: float) -> void:
+		if text != "":
+			told.append("%s: %s" % [who, text])
+	EventBus.subtitle_bark.connect(hear)
+	var stop := hunt
+	var r := await _hunt(c, 200.0)
+	if r.fim == "" and is_instance_valid(stop) and stop.chase != null:
+		stop.chase.pressure = 1.0
+		await _until(func() -> bool: return stop.chase == null, 4.0)
+	bot.stop()
+	print("  %s: %.0f s, %.1f km, %.0f s perto, %d buscas, %d trancos, %d sustos" % ["%s (%s)" % [r.fim, r.como], r.t, r.km / 1000.0, r.perto, r.buscas, r.trancos, r.sustos])
+	if _ways_out().begins_with("/"):
+		await _until(func() -> bool: return not is_instance_valid(hunt) or hunt.phase == TrafficStop.Phase.WAITING, 30.0)
+		_check(is_instance_valid(stop) and stop.phase == TrafficStop.Phase.WAITING and stop.npc != null and stop.npc.character_key == "aguiar", "ele não encostou")
+	await _until(func() -> bool: return _objective() == "fim", 45.0)
+	EventBus.subtitle_bark.disconnect(hear)
+	if verbose:
+		for l: String in told:
+			print("    | ", l)
+	_check(_objective() == "fim", "a história parou em '%s' (%s)" % [_objective(), _ways_out()])
+	_check(GameState.get_flag("fuga_aguiar", "") in ["alcancado", "escapou"], "desfecho: '%s'" % _ways_out())
+	_check(told.any(func(l: String) -> bool: return "compadre" in l), "o parceiro não disse quem é")
+	await _seconds(0.5)
+	_check_over("alcançado")
+	_check(not traffic.cars.has(c) and session.crowd.guests.is_empty(), "o carro ou a pessoa ficou na rua")
+
+
+## Preso numa rua sem saída, ou com o carro quebrado: também para, e o que se diz é outro.
+func _encurrala() -> void:
+	for how: String in ["cercado", "bateu"]:
+		var c := await _begin_hunt()
+		if c == null:
+			return
+		var stop := hunt
+		await _seconds(2.0)
+		stop.chase._close_in(how)
+		_check(_ways_out() == "/" + how and stop.phase == TrafficStop.Phase.ORDERED, "%s: ele não se entregou (%s)" % [how, _ways_out()])
+		bot.tail(c, 8.0)
+		var t := 0.0
+		while t < 45.0 and _objective() != "fim":
+			await get_tree().physics_frame
+			t += STEP
+			if session.driving.car != null:
+				bot.tick(STEP)
+		_check(_objective() == "fim" and _ways_out() == "alcancado/" + how, "%s: a história não seguiu (%s, %s)" % [how, _objective(), _ways_out()])
+		await _seconds(0.5)
+		_check_over(how)
+		await _clean()
+
+
+## Sirene desligada: ele vai embora, some fora da vista, e a história segue.
+func _deixa_ir() -> void:
+	var c := await _begin_hunt()
+	if c == null:
+		return
+	await _seconds(2.0)
+	car.set_siren_mode(Vehicle.Siren.OFF)
+	await _until(func() -> bool: return _objective() == "fim", 8.0)
+	_check(_objective() == "fim" and GameState.get_flag("fuga_aguiar", "") == "desistiu", "desligou a sirene, e deu '%s' (%s)" % [_ways_out(), _objective()])
+	_check_over("deixou ir")
+	_check(player.ride == car and _is_free(), "Ventura não ficou ao volante")
+	await _until(func() -> bool: return not is_instance_valid(hunt), 60.0)
+	_check(not is_instance_valid(hunt) and not traffic.cars.has(c), "o carro continuou na rua")
+
+
+## Sumiu de vista e não foi achado: a história segue sem ele.
+func _perde() -> void:
+	var c := await _begin_hunt()
+	if c == null:
+		return
+	var stop := hunt
+	await _seconds(1.0)
+	car.set_siren_mode(Vehicle.Siren.SOUND)
+	_put_patrol(Vector3(560.0, 0.0, -400.0))
+	await _until(func() -> bool: return _phase() == CarChase.Phase.SEARCH, 15.0)
+	await _seconds(0.1)
+	_check(_phase() == CarChase.Phase.SEARCH and MissionManager.objective_text().begins_with("Procure"), "longe, a HUD diz '%s'" % MissionManager.objective_text())
+	stop.chase.search_time = CarChase.SEARCH_TIME - 1.0
+	await _until(func() -> bool: return _objective() == "fim", 5.0)
+	_check(_objective() == "fim" and GameState.get_flag("fuga_aguiar", "") == "escapou", "perdeu de vista, e deu '%s' (%s)" % [_ways_out(), _objective()])
+	_check_over("perdeu")
+	await _until(func() -> bool: return not is_instance_valid(hunt), 60.0)
+	_check(not is_instance_valid(hunt) and not traffic.cars.has(c), "o carro continuou na rua")
+
+
+## O que interrompe não prende a história: cair, uma cinemática, ser levado para longe. Fim da partida: ninguém fica
+## sabendo de nada. Salva no meio, a partida recomeça a fuga.
+func _no_meio() -> void:
+	for how: String in ["queda", "longe", "parado"]:
+		var c := await _begin_hunt()
+		if c == null:
+			return
+		var stop := hunt
+		await _seconds(1.5)
+		match how:
+			"queda":
+				player.damage(500.0, "teste")
+			"longe":
+				player.teleport(Vector3(-171.0, 0.16, 19.6), PI)
+			"parado":
+				stop.chase._close_in("rendeu")
+				await _until(func() -> bool: return hunt.phase == TrafficStop.Phase.WAITING, 30.0)
+				player.teleport(Vector3(-171.0, 0.16, 19.6), PI)
+		await _until(func() -> bool: return _objective() == "fim", 4.0)
+		var want := "alcancado" if how == "parado" else "escapou"
+		_check(_objective() == "fim" and GameState.get_flag("fuga_aguiar", "") == want, "%s: deu '%s' (%s)" % [how, _ways_out(), _objective()])
+		await _seconds(2.5)
+		_check(police.road.stop == null and not session.camera_rig.chase and not traffic.cars.has(c) and session.crowd.guests.is_empty(), "%s: sobrou alguma coisa" % how)
+		await _clean()
+	if await _begin_hunt() == null:
+		return
+	SaveSystem.current_slot = SaveSystem.CAMPAIGN
+	SaveSystem.save_game()
+	session.end_session()
+	await _seconds(0.3)
+	_check(hunt == null and police.road.stop == null and _ways_out() == "/", "no fim da partida, a história ficou sabendo: '%s'" % _ways_out())
+	_check(session.continue_game(), "a partida salva não abriu")
+	await _until(func() -> bool: return is_instance_valid(hunt) and hunt.is_running(), 5.0)
+	_check(is_instance_valid(hunt) and hunt.chase != null and player.ride == car and partner.is_riding(), "continuada, a fuga não recomeçou")
 	SaveSystem.delete_save(SaveSystem.CAMPAIGN)
 	SaveSystem.current_slot = SaveSystem.SHIFT

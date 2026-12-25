@@ -96,6 +96,7 @@ func setup(w: World, u: UIRoot) -> void:
 	driving = Driving.new()
 	add_child(driving)
 	driving.setup(player, camera_rig, police)
+	mission_director.driving = driving
 	for id: String in entities.vehicles:
 		var v: Vehicle = entities.vehicles[id]
 		if v.drivable:

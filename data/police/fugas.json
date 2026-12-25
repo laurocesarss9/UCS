@@ -1,0 +1,71 @@
+{
+	"_doc": "Perseguições das missões (StoryChase; objetivo \"chase\"). 'carro' é de quem foge ('quem', um personagem): modelo, cor (VehicleCatalog.PAINT_NAMES) e placa (data/vehicles/placas.json), escolhida pelo boneco que vai ao volante, parecido com ele. 'viatura' e 'largada' dizem em que ponto da rua cada um está quando a imagem abre, para que lado vai e a que velocidade (m/s). 'casa' é o miolo do bairro de que ele não sai: [até onde anda à vontade, onde volta de vez] em metros. 'calma': 0 apavorado, 1 frio; 'folego': quantas vezes mais que os outros aguenta o cerco. 'falas' troca, chave a chave, as de transito.json/fuga; com o parceiro no carona, é ele quem fala no rádio por Ventura. 'conversa' é o que se diz no carro, uma vez cada: 'em' segundos de fuga, com o cerco em 'aperto' (0 a 1) ou 'quando' algo acontece (busca, tranco, risco). 'fim': o que se diz com ele parado; \"luzes\" no fim de uma fala apaga as da viatura antes dela. Flags: '<flag>' = alcancado, escapou ou desistiu; '<flag>_como'; '<flag>_ferido'.",
+
+	"aguiar": {
+		"bairro": "porto",
+		"quem": "aguiar",
+		"parceiro": "npc_pacheco",
+		"flag": "fuga_aguiar",
+		"calma": 0.35,
+		"folego": 1.7,
+		"carro": {"modelo": "sedan", "cor": "cinza", "placa": "FN79HG3"},
+		"viatura": {"id": "viatura_plantao", "em": [784, -540], "rumo": [-1, 0], "anda": 9},
+		"largada": {"em": [748, -540], "rumo": [-1, 0], "anda": 13},
+		"casa": {"em": [700, -470], "guia": [150, 260]},
+		"avisos": {
+			"fuga": "Não perca o carro do Aguiar",
+			"busca": "Procure {o_carro} do Aguiar, placa {placa}",
+			"parado": "Pare atrás do Aguiar"
+		},
+		"falas": {
+			"radio_inicio": ["Central, {um_carro}, placa {placa}, fugindo {na_rua}. ...Quem dirige é um dos nossos."],
+			"central_inicio": ["Repete o final, Carcará 14. Um dos nossos?"],
+			"radio_perdeu": ["Perdi ele {na_rua}. {Carro}, placa {placa}. Vou rodar por aqui."],
+			"radio_de_novo": ["Achei. Saiu de novo, {na_rua}, sentido {rumo}!"],
+			"radio_escapou": ["Negativo, Central. Perdi ele de vez. Avisa a Major. Só a Major."],
+			"central_escapou": ["Copiado, Carcará 14. Só a Major."],
+			"radio_fim": ["Parou, Central. {Na_rua}. ...Avisa a Major. Só a Major."],
+			"central_fim": ["Copiado, Carcará 14. Só a Major."],
+			"ordem": [
+				"Subtenente Aguiar, encosta! Ninguém vai te machucar!",
+				"Aguiar, para o carro! O Pacheco tá aqui comigo!",
+				"Subtenente, tem gente na rua! Encosta!",
+				"Para, Aguiar! A gente conversa!"
+			],
+			"rendeu": ["Chega... Chega. Tô parando."],
+			"cercado": ["Não tem mais rua. ...Tá bom. Tá bom."],
+			"bateu": ["Acabou. O carro não anda mais... nem eu."],
+			"achado": ["...Eu sabia que ia ser você, Edson."]
+		},
+		"conversa": [
+			{"em": 0.5, "falas": [
+				["pacheco", "É o Osvaldo. É o meu compadre naquele carro, Ventura."],
+				["ventura", "Eu vi. Segura firme."]]},
+			{"em": 14, "falas": [
+				["pacheco", "Ele aprendeu a dirigir nessas ruas. O pai dele descarregava navio com o meu."]]},
+			{"aperto": 0.4, "falas": [
+				["pacheco", "Para esse carro, Osvaldo. Pelo amor de Deus, para."],
+				["ventura", "Ele tá com medo, sargento."],
+				["pacheco", "Eu também tô."]]},
+			{"aperto": 0.75, "falas": [
+				["pacheco", "Tá cansando. Não encosta nele, não. Só não deixa ele sozinho."]]},
+			{"quando": "busca", "falas": [
+				["pacheco", "Desliga a sirene. Ele conhece esse som há trinta anos."]]},
+			{"quando": "tranco", "falas": [
+				["pacheco", "Na pancada, não! É o padrinho da minha filha ali dentro!"]]},
+			{"quando": "risco", "falas": [
+				["pacheco", "Tem gente na rua! Se for pra alguém se machucar, larga. Eu sei onde achar ele."]]}
+		],
+		"fim": {
+			"parou": [
+				["aguiar", "Apaga essa luz, Edson. Por favor. ...Tá todo mundo olhando."],
+				["pacheco", "Cinco minutos, Ventura. No cais, longe da rua. Depois eu mesmo abro a porta da viatura pra ele.", "luzes"]
+			],
+			"bateu": [
+				["pacheco", "Osvaldo! Fala comigo!"],
+				["aguiar", "Tô inteiro, compadre. ...O resto é que não."],
+				["pacheco", "Cinco minutos, Ventura. No cais, longe da rua. Depois eu mesmo abro a porta da viatura pra ele."]
+			]
+		}
+	}
+}
