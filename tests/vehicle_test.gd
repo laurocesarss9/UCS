@@ -406,7 +406,8 @@ func _batida() -> void:
 	_check(car.global_transform.basis.y.y > 0.8, "tombou")
 
 
-## Um estacionado no caminho acorda, leva o choque e, longe da vista, volta a dormir onde ficou.
+## Um estacionado no caminho acorda, leva o choque e, longe da vista, volta a dormir na vaga dele; se ela está ocupada, espera
+## acordado onde ficou, à vista do trânsito.
 func _estacionados() -> void:
 	var c := world.fleet.park({"kind": "sedan", "pos": Vector3(-196.0, 0, 26.0), "yaw": 0.0, "color": Color.WHITE})
 	if not await _board():
@@ -425,10 +426,16 @@ func _estacionados() -> void:
 	await _seconds(2.0)
 	driving.autopilot = {}
 	driving.abandon()
+	car.place(Vector3(-196.0, 0.1, 26.0), PI * 0.5)
+	var pushed := c.awake.global_position
 	player.teleport(Vector3(-20, 0.2, 110), 0.0)
-	await _until(func() -> bool: return c.awake == null, 14.0)
+	await _until(func() -> bool: return c.awake == null, 9.0)
+	_check(c.awake != null and c.awake.global_position.distance_to(pushed) < 0.1 and RoadMover.all.has(c.awake.mover), "com a vaga ocupada, não esperou onde estava")
+	car.place(Vector3(-170.0, 0.1, 26.0), PI * 0.5)
+	await _until(func() -> bool: return c.awake == null, 5.0)
 	_check(c.awake == null, "não voltou a dormir")
-	_check(c.at.origin.distance_to(before) > 0.1 and c.at.origin.y < 0.3, "acordado em %s, dorme em %s" % [str(before), str(c.at.origin)])
+	await _seconds(0.6)
+	_check(c.at.origin.distance_to(before) < 0.01 and world.fleet.parked_near(before, 0.5).has(c), "a vaga é em %s, dorme em %s" % [str(before), str(c.at.origin)])
 	world.fleet.remove(c)
 
 

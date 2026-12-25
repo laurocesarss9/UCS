@@ -1336,6 +1336,18 @@ def buzina():
     return rms_normalize(np.tanh(x * 0.5), -14)
 
 
+def buzina_moto():
+    """Dois toques curtos de buzina pequena: a moto avisa que passa pelo corredor."""
+    x = np.zeros(int(0.32 * SR))
+    for start, long in ((0.0, 0.075), (0.145, 0.11)):
+        t = t_axis(long)
+        y = np.zeros_like(t)
+        for h, a in ((1, 0.5), (2, 1.0), (3, 0.9), (4, 0.55), (5, 0.5), (6, 0.3), (8, 0.18)):
+            y += a * np.sin(2 * np.pi * 505.0 * h * t + h * 0.9)
+        add_at(x, np.tanh(y * 0.5) * np.clip(t / 0.006, 0, 1) * np.clip((long - t) / 0.014, 0, 1), int(start * SR))
+    return rms_normalize(x, -17)
+
+
 def sirene_longa():
     """Sirene de viatura em uivo lento (loop de 4,6 s): sobe depressa e desce devagar."""
     n = int(4.6 * SR)
@@ -1480,6 +1492,7 @@ CATALOG = {
     "rodagem": (rodagem, False),
     "pneu_canta": (pneu_canta, False),
     "buzina": (buzina, False),
+    "buzina_moto": (buzina_moto, False),
     "sirene_longa": (sirene_longa, False),
     "partida": (partida, False),
     "batida_leve": (batida_leve, False),

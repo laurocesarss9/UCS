@@ -28,7 +28,8 @@
 #      transito_*   sinais, motoristas que não batem nem furam o vermelho, pedestre que espera a vez;
 #                   batida com e sem fuga, corredor para a sirene, tiro por perto, Ventura na frente;
 #                   quem chegou primeiro ao cruzamento passa primeiro, mesmo sendo um ônibus;
-#                   preso atrás de uma batida: recua, vira tudo, pede passagem na outra faixa
+#                   preso atrás de uma batida: recua, vira tudo, pede passagem na outra faixa;
+#                   as motos na mistura do trânsito e no corredor, entre as filas paradas
 #      onibus_*     as linhas, os pontos, parada com portas abertas, quem sobe e desce, batida com passageiros
 #      parada_*     mandar um carro encostar: quem Ventura vê errar, onde o carro para (até no túnel e no elevado), a
 #                   conversa e cada desfecho; com uma moto: descer, tirar o capacete, conversar de pé e montar de novo; e
@@ -115,14 +116,15 @@ teste chamados_ajuda         calls mal_subito ronda promessa
 teste veiculos_passeio       vehicle _malha _passeio _tunel
 teste veiculos_uso           vehicle _entrar _descer _tamanhos _batida _estacionados _empurrao _interrompido _salvar
 teste veiculos_gente         vehicle _desvio _contorno _socorro _fuga _assalto _rota
-teste motos_fisica           moto _modelos _descanso _passeio _queda _derrubada
+teste motos_fisica           moto _modelos _descanso _passeio _queda _derrubada _grupo
 teste motos_piloto           moto _montar _andando _tombo _interrompida _rota _guardada
 teste motos_gente            vehicle moto _desvio _contorno _socorro _fuga
 teste motos_parada           stop moto _encosta _conversa _desce
 teste motos_fuga             chase moto _foge _a_pe
 teste motos_queda            fall _derrubada _vai_embora _de_leve _encostada _na_fuga _por_quem_foge _escorrega _de_moto
 teste motos_queda_volta      fall _no_chao _montando _interrompe
-teste transito_reacao        traffic _quase _batida _fuga _a_caminho _imprudente _sirene _estreita _cruzamento _vez_do_onibus _fila _apertado _ziper _tiro _atropelado _motos
+teste transito_reacao        traffic _quase _batida _fuga _a_caminho _imprudente _sirene _estreita _cruzamento _vez_do_onibus _fila _apertado _ziper _tiro _atropelado
+teste transito_motos          traffic _motos _corredor _corredor_anda _corredor_sirene _corredor_encosta _corredor_juntas
 teste transito_fluxo         traffic _sinais _fluxo _madrugada _travessia _na_frente
 teste transito_porto         traffic _porto _andares
 teste onibus_linhas          bus _mapa _volta _contorno _agenda

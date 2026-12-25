@@ -218,6 +218,8 @@ func _watch_loose(c: TrafficCar, delta: float) -> void:
 		if not v.is_down():
 			v.set_engine(true)
 			horn(c)
+		if c.bike:
+			Motorist.warm(c.body.plate)        # pode cair daqui a pouco
 	c.loose_t += delta
 	c.follow_body()
 	_check_down(c, null)
@@ -578,7 +580,7 @@ func claim(c: TrafficCar, t: Lane, d: float) -> bool:
 				if c.can_stop(d):
 					return false
 			SignalPlan.Aspect.GREEN:
-				if c.v < 1.0 and plan.since(j, t.group) < c.react + 0.4:
+				if c.v < 1.0 and plan.since(j, t.group) < (c.react if c.corridor == null else Corridor.REACT) + 0.4:
 					return false
 	if not box.queue.has(c):
 		box.queue.append(c)
@@ -1042,6 +1044,7 @@ func _off_lanes(c: TrafficCar) -> void:
 		b.queue.erase(c)
 	c.claims.clear()
 	c.asks = null
+	c.corridor = null
 
 
 func drop(c: TrafficCar) -> void:
@@ -1095,6 +1098,11 @@ func horn(c: TrafficCar) -> void:
 		AudioManager.play_sfx_3d("sirene_curta", c.position(), -4.0, 1.1, 60.0)      # pede passagem com um toque curto
 		return
 	AudioManager.play_sfx_3d("buzina", c.position() + Vector3(0, 0.8, 0), -6.0, rng.randf_range(0.9, 1.12) * (1.24 if c.bike else 1.0), 70.0)
+
+
+## Os dois toques de quem passa de moto pelo corredor.
+func tap(c: TrafficCar) -> void:
+	AudioManager.play_sfx_3d("buzina_moto", c.position() + Vector3(0, 0.9, 0), -8.0, 0.94 + 0.03 * (c.number % 5), 45.0)
 
 
 func summary() -> String:

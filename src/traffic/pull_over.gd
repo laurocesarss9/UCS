@@ -84,8 +84,8 @@ func think() -> float:
 		if _is_there(last):
 			dock()
 			return 0.0
-	if car.lane.junction != null or skip > 0 or car.lane != LanePath.curbside(car.lane):
-		return last
+	if car.lane.junction != null or skip > 0 or car.corridor != null or car.lane != LanePath.curbside(car.lane):
+		return last                          # de moto, entre duas filas: antes, volta para a faixa
 	if _spot == null or _spot.lane != car.lane or _spot.at < car.s - 1.0:
 		_spot = _look_for_spot()
 	if _spot == null:

@@ -25,10 +25,13 @@ var cell := Vector2i.ZERO
 var awake: Vehicle = null
 var pinned := false                     # em serviço: fica acordado, e não conta no limite da frota
 var owner: Object = null                # quem o leva (TrafficCar): a frota não o guarda sem avisar
+var parks := false                      # tem vaga no mapa...
+var home := Transform3D.IDENTITY        # ... aqui, para onde volta se alguém o tirar dela
 
 const DRIVER := 128                     # há alguém ao volante (figura dentro da malha)
 const DEAD_LAMP := 256                  # a lanterna esquerda queimou
 const ROW := 20                         # números por instância: transformação (12), cor (4) e dados (4)
+const SMALL := 0.75                     # o `bulk` de uma moto: de longe, ocupa bem menos da tela que um carro
 
 
 ## Os números de uma instância (ver vehicle_fleet.gdshader). A cor vai sempre branca: sem ela, o renderizador
@@ -47,6 +50,7 @@ func measure() -> void:
 	half = VehicleCatalog.half_size(kind)
 	bulk = clampf(half.z / 2.4, 1.0, 1.7)
 	if VehicleCatalog.is_moto(kind):
+		bulk = SMALL
 		tread = float(VehicleCatalog.model(kind).form.wheel[1]) * 0.5
 
 

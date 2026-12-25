@@ -95,6 +95,14 @@ static func helmet(plate: int) -> String:
 	return HELMETS[0][0]
 
 
+## Monta em segundo plano as malhas de quem pilota a moto de placa `plate`, com e sem capacete. Quando o boneco dela virar
+## uma pessoa, o quadro não trava.
+static func warm(plate: int) -> void:
+	var a := look(plate)
+	HumanoidMesh.request(a)
+	HumanoidMesh.request(Appearance.helmeted(a, helmet(plate)))
+
+
 ## Uma coluna por placa e, depois delas, uma por pessoa de farda; de cima para baixo, pele, cabelo, camisa, calça,
 ## capacete e viseira (CarPeople.Piece).
 static func people() -> ImageTexture:

@@ -5,7 +5,7 @@ extends "res://tests/game_test.gd"
 ##
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/moto_test.tscn [-- _modelos _passeio ... vezes=N]
 
-const CASES := ["_modelos", "_descanso", "_passeio", "_queda", "_derrubada", "_montar", "_andando", "_tombo", "_interrompida", "_rota",
+const CASES := ["_modelos", "_descanso", "_passeio", "_queda", "_derrubada", "_grupo", "_montar", "_andando", "_tombo", "_interrompida", "_rota",
 	"_guardada"]
 
 const KINDS := ["moto_policia", "moto"]
@@ -209,7 +209,9 @@ func _passeio() -> void:
 		m.accel = 0.0
 		m.queue_free()
 		await get_tree().physics_frame
-		# a calçada, em ângulo
+		# a calçada, em ângulo, num trecho sem ninguém estacionado
+		for c in world.fleet.parked_near(STREET + Vector3(-5.0, 0, -3.0), 5.0):
+			world.fleet.remove(c)
 		m = await _rolling(id, STREET, 0.0)
 		m.place(m.global_position, m.global_rotation.y - 0.6)
 		m.accel = 0.5
@@ -307,6 +309,67 @@ func _derrubada() -> void:
 			car.hands = false
 			m.queue_free()
 			await _seconds(0.2)
+
+
+## A viatura entra num grupo de motos estacionadas: as que ela empurra caem, ninguém some da rua com Ventura ali, o trânsito
+## as contorna; e, quando ele vai embora, voltam todas para o descanso, cada uma na vaga dela.
+func _grupo() -> void:
+	var net := session.traffic.net
+	var row: Array[FleetCar] = []
+	var at := {}
+	for c in world.fleet.parked:
+		if c.tread == 0.0 or c.home.origin.distance_to(STREET) > 260.0:
+			continue
+		at = net.nearest(c.home.origin)
+		var l: RoadNetwork.Lane = at.get("lane")
+		row = world.fleet.parked_near(c.home.origin, 6.0).filter(func(o: FleetCar) -> bool: return o.tread > 0.0)
+		if row.size() >= 4 and l != null and l.count == 1 and l.edge == 0 and at.s > 40.0 and l.length - at.s > 18.0:
+			break
+	if not _check(row.size() >= 4, "nenhum grupo de motos no caminho"):
+		return
+	var l: RoadNetwork.Lane = at.lane
+	var dir := l.heading(at.s)
+	var right := Vector3(-dir.z, 0.0, dir.x)
+	var side := (row[0].home.origin - l.at(at.s)).dot(right)
+	player.teleport(l.at(at.s - 6.0) - right * signf(side) * 5.0 + Vector3(0, 0.3, 0), CityLayout.yaw_from_dir(dir))
+	session.camera_rig.snap_behind(player.rotation.y)
+	car.repair()
+	car.place(l.at(at.s - 24.0) + right * (side - signf(side) * 0.5) + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir(dir))
+	car.hands = true
+	car.release()
+	await _seconds(0.2)
+	car.start_moving(dir * 11.0)
+	var high := 0.0
+	for k in 300:
+		await get_tree().physics_frame
+		car.accel = 0.4 if k < 60 else (-1.0 if car.speed > 0.4 else 0.0)
+		for c in row:
+			high = maxf(high, c.awake.global_position.y if c.awake != null else 0.0)
+	car.hands = false
+	var moved := row.filter(func(c: FleetCar) -> bool: return c.awake != null and c.awake.global_position.distance_to(c.home.origin) > 0.5)
+	print("  %d de %d motos empurradas, até %.1f m; %.2f m do chão" % [moved.size(), row.size(),
+		moved.reduce(func(m: float, c: FleetCar) -> float: return maxf(m, c.awake.global_position.distance_to(c.home.origin)), 0.0), high])
+	_check(moved.size() >= 2 and moved.all(func(c: FleetCar) -> bool: return (c.awake as Motorcycle).fallen), "motos empurradas e em pé")
+	_check(high < 1.2, "uma moto subiu %.2f m" % high)
+	# o trânsito dá a volta
+	car.reset()
+	var traffic := session.traffic
+	var o := traffic.spawn("sedan", l, maxf(at.s - 38.0, 4.0))
+	if _check(o != null, "o carro do trânsito não nasceu"):
+		o.v = 6.0
+		var inside := [0]
+		await _until(func() -> bool:
+			for c: FleetCar in moved:
+				inside[0] += int(c.awake == null or Fleet.touching(o.transform(), o.body.half, c.awake.footprint(), c.awake.footprint_half(), -0.1))
+			return o.lane != l or o.s > l.length - 5.0, 50.0)
+		_check(o.lane != l or o.s > l.length - 5.0, "o trânsito não passou pelas motos caídas (%s, a %.1f m da linha)" % [o.why, o.to_line()])
+		_check(inside[0] == 0, "um carro passou por dentro de uma moto caída (%d quadros)" % inside[0])
+	# longe dos olhos, tudo no lugar
+	player.teleport(GameSession.SHIFT_START, PI)
+	var is_home := func(c: FleetCar) -> bool:
+		return c.awake == null and c.at.is_equal_approx(c.home) and is_equal_approx(c.bank, Motorcycle.REST) and world.fleet.parked_near(c.home.origin, 0.1).has(c)
+	await _until(func() -> bool: return row.all(is_home), 14.0)
+	_check(row.all(is_home), "nem todas as motos voltaram para a vaga")
 
 
 # ------------------------------------------------------------------ Ventura na moto

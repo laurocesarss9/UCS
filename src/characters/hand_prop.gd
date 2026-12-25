@@ -78,9 +78,14 @@ static func _radio(mb: MeshBuilder) -> void:
 	mb.add_box(Vector3(0.008, -0.21, -0.04), Vector3(0.016, -0.14, -0.03), c)
 
 
+## Documento preso pela ponta dos dedos, virado de lado: deitado na palma, só se via o fio dele.
 static func _card(mb: MeshBuilder) -> void:
-	mb.add_box(Vector3(-0.045, -0.125, -0.006), Vector3(0.045, -0.062, -0.002), Color(0.72, 0.82, 0.74, Materials.K_PLASTIC))
-	mb.add_box(Vector3(-0.038, -0.118, -0.0075), Vector3(-0.012, -0.08, -0.0055), Color(0.35, 0.4, 0.42, Materials.K_MATTE))
+	var tilt := Transform3D(Basis(Vector3.UP, 0.85), Vector3(0.0, -0.128, -0.012))
+	mb.add_box_xf(tilt, Vector3(0.104, 0.076, 0.004), Color(0.72, 0.82, 0.74, Materials.K_PLASTIC))
+	for face: float in [-1.0, 1.0]:
+		mb.add_box_xf(tilt * Transform3D(Basis.IDENTITY, Vector3(-0.03 * face, -0.002, 0.0022 * face)), Vector3(0.028, 0.042, 0.001), Color(0.35, 0.4, 0.42, Materials.K_MATTE))
+		for k in 3:
+			mb.add_box_xf(tilt * Transform3D(Basis.IDENTITY, Vector3(0.017 * face, 0.016 - 0.016 * k, 0.0022 * face)), Vector3(0.05, 0.005, 0.001), Color(0.42, 0.5, 0.46, Materials.K_MATTE))
 
 
 ## Prancheta de conferente, deitada no antebraço esquerdo (pose "work").

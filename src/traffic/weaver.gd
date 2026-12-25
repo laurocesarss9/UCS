@@ -32,7 +32,10 @@ class Wall:
 
 var car: TrafficCar
 var slot := 0.0                          # a brecha: metros à direita do meio da faixa
-var squeezed := false                    # passa rente a alguém nos próximos metros
+var free := 0.0                          # metros livres por ali
+var band := Vector2(-INF, INF)           # não sai mais que isto do meio da faixa
+var squeezed := false                    # passa rente a alguém nos próximos metros...
+var slowest := INF                       # ... e a quanto anda o mais lento deles (m/s)
 var leader: TrafficCar = null            # quem segura, depois de press()
 var leader_gap := INF
 
@@ -51,7 +54,7 @@ func find(wish: float = 0.0) -> float:
 	var turn := car.next_turn()
 	if turn != null and turn.turn != RoadNetwork.Turn.STRAIGHT and (car.lane == turn or car.to_line() < LINE_UP):
 		care = maxf(care, 3.0)
-	var here := Vector2(-INF, INF)
+	var here := band
 	for e in _streets:
 		if e.z < 1.0:
 			here = Vector2(maxf(here.x, e.x), minf(here.y, e.y))
@@ -65,22 +68,27 @@ func find(wish: float = 0.0) -> float:
 	for x in tries:
 		if x < here.x - 0.01 or x > here.y + 0.01:
 			continue
-		var free := reach
+		var far := reach
 		for e in _streets:
 			if x < e.x - 0.01 or x > e.y + 0.01:
-				free = minf(free, e.z)           # a rua seguinte é mais estreita: volta antes de entrar nela
+				far = minf(far, e.z)             # a rua seguinte é mais estreita: volta antes de entrar nela
 		for w in _walls:
 			if w.behind and w.holds(car.side):
 				continue                         # já está na frente dele
 			# o que está ao lado também barra a passagem de um lado para o outro
 			if w.holds(x) or w.gap < 0.5 and w.from > minf(x, car.side) and w.to < maxf(x, car.side):
-				free = minf(free, maxf(w.gap, 0.0))
-		var s := free - absf(x - car.side) * 2.4 - absf(x - wish) * care + (2.5 if absf(x - slot) < 0.3 else 0.0)
+				far = minf(far, maxf(w.gap, 0.0))
+		var s := far - absf(x - car.side) * 2.4 - absf(x - wish) * care + (2.5 if absf(x - slot) < 0.3 else 0.0)
 		if s > score:
 			score = s
 			best = x
+			free = far
 	slot = best
-	squeezed = _walls.any(func(w: Wall) -> bool: return w.gap < CLOSE and w.speed < SLOW and slot > w.from - 0.9 and slot < w.to + 0.9)
+	slowest = INF
+	for w in _walls:
+		if w.gap < CLOSE and w.speed < SLOW and slot > w.from - 0.9 and slot < w.to + 0.9:
+			slowest = minf(slowest, w.speed)
+	squeezed = slowest < INF
 	return slot
 
 

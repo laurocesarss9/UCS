@@ -12,7 +12,10 @@ estabelecimentos.* O trabalho está no ramo `fase-4`, e o jogo se identifica com
 | F4.3 Trabalho policial de viatura: parceiro ao lado, mandar encostar, perseguição de carro, levar o detido até a delegacia, chamados de viatura | **pronta** |
 | F4.4 Porto Novo: o segundo pedaço do mapa, com túnel, elevado, cais, armazéns, hospital e base | **pronta** |
 | F4.5 Capítulo 1, parte 2: o desmanche do Galego | **pronta** |
-| F4.6 Motos, garagem e escolha de veículos, atividades secundárias, economia e estabelecimentos | a seguir |
+| F4.6a Motos: Ventura pilota, a rua ganha motociclistas, quem cai é socorrido | **pronta** |
+| F4.6b Garagem e escolha de veículos | a seguir |
+| F4.6c Economia e estabelecimentos | não iniciada |
+| F4.6d Atividades secundárias | não iniciada |
 | F4.7 Fechamento: medição, builds e versão 0.4.0 | não iniciada |
 
 ### F4.1 Viatura dirigível
@@ -107,6 +110,24 @@ A primeira missão que usa a cidade inteira: começa no pátio da base, atravess
   colega de farda.
 - **A base ganhou depósito de apreensões**, e a feira, uma barraca de pastel com quem vende.
 
+### F4.6a Motos
+
+- **Dois modelos inventados**, esculpidos por código com o mesmo cuidado dos carros: a Siriema 300 do Grupamento
+  Carcará, com sirene, giroflex e bauleto, e a Maritaca 160 da rua.
+- **Física própria**: deita para fazer a curva, afunda a frente na freada, para no descanso, cai e raspa no asfalto. Na
+  chuva e na terra, deita menos.
+- **Ventura pilota**: monta pelos dois lados, põe o capacete, apoia o pé quando para. Se cai, rola para o lado, se
+  machuca conforme a velocidade e levanta a moto do chão. Há duas no pátio de cada base. Pacheco tem o joelho ruim:
+  avisa, e segue de viatura. Detido não vai na garupa.
+- **Motos no trânsito**: 8% dos veículos de madrugada, 17% no almoço e 22% à noite. Na fila parada, passam pelo
+  corredor, com um toque de buzina no aperto, esperam o verde na frente e saem primeiro.
+- **Mandar encostar uma moto** é outra conversa: a pessoa desce para a calçada, deixa o capacete no banco e fala frente
+  a frente, e os documentos passam de mão em mão. As falas que citam porta, janela ou volante têm versão própria.
+- **Quem cai é socorrido.** A queda tem uma causa, e Ventura responde por ela quando é dele: bateu na moto, ou empurrou
+  o carro que a derrubou. Também cai quem foge e escorrega. Quem só levou um susto levanta a moto e segue.
+- **Motos paradas**: 279, em 85 grupos, perto das portas mais movimentadas do comércio. Se alguém bate nelas, vão ao
+  chão; depois, longe da vista, voltam para a vaga.
+
 ### Desempenho
 
 Custo de scripts e física por quadro, medido com `tools/traffic_bench`, sem janela, numa CPU de 4 núcleos. O desenho
@@ -114,15 +135,16 @@ não entra: o ambiente não tem placa de vídeo. A 60 quadros por segundo, cada 
 
 | Perfil (carros na rua) | Avenida sem trânsito | Hora do pico | Patrulha de viatura | Seis carros soltos de uma vez | Feira do Porto Novo, de manhã | Patrulha no Porto Novo |
 |---|---|---|---|---|---|---|
-| Baixo (18) | 2,1 ms | 2,9 ms | 3,5 ms | 3,6 ms | 2,8 ms | 3,1 ms |
-| Médio (34) | 2,7 ms | 3,7 ms | 5,0 ms | 4,7 ms | 3,4 ms | 4,7 ms |
-| Alto (56) | 3,7 ms | 6,0 ms | 6,1 ms | 6,1 ms | 4,9 ms | 6,3 ms |
-| Ultra (80) | 5,1 ms | 7,7 ms | 8,8 ms | 7,1 ms | 7,1 ms | 8,0 ms |
+| Baixo (18) | 2,3 ms | 3,0 ms | 3,9 ms | 3,8 ms | 2,8 ms | 3,7 ms |
+| Médio (34) | 2,9 ms | 3,9 ms | 4,7 ms | 4,5 ms | 3,7 ms | 4,7 ms |
+| Alto (56) | 3,7 ms | 5,4 ms | 6,4 ms | 6,0 ms | 4,7 ms | 5,6 ms |
+| Ultra (80) | 4,1 ms | 7,0 ms | 8,0 ms | 6,6 ms | 5,3 ms | 6,7 ms |
 
-Medidas lado a lado no mesmo dia, a prévia 2 e esta versão empatam com trânsito na rua; sem ele, a cidade maior custa
-até 0,5 ms a mais. O Porto Novo pesa o mesmo que o resto. Cada carro do trânsito vale uns 0,05 ms. O pior quadro isolado
-foi de 47 ms, quando seis carros acordaram para a física no mesmo instante; com um ou dois, o normal numa batida, são
-uns 7 ms por carro.
+Medida lado a lado, no mesmo instante, com a versão de antes das motos na rua, esta custa até 0,3 ms a mais por quadro
+(0,7 ms na patrulha do Ultra), e em várias cenas nada. O Porto Novo pesa o mesmo que o resto. Cada carro do trânsito vale
+uns 0,05 ms. O pior quadro isolado foi de 39 ms, quando seis carros acordaram para a física no mesmo instante; com um ou
+dois, o normal numa batida, são uns 7 ms por carro. Quando alguém cai de uma moto, o boneco que vai ao chão já foi montado
+em segundo plano: o quadro da queda, que perdia de 12 a 25 ms, perde 3.
 
 Carregar a cidade leva 6,2 s nesta máquina. Com 40% mais mapa que na prévia 2 (5,7 s), eram 9,4 s, até as contas do
 relevo e do desenho do mapa deixarem de consultar todos os morros em cada ponto e passarem a correr em paralelo; o
@@ -143,22 +165,26 @@ Pista de testes (`tools/vehicle_bench.tscn`), pé no fundo e freada em linha ret
 | Picape (Boiadeiro CD) | 1.780 kg | 3,2 s | 10,2 s | 149 km/h | 10,7 m |
 | SUV (Jandaia 1.6) | 1.290 kg | 4,0 s | 11,8 s | 142 km/h | 11,0 m |
 | Ônibus (Três Morros 1722) | 11.800 kg | 9,0 s | não chega | 94 km/h | 13,0 m |
+| Moto da polícia (Siriema 300) | 212 kg | 2,5 s | 8,5 s | 130 km/h | 9,2 m |
+| Moto (Maritaca 160) | 128 kg | 2,6 s | 10,2 s | 114 km/h | 9,4 m |
 
 ### Testes desta etapa
 
 | Teste | Resultado |
 |---|---|
-| Compilação dos 342 scripts | 0 erros |
-| Validação de dados (`validate_data`) | 17.221 verificações, 0 falhas |
-| Viatura: física, entrar e descer, batidas, atropelamento, socorro e rota (`vehicle_test`) | 58.855 verificações, 0 falhas |
-| Trânsito: fluxo de um dia, sinais, travessias e reações (`traffic_test`) | 7.873 verificações, 0 falhas |
-| Ônibus: linhas inteiras, pontos e embarque (`bus_test`) | 1.228 verificações, 0 falhas |
+| Compilação dos 356 scripts | 0 erros |
+| Validação de dados (`validate_data`) | 18.603 verificações, 0 falhas |
+| Viatura: física, entrar e descer, batidas, atropelamento, socorro e rota (`vehicle_test`) | 58.946 verificações, 0 falhas |
+| Moto: deitar, descanso, montar, pilotar, cair e levantar (`moto_test`) | 503 verificações, 0 falhas |
+| Motociclista que cai: causa, socorro e quem está em volta (`fall_test`) | 698 verificações, 0 falhas |
+| Trânsito: fluxo de um dia, sinais, travessias, reações e motos no corredor (`traffic_test`) | 8.019 verificações, 0 falhas |
+| Ônibus: linhas inteiras, pontos e embarque (`bus_test`) | 1.231 verificações, 0 falhas |
 | Viatura de apoio e ambulância pela malha das ruas (`support_test`) | 114 verificações, 0 falhas |
-| Mandar encostar: ordem, conversa e desfechos (`stop_test`) | 2.406 verificações, 0 falhas |
-| Perseguição de carro (`chase_test`) | 6.318 verificações, 0 falhas |
-| Parceiro de patrulha (`partner_test`) | 151 verificações, 0 falhas |
-| Do banco de trás ao balcão da delegacia (`custody_test`) | 479 verificações, 0 falhas |
-| Chamados de viatura: carro furtado e batida (`road_calls_test`) | 1.081 verificações, 0 falhas |
+| Mandar encostar, de carro e de moto: ordem, conversa e desfechos (`stop_test`) | 3.009 verificações, 0 falhas |
+| Perseguição de carro e de moto (`chase_test`) | 6.396 verificações, 0 falhas |
+| Parceiro de patrulha (`partner_test`) | 162 verificações, 0 falhas |
+| Do banco de trás ao balcão da delegacia (`custody_test`) | 496 verificações, 0 falhas |
+| Chamados de viatura: carro furtado e batida (`road_calls_test`) | 1.074 verificações, 0 falhas |
 | Tudo o que se anda a pé, percorrido (`paths_test`), e quem se cruza na calçada (`manners_test`) | 222.686 verificações, 0 falhas |
 | Quem trabalha no porto: turnos, carga, chuva, ficha (`workers_test`) | 520 verificações, 0 falhas |
 | Pronto-socorro, curativo e quem cai na água (`places_test`) | 69 verificações, 0 falhas |
@@ -166,21 +192,21 @@ Pista de testes (`tools/vehicle_bench.tscn`), pé no fundo e freada em linha ret
 | Partidas da 0.1.0, da 0.2.0 e da 0.3.0, arquivo cortado (`save_test`) | 1.289 verificações, 0 falhas |
 | Telas, HUD e toque em seis tamanhos (`ui_test`) | 11.447 verificações, 0 falhas |
 | Trabalho policial (`police_test`) | 83 verificações, 0 falhas |
-| Chamados, por todos os caminhos (`calls_test`) | 1.306 verificações, 0 falhas |
+| Chamados, por todos os caminhos (`calls_test`) | 1.311 verificações, 0 falhas |
 | Perseguição a pé (`pursuit_test`) | 200 verificações, 0 falhas |
 | Confronto (`combat_test`) | 388 verificações, 0 falhas |
 | Capítulo 1 (`chapter_test`) | 269 verificações, 0 falhas |
 | A campanha na rua: viagem, vigia, prensa e perseguição (`story_test`) | 156 verificações, 0 falhas |
 | Evidências (`evidence_test`) | 631 verificações, 0 falhas |
 | Rostos vivos (`faces_test`) | 184 verificações, 0 falhas |
-| Gerador de personagens (`characters_test`) | 1.347 verificações, 0 falhas |
+| Gerador de personagens (`characters_test`) | 2.193 verificações, 0 falhas |
 | Comércio, rotina, multidão e mapa por células (`shops_test`, `routine_test`, `crowd_test`, `streaming_test`) | 688 verificações, 0 falhas |
 | Fechar com trabalho em segundo plano (`exit_test`) | o programa encerra |
 | Bot: Prólogo nos três desfechos, partida da 0.1.0 continuada, as duas partes do Capítulo 1 nos três planos de cada uma e plantão com a viatura | sucesso em 12 de 12, 0 erros de engine |
 | Prévia 4 exportada para Linux: Prólogo, as duas partes do Capítulo 1 e plantão com a viatura, jogados pelo bot | sucesso nos quatro; o plantão e a parte 2, da escolha do plano em diante, também com a tela desenhada |
 | Prévia 4 exportada para Windows: Prólogo, a parte 2 do Capítulo 1 e plantão jogados pelo bot no Wine 9.0, sem janela | sucesso nos três; a cópia de teste recebeu o mesmo ajuste da 0.1.0 que contorna uma falha do Wine, o arquivo entregue é o original |
 
-Tudo roda com `tests/run_all.sh`: 75 etapas em cerca de 30 minutos, sem janela. O robô também dirige: no `vehicle_test`,
+Tudo roda com `tests/run_all.sh`: 85 etapas em cerca de 30 minutos, sem janela. O robô também dirige: no `vehicle_test`,
 leva a viatura da base ao Centro Velho e de lá à orla com as ruas vazias. No plantão, faz uma ocorrência inteira:
 atravessa o trânsito da tarde de sirene ligada, acha um carro com queixa de furto, manda encostar, conversa, detém, leva
 no banco de trás e entrega na delegacia, só com os comandos de quem joga. As cenas foram conferidas em imagens feitas com
@@ -258,11 +284,31 @@ Com a parte 2 do Capítulo 1 (quase tudo achado pelo robô que joga a missão):
 - Com todas as conclusões prontas, o mural de ligações cortava a última ficha. Agora ele se ajusta à quantidade.
 - Em tela 4:3, duas anotações do livro de pesagem ficavam na beirada e mal se deixavam clicar.
 
+Com as motos (só os dois últimos são delas; os outros já existiam e apareceram agora):
+
+- Um carro estacionado que levava uma batida e parava no meio da rua voltava a ser só desenho ali mesmo, e o trânsito
+  passava por dentro dele. Agora ele conta como obstáculo enquanto está fora do lugar e volta para a vaga quando ninguém
+  está olhando.
+- Quem trocava de faixa logo depois de um cruzamento não contava com quem ainda estava saindo dele.
+- Sentada no chão, ajoelhada ou ferida, a pessoa entrava com os pés até 43 cm no piso.
+- A câmera de uma conversa podia cair dentro de quem estava em volta.
+- O número da placa saía como ruído em parte dos carros.
+- Quem recebia ordem de encostar na ponta de uma rua que sai do mapa parava atrás do muro invisível, onde Ventura não
+  chega.
+- Quem andava até um lugar encostado num veículo ficava rondando sem chegar.
+- O documento entregue numa parada de trânsito ficava deitado na palma da mão, e de lado só se via um fio.
+- A viatura de apoio desistia da vaga ao lado do meio-fio por causa de um veículo que estava depois dela.
+- Duas motos que esperavam o verde uma de cada lado da fila saíam juntas e se cruzavam na curva. Agora uma dá a vez à
+  outra.
+- Moto empurrada no descanso deslizava em pé por até nove metros; agora cai.
+
 ### Limitações conhecidas desta etapa
 
 - Na campanha, a viatura e o parceiro só aparecem na parte 2 do Capítulo 1; o Prólogo e a parte 1 continuam a pé.
 - Uma placa ou uma copa de árvore ainda pode ficar entre a câmera e quem fala.
-- Não há motos nem garagem, e Ventura ainda não anda de ônibus.
+- Não há garagem para escolher o veículo, e Ventura ainda não anda de ônibus.
+- Uma vez em centenas de execuções aceleradas e sem janela, a engine fechou sozinha na sua própria mistura de áudio. Não
+  se repetiu, e nunca aconteceu em velocidade normal.
 - Continua sem medição em placa de vídeo e em celular reais, sem APK gerado e sem teste em Windows de verdade.
 
 ## Versão 0.3.0 — Fase 3 (Gameplay policial): concluída
@@ -619,13 +665,13 @@ Tudo roda com `tests/run_all.sh` (cerca de 3 minutos, sem janela).
 | F1 Fundação | personagem, câmera, mapa inicial, interação, missão demonstrativa, UI base | **concluída** |
 | F2 Primeiro bairro | carregamento do mapa por células (streaming), interiores extras, rotinas de NPC (trabalho, casa, comércio), trânsito de pedestres mais denso, arte final dos personagens principais | **concluída** (versão 0.2.0) |
 | F3 Gameplay policial | abordagem e rendição, algemas e condução, rádio e chamados aleatórios, perseguição a pé, combate cinematográfico não operacional, ferimentos e socorro, evidências com análise | **concluída** (versão 0.3.0) |
-| F4 Mundo aberto | veículos dirigíveis, viatura, trânsito com IA, túneis e avenidas, Porto Novo, Zona Oeste, mata, hospitais e bases, atividades secundárias, economia | **em andamento**: viatura, trânsito, trabalho policial de viatura, Porto Novo e a parte 2 do Capítulo 1 prontos |
+| F4 Mundo aberto | veículos dirigíveis, viatura, trânsito com IA, túneis e avenidas, Porto Novo, Zona Oeste, mata, hospitais e bases, atividades secundárias, economia | **em andamento**: viatura, motos, trânsito, trabalho policial de viatura, Porto Novo e a parte 2 do Capítulo 1 prontos |
 | F5 Modo história | Capítulos 1 a 4, cinemáticas, escolhas com efeito entre capítulos, imprensa, dublagem | Prólogo e Capítulo 1 completo (duas partes) prontos; o resto só como sinopse |
 | F6 Polimento | otimização medida em aparelhos, acessibilidade, localização, arte e áudio finais, lojas | não iniciada |
 
 ## Próximos passos (Fase 4 — Mundo aberto)
 
-1. **Motos, garagem, atividades secundárias e economia** (F4.6).
+1. **Garagem com escolha de veículo, economia e atividades secundárias** (F4.6b, c e d).
 2. **Fechar a versão 0.4.0** (F4.7).
 3. **Medir desempenho em hardware real** (PC médio e um Android intermediário) com o painel F3 e ajustar os
    perfis de qualidade, agora também com trânsito.

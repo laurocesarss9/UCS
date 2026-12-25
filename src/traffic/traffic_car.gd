@@ -49,6 +49,8 @@ var long := false                        # ônibus: só avenida ou a linha dele,
 var bike := false                        # moto: deita nas curvas e, parada, põe o pé no chão
 var trip: RoadTrip = null                # tem destino (linha de ônibus, chamado): por onde segue e onde para
 var weaver: Weaver = null                # com pressa: procura por onde passar entre os outros
+var threads := false                     # moto cujo motorista não espera atrás da fila parada...
+var corridor: Corridor = null            # ... e agora passa por ela, ou está voltando para a faixa
 
 var lane: Lane
 var s := 0.0
@@ -134,6 +136,7 @@ func _init(t: Traffic, p_kind: String, temper: float) -> void:
 	wheel_r = float(m.form.wheel[0])
 	long = half.y > 4.0
 	bike = VehicleCatalog.is_moto(kind)
+	threads = bike and temper > Corridor.PATIENT
 	pace = lerpf(0.84, 1.14, temper)
 	accel = lerpf(1.35, 2.3, temper) * (0.6 if long else (1.3 if bike else 1.0))
 	headway = lerpf(1.75, 0.95, temper)
@@ -281,6 +284,8 @@ func is_loud() -> bool:
 # ------------------------------------------------------------------ olhar em volta
 
 func think(dt: float) -> void:
+	var urgent := is_urgent()
+	corridor = Corridor.of(self, _lead, _lead_gap) if bike and not urgent and (corridor != null or _aside == 0) else null
 	why = ""
 	barred = false
 	held_by = null
@@ -288,7 +293,6 @@ func think(dt: float) -> void:
 	alarm = maxf(0.0, alarm - dt)
 	_horn_t = maxf(0.0, _horn_t - dt)
 	_change_t = maxf(0.0, _change_t - dt)
-	var urgent := is_urgent()
 	_aside = 0 if urgent or trip != null and (trip.deaf or trip.is_docked()) else _hear_siren(dt)
 	waved = trip != null and trip.is_waved_on()
 	if _aside == 0:
@@ -296,10 +300,11 @@ func think(dt: float) -> void:
 		boxed_t = 0.0
 	if urgent and weaver == null:
 		weaver = Weaver.new(self)
-	side_to = weaver.find(trip.wish()) if urgent else _drift()
+	var by: Weaver = weaver if urgent else corridor        # quem acha por onde passar, se ele não segue atrás dos outros
+	side_to = weaver.find(trip.wish()) if urgent else corridor.goal if corridor != null else _drift()
 	var top := _top_speed()
 	var press := 0.0                       # quanto os obstáculos mandam frear (m/s²)
-	press = maxf(press, _mind_queue() if urgent else _mind_leader())
+	press = maxf(press, _mind_queue(by) if by != null else _mind_leader())
 	press = maxf(press, _let_in() if not urgent else 0.0)
 	press = maxf(press, _mind_junctions(dt))
 	press = maxf(press, _mind_crossings(dt) if not urgent else 0.0)
@@ -342,7 +347,9 @@ func _top_speed() -> float:
 		if most < top:
 			top = minf(top, sqrt(most * most + 2.0 * bite * maxf(d - 1.0, 0.0)))
 		d += l.length
-	return minf(top, trip.squeeze) if is_urgent() and weaver.squeezed else top
+	if is_urgent():
+		return minf(top, trip.squeeze) if weaver.squeezed else top
+	return minf(top, corridor.top) if corridor != null else top
 
 
 ## Até quanto ele anda em `l`. Nas conversões a pressa conta pouco, e o ônibus vai mais devagar.
@@ -407,6 +414,8 @@ func _mind_leader() -> float:
 		elif also != null and _lead.lane == also:
 			room = maxf(GAP, _way_out(_lead))        # para antes de não ter mais como sair de trás dele
 		out = press_for(_lead_gap, v - _lead.v, room)
+		if _lead.corridor != null and (_lead_gap < 0.0 or _lead.v > v):       # uma moto voltando para a faixa: abre lugar sem susto
+			out = minf(press_for(_lead_gap, v - _lead.v, GAP * 0.5, 0.4), Corridor.YIELD)
 		if out > accel * 0.8:
 			why = "carro"
 			if faces_blocker() or also != null and _lead.is_blocking() or _lead.cramped:
@@ -463,14 +472,17 @@ func faces_blocker() -> bool:
 	return _lead != null and _lead.is_blocking() and also == null and lane.junction == null and (lane.left != null or lane.right != null)
 
 
-## Com pressa: só segura quem fecha a passagem.
-func _mind_queue() -> float:
+## Com pressa, ou no corredor: só segura quem fecha a passagem.
+func _mind_queue(by: Weaver) -> float:
 	for l: Lane in [lane, also]:
 		if l != null:
 			traffic.place_in(l, self)        # passou à frente de alguém: a fila da faixa muda
-	var out := weaver.press()
-	_lead = weaver.leader
-	_lead_gap = weaver.leader_gap
+	_tight = false
+	_backs = false
+	cramped = false
+	var out := by.press()
+	_lead = by.leader
+	_lead_gap = by.leader_gap
 	if out > accel * 0.8:
 		why = "carro"
 	return out
@@ -478,14 +490,18 @@ func _mind_queue() -> float:
 
 ## Encostado (o ônibus na baia do ponto): dá para passar por ele sem sair da faixa `l`? Tem de haver espaço de onde
 ## este carro está até o meio da faixa para onde vai: quem está mudando de faixa aparece nas duas, com o lado medido
-## da nova. Parado enquanto entra em `l`, não está encostado: vai terminar de entrar.
+## da nova. Parado enquanto entra em `l`, não está encostado: vai terminar de entrar. A moto que vem pelo corredor também
+## passa ao lado, até querer voltar para `l`: aí ele a deixa entrar.
 func _is_beside(c: TrafficCar, l: Lane) -> bool:
-	if c.v >= 0.5 or c.also != null and c.lane == l:
+	var rub := ROOM_BESIDE
+	if c.corridor != null and (c.corridor.passing or c.lane != l):
+		rub = Corridor.RUB
+	elif c.corridor != null or c.v >= 0.5 or c.also != null and c.lane == l:
 		return false
 	var to := across(l, lane) if l == lane or l == also else 0.0
 	var from := to + side if l == lane or l == also else 0.0
 	var at := c.sway() + Vector2.ONE * across(l, c.lane)
-	var room := c.half.x + half.x + ROOM_BESIDE
+	var room := c.half.x + half.x + rub
 	return at.x - maxf(from, to) > room or minf(from, to) - at.y > room
 
 
@@ -527,13 +543,18 @@ func _mind_junctions(dt: float) -> float:
 			if first and _aside != 0 and d < 1.0:
 				_crept = true
 			# com o bico já além da linha não há mais o que esperar
-			if not (first and d < -0.8 and not _crept) and not traffic.claim(self, l, d):
+			if not (first and d < -0.8 and not _crept) and (_bike_goes_first(l) or not traffic.claim(self, l, d)):
 				why = "vez"
 				barred = first
 				return press_for(d + LINE + (minf(CREEP, half.y - 0.3) if first and _aside != 0 else 0.0), v, LINE, 0.55)
 			first = false
 		d += l.length
 	return 0.0
+
+
+## Uma moto que veio pelo corredor está ao lado, mais à frente: a vez é dela.
+func _bike_goes_first(l: Lane) -> bool:
+	return _lead != null and _lead.corridor != null and _lead.lane == lane and _lead_gap < 0.0 and not claims.has(l)
 
 
 ## Faixas de pedestres sem sinal (ou na saída de uma conversão): dá passagem a quem espera na calçada.
@@ -580,7 +601,7 @@ func _mind_others() -> float:
 	var out := 0.0
 	var reach := v * v / (2.0 * BRAKE) + v * 1.2 + 16.0
 	for m in traffic.others:
-		if m == mover or is_urgent() and absf(m.speed) < 0.6:
+		if m == mover or (is_urgent() or corridor != null) and absf(m.speed) < 0.6:
 			continue                         # parado: já está na conta de quem procura por onde passar
 		var d := m.pos - _xf.origin
 		if d.length_squared() > (reach + m.half.y) ** 2 or absf(d.y) > RoadMover.STOREY or not is_instance_valid(m.owner):
@@ -667,7 +688,7 @@ func _time_to(d: float) -> float:
 ## Vem uma sirene por trás, ou de frente na mesma rua? Para que lado encostar (-1, 1), ou 0. Quem está na faixa
 ## da esquerda encosta à esquerda e o da direita, à direita: abre-se um corredor no meio. Numa rua de uma faixa só,
 ## entre carros estacionados, não sobra largura: em vez de parar na frente da viatura, ele se apressa (`hurry`) e
-## sai do caminho na primeira esquina.
+## sai do caminho na primeira esquina. A moto que está no corredor, por onde a sirene quer passar, também.
 func _hear_siren(dt: float) -> int:
 	var fed_up := false
 	for m in traffic.sirens:
@@ -682,11 +703,11 @@ func _hear_siren(dt: float) -> int:
 		_siren_gap = l.y - m.half.y - half.y
 		_shut_in = siren_t > 1.0 and same > 0.0 and _siren_gap < 5.0 and absf(l.x) < half.x + m.half.x + 0.2
 		if lane.junction == null:
-			var behind := same > 0.0 and l.y > 0.0 and lane.count == 1
+			var behind := same > 0.0 and l.y > 0.0 and (lane.count == 1 or corridor != null)
 			boxed_t = boxed_t + dt if behind and v < 0.3 and _way_left() < PASSAGE else 0.0
 			if not behind:
 				hurry = false
-			elif not hurry and (not _leaves_way() or boxed_t > BOXED):
+			elif not hurry and (corridor != null or not _leaves_way() or boxed_t > BOXED):
 				hurry = true
 				traffic.turn_off(self)
 		return -1 if same > 0.0 and lane.left == null and lane.right != null else 1
@@ -760,8 +781,8 @@ func locate(p: Vector3, reach: float) -> bool:
 # ------------------------------------------------------------------ mudar de faixa
 
 func _consider_lanes(dt: float) -> void:
-	if lane.junction != null or lane.left == null and lane.right == null or is_blocking():
-		return                               # no cruzamento, numa faixa só, ou parado de vez onde bateu
+	if lane.junction != null or lane.left == null and lane.right == null or is_blocking() or corridor != null:
+		return                               # no cruzamento, numa faixa só, parado de vez onde bateu, ou entre duas filas
 	var left_m := lane.length - s
 	var goal := trip.lane_wanted() if trip != null else null
 	if also != null:
@@ -807,6 +828,10 @@ func _fits(to: Lane, must: bool) -> bool:
 				return false
 		elif gap < 3.0 + maxf(0.0, c.v - v) * 1.8:
 			return false
+	for t in to.prev:                        # e quem ainda sai do cruzamento para ela
+		for c: TrafficCar in traffic.on_lane(t):
+			if s + t.length - c.s - c.half.y - half.y < 3.0 + maxf(0.0, c.v - v) * 1.8:
+				return false
 	for m in traffic.others:
 		var at := RoadNetwork.project(to, m.pos)
 		if m.pos.distance_to(to.at(at)) < m.half.x + 1.6 and at > s - 12.0 - maxf(0.0, m.speed - v) * 2.0 and at < s + 16.0 + v * 1.5:
@@ -863,9 +888,9 @@ func needs_lights() -> bool:
 
 func _signal() -> void:
 	blinker = 0
-	if also != null or absf(side) > 1.0:
+	if (also != null or absf(side) > 1.0) and corridor == null:
 		blinker = 1 if side < 0.0 else -1
-	elif absf(side_to) > 0.4 and v < 3.0:
+	elif absf(side_to) > 0.4 and v < 3.0 and corridor == null:
 		blinker = signi(int(signf(side_to)))
 	else:
 		var t := next_turn()
@@ -917,7 +942,7 @@ func step(delta: float) -> void:
 ## Vai para o lado que quer, tão mais devagar quanto menor a velocidade.
 func _slide(delta: float) -> void:
 	var gap := side_to - side
-	var most := minf(nimble, v * (Weaver.STEER if weaver != null else TightSpot.STEER if _tight else STEER))
+	var most := minf(nimble, v * (Weaver.STEER if weaver != null or corridor != null else TightSpot.STEER if _tight else STEER))
 	var want := clampf(gap * 1.5, -most, most)
 	side_v = move_toward(side_v, want, delta * 3.2)
 	if v < 0.05:
@@ -928,7 +953,7 @@ func _slide(delta: float) -> void:
 		if also != null:
 			traffic.left_lane(self)
 		astray = astray and absf(yaw_off) > 0.15
-	elif also == null and lane.junction == null and is_urgent():
+	elif also == null and lane.junction == null and (is_urgent() or corridor != null):
 		var beside := lane.left if side < 0.0 else lane.right
 		if beside != null:
 			traffic.straddle(self, beside)

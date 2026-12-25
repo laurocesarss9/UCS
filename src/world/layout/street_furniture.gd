@@ -154,7 +154,8 @@ static func _block_edge(layout: CityLayout, blk: Dictionary, s: int, rd: Diction
 	if rw >= 16.0 and length > 60.0 and _rng.randf() < 0.6:
 		var p: Vector2 = a + dir * length * 0.5 - out * (float(sd.sw) * 0.55)
 		layout.props.append({"type": "bus_stop", "pos": Vector3(p.x, y, p.y), "yaw": yaw_out})     # BusNetwork ajeita
-	# Carros estacionados junto ao meio-fio
+	# Carros estacionados junto ao meio-fio, e motos onde eles deixaram vaga
+	var first := layout.cars.size()
 	if rd.get("kind", "") == "segment" and special != "base" and _rng.randf() < 0.62:
 		var yaw_car := CityLayout.yaw_from_dir(RoadNetwork.parking_dir(rd, Vector3(out.x, 0, out.y)))
 		var tc := 9.0
@@ -165,6 +166,8 @@ static func _block_edge(layout: CityLayout, blk: Dictionary, s: int, rd: Diction
 				if RoadNetwork.parks(rd) and not _in_junction(layout, p):
 					layout.cars.append(car)
 			tc += 5.8
+	if rd.get("kind", "") == "segment" and special != "base" and RoadNetwork.parks(rd):
+		MotoBays.fill(layout, blk, s, sd, rd, first)
 	# Letreiros das lojas voltadas para este lado
 	_shop_signs(layout, blk, s, sd)
 

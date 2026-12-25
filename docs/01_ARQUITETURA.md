@@ -5,7 +5,7 @@ está em [`00_ANALISE_TECNICA.md`](00_ANALISE_TECNICA.md).
 
 - Engine: Godot 4.8 (Forward+ no PC, Mobile no celular, Compatibilidade como alternativa), física Jolt.
 - Linguagem: GDScript com tipagem estática. Identificadores em inglês, comentários e textos em português.
-- 277 scripts e cerca de 70,6 mil linhas no jogo, mais 65 scripts e 20,3 mil linhas de testes e ferramentas.
+- 288 scripts e cerca de 74,2 mil linhas no jogo, mais 68 scripts e 22,8 mil linhas de testes e ferramentas.
   Nenhum asset externo além da fonte Barlow: geometria, personagens, materiais e áudio são gerados por
   código.
 - **Conteúdo fora do código**: mapa, missões, diálogos, cinemáticas, personagens, itens e capítulos
@@ -189,7 +189,7 @@ data/world/rio_fase1.json
 - `CityLayout.roads` são as ruas da malha; a avenida da orla fica em `avenue`, como duas pistas de mão
   única. `is_carriageway(x, z)` diz se um ponto é asfalto de qualquer uma delas.
 - Números da versão atual: 316 ruas, 110 quadras, 1467 lotes, 1462 prédios, 912 casas na comunidade,
-  2994 degraus, 634 peças nas quadras com planta, 1409 postes, 894 árvores, 1473 carros estacionados.
+  2994 degraus, 634 peças nas quadras com planta, 1409 postes, 894 árvores, 1751 veículos estacionados (283 são motos).
 - As contas pesadas do carregamento correm em várias threads (`Util.in_parallel`): os blocos do relevo e as linhas do
   mapa. Cada tarefa só lê o layout, que já está pronto, e só escreve no que é dela; malha e colisão nascem no thread
   principal. `TerrainField` guarda os morros, os cortes e as áreas planas em baldes de 32 m, para um ponto só consultar o
@@ -414,11 +414,13 @@ troca                  sempre NPC │ vira NPC se houver vaga  │ NPC andando v
 ```
 VehicleCatalog ── modelos (dados), malhas por nível de detalhe, materiais
   ├─ Vehicle        o carro solto na física: 4 WheelSim, Drivetrain, VehicleVisual, VehicleAudio, VehicleFx
+  │    ├─ Motorcycle  a moto: deita, para no descanso, cai e é levantada (BikeLift)
   │    ├─ Driving   Ventura ao volante: entrar, comandos, sirene, câmera (DriveCamera), descer
-  │    └─ Seating   qualquer pessoa num banco: entra, acompanha o carro e desce
+  │    └─ Seating   qualquer pessoa num banco: entra, acompanha o carro e desce       (Saddle, na moto)
   └─ Fleet          todos os outros carros, parados ou no trânsito, em MultiMesh
        └─ Traffic   quem está na rua: lotação, faixas, vez nos cruzamentos      (TrafficCar, um por motorista)
             ├─ SignalPlan · TrafficLights · Crosswalks     sinais e faixas de pedestres
+            ├─ Corridor                                    a moto que passa entre as filas paradas   (Weaver)
             ├─ RoadTrip                                    quem tem destino: por onde segue e onde encosta
             │    ├─ BusTrip       ônibus de linha                          (BusService, BusBoarding)
             │    ├─ ServiceTrip   viatura e ambulância em serviço, com pressa          (Weaver)
@@ -436,7 +438,8 @@ RoadMover ── o veículo visto de fora: é nesta lista que pedestres e motori
 Um modelo é um item de `data/vehicles/modelos.json`: medidas, poucas curvas (cintura, soleira, seção da lateral,
 planta, teto), janelas, portas, faróis e mecânica. `CarForm` transforma as curvas em superfícies contínuas, e cada
 nível de detalhe as amostra com a finura de que precisa. `CarBody` monta lataria, vidros, caixas de roda e portas;
-`CarTrim`, os acabamentos; `CarCabin`, o interior; `TallBody` e `BusCabin`, o ônibus. Os nove modelos são inventados.
+`CarTrim`, os acabamentos; `CarCabin`, o interior; `TallBody` e `BusCabin`, o ônibus; `MotoBody`, as motos. Os onze
+modelos são inventados.
 
 | Modelo | Triângulos: dirigível | frota perto | média | longe |
 |---|---|---|---|---|
@@ -444,6 +447,8 @@ nível de detalhe as amostra com a finura de que precisa. `CarBody` monta latari
 | hatch, sedã, táxi, SUV | 20,5 a 23,2 mil | 10 a 11,5 mil | 2 a 2,5 mil | cerca de 600 |
 | furgão, picape, ambulância | 18,7 a 21,3 mil | 9,6 a 10,6 mil | 2,1 a 2,6 mil | cerca de 600 |
 | ônibus | 40.868 | 22.518 | 4.294 | 636 |
+| moto da polícia (Siriema 300) | 26.508 | 11.212 | 2.648 | 1.120 |
+| moto (Maritaca 160), com quem a pilota na frota | 22.388 | 9.532 | 2.316 | 918 |
 
 As malhas são esculpidas no `WorkerThreadPool` e guardadas. Pintura, placa, giro das rodas, esterço, portas e luzes
 da frota vão em quatro números por carro (`INSTANCE_CUSTOM`), lidos em `vehicle.gdshaderinc`. Quem dirige e os
@@ -462,6 +467,18 @@ passageiros do ônibus fazem parte da malha (`CarPeople`): o sombreador decide, 
 - Batida amassa a lataria no lugar do choque (`vehicle_dents.gdshaderinc`) e baixa o estado do carro: ele perde
   força, solta vapor e, por fim, não anda. Nada explode, e a oficina da base conserta.
 
+### A moto
+
+- `Motorcycle` é um `Vehicle`: mesmas rodas (um par de `WheelSim` lado a lado em cada eixo), mesmo motor, mesma avaria.
+  O corpo físico é mantido em pé, e quem deita é o que se vê (`tilt`), em volta do pneu. A curva sai da inclinação:
+  primeiro a moto deita, depois ela vira; devagar, manda o guidão. O quanto deita depende do piso, e na chuva é menos.
+- Parada, tem três apoios: o pé de quem a pilota, o descanso lateral ou o chão. **Cai** com um tranco forte, ou com um
+  empurrão bem menor se está no descanso. Caída, raspa no asfalto e ocupa o lugar que ocupa de fato (`footprint`), para
+  gente e carros darem a volta. `BikeLift` é o gesto de levantá-la, o mesmo para Ventura e para um motociclista.
+- `Saddle` é o banco dela: monta-se pelos dois lados, com as mãos nos punhos, os pés nas pedaleiras e o capacete na
+  cabeça (`MotoHelmet`), que ao descer fica no banco. Pacheco não anda de moto, por causa do joelho, e vai de viatura;
+  detido não vai na garupa.
+
 ### Gente nos bancos
 
 - `Seating` serve a qualquer corpo com `HumanoidRig`: Ventura, o parceiro, o motorista que a polícia parou, quem vai
@@ -478,13 +495,17 @@ passageiros do ônibus fazem parte da malha (`CarPeople`): o sombreador decide, 
 - Carro parado ou do trânsito não tem nó: é uma linha da `Fleet`, desenhada numa MultiMesh por modelo e por nível de
   detalhe, com a colisão feita direto no servidor de física.
 - Um carro prestes a ser atingido por um `Vehicle` solto **acorda**: vira ele também um `Vehicle`, com física e
-  amassados, seis no máximo. Parado e fora da vista, volta para a frota onde ficou.
+  amassados. São seis ao mesmo tempo, ou até doze se todos estão à vista. Acordado, ele é visto pelo trânsito e pelos
+  pedestres, que o contornam. Longe e fora da vista, volta para a frota e para a vaga que o mapa lhe deu
+  (`FleetCar.home`); se há alguém nela, espera onde está.
+- `MotoBays` estaciona as motos: em grupos de até cinco, em ângulo, com a roda de trás no meio-fio, perto das portas
+  mais movimentadas do comércio e só onde sobra vaga entre os carros. São 279, em 85 grupos.
 
 ### A malha das ruas
 
 `RoadNetwork` sai do mapa. Rua estreita tem uma faixa e mão única (`flow`, nas grades do arquivo do mapa); avenida tem
 duas faixas por sentido, e dela não se vira à esquerda, a não ser que não haja outra saída. A faixa acaba na linha
-de retenção, antes da faixa de pedestres. São 233 faixas (16,7 km), 359 conversões e 91 cruzamentos, 27 com sinal.
+de retenção, antes da faixa de pedestres. São 319 faixas (24 km), 486 conversões e 127 cruzamentos, 33 com sinal.
 
 ### Motoristas
 
@@ -503,7 +524,13 @@ de retenção, antes da faixa de pedestres. São 233 faixas (16,7 km), 359 conve
 - **Sirene atrás**: com lugar para encostar, encostam até a traseira alinhar e param; na fila do vermelho, avançam um
   pouco e abrem um corredor. Numa rua de uma faixa só, entre carros estacionados, parar prenderia a viatura: ali eles se
   apressam e saem na primeira esquina, e no vermelho olham e avançam (`TrafficCar.hurry`).
-- `Traffic` completa a lotação da hora (`data/world/transito.json`) até o limite do perfil: 18, 34, 56 ou 80 carros.
+- **A moto usa o corredor** (`Corridor`): com a fila parada, passa entre as duas faixas da avenida, ou entre a fila e os
+  carros estacionados, onde couber, e vai esperar o verde na frente. É a mesma busca por brechas da viatura com pressa
+  (`Weaver`), sem os direitos dela. Quando a fila anda, a moto volta para o meio da faixa assim que não há ninguém ao
+  lado, e quem vem atrás lhe dá lugar. Duas que chegam juntas à frente saem uma de cada vez se os caminhos se cruzam. Os
+  carros contam com ela: não mudam de faixa nem viram por cima de quem passa.
+- `Traffic` completa a lotação da hora (`data/world/transito.json`) até o limite do perfil: 18, 34, 56 ou 80 carros. A
+  parte de motos também muda com a hora: 8% de madrugada, 17% no almoço, 22% à noite.
   Eles surgem e somem fora da vista ou muito longe, e se guiam por `RoadMover.all`, a mesma lista que os pedestres
   olham.
 
@@ -544,6 +571,9 @@ espera.
 
 - Pedestre pula para fora do caminho de um carro que vem na direção dele e reclama. Atropelado, cai, consciente
   (`Accident`): Ventura pode parar, descer e ficar com a pessoa até o socorro vir, ou ir embora, e a conta chega.
+- Vale o mesmo para o motociclista que cai, e `Accident.Cause` guarda por quê: a viatura bateu nele, um carro que ela
+  empurrou o derrubou, quem fugia bateu nele, ou era ele quem fugia e escorregou. A responsabilidade, as falas e o rádio
+  mudam com a causa; o socorro, não. Quem só levou um susto levanta a moto e segue.
 - Quem a polícia parou e desceu volta ao carro contornando a lataria (`BackToCar`) e segue viagem.
 - Bater num carro do trânsito faz o motorista descer (`CarCrash`): assumir, mandar para a perícia, empurrar a culpa
   ou ir embora mudam a reputação. Três batidas em 45 s contam como direção imprudente. A caminho de um chamado, com
@@ -618,6 +648,10 @@ PoliceDirector ── quem está na mira do olhar, a ordem de parada, uma ocorr�
   verde, a não ser que a ordem seja repetida ou a sirene toque atrás dele: aí olha e avança (`RoadTrip.is_waved_on`).
   Ventura desce, vai à janela, e a conversa (`StopTalk`) tem as escolhas de papéis, Central, multa e destino do carro.
   Se a pessoa desce, vira uma abordagem comum, na calçada.
+- Com uma moto, quem conduz a cena é `RiderStop`: a pessoa espera sentada, desce para o lado da calçada quando Ventura
+  chega a pé, deixa o capacete no banco e conversa em pé, frente a frente; os documentos passam de mão em mão. As falas
+  que mudam de um veículo para o outro têm as duas versões no mesmo item (`{"carro": …, "moto": …}`), escolhidas por
+  `PoliceText`; a validação dos dados não deixa ninguém falar de janela ou de porta a um motociclista.
 
 ### Perseguição de carro
 
@@ -911,8 +945,10 @@ Ver as seções "Testes" e "Ferramentas" do [`README.md`](../README.md). Tudo ro
 | `places_test` | quem cai acorda no atendimento mais perto, o curativo, a volta de quem cai na baía |
 | `combat_test`, `chapter_test` | cobertura, impasse, tiroteio e socorro; a operação da Boa Maré nos três planos |
 | `story_test` | a viatura e o parceiro na missão, a conversa da viagem; a vigia, com e sem ser notado; a prensa parada pela fala, pelo botão ou tarde demais; a perseguição da história, por todos os desfechos |
-| `vehicle_test` | malha das ruas, entrar e descer, robô ao volante, batida, carros parados que acordam, salvar e voltar, atropelamento, caminho no mapa |
-| `traffic_test` | ninguém bate, fura o vermelho nem fica preso, nem atrás de uma batida com a outra faixa cheia; quem chegou antes ao cruzamento passa antes; pedestre espera a vez; sirene, tiro e rua fechada |
+| `vehicle_test` | malha das ruas, entrar e descer, robô ao volante, batida, carros parados que acordam e voltam para a vaga, salvar e voltar, atropelamento, caminho no mapa |
+| `moto_test` | a moto deita para o lado certo, para no descanso, cai e é levantada; montar pelos dois lados, pilotar, o tombo de Ventura, o que interrompe cada gesto, a moto salva onde ficou |
+| `fall_test` | motociclista derrubado: quem caiu e por culpa de quem, socorro e ambulância, a moto no chão com gente e trânsito em volta, quem se levanta e segue |
+| `traffic_test` | ninguém bate, fura o vermelho nem fica preso, nem atrás de uma batida com a outra faixa cheia; quem chegou antes ao cruzamento passa antes; pedestre espera a vez; sirene, tiro e rua fechada; a moto no corredor, até a frente da fila e de volta à faixa |
 | `bus_test` | as quatro linhas inteiras, parando em cada ponto; embarque, moradores que vêm de ônibus, batida com passageiros |
 | `evidence_test` | exame, anotação e ligação, por mouse, teclado, controle e toque |
 | `ui_test` | menus, HUD e botões de toque em cada formato de tela: nada cortado, nada sobreposto, tudo responde |

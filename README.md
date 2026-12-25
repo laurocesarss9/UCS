@@ -13,7 +13,8 @@ resolvidos com abordagem, rendição e prisão, sem conteúdo operacional real.
 > fim, e também o plantão livre: abordar, atender chamados da Central, perseguir a pé, investigar, negociar e,
 > quando não há outro jeito, enfrentar. Da Fase 4, já dá para patrulhar de viatura, com um parceiro ao lado, numa cidade
 > com trânsito, sinais e ônibus: mandar um carro encostar, perseguir quem não para, atender chamados mais longe e levar o
-> detido até a delegacia. O mapa ganhou um bairro inteiro, o **Porto Novo**, do outro lado de um túnel.
+> detido até a delegacia. As **motos** chegaram, a da polícia e as da rua, e o mapa ganhou um bairro inteiro, o
+> **Porto Novo**, do outro lado de um túnel.
 > Detalhes em [`docs/PROGRESSO.md`](docs/PROGRESSO.md).
 
 ## Capturas
@@ -52,6 +53,15 @@ resolvidos com abordagem, rendição e prisão, sem conteúdo operacional real.
 | ![Dirigindo a viatura por uma rua da Princesa](docs/capturas/22_viatura.jpg) | ![De dentro da viatura: volante, mostradores e a rua](docs/capturas/23_viatura_por_dentro.jpg) |
 | ![Trânsito na Avenida Oceânica](docs/capturas/24_transito_orla.jpg) | ![Cruzamento com o sinal fechado](docs/capturas/25_sinal.jpg) |
 | ![Ônibus da linha 112 no ponto, à noite](docs/capturas/26_onibus_no_ponto.jpg) | ![Rota até o destino no mapa, respeitando a mão das ruas](docs/capturas/27_rota_no_mapa.jpg) |
+
+**Motos** (Fase 4, em andamento)
+
+| | |
+|---|---|
+| ![A moto da polícia, com Ventura de capacete](docs/capturas/50_moto_da_policia.jpg) | ![Deitando a moto na curva](docs/capturas/51_moto_na_curva.jpg) |
+| ![A rua vista de quem pilota: guidão, painel e espelhos](docs/capturas/52_moto_do_guidao.jpg) | ![Corredor: a moto passa entre as filas paradas e chega à frente no sinal](docs/capturas/53_corredor.jpg) |
+| ![Mandar uma moto encostar: conversa cara a cara e documento na mão](docs/capturas/54_parada_de_moto.jpg) | ![Quem cai é socorrido antes de qualquer outra coisa](docs/capturas/55_queda_de_moto.jpg) |
+| ![Motos estacionadas em grupo, perto da padaria](docs/capturas/56_motos_na_calcada.jpg) | ![Ventura ergue a moto depois do tombo](docs/capturas/57_erguer_a_moto.jpg) |
 
 **Porto Novo** (Fase 4, em andamento)
 
@@ -117,6 +127,12 @@ Capturas feitas com renderização por software (sem placa de vídeo), no perfil
 
 - **Viatura dirigível** no plantão livre: entrar e descer, câmera de perto, de longe e de dentro, sirene, farol,
   buzina, freio de mão, avarias que aparecem na lataria e pesam no motor, e oficina na base.
+- **Moto da polícia** no pátio das duas bases: Ventura monta, põe o capacete e pilota. Ela deita para fazer a curva,
+  para no descanso, cai numa batida forte, e ele a levanta do chão. Sirene, ordem de encostar e perseguição valem nela
+  também; Pacheco, com o joelho ruim, segue de viatura.
+- **Motos na rua**: mais delas na hora do almoço e do jantar, passando entre as filas paradas até a frente do sinal, ou
+  estacionadas em grupo na porta das lojas. Quem é mandado encostar desce, tira o capacete e conversa frente a frente.
+  Quem cai é socorrido, e a queda tem um responsável, que pode ser Ventura.
 - **Parceiro de patrulha**: o Sgt. Pacheco anda ao lado, senta no banco do carona, toma posição em cada ocorrência, corta
   caminho numa perseguição e tem o que dizer sobre a rua, o chamado e o jeito de Ventura dirigir.
 - **Mandar encostar**: escolher um carro no trânsito, dar a ordem, falar pela janela, conferir papéis e placa na Central
@@ -124,11 +140,11 @@ Capturas feitas com renderização por software (sem placa de vídeo), no perfil
   que carro tem nunca contam.
 - **Perseguição de carro**: quem não para foge pela malha das ruas, ultrapassa, se esconde de luzes apagadas e pode largar
   o carro e correr. Dá para cercar, procurar sem sirene ou desistir, quando seguir é pior para quem está na rua.
-- **Trânsito**: carros, táxis, furgões, picapes, SUVs e ônibus que respeitam a mão, o sinal e a faixa de pedestres,
-  mudam de faixa, desviam do que está na pista e abrem caminho para a sirene. São 18 carros na rua no perfil Baixo e
-  até 80 no Ultra, com mais movimento nas horas de pico.
-- **Ônibus**: cinco linhas com pontos, letreiro e passageiros que sobem e descem; a 409 passa pelo túnel. Moradores vão e
-  voltam do trabalho neles.
+- **Trânsito**: carros, motos, táxis, furgões, picapes, SUVs e ônibus que respeitam a mão, o sinal e a faixa de
+  pedestres, mudam de faixa, desviam do que está na pista e abrem caminho para a sirene. São 18 veículos na rua no
+  perfil Baixo e até 80 no Ultra, com mais movimento nas horas de pico.
+- **Ônibus**: quatro linhas com pontos, letreiro e passageiros que sobem e descem; a 409 passa pelo túnel. Moradores
+  vão e voltam do trabalho neles.
 - **Consequências**: quem está na frente pula para o lado. Atropelar ou bater pede uma decisão de Ventura: ficar e
   resolver, ou ir embora e responder por isso. Ninguém morre, e carros não explodem.
 - **Caminho no mapa**: marque um destino e a rota aparece no minimapa, com a próxima conversão no painel.
@@ -270,7 +286,7 @@ projeto e compila todos os scripts; depois:
 
 | Teste | O que confere |
 |---|---|
-| `validate_data` | integridade dos dados: cerca de 17.200 verificações entre missões, diálogos, cinemáticas, itens, exames, chamados, operações, sons, expressões e o mapa montado; toda fala é alcançável e todo alvo existe |
+| `validate_data` | integridade dos dados: cerca de 18.600 verificações entre missões, diálogos, cinemáticas, itens, exames, chamados, operações, sons, expressões e o mapa montado; toda fala é alcançável e todo alvo existe |
 | `save_test` | partidas salvas na 0.1.0, na 0.2.0 e na 0.3.0 abrem nesta versão; arquivo cortado no meio não perde o progresso |
 | `exit_test` | fechar o jogo com trabalho em segundo plano não deixa o programa preso |
 | `streaming_test` | mapa por células: montagem igual em qualquer ordem e em segundo plano, teleporte, descarga |
@@ -290,15 +306,17 @@ projeto e compila todos os scripts; depois:
 | `support_test` | viatura de apoio e ambulância pelo trânsito: fila, sinal vermelho, rua sem saída, rua bloqueada, batida, pedido cancelado |
 | `custody_test` | levar o detido: porta de trás, viagem, balcão da delegacia, batida com ele dentro, abandono, soltura e a notícia do caso |
 | `partner_test` | o parceiro a pé, no banco do carona, esquecido na rua e em cada ocorrência; o que diz e o que repara |
-| `stop_test` | mandar encostar: quem Ventura vê errar, onde o carro para, a conversa e cada desfecho; bairro e aparência não mudam nada |
-| `chase_test` | perseguição de carro: cerco, trancos, esconderijo, desistência, carro largado, corrida a pé |
+| `stop_test` | mandar encostar, de carro e de moto: quem Ventura vê errar, onde para, a conversa e cada desfecho; bairro e aparência não mudam nada |
+| `chase_test` | perseguição de carro e de moto: cerco, trancos, esconderijo, desistência, veículo largado, corrida a pé |
 | `calls_test` | cada tipo de chamado, por todos os caminhos, até o desfecho, sem deixar ninguém preso nem objeto para trás |
 | `road_calls_test` | os chamados de viatura, caso por caso: procurar o carro pela placa; ouvir, achar as pistas e julgar uma batida |
 | `pursuit_test` | perseguição na rua, na praia, no centro e no morro; rendição, esconderijo e fuga |
 | `combat_test` | confronto: equipamento, cobertura, entrada silenciosa, impasse conversado, tiroteio com um robô, socorro |
 | `vehicle_test` | viatura: entrar e descer, gente de todo tamanho em cada banco de cada modelo, robô ao volante, batida, carros parados que acordam, salvar e voltar, atropelamento, rota no mapa |
-| `traffic_test` | trânsito: ninguém bate, fura o vermelho nem fica preso; pedestre espera a vez; reação a sirene, tiro, batida e rua fechada |
-| `bus_test` | ônibus: as cinco linhas inteiras, parando em cada ponto; quem sobe e desce; batida com passageiros |
+| `moto_test` | moto: deitar para o lado certo, descanso, montar pelos dois lados, pilotar, cair, levantar, salvar onde ficou |
+| `fall_test` | motociclista que cai: por culpa de quem, socorro, ambulância, gente e trânsito em volta da moto no chão |
+| `traffic_test` | trânsito: ninguém bate, fura o vermelho nem fica preso; pedestre espera a vez; reação a sirene, tiro, batida e rua fechada; motos no corredor |
+| `bus_test` | ônibus: as quatro linhas inteiras, parando em cada ponto; quem sobe e desce; batida com passageiros |
 | `chapter_test` | Capítulo 1: os três planos, queda com nova tentativa, desistência, jogo salvo, capítulo rejogado |
 | `story_test` | o que a campanha usa na rua: viatura e parceiro na missão, conversa da viagem, vigia, prensa ligada, perseguição de um personagem por todos os desfechos |
 
@@ -346,7 +364,7 @@ Capturas de conferência, cada uma com o uso explicado no começo do arquivo `.g
 | `tools/story_shots.tscn` | qualquer objetivo de uma missão, no lugar e com o cenário dele: planos da cinemática e falas da conversa |
 | `tools/police_shots.tscn`, `tools/call_shots.tscn`, `tools/chase_shots.tscn` | abordagem, disputa da algema, chamados e perseguição |
 | `tools/vehicle_shots.tscn` | cada modelo de veículo, em cada nível de detalhe, por fora e por dentro |
-| `tools/drive_shots.tscn`, `tools/traffic_shots.tscn` | dirigindo (câmeras, rota, túnel, mapa, fumaça, socorro, parceiro) e o trânsito (sinal, travessia, ônibus, batida, parada, fuga, carro furtado) |
+| `tools/drive_shots.tscn`, `tools/traffic_shots.tscn` | dirigindo (câmeras, rota, túnel, mapa, fumaça, socorro, parceiro, moto) e o trânsito (sinal, travessia, ônibus, batida, parada, fuga, carro furtado, parada e queda de moto, corredor) |
 | `tools/custody_shots.tscn` | o detido entrando na viatura, a viagem e o balcão da delegacia |
 | `tools/combat_shots.tscn` | confronto: cobertura, impasse, tiroteio e socorro |
 | `tools/evidence_shots.tscn` | o exame de cada evidência e o mural de ligações |

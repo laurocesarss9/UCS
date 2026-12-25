@@ -23,6 +23,7 @@ const FOOT := deg_to_rad(3.0)          # parada, com o pé esquerdo no chão
 const STAND_TIME := 0.4                # abrir ou recolher o descanso (s)
 const THROWN := 5.5                    # tranco que derruba quem está nela (m/s)...
 const SHOVED := 3.4                    # ... e de lado basta este
+const NUDGED := 0.7                    # no descanso, sem ninguém: empurrada a tanto (m/s), cai
 const TOPPLE := 3.2                    # caindo: o que a leva até o chão, por quilo
 const LIFT := Vector2(1.6, 1.2)        # levantar do chão: quanto leva, e em que ponto ela já está de pé (s)
 const DRIFT := 0.12                    # ângulo de deriva de uma curva normal (rad)
@@ -180,8 +181,11 @@ func _physics_process(delta: float) -> void:
 	if accel < 0.0 and speed < 0.4:
 		accel = maxf(accel, -0.4) if speed > -WALK_BACK else 0.0
 	super(delta)
-	if not freeze:
-		accel = asked
+	if freeze:
+		return
+	accel = asked
+	if not fallen and not is_held() and Vector2(linear_velocity.x, linear_velocity.z).length() > NUDGED:
+		fall(-signf(linear_velocity.dot(global_transform.basis.x)), Vector3.ZERO)
 
 
 func _wheel_forces(w: WheelSim, xf: Transform3D, push: float, brake: float, idle: bool, delta: float) -> void:

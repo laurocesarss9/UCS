@@ -2,7 +2,7 @@ extends "res://tools/shot_stage.gd"
 ## Fotos do trânsito (validação visual): avenidas e ruas com carros, semáforos, gente atravessando, sirene e
 ## batida.
 ##   xvfb-run godot --fixed-fps 20 --path . res://tools/traffic_shots.tscn -- <pasta> ruas sinal travessia ponto batida apoio parada parada_moto fuga
-##   furtado queda_moto batida_moto ...
+##   furtado queda_moto batida_moto corredor ...
 ## HORA e CLIMA (variáveis de ambiente) mudam a cena.
 
 var traffic: Traffic
@@ -501,6 +501,8 @@ func _queda_moto() -> void:
 	a.npc_interacted(n, player)
 	await _seconds(2.9)
 	var side := Vector3(-to.z, 0, to.x)
+	if not world.fleet.near(n.global_position + side * 2.3, 2.6).is_empty():
+		side = -side                       # do outro lado, sem carro na frente da câmera
 	session.camera_rig.set_shot(n.global_position + side * 2.3 + to * 0.6 + Vector3(0, 1.1, 0), n.global_position + to * 0.3 + Vector3(0, 0.55, 0), 0.0, true, 50.0)
 	await _seconds(0.3)
 	await _shot("queda_3_socorro")
@@ -685,3 +687,73 @@ func _onibus() -> void:
 	session.camera_rig.set_shot(Vector3(-86, 2.4, -148.6), Vector3(-60, 1.2, -145.4), 0.0, true, 60.0)
 	await _seconds(0.8)
 	await _shot("onibus_2_atras")
+
+
+## A moto pelo corredor, entre as filas paradas de uma avenida: passando, na frente à espera do verde e saindo primeiro.
+func _corredor() -> void:
+	ui.show_hud(false)
+	police.partner.leave()
+	var l: RoadNetwork.Lane = null
+	for x in traffic.net.lanes:
+		if x.junction == null and x.count == 2 and x.index == 0 and x.edge == 0 and x.to != null and x.to.lights and x.length > 66.0 \
+				and (l == null or x.at(x.length).distance_to(Vector3(-262, 0, -152)) < l.at(l.length).distance_to(Vector3(-262, 0, -152))):
+			l = x
+	var d := l.heading(l.length)
+	var right := Vector3(-d.z, 0, d.x)
+	var line := l.at(l.length - 0.5)
+	await _place(line - d * 14.0 + right * 9.5 + Vector3(0, 0.3, 0), line + d * 6.0 + Vector3(0, 1.6, 0), line - d * 12.0, 50.0, 1.0)
+	traffic.set_physics_process(false)
+	traffic.enabled = false
+	traffic.restart()
+	while traffic.plan.aspect(l.to, l.group) != SignalPlan.Aspect.RED or traffic.plan.red_left(l.to, l.group) > 18.0:
+		traffic.plan.time += 0.1
+	var ahead: Array = l.next.filter(func(t: RoadNetwork.Lane) -> bool: return t.turn == RoadNetwork.Turn.STRAIGHT)
+	for row: Array in [[l, ["taxi", "hatch", "suv", "sedan"]], [l.right, ["sedan", "picape", "hatch", "van"]]]:
+		var at: float = l.length - 0.5
+		for kind: String in row[1]:
+			var o := traffic.spawn(kind, row[0], 6.0)
+			o.v = 0.0
+			traffic.shift(o, at - o.half.y)
+			at -= o.half.y * 2.0 + TrafficCar.GAP
+			o.settle()
+	var bikes: Array[TrafficCar] = []
+	for back: float in [32.0, 40.0]:
+		var c := traffic.spawn("moto", l, l.length - back - 22.0)
+		if c == null:
+			continue
+		traffic.shift(c, l.length - back)
+		c.threads = true
+		c.habit = Motorist.Habit.NONE
+		c.v = 7.0
+		if not ahead.is_empty():
+			c.route.assign([ahead[0], ahead[0].next[0]])
+			traffic.extend(c)
+		bikes.append(c)
+	var bike := bikes[0]
+	var guard := 0
+	while bike.to_line() > 11.0 and guard < 1200:
+		_run(1.0 / 60.0)
+		guard += 1
+	var p := bike.position()
+	session.camera_rig.set_shot(p + d * 5.4 - right * 0.1 + Vector3(0, 1.25, 0), p + Vector3(0, 0.95, 0), 0.0, true, 52.0)
+	await _seconds(0.3)
+	await _shot("corredor_1")
+	session.camera_rig.set_shot(p - d * 9.0 + Vector3(0, 5.2, 0), p + d * 7.0, 0.0, true, 55.0)
+	await _seconds(0.3)
+	await _shot("corredor_2")
+	guard = 0
+	while (bike.waiting < 1.0 or bikes[-1].waiting < 0.4) and guard < 900:
+		_run(1.0 / 60.0)
+		guard += 1
+	session.camera_rig.set_shot(line + d * 6.4 - right * 1.5 + Vector3(0, 1.35, 0), line - d * 3.0 + right * 1.9 + Vector3(0, 0.8, 0), 0.0, true, 58.0)
+	await _seconds(0.3)
+	await _shot("corredor_3")
+	guard = 0
+	while (bike.lane == l or bike.s < 3.0) and guard < 3000:
+		_run(1.0 / 60.0)
+		guard += 1
+	session.camera_rig.set_shot(line + d * 15.0 - right * 3.4 + Vector3(0, 1.8, 0), line + right * 1.4 + Vector3(0, 0.8, 0), 0.0, true, 52.0)
+	await _seconds(0.3)
+	await _shot("corredor_4")
+	traffic.enabled = true
+	traffic.set_physics_process(true)

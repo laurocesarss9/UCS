@@ -7,7 +7,7 @@ extends "res://tests/game_test.gd"
 
 const CASES := ["_sinais", "_fluxo", "_porto", "_andares", "_madrugada", "_travessia", "_na_frente", "_quase", "_batida", "_fuga", "_a_caminho",
 	"_imprudente", "_sirene", "_estreita", "_cruzamento", "_vez_do_onibus", "_fila", "_apertado", "_ziper", "_tiro", "_atropelado",
-	"_motos"]
+	"_motos", "_corredor", "_corredor_anda", "_corredor_sirene", "_corredor_encosta", "_corredor_juntas"]
 const STEP := 1.0 / 60.0
 
 var traffic: Traffic
@@ -915,6 +915,7 @@ func _apertado() -> void:
 
 ## Preso atrás da batida, com fila andando devagar na outra faixa: ele pede, e alguém deixa entrar.
 func _ziper() -> void:
+	await _check_way_out()
 	var st := await _stage_wreck()
 	var wreck: TrafficCar = st.wreck
 	var c := _stop_behind(wreck, TrafficCar.DETOUR)
@@ -951,6 +952,37 @@ func _ziper() -> void:
 	_check(after > 0, "só entrou quando a fila acabou (%.1f s)" % t)
 	_check(touched == "", "encostaram: %s" % touched)
 	_end_drive()
+
+
+## Logo depois da esquina, quem quer mudar de faixa espera passar quem ainda sai do cruzamento para ela.
+func _check_way_out() -> void:
+	var l := _street_for(func(x: RoadNetwork.Lane) -> bool: return x.count == 2 and x.index == 0 and x.right.prev.any(func(t: RoadNetwork.Lane) -> bool:
+		return t.turn == RoadNetwork.Turn.STRAIGHT and t.length > 12.0 and t.prev[0].length > 40.0))
+	if not _check(l != null, "falta uma avenida que continue depois do cruzamento"):
+		return
+	var t: RoadNetwork.Lane = l.right.prev.filter(func(x: RoadNetwork.Lane) -> bool: return x.turn == RoadNetwork.Turn.STRAIGHT)[0]
+	traffic.set_physics_process(false)
+	traffic.enabled = false
+	player.teleport(Curb.sidewalk(world.layout, LanePath.curbside(l), 16.0, false) + Vector3(0, 0.1, 0), 0.0)
+	await _seconds(0.4)
+	for back: float in [1.0, 5.0, 60.0]:
+		traffic.restart()
+		var c := traffic.spawn("hatch", l, l.length * 0.5)
+		var o := traffic.spawn("hatch", t.prev[0], t.prev[0].length * 0.5)
+		traffic.shift(c, 3.2)
+		c.v = 4.0
+		c.settle()
+		o.route.assign([t, l.right])
+		traffic.extend(o)
+		if back < t.length:
+			traffic.shift(o, o.lane.length)
+			traffic.next_lane(o)
+			traffic.shift(o, t.length - back)
+		o.v = 8.0
+		o.settle()
+		c.think(0.1)
+		_check(c._fits(l.right, true) == (back > 20.0), "com um carro a %.0f m, saindo do cruzamento: %s" % [back, "entrou na frente dele" if back < 20.0 else "não entrou"])
+	_free_traffic()
 
 
 ## Tiro perto: quem ia na direção dele para; quem já passou acelera.
@@ -1132,5 +1164,288 @@ func _simulate(at: Vector3, hour: float, how_long: float) -> void:
 	_check(w.hits.is_empty(), "%d batidas entre carros do trânsito: %s" % [w.hits.size(), "\n      ".join(w.hits.slice(0, 6))])
 	_check(w.ran.is_empty(), "furaram o sinal: %s" % str(w.ran.slice(0, 5)))
 	_check(w.off.is_empty(), "fora da pista: %s" % str(w.off.slice(0, 5)))
-	_check(worst < 75.0, "um carro ficou %.0f s parado" % worst)
+	# com a rua da frente cheia, perde-se um verde inteiro: não mais que isso
+	_check(worst < SignalPlan.CYCLE * 2.0, "um carro ficou %.0f s parado" % worst)
 	_check(w.crossed > 3 * how_long * maxf(traffic.target() / 10.0, 1.0), "pouco movimento: %d cruzamentos em %.0f min" % [w.crossed, how_long])
+
+
+# ------------------------------------------------------------------ corredor
+
+## A faixa de rua com sinal mais perto da base que serve a `fits`, com um jeito de seguir reto; nulo se não houver.
+func _street_for(fits: Callable) -> RoadNetwork.Lane:
+	var best: RoadNetwork.Lane = null
+	var near := INF
+	for l in traffic.net.lanes:
+		if l.junction != null or not l.open or l.edge != 0 or l.to == null or not l.to.lights or l.length < 58.0 or _ahead(l) == null or not fits.call(l):
+			continue
+		var d := l.at(l.length).distance_to(Vector3(-262, 0, -152))
+		if d < near:
+			near = d
+			best = l
+	return best
+
+
+func _ahead(l: RoadNetwork.Lane) -> RoadNetwork.Lane:
+	for t in l.next:
+		if t.turn == RoadNetwork.Turn.STRAIGHT and t.next[0].edge == 0 and t.next[0].length > 40.0:
+			return t
+	return null
+
+
+## Instante do ciclo em que faltam `left` segundos para o verde desta faixa; −1 se o vermelho não dura tanto.
+func _red_with(l: RoadNetwork.Lane, left: float) -> float:
+	var at := _red_for(l, left)
+	return at if at < 0.0 else at + _red_left(l, at) - left
+
+
+func _red_left(l: RoadNetwork.Lane, at: float) -> float:
+	var was := traffic.plan.time
+	traffic.plan.time = at
+	var out := traffic.plan.red_left(l.to, l.group)
+	traffic.plan.time = was
+	return out
+
+
+## Filas de `n` carros paradas no vermelho em `lanes`, por mais `red` segundos, e uma moto que chega por trás na
+## primeira: {bike, row}. Os da primeira vão por `way`, ou em frente como os outros. Ventura olha da calçada.
+func _stage_queue(lanes: Array[RoadNetwork.Lane], n: int, red: float, way: RoadNetwork.Lane = null) -> Dictionary:
+	var l := lanes[0]
+	traffic.set_physics_process(false)
+	traffic.enabled = false
+	player.teleport(Curb.sidewalk(world.layout, LanePath.curbside(l), l.length - 14.0, false) + Vector3(0, 0.1, 0), 0.0)
+	await _seconds(0.4)
+	traffic.restart()
+	var at := _red_with(l, red)
+	if not _check(at >= 0.0, "a faixa %d não fica %.0f s no vermelho" % [l.id, red]):
+		_free_traffic()
+		return {}
+	traffic.plan.time = at
+	var row: Array[TrafficCar] = []
+	for x in lanes:
+		row.append_array(_line_up(x, way if way != null and x == l else _ahead(x), x.length - 0.5, n))
+	var bike := traffic.spawn("moto", l, maxf(l.length - n * 6.4 - 30.0, 3.0))
+	if not _check(bike != null and row.size() == n * lanes.size(), "a fila não se formou (%d carros)" % row.size()):
+		_free_traffic()
+		return {}
+	bike.threads = true
+	bike.habit = Motorist.Habit.NONE
+	bike.v = 8.0
+	var turn := way if way != null else _ahead(l)
+	bike.route.assign([turn, turn.next[0]])
+	traffic.extend(bike)
+	return {"bike": bike, "row": row}
+
+
+## Simula até `done` ou por `limit` segundos: {seconds, close, top}, com a menor distância da moto aos outros e o mais
+## rápido que ela passou rente a alguém parado.
+func _ride(st: Dictionary, limit: float, done: Callable) -> Dictionary:
+	var c: TrafficCar = st.bike
+	var out := {"seconds": 0.0, "close": 0.5, "top": 0.0}
+	while out.seconds < limit and not done.call():
+		traffic.advance(STEP, 14.0)
+		out.seconds += STEP
+		for o: TrafficCar in st.row:
+			if not traffic.cars.has(o):
+				continue                         # foi longe e já saiu da rua
+			while out.close > -0.3 and Fleet.touching(c.transform(), c.body.half, o.transform(), o.body.half, out.close):
+				out.close -= 0.02
+			if o.v < 0.1 and o.position().distance_to(c.position()) < 2.6:
+				out.top = maxf(out.top, c.v)
+	return out
+
+
+## A moto passa pela fila parada no vermelho e espera o verde na frente; quando abre, sai primeiro e volta para o meio da
+## faixa. Entre as duas filas da avenida, venha de que faixa vier, ou ao lado da fila numa rua de uma faixa só; onde não
+## cabe, espera atrás, e há quem prefira esperar.
+func _corredor() -> void:
+	var avenue := _street_for(func(l: RoadNetwork.Lane) -> bool: return l.count == 2 and l.index == 0 and _ahead(l.right) != null)
+	var wide := _street_for(func(l: RoadNetwork.Lane) -> bool: return l.count == 1 and l.free_side > 2.2)
+	var narrow := _street_for(func(l: RoadNetwork.Lane) -> bool: return l.count == 1 and l.free_side < 1.9)
+	if not _check(avenue != null and wide != null and narrow != null, "faltam ruas para o corredor: %s" % str([avenue, wide, narrow])):
+		return
+	for x: Array in [["pela esquerda da avenida", [avenue, avenue.right], true], ["pela direita da avenida", [avenue.right, avenue], true],
+			["numa rua de uma faixa", [wide], true], ["numa rua estreita", [narrow], false]]:
+		var lanes: Array[RoadNetwork.Lane] = []
+		lanes.assign(x[1])
+		var st := await _stage_queue(lanes, 3, 18.0)
+		if st.is_empty():
+			return
+		var bike: TrafficCar = st.bike
+		var l := lanes[0]
+		var up := _ride(st, 20.0, func() -> bool: return bike.waiting > 0.8)
+		print("  %s: %s em %.1f s, a %.1f m da linha, %.2f m para o lado, até %.1f m/s; %.2f m de alguém" % [x[0],
+			"parou na frente" if bike.to_line() < 1.5 else "ficou atrás", up.seconds, bike.to_line(), bike.side, up.top, up.close])
+		_check(bike.lane == l and bike.waiting > 0.5, "%s, a moto não parou no vermelho" % x[0])
+		_check(up.close > 0.1, "%s, a moto passou a %.2f m de um carro" % [x[0], up.close])
+		_check(up.top < Corridor.PASS + 1.0, "%s, passou a %.1f m/s pelos carros parados" % [x[0], up.top])
+		_check((bike.to_line() < 1.5) == x[2], "%s, a moto parou a %.1f m da linha" % [x[0], bike.to_line()])
+		if not x[2]:
+			_check(absf(bike.side) < 0.1 and bike.corridor == null, "%s, saiu do meio da faixa sem ter por onde passar" % x[0])
+			continue
+		_check(bike.body.foot > 0.98, "%s, parada na frente, o pé não está no chão" % x[0])
+		_check(l.count == 1 or bike.also == lanes[1], "%s, ninguém da outra faixa conta com ela" % x[0])
+		traffic.plan.time = _aspect_time(l.to, l.group, SignalPlan.Aspect.GREEN, 9.0)
+		var turn := _ahead(l)
+		var off := _ride(st, 6.0, func() -> bool: return bike.lane != l)
+		_check(bike.lane == turn and not st.row.any(func(o: TrafficCar) -> bool: return o.lane == turn), "%s, a moto não saiu primeiro" % x[0])
+		var back := _ride(st, 14.0, func() -> bool: return bike.corridor == null)
+		_check(bike.corridor == null and absf(bike.side) < 0.35 and bike.also == null, "%s, não voltou para o meio da faixa (%.2f m)" % [x[0], bike.side])
+		_check(minf(off.close, back.close) > 0.04, "%s, na saída a moto passou a %.2f m de um carro" % [x[0], minf(off.close, back.close)])
+		var rest := _ride(st, 14.0, func() -> bool: return st.row.all(func(o: TrafficCar) -> bool: return not lanes.has(o.lane)))
+		print("    saiu em %.1f s e voltou à faixa em mais %.1f s; a fila passou em %.1f s" % [off.seconds, back.seconds, rest.seconds])
+		_check(st.row.all(func(o: TrafficCar) -> bool: return not lanes.has(o.lane)), "%s, a fila ficou presa atrás da moto" % x[0])
+	# quem prefere esperar, espera
+	var st := await _stage_queue([avenue, avenue.right], 3, 18.0)
+	if not st.is_empty():
+		st.bike.threads = false
+		_ride(st, 14.0, func() -> bool: return st.bike.waiting > 0.8)
+		_check(st.bike.to_line() > 12.0 and absf(st.bike.side) < 0.1, "a moto de quem espera foi para o corredor")
+	_free_traffic()
+
+
+## O sinal abre com a moto ainda no meio da fila: ela acompanha os carros, espera uma brecha e volta para a faixa sem
+## encostar em ninguém, em qualquer altura da fila.
+func _corredor_anda() -> void:
+	var avenue := _street_for(func(l: RoadNetwork.Lane) -> bool: return l.count == 2 and l.index == 0 and _ahead(l.right) != null)
+	var wide := _street_for(func(l: RoadNetwork.Lane) -> bool: return l.count == 1 and l.free_side > 2.2)
+	for x: Array in [["na avenida", [avenue, avenue.right], 5], ["numa rua de uma faixa", [wide], 5]]:
+		var lanes: Array[RoadNetwork.Lane] = []
+		lanes.assign(x[1])
+		for red: float in [2.0, 4.0, 6.0]:
+			var st := await _stage_queue(lanes, x[2], red)
+			if st.is_empty():
+				return
+			var bike: TrafficCar = st.bike
+			var used := [false]
+			var out := _ride(st, 32.0, func() -> bool:
+				used[0] = used[0] or bike.corridor != null
+				return bike.lane != lanes[0] and bike.lane.junction == null and bike.corridor == null)
+			var behind: int = st.row.filter(func(o: TrafficCar) -> bool: return lanes.has(o.lane)).size()
+			print("  %s, verde em %.0f s: em %.1f s já ia pela outra rua, com %d carros ainda atrás; %.2f m de alguém" % [x[0], red, out.seconds, behind, out.close])
+			_check(used[0], "%s, com verde em %.0f s, a moto não usou o corredor" % [x[0], red])
+			_check(bike.lane != lanes[0] and bike.corridor == null, "%s, com verde em %.0f s, a moto ficou no corredor (%s, %.1f m/s, lado %.2f)" % [x[0], red, bike.why, bike.v, bike.side])
+			_check(out.close > 0.04, "%s, com verde em %.0f s, a moto passou a %.2f m de um carro" % [x[0], red, out.close])
+	_free_traffic()
+
+
+## Uma sirene chega por trás com a moto parada no corredor, na frente da fila: ela não fica no caminho; avança com
+## cuidado e some na primeira esquina, e a viatura passa.
+func _corredor_sirene() -> void:
+	var l := _street_for(func(x: RoadNetwork.Lane) -> bool: return x.count == 2 and x.index == 0 and _ahead(x.right) != null)
+	var st := await _stage_queue([l, l.right], 2, 18.0)
+	if st.is_empty():
+		return
+	var bike: TrafficCar = st.bike
+	_ride(st, 14.0, func() -> bool: return bike.waiting > 0.5)
+	_check(bike.to_line() < 1.5, "a moto não chegou à frente")
+	traffic.plan.time = _red_with(l, 18.0)
+	var car := session.entities.vehicle(GameSession.SHIFT_CAR)
+	car.repair()
+	car.set_present(true)
+	car.place(l.at(l.length - 34.0) + Vector3(0, 0.1, 0) + l.dir.cross(Vector3.UP) * 1.8, CityLayout.yaw_from_dir(l.dir))
+	session.driving.start_at_wheel(car, 0.0)
+	traffic.set_physics_process(true)
+	await _seconds(0.3)
+	car.set_siren_mode(Vehicle.Siren.SOUND)
+	var t0 := traffic.now
+	await _until(func() -> bool: return bike.lane != l, 9.0)
+	print("  com a sirene atrás, saiu do corredor em %.1f s" % (traffic.now - t0))
+	_check(bike.lane != l, "a moto ficou na frente da sirene (%s, %.1f m da linha)" % [bike.why, bike.to_line()])
+	_check(st.row.all(func(o: TrafficCar) -> bool: return o.lane == l or o.lane == l.right), "um carro furou o vermelho atrás da moto")
+	car.set_siren_mode(Vehicle.Siren.OFF)
+	_end_drive()
+	traffic.set_physics_process(true)
+
+
+## Mandam encostar a moto que vai pelo corredor: ela não atravessa a fila; espera a brecha, volta para a faixa e encosta
+## adiante.
+func _corredor_encosta() -> void:
+	var l := _street_for(func(x: RoadNetwork.Lane) -> bool: return x.count == 2 and x.index == 0 and _ahead(x.right) != null)
+	var st := await _stage_queue([l, l.right], 4, 9.0)
+	if st.is_empty():
+		return
+	var bike: TrafficCar = st.bike
+	_ride(st, 8.0, func() -> bool: return absf(bike.side) > 1.4)
+	_check(bike.corridor != null, "a moto não entrou no corredor")
+	var trip := PullOver.new()
+	traffic.assign(bike, trip)
+	var out := _ride(st, 45.0, func() -> bool: return trip.phase == PullOver.Phase.DOCKED)
+	print("  parou em %.1f s, na faixa %d (%.2f m para o lado); %.2f m de alguém" % [out.seconds, bike.lane.index, bike.side, out.close])
+	_check(trip.phase == PullOver.Phase.DOCKED, "a moto não encostou (%s)" % bike.why)
+	_check(bike.lane.right == null and bike.side > 0.5, "encostou longe do meio-fio (faixa %d, %.2f m)" % [bike.lane.index, bike.side])
+	_check(out.close > 0.04, "ao encostar, a moto passou a %.2f m de um carro" % out.close)
+	_free_traffic()
+
+
+## Duas motos na frente da mesma fila, uma de cada lado ou lado a lado: abre o sinal e uma dá a vez à outra se vão as duas para
+## o meio da mesma rua, ou se uma cruza a frente da outra. Indo cada uma para o seu lado, saem juntas.
+func _corredor_juntas() -> void:
+	const LEFT := RoadNetwork.Turn.LEFT
+	const AHEAD := RoadNetwork.Turn.STRAIGHT
+	const RIGHT := RoadNetwork.Turn.RIGHT
+	# [conversão e lado (metros à direita do meio) de cada uma, saem juntas?]
+	for x: Array in [[AHEAD, -1.7, AHEAD, 1.7, false], [AHEAD, 1.15, AHEAD, 2.2, false], [AHEAD, -1.7, LEFT, 1.7, false], [AHEAD, 1.7, LEFT, -1.7, true],
+			[RIGHT, -1.7, LEFT, 1.7, false], [RIGHT, 1.7, LEFT, -1.7, true]]:
+		var together: bool = x[1] * x[3] > 0.0      # as duas entre as filas da avenida, na frente dos primeiros carros
+		var l := _corner_with([x[0], x[2]]) if not together else \
+			_street_for(func(s: RoadNetwork.Lane) -> bool: return s.count == 2 and s.index == 0 and _ahead(s.right) != null)
+		if not _check(l != null, "falta uma rua com as conversões %d e %d" % [x[0], x[2]]):
+			continue
+		var lanes: Array[RoadNetwork.Lane] = [l]
+		if together:
+			lanes.append(l.right)
+		var st := await _stage_queue(lanes, 2, 3.0, _turn_to(l, x[0]))
+		if st.is_empty():
+			return
+		for o: TrafficCar in st.row:
+			traffic.shift(o, o.s - (2.6 if together else 0.0))
+		var a: TrafficCar = st.bike
+		_wait_at_front(a, _turn_to(l, x[0]), x[1])
+		var b := traffic.spawn("moto", l, 6.0)
+		if not _check(b != null, "a segunda moto não nasceu"):
+			return
+		_wait_at_front(b, _turn_to(l, x[2]), x[3])
+		(st.row as Array).append(b)
+		var apart := [0.0]                       # quanto uma saiu depois da outra
+		var on_way := func(c: TrafficCar) -> bool: return not traffic.cars.has(c) or c.corridor == null and c.lane.junction == null and c.lane != l
+		var out := _ride(st, 24.0, func() -> bool:
+			apart[0] += STEP if (a.lane == l) != (b.lane == l) else 0.0
+			return on_way.call(a) and on_way.call(b))
+		var names := {LEFT: "à esquerda", AHEAD: "em frente", RIGHT: "à direita"}
+		var what := "uma %s (a %.1f m do meio) e outra %s (a %.1f m)" % [names[x[0]], x[1], names[x[2]], x[3]]
+		print("  %s: na outra rua em %.1f s, uma %.1f s depois da outra, a %.2f m de alguém" % [what, out.seconds, apart[0], out.close])
+		_check(out.close > 0.04, "%s: a moto passou a %.2f m de alguém" % [what, out.close])
+		_check(on_way.call(a) and on_way.call(b), "%s: uma ficou no caminho (%s, %s)" % [what, a.why, b.why])
+		_check((apart[0] < 0.6) == x[4], "%s: uma saiu %.1f s depois da outra" % [what, apart[0]])
+	_free_traffic()
+
+
+## Rua de uma faixa, com lugar para o corredor dos dois lados e sinal na esquina, de onde se pode ir para todos estes lados.
+func _corner_with(turns: Array) -> RoadNetwork.Lane:
+	for l in traffic.net.lanes:
+		if l.junction == null and l.open and l.edge == 0 and l.to != null and l.to.lights and l.count == 1 and l.length > 50.0 and l.free_side > 2.2 \
+				and turns.all(func(t: int) -> bool: return _turn_to(l, t) != null):
+			return l
+	return null
+
+
+func _turn_to(l: RoadNetwork.Lane, way: int) -> RoadNetwork.Lane:
+	for t in l.next:
+		if t.turn == way and t.next[0].edge == 0:
+			return t
+	return null
+
+
+## Moto parada na linha, a `side` metros do meio da faixa dela, para sair pela conversão `t`.
+func _wait_at_front(c: TrafficCar, t: RoadNetwork.Lane, side: float) -> void:
+	traffic.shift(c, c.lane.length - TrafficCar.LINE - c.half.y - 0.05)
+	c.v = 0.0
+	c.side = side
+	c.side_to = side
+	c.tail = side
+	c.threads = true
+	c.habit = Motorist.Habit.NONE
+	c.corridor = Corridor.new(c)
+	c.settle()
+	c.route.assign([t, t.next[0]])
+	traffic.extend(c)

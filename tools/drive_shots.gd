@@ -1,7 +1,7 @@
 extends "res://tools/shot_stage.gd"
 ## Fotos de quem dirige (validação visual): entrar na viatura, as três câmeras, sirene, rota, gente que sai da
 ## frente, atropelamento e descer.
-##   xvfb-run godot --fixed-fps 20 --path . res://tools/drive_shots.tscn -- <pasta> entrar cameras desvio fumaca socorro tunel ...
+##   xvfb-run godot --fixed-fps 20 --path . res://tools/drive_shots.tscn -- <pasta> entrar cameras desvio fumaca socorro tunel moto ...
 ## HORA e CLIMA (variáveis de ambiente) mudam a cena.
 
 const LANE := Vector3(-200.0, 0.0, 26.0)
@@ -263,6 +263,55 @@ func _tunel() -> void:
 			await _shot("tunel_" + str(marks.pop_front()[1]))
 	await _shot("tunel_5_chegada")
 	bot.stop()
+
+
+## A moto da polícia: Ventura põe o capacete, a avenida com movimento, a vista de quem pilota, a moto deitada na curva, e
+## ela sendo erguida do chão.
+func _moto() -> void:
+	ui.show_hud(false)
+	police.partner.leave()
+	var m := session.entities.vehicle("moto_base_1") as Motorcycle
+	m.place(Vector3(-200, 0.05, -144.5), -PI * 0.5)
+	player.teleport(m.global_position + Vector3(-0.3, 0.1, -1.3), PI)
+	await _seconds(0.5)
+	driving.enter(m)
+	await _until(player.rig.has_helmet, 6.0)
+	session.camera_rig.set_shot(m.global_position + Vector3(3.1, 1.5, -2.3), m.global_position + Vector3(0, 1.05, -0.3), 0.0, true, 42.0)
+	await _seconds(0.15)
+	await _shot("moto_1_capacete")
+	session.camera_rig.release_shot()
+	ui.show_hud(true)
+	await _until(func() -> bool: return driving.phase == Driving.Phase.DRIVING, 6.0)
+	var bot := DriveBot.new(driving)
+	bot.careful = true
+	bot.go(world.layout.streets, Vector3(-60, 0, 26))
+	await _ride(bot, 6.0)
+	await _shot("moto_2_rua")
+	_view(DriveCamera.View.CABIN)
+	await _ride(bot, 1.5)
+	await _shot("moto_3_olhos")
+	_view(DriveCamera.View.NEAR)
+	await _ride(bot, 25.0, func() -> bool: return absf(m.bank) > 0.3)
+	await _shot("moto_4_curva")
+	await _ride(bot, 3.0)
+	bot.stop()
+	m.fall(1.0)
+	await _until(func() -> bool: return driving.phase == Driving.Phase.ON_FOOT and m.is_parked(), 12.0)
+	await _seconds(0.6)
+	await _shot("moto_5_caida")
+	driving.enter(m)
+	await _until(m.is_lifting, 6.0)
+	await _seconds(0.7)
+	await _shot("moto_6_ergue")
+
+
+## O robô leva o veículo por `seconds`, ou até `enough`.
+func _ride(bot: DriveBot, seconds: float, enough := Callable()) -> void:
+	var t := 0.0
+	while t < seconds and not (enough.is_valid() and enough.call()):
+		bot.tick(get_physics_process_delta_time())
+		await get_tree().physics_frame
+		t += get_physics_process_delta_time()
 
 
 func _on_the_road(v: float) -> void:

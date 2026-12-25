@@ -5,8 +5,9 @@ extends Node3D
 ## corpos levados pelo Traffic.
 ##
 ## Um carro prestes a ser atingido por um Vehicle solto acorda: vira ele também um Vehicle, com física,
-## amassados e tudo (no máximo `MAX_AWAKE`). Parado e fora da vista, volta para a frota onde ficou. Os do
-## trânsito têm dono (`FleetCar.owner`), que decide quando voltam a andar (`resume`).
+## amassados e tudo (`MAX_AWAKE`, ou um pouco mais se todos estão à vista). Enquanto está acordado, o trânsito e os
+## pedestres o contornam. Parado e fora da vista, volta para a frota e para a vaga dele. Os do trânsito têm dono
+## (`FleetCar.owner`), que decide quando voltam a andar (`resume`).
 
 signal crowded_out(car: FleetCar)        # carros soltos demais: o dono deste precisa desistir dele
 
@@ -17,7 +18,8 @@ const MID := 85.0
 const FAR := 320.0
 const REDRAW := 0.25                     # estacionados: de quanto em quanto tempo refaz os níveis (s)
 const REDRAW_MOVE := 3.0                 # ou quando a câmera anda isto (m)
-const MAX_AWAKE := 6
+const MAX_AWAKE := 6                     # soltos ao mesmo tempo, fora os que estão em serviço...
+const MOST_AWAKE := 12                   # ... ou até estes, para não apagar um que está à vista
 const LOOKAHEAD := 0.45                  # segundos à frente em que um choque é previsto
 const REST_AFTER := 4.0                  # parado há este tempo e longe da vista, volta a dormir
 const REST_FAR := 45.0
@@ -70,6 +72,7 @@ var _batches: Dictionary = {}            # "modelo/nível/movimento" → Batch
 var _shapes: Dictionary = {}             # modelo → [ConvexPolygonShape3D]
 var _rest: Dictionary = {}               # FleetCar → segundos parado
 var _leaving: Array[FleetCar] = []       # carros de uma cena que acabou: somem fora da vista
+var _astray: Array[FleetCar] = []        # dormem fora da vaga: voltam para ela quando ninguém vê
 var _t := 0.0
 var _last_eye := Vector3.INF
 var _scale := 1.0
@@ -134,12 +137,18 @@ func park(car: Dictionary) -> FleetCar:
 	c.spin = float(h % 97) * 0.07
 	c.steer = [0.0, 0.0, 0.0, 0.32, -0.28, 0.12][(h >> 8) % 6]
 	c.measure()
-	c.at = Transform3D(Basis(Vector3.UP, float(car.get("yaw", 0.0))), pos)
+	c.home = Transform3D(Basis(Vector3.UP, float(car.get("yaw", 0.0))), pos)
+	c.parks = true
+	_go_home(c)
+	return c
+
+
+func _go_home(c: FleetCar) -> void:
+	c.at = c.home
 	if c.tread > 0.0:                        # no descanso, com o guidão virado para o lado dele
 		c.bank = Motorcycle.REST
 		c.steer = 0.42
 	_settle_in(c)
-	return c
 
 
 func _settle_in(c: FleetCar) -> void:
@@ -177,6 +186,7 @@ func remove(c: FleetCar) -> void:
 		c.awake.queue_free()
 		c.awake = null
 	awake.erase(c)
+	_astray.erase(c)
 	_rest.erase(c)
 	_forget(c)
 
@@ -319,8 +329,11 @@ func _foresee(v: Vehicle) -> void:
 func wake(c: FleetCar) -> Vehicle:
 	if c.awake != null:
 		return c.awake
-	if awake.reduce(func(n: int, o: FleetCar) -> int: return n + int(not o.pinned), 0) >= MAX_AWAKE:
-		_sleep(_calmest())
+	var loose: int = awake.reduce(func(n: int, o: FleetCar) -> int: return n + int(not o.pinned), 0)
+	if loose >= MAX_AWAKE:
+		var o := _calmest()
+		if loose >= MOST_AWAKE or not _in_view(o.awake.global_position):
+			_sleep(o)
 	var speed := c.velocity(get_physics_process_delta_time())
 	var v := _become_vehicle(c)
 	v.manned = c.lights & FleetCar.DRIVER != 0
@@ -376,7 +389,8 @@ func resume(c: FleetCar) -> void:
 	_add_body(c, true)
 
 
-## O que está parado há mais tempo, ou o mais longe do jogador (de preferência, um sem dono).
+## O que está parado há mais tempo, ou o mais longe do jogador: um que ninguém vê, se houver; de preferência, sem dono e com
+## a vaga livre.
 func _calmest() -> FleetCar:
 	var best := awake[0]
 	var score := -INF
@@ -385,7 +399,7 @@ func _calmest() -> FleetCar:
 		if c.pinned:
 			continue
 		var s := float(_rest[c]) * 10.0 + c.awake.global_position.distance_to(eye) - (60.0 if c.owner != null else 0.0) \
-			- (150.0 if _in_view(c.awake.global_position) else 0.0)
+			- (1e6 if _in_view(c.awake.global_position) else 0.0) - (300.0 if c.parks and not _is_free(c) else 0.0)
 		if s > score:
 			score = s
 			best = c
@@ -402,11 +416,15 @@ func _watch_awake(c: FleetCar, delta: float) -> void:
 		_rest[c] = 0.0
 		return
 	_rest[c] = float(_rest[c]) + delta
-	if c.owner == null and float(_rest[c]) > REST_AFTER and v.global_position.distance_to(_eye()) > REST_FAR and not _in_view(v.global_position):
+	if c.owner != null or float(_rest[c]) < REST_AFTER or not _is_unseen(v.global_position):
+		return
+	if c.parks and not (_is_unseen(c.home.origin) and _is_free(c)):
+		_rest[c] = REST_AFTER - 1.0          # a vaga está ocupada: segue acordado, para o trânsito o ver, e tenta de novo daqui a pouco
+	else:
 		_sleep(c)
 
 
-## De volta à frota, estacionado onde parou.
+## De volta à frota, onde parou; daí, sem ninguém olhando, vai para a vaga (ver _tidy_up).
 func _sleep(c: FleetCar) -> void:
 	if c.owner != null:
 		crowded_out.emit(c)
@@ -422,6 +440,33 @@ func _sleep(c: FleetCar) -> void:
 	_rest.erase(c)
 	v.queue_free()
 	_settle_in(c)
+	if c.parks:
+		_astray.append(c)
+
+
+## Põe na vaga os que dormem fora dela, longe e sem ninguém ver, se ela está livre.
+func _tidy_up() -> void:
+	for i in range(_astray.size() - 1, -1, -1):
+		var c := _astray[i]
+		if c.awake != null:
+			_astray.remove_at(i)             # bateram nele de novo
+		elif _is_unseen(c.at.origin) and _is_unseen(c.home.origin) and _is_free(c):
+			_astray.remove_at(i)
+			_forget(c)
+			_go_home(c)
+
+
+func _is_unseen(p: Vector3) -> bool:
+	return p.distance_to(_eye()) > REST_FAR and not _in_view(p)
+
+
+## Não há nenhum veículo na vaga de `c`?
+func _is_free(c: FleetCar) -> bool:
+	for o in parked_near(c.home.origin, 8.0):
+		if o != c and touching(c.home, c.half, o.at, o.half, 0.0):
+			return false
+	return not RoadMover.near(c.home.origin, 3.0).any(func(m: RoadMover) -> bool:
+		return touching(c.home, c.half, Transform3D(Basis(m.right, Vector3.UP, -m.fwd), m.pos), Vector3(m.half.x, 1.0, m.half.y), 0.0))
 
 
 ## Tudo de volta ao lugar do mapa (novo jogo).
@@ -431,6 +476,7 @@ func reset() -> void:
 	for c in parked.duplicate():
 		_drop_body(c)
 	parked.clear()
+	_astray.clear()
 	_grid.clear()
 	for car: Dictionary in layout.cars:
 		if String(car.get("id", "")) == "":
@@ -480,6 +526,7 @@ func _process(delta: float) -> void:
 			if c.awake == null and (not _in_view(c.at.origin) or c.at.origin.distance_to(eye) > 120.0):
 				_leaving.remove_at(i)
 				remove(c)
+		_tidy_up()
 		_draw_parked(eye, zoom)
 	if not moving.is_empty() or _drew_moving:
 		_draw_moving(eye, zoom, delta)
