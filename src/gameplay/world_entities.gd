@@ -64,7 +64,7 @@ func spawn(layout: CityLayout) -> void:
 	for car: Dictionary in layout.cars:
 		if str(car.get("id", "")) == "":
 			continue
-		var v := Vehicle.new()
+		var v := Vehicle.create(String(car.get("kind", "sedan")))
 		v.setup(car)
 		add_child(v)
 		v.set_present(not bool(car.get("hidden", false)))

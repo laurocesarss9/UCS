@@ -11,6 +11,8 @@ var _car: Vehicle
 var _tires: Array[CPUParticles3D] = []
 var _hood: CPUParticles3D
 var _marks: Array[Vector3] = [Vector3.INF, Vector3.INF, Vector3.INF, Vector3.INF]   # última marca de cada roda
+var _tracks := PackedInt32Array()    # rodas que riscam o chão, da frente para trás (Vehicle.tracks)
+var _rear := PackedInt32Array()      # ... e, dessas, as de trás: as que soltam fumaça e poeira
 var _enabled := true
 var _puffs := Puff.material()
 
@@ -19,7 +21,11 @@ func setup(car: Vehicle) -> void:
 	name = "Efeitos"
 	_car = car
 	_enabled = int(Settings.profile.get("rain_particles", 1000)) > 0
-	for i: int in [2, 3]:
+	_tracks = car.tracks()
+	for i in _tracks:
+		if i >= 2:
+			_rear.append(i)
+	for i in _rear:
 		var p := Puff.emitter(_puffs, 34, 1.4, SMOKE)
 		p.position = car.wheels[i].at + Vector3(0, -car.wheels[i].radius + 0.05, 0)
 		p.direction = Vector3(0, 0.6, 1)
@@ -31,7 +37,7 @@ func setup(car: Vehicle) -> void:
 		add_child(p)
 		_tires.append(p)
 	_hood = Puff.emitter(_puffs, 30, 2.2, Color(0.75, 0.75, 0.75, 0.42))
-	_hood.position = Vector3(0, 0.95, -car.dims.z * 0.5 + 0.5)
+	_hood.position = car.engine_spot()
 	_hood.direction = Vector3.UP
 	_hood.spread = 14.0
 	_hood.initial_velocity_min = 0.7
@@ -53,14 +59,14 @@ func _physics_process(_delta: float) -> void:
 		return
 	var soft := _car.surface in ["terra", "areia"]
 	_puffs.set_shader_parameter("ground", _car.global_position.y)
-	for k in 2:
-		var w := _car.wheels[2 + k]
+	for k in _rear.size():
+		var w := _car.wheels[_rear[k]]
 		var dust := soft and absf(_car.speed) > 4.0
 		_tires[k].emitting = _enabled and w.grounded and (dust or w.slip > SMOKE_FROM)
 		_tires[k].color = DUST if soft else SMOKE
 	if soft:
 		return
-	for i in 4:
+	for i in _tracks:
 		var w := _car.wheels[i]
 		if not w.grounded or w.slip < SKID_FROM:
 			_marks[i] = Vector3.INF

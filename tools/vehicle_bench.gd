@@ -38,7 +38,7 @@ func _ground() -> void:
 
 
 func _measure(id: String) -> void:
-	car = Vehicle.new()
+	car = Vehicle.create(id)
 	car.setup({"kind": id, "pos": Vector3.ZERO, "yaw": 0.0})
 	add_child(car)
 	print("\n== %s (%s) — %.0f kg, %.2f × %.2f × %.2f m" % [id, car.model.name, car.mass, car.dims.x, car.dims.y, car.dims.z])
@@ -60,14 +60,14 @@ func _measure(id: String) -> void:
 
 
 func _start(at: Vector3, yaw: float, speed: float) -> void:
-	car.driver = null
 	car.accel = 0.0
 	car.steer_input = 0.0
 	car.handbrake = false
 	car.repair()
 	car.release()
-	car.place(at, yaw)
 	car.driver = driver
+	car.hands = true
+	car.place(at, yaw)
 	car.set_engine(true)
 	await _wait(0.2)
 	var f := -car.global_transform.basis.z
@@ -134,7 +134,7 @@ func _circle(v: float) -> void:
 		if i >= 120:
 			pts.append(car.global_position)
 			speeds += car.speed
-			tilt = maxf(tilt, absf(asin(clampf(car.global_basis.x.y, -1, 1))))
+			tilt = maxf(tilt, absf(asin(clampf((car.global_basis * car.tilt().basis).x.y, -1, 1))))
 	var turn := 0.0
 	var way := 0.0
 	for i in range(1, pts.size() - 1):

@@ -88,6 +88,7 @@ var _car: Dictionary = {}
 var _query := PhysicsShapeQueryParameters3D.new()
 var _steer := 0.0
 var _wheelbase := 2.6
+var _rolling := 6.0                   # resistência de cada roda ao rolar (N por m/s)
 var _before := Vector3.ZERO           # velocidade esperada no próximo passo, para medir batidas
 var _wet := 0.0                       # quanto o chão está molhado onde ele está
 var _surface_t := 0.0
@@ -100,6 +101,11 @@ var _pull := Vector2.ZERO             # o que a curva e o pedal fazem na carroce
 
 
 # ------------------------------------------------------------------ montagem
+
+## O veículo deste modelo, carro ou moto. Falta chamar setup().
+static func create(p_kind: String) -> Vehicle:
+	return Motorcycle.new() if VehicleCatalog.is_moto(p_kind) else Vehicle.new()
+
 
 ## `car`: {id, kind, pos, yaw, color, seed, hidden, drive}, como em CityLayout.cars.
 func setup(car: Dictionary) -> void:
@@ -134,7 +140,7 @@ func setup(car: Dictionary) -> void:
 		add_child(cs)
 	_setup_wheels(kit, mech)
 	engine = Drivetrain.new(mech, float(kit.wheel_r))
-	visual = VehicleVisual.new()
+	visual = _new_visual()
 	add_child(visual)
 	visual.setup(self, kit)
 	audio = VehicleAudio.new()
@@ -146,8 +152,32 @@ func setup(car: Dictionary) -> void:
 	park()
 
 
+func _new_visual() -> VehicleVisual:
+	return VehicleVisual.new()
+
+
+## Onde ficam as quatro rodas da simulação: as da frente (esquerda, direita) e as de trás.
+func _hubs(kit: Dictionary) -> PackedVector3Array:
+	return kit.hubs
+
+
+## Rodas que deixam marca no chão, da frente para trás.
+func tracks() -> PackedInt32Array:
+	return PackedInt32Array([0, 1, 2, 3])
+
+
+## Metal arrastando no chão: a que velocidade (m/s).
+func scraping() -> float:
+	return 0.0
+
+
+## De onde sai o vapor de um motor ferido.
+func engine_spot() -> Vector3:
+	return Vector3(0, 0.95, -dims.z * 0.5 + 0.5)
+
+
 func _setup_wheels(kit: Dictionary, mech: Dictionary) -> void:
-	var hubs: PackedVector3Array = kit.hubs
+	var hubs := _hubs(kit)
 	_wheelbase = absf(hubs[2].z - hubs[0].z)
 	center_of_mass_mode = RigidBody3D.CENTER_OF_MASS_MODE_CUSTOM
 	center_of_mass = Vector3(0, 0.46 + dims.y * 0.06, (hubs[0].z + hubs[2].z) * 0.5 - _wheelbase * 0.03)
@@ -217,6 +247,11 @@ func release() -> void:
 	if not loose.has(self):
 		loose.append(self)
 	set_physics_process(true)
+
+
+## Quanto o que se vê está deitado em relação ao corpo físico (só a moto deita). Vale para quem vai nele e para a câmera.
+func tilt() -> Transform3D:
+	return Transform3D.IDENTITY
 
 
 ## Já solto e andando (um carro do trânsito que virou Vehicle).
@@ -352,7 +387,7 @@ func set_siren_mode(mode: int) -> void:
 
 
 func has_siren() -> bool:
-	return String((model.get("trim", {}) as Dictionary).get("beacon", "")) in ["viatura", "ambulancia"]
+	return String((model.get("trim", {}) as Dictionary).get("beacon", "")) in ["viatura", "ambulancia", "moto"]
 
 
 func refresh_lights() -> void:
@@ -516,7 +551,7 @@ func _wheel_forces(w: WheelSim, xf: Transform3D, push: float, brake: float, idle
 		hold = most * 0.7                       # parado, o câmbio segura até na ladeira
 	if hold > 0.0:
 		fx += clampf(-vl * share / delta - weight.dot(long), -hold, hold)
-	fx -= vl * (6.0 + float(SURFACES[surface].drag) * share * 0.9)
+	fx -= vl * (_rolling + float(SURFACES[surface].drag) * share * 0.9)
 	# círculo de atrito
 	var total := Vector2(fx, fy).length()
 	w.slip = move_toward(w.slip, 0.0, delta * 6.0)
@@ -532,11 +567,15 @@ func _wheel_forces(w: WheelSim, xf: Transform3D, push: float, brake: float, idle
 		w.slip = maxf(w.slip, clampf((total / most - 1.0) * 1.4 + (0.45 if lock else 0.0), 0.0, 1.0) * clampf(Vector2(vl, vs).length() / 4.0 + absf(push) / 9000.0, 0.0, 1.0))
 	if angle > 0.2:
 		w.slip = maxf(w.slip, clampf((angle - 0.2) * 2.5, 0.0, 1.0) * clampf(absf(vs) / 3.0, 0.0, 1.0))
-	# o ponto de aplicação sobe um pouco: a carroceria deita menos nas curvas
-	var point := w.contact + up * (center_of_mass.y * LEAN)
-	apply_force(long * fx + side * fy, point - global_position)
+	_grab(w, up, long * fx, side * fy)
 	w.turning = 0.0 if lock else vl + signf(push) * (w.slip * 6.0 if absf(push) > most else 0.0)
 	w.spin = fposmod(w.spin - w.turning / w.radius * delta, TAU)
+
+
+## A força do pneu, ao comprido e de lado. O ponto de aplicação sobe um pouco: a carroceria deita menos nas curvas.
+func _grab(w: WheelSim, up: Vector3, along: Vector3, aside: Vector3) -> void:
+	var point := w.contact + up * (center_of_mass.y * LEAN)
+	apply_force(along + aside, point - global_position)
 
 
 ## Ar, apoio nas curvas e estabilidade.

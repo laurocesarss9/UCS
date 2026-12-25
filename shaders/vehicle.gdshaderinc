@@ -21,6 +21,7 @@ uniform sampler2D people : hint_default_white, filter_nearest, repeat_disable;  
 uniform ivec2 crew = ivec2(-1, 1);                          // nela, as colunas de quem trabalha no carro: (primeira, quantas)
 uniform float crowding = 0.6;                               // quanto dos lugares do ônibus vai ocupado
 uniform float half_track = 0.75;                            // do meio do carro ao centro da roda
+uniform vec4 fork = vec4(0.0);                              // moto: por onde passa o eixo da direção (y, z) e a inclinação dele (seno, cosseno)
 uniform float flake = 0.3;                                  // brilho metálico da pintura
 uniform float dirt = 0.35;
 
@@ -49,6 +50,17 @@ varying float v_plate;
 varying float v_scar;
 #endif
 
+// Frente da moto: gira em volta do eixo inclinado da direção.
+void turn_fork(inout vec3 p, inout vec3 n, float angle) {
+	vec3 axis = vec3(0.0, fork.w, fork.z);
+	vec3 from = vec3(0.0, fork.x, fork.y);
+	float c = cos(angle);
+	float s = sin(angle);
+	vec3 d = p - from;
+	p = from + d * c + cross(axis, d) * s + axis * dot(axis, d) * (1.0 - c);
+	n = n * c + cross(axis, n) * s + axis * dot(axis, n) * (1.0 - c);
+}
+
 // Rodas que fazem parte da malha: giram em volta do cubo (z, y em `at`) e as da frente esterçam.
 void turn_wheel(inout vec3 p, inout vec3 n, vec2 at, float kind, float spin_angle, float steer_angle) {
 	if (kind < 0.5) {
@@ -58,6 +70,12 @@ void turn_wheel(inout vec3 p, inout vec3 n, vec2 at, float kind, float spin_angl
 	float c = cos(spin_angle);
 	float s = sin(spin_angle);
 	mat3 m = mat3(vec3(1.0, 0.0, 0.0), vec3(0.0, c, s), vec3(0.0, -s, c));
+	if (kind > 1.5 && fork.w > 0.0) {
+		p = hub + m * (p - hub);
+		n = m * n;
+		turn_fork(p, n, steer_angle);
+		return;
+	}
 	if (kind > 1.5) {
 		float a = cos(steer_angle);
 		float b = sin(steer_angle);
@@ -69,12 +87,16 @@ void turn_wheel(inout vec3 p, inout vec3 n, vec2 at, float kind, float spin_angl
 
 // Gente dentro do carro (CarPeople): `at` = lugar e pedaço. Quem não está some num ponto só, debaixo do piso. As cores de
 // quem dirige vêm da textura `people` (uma coluna por placa, uma fileira por pedaço); as dos passageiros, de um sorteio.
-void seat_person(inout vec3 p, inout vec4 col, vec2 at, int on, float plate) {
+// Na moto, as mãos (e, em parte, os antebraços) vão com o guidão.
+void seat_person(inout vec3 p, inout vec3 n, inout vec4 col, vec2 at, int on, float plate, float steer_angle) {
 	float seat = floor(at.x + 0.5);
 	vec2 who = vec2(seat * 1.7 + 0.3, plate * 3.1 + 0.7);
 	if ((on & L_CREW) == 0 || (seat > 0.5 && hash12(who) > crowding)) {
 		p = vec3(0.0, 0.35, 0.0);
 		return;
+	}
+	if (fork.w > 0.0 && abs(p.x) > 0.1 && (at.y < 0.5 || abs(at.y - 2.0) < 0.5)) {
+		turn_fork(p, n, steer_angle * (1.0 - smoothstep(fork.y + 0.14, fork.y + 0.36, p.z)));
 	}
 	if (seat < 0.5) {
 		int i = int(plate + 0.5);
@@ -101,7 +123,8 @@ void fold_leaf(inout vec3 p, inout vec3 n, vec2 at, float way, float open) {
 	n.xz = m * n.xz;
 }
 
-// O que se mexe dentro da malha (CarShell.Moves): 1 e 2 rodas, 3 gente, 4 e 5 folhas de porta.
+// O que se mexe dentro da malha (CarShell.Moves): 1 e 2 rodas, 3 gente, 4 e 5 folhas de porta, 6 frente da moto, 7 descanso
+// dela, recolhido enquanto houver alguém em cima.
 void move_part(inout vec3 p, inout vec3 n, inout vec4 col, vec2 at, float kind, float spin_angle, float steer_angle, float open, int on, float plate) {
 	if (kind < 0.5) {
 		return;
@@ -109,9 +132,13 @@ void move_part(inout vec3 p, inout vec3 n, inout vec4 col, vec2 at, float kind, 
 	if (kind < 2.5) {
 		turn_wheel(p, n, at, kind, spin_angle, steer_angle);
 	} else if (kind < 3.5) {
-		seat_person(p, col, at, on, plate);
-	} else {
+		seat_person(p, n, col, at, on, plate, steer_angle);
+	} else if (kind < 5.5) {
 		fold_leaf(p, n, at, kind < 4.5 ? 1.0 : -1.0, open);
+	} else if (kind < 6.5) {
+		turn_fork(p, n, steer_angle);
+	} else if ((on & L_CREW) != 0) {
+		p = vec3(0.0, 0.35, 0.0);
 	}
 }
 

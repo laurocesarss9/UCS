@@ -34,7 +34,7 @@ func _ready() -> void:
 	var out_dir := args[0] if args.size() > 0 else "user://veiculos"
 	DirAccess.make_dir_recursive_absolute(out_dir)
 	var models: Dictionary = Util.load_json("res://data/vehicles/modelos.json")
-	var ids: Array = models.keys()
+	var ids: Array = models.keys().filter(func(id: String) -> bool: return not VehicleCatalog.is_moto(id))      # as motos: moto_shots
 	if args.size() > 1 and args[1] != "todos":
 		ids = Array(args[1].split(",", false))
 	var level := int(args[2]) if args.size() > 2 else 0

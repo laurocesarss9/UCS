@@ -328,7 +328,7 @@ func wake(c: FleetCar) -> Vehicle:
 
 
 func _become_vehicle(c: FleetCar) -> Vehicle:
-	var v := Vehicle.new()
+	var v := Vehicle.create(c.kind)
 	v.setup({"kind": c.kind, "pos": c.at.origin, "yaw": 0.0, "color": c.color(), "plate": c.plate})
 	v.name = "Acordado"
 	v.dead_lamp = c.lights & FleetCar.DEAD_LAMP != 0

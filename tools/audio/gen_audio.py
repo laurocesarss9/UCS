@@ -1248,6 +1248,56 @@ def motor_moto():
     return rms_normalize(np.tanh(x / np.std(x) * 0.8), -17)
 
 
+def motor_moto_alto():
+    """O mesmo cilindro cheio, a 7000 rpm (VehicleAudio.MOTO): os estalos viram um zumbido rouco."""
+    n = int(2.0 * SR)
+    pos = np.arange(n) * 117.0 / n                            # explosões por loop: 7000 rpm, uma a cada duas voltas
+    ph = pos - pos.astype(int)
+    force = 1.0 + 0.16 * RNG.uniform(-1.0, 1.0, 118)[pos.astype(int)]
+    pulse = force * (np.exp(-ph * 5.5) - np.exp(-ph * 46.0))
+    pulse -= pulse.mean()
+    x = pulse + 0.34 * bandpass(noise(n), 700.0, 5200.0) * np.exp(-ph * 4.0)
+    x = lowpass(spectral(x, resonances([(117, 40, 0.8), (240, 70, 1.0), (520, 150, 0.8), (1150, 330, 0.5), (2300, 600, 0.2)])), 4800.0)
+    return rms_normalize(np.tanh(x / np.std(x) * 0.95), -16)
+
+
+def moto_descanso():
+    """O descanso da moto: a mola estica e o pé de metal bate no fim do curso."""
+    n = int(0.34 * SR)
+    x = np.zeros(n)
+    m = int(0.1 * SR)
+    k = np.arange(m) / m
+    spring = np.sin(2 * np.pi * np.cumsum(1500.0 + 900.0 * k) / SR) * np.hanning(m) * 0.12
+    add_at(x, spring + bandpass(noise(m), 900.0, 3000.0) * np.hanning(m) * 0.1, 0)
+    for f, a, d in ((520.0, 1.0, 0.03), (1310.0, 0.7, 0.045), (2470.0, 0.4, 0.035), (3900.0, 0.2, 0.02)):
+        add_at(x, tone(f, 0.24, ((1, a),), decay=d), int(0.1 * SR))
+    add_at(x, bandpass(noise(m), 300.0, 2600.0) * env_exp(m, 0.012) * 1.2, int(0.1 * SR))
+    return normalize(fade(x, 0.002, 0.04), -6)
+
+
+def capacete():
+    """Capacete entrando na cabeça: a espuma roçando, abafada, e a viseira que fecha."""
+    n = int(0.62 * SR)
+    t = np.arange(n) / SR
+    x = bandpass(pink(n), 180.0, 1500.0) * np.exp(-((t - 0.16) / 0.09) ** 2) * 1.1
+    m = int(0.12 * SR)
+    click = bandpass(noise(m), 1100.0, 5200.0) * env_exp(m, 0.006) + tone(880.0, 0.12, ((1, 0.5), (2.3, 0.3)), decay=0.014)[:m]
+    add_at(x, click * 0.9, int(0.4 * SR))
+    add_at(x, click * 0.35, int(0.435 * SR))
+    return normalize(fade(x, 0.01, 0.08), -8)
+
+
+def metal_arrasta():
+    """Metal raspando no asfalto (loop): a moto que escorrega caída."""
+    n = int(1.6 * SR)
+    grit = np.abs(lowpass(noise(n), 90.0))
+    grit = 0.35 + grit / np.std(grit) * 0.4
+    x = bandpass(noise(n), 900.0, 6500.0) * grit
+    x = spectral(x, resonances([(1450, 160, 1.0), (2380, 220, 0.9), (3650, 300, 0.7), (5200, 420, 0.35)], 0.3))
+    x += bandpass(noise(n), 110.0, 520.0) * 0.5 * grit
+    return rms_normalize(np.tanh(x / np.std(x) * 0.7), -17)
+
+
 def slow_wave(n, cycles, phase=0.0):
     """Onda lenta de −1 a 1 que fecha no fim do loop."""
     return np.sin(2 * np.pi * cycles * np.arange(n) / n + phase)
@@ -1423,6 +1473,10 @@ CATALOG = {
     "motor_diesel": (motor_diesel, False),
     "motor_alto": (motor_alto, False),
     "motor_moto": (motor_moto, False),
+    "motor_moto_alto": (motor_moto_alto, False),
+    "moto_descanso": (moto_descanso, False),
+    "capacete": (capacete, False),
+    "metal_arrasta": (metal_arrasta, False),
     "rodagem": (rodagem, False),
     "pneu_canta": (pneu_canta, False),
     "buzina": (buzina, False),
@@ -1472,7 +1526,7 @@ CATALOG = {
 }
 
 
-LOOPS = ["motor_baixo", "motor_diesel", "motor_alto", "motor_moto", "rodagem", "prensa_motor", "pneu_canta", "buzina", "sirene_longa"]
+LOOPS = ["motor_baixo", "motor_diesel", "motor_alto", "motor_moto", "motor_moto_alto", "metal_arrasta", "rodagem", "prensa_motor", "pneu_canta", "buzina", "sirene_longa"]
 
 
 def calm_start(x):

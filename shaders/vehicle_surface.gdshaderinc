@@ -50,16 +50,17 @@ void fragment() {
 		col = mix(col, vec3(0.2, 0.17, 0.13), grime * 0.3 * speck);
 	} else if (k < 0.75) {
 		rough = 0.4;
+		float id = floor(v_plate + 0.5);             // interpolado, 56 pode chegar como 55,9999 e cair na placa vizinha
 		if (UV.x < 1.5) {
-			col *= linear_in(texture(plates, (UV + vec2(mod(v_plate, 8.0), floor(v_plate / 8.0))) * vec2(0.125, 0.0625)).rgb);
+			col *= linear_in(texture(plates, (UV + vec2(mod(id, 8.0), floor(id / 8.0))) * vec2(0.125, 0.0625)).rgb);
 		} else if (UV.x < 3.5) {
 			// letreiro de lâmpadas: 8 linhas, uma por fileira do atlas (tools/vehicles/gen_liveries.py)
-			vec3 led = linear_in(texture(signs, vec2(UV.x - 2.0, (UV.y + mod(v_plate, 8.0)) * 0.1)).rgb);
+			vec3 led = linear_in(texture(signs, vec2(UV.x - 2.0, (UV.y + mod(id, 8.0)) * 0.1)).rgb);
 			emit = led * mix(1.5, 2.6, night_factor);
 			col = vec3(0.012);
 			rough = 0.16;
 		} else {
-			col = linear_in(texture(signs, vec2((UV.x - 4.0 + mod(v_plate, 4.0)) * 0.25, 0.8 + (UV.y + floor(mod(v_plate, 32.0) / 4.0)) * 0.025)).rgb);
+			col = linear_in(texture(signs, vec2((UV.x - 4.0 + mod(id, 4.0)) * 0.25, 0.8 + (UV.y + floor(mod(id, 32.0) / 4.0)) * 0.025)).rgb);
 		}
 	} else if (k < 0.85) {
 		emit = vec3(0.3, 0.33, 0.27) * v_glow;       // janela de ônibus vista de longe, com o salão aceso

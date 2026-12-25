@@ -24,7 +24,7 @@ enum Lamp { NONE, HEAD, DAY, TAIL, STOP, REVERSE, LEFT, RIGHT, SIREN_A, SIREN_B,
 
 ## O que se mexe dentro da malha (UV2.y; ver move_part em shaders/vehicle.gdshaderinc). As folhas das portas de
 ## ônibus giram em volta da borda da frente (LEAF_FRONT) ou da de trás.
-enum Moves { NO, WHEEL_REAR, WHEEL_FRONT, PERSON, LEAF_FRONT, LEAF_BACK }
+enum Moves { NO, WHEEL_REAR, WHEEL_FRONT, PERSON, LEAF_FRONT, LEAF_BACK, FORK, STAND }
 
 ## Materiais prontos: [cor + classe, canal].
 enum Mat { PAINT, GAP, TRIM, RUBBER, GLASS, CHROME, METAL, DARK, FABRIC, PANEL, LENS, TAIL_LENS, HEAD, DAY, TAIL, STOP,
@@ -70,8 +70,8 @@ const LOOK := {
 }
 
 ## Peças: as da direita espelham nas da esquerda.
-enum Part { BODY, DOOR_FR, DOOR_RR, DOOR_FL, DOOR_RL }
-const PART_NAMES := ["corpo", "porta_dd", "porta_td", "porta_de", "porta_te"]
+enum Part { BODY, DOOR_FR, DOOR_RR, DOOR_FL, DOOR_RL, FORK, LEGS, SWING, STAND }
+const PART_NAMES := ["corpo", "porta_dd", "porta_td", "porta_de", "porta_te", "garfo", "canelas", "balanca", "descanso"]
 const MIRROR_PART := {Part.BODY: Part.BODY, Part.DOOR_FR: Part.DOOR_FL, Part.DOOR_RR: Part.DOOR_RL}
 const MIRROR_MAT := {Mat.TURN_R: Mat.TURN_L}
 
