@@ -247,6 +247,8 @@ def recursos():
     for l in conteudo.ler_csv(base.RECURSOS):
         if "?" in (l["tipo"], l["origem"], l["licenca"], l["estado"]):
             fora.append(("erro", base.RECURSOS, f"{l['arquivo']}: diga de onde veio e com que licença (colunas origem e licenca)"))
+        elif l["estado"] not in conteudo.ESTADOS_RECURSO:
+            fora.append(("erro", base.RECURSOS, f"{l['arquivo']}: estado `{l['estado']}` não existe (use {', '.join(conteudo.ESTADOS_RECURSO)})"))
     fora += _em_dia(base.RECURSOS, conteudo.gerar_recursos)
     linhas = conteudo.ler_csv(base.CONTEUDO)
     for l in linhas:
@@ -357,7 +359,7 @@ def _ciclos(lista):
 
 # --- Documentos ---
 LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)\)")
-CAMINHO = re.compile(r"`((?:src|data|tests|tools|docs|Documentation|shaders|assets|scenes|\.claude)/[^`\s]*)`")
+CAMINHO = re.compile(r"`((?:src|data|tests|tools|docs|Documentation|shaders|assets|scenes|\.claude)/[^`\s]*)`( \(novo\))?")
 DE_FORA = (".claude/worktrees", ".claude/autorizacoes.json", ".claude/settings.local.json", "assets/audio/vo", "assets/models")
 
 
@@ -416,9 +418,12 @@ def documentos():
                 problema = _alvo_ruim(alvo, pasta)
                 if problema:
                     fora.append(("erro", onde, f"link para `{alvo}`: {problema}"))
-            for alvo in CAMINHO.findall(linha):
-                if not _caminho_existe(alvo):
-                    fora.append(("erro", onde, f"cita `{alvo}`, que não existe"))
+            for alvo, novo in CAMINHO.findall(linha):
+                existe = _caminho_existe(alvo)
+                if novo and existe:
+                    fora.append(("erro", onde, f"`{alvo}` já existe: tire o `(novo)`"))
+                elif not existe and not novo:
+                    fora.append(("erro", onde, f"cita `{alvo}`, que não existe (se ainda vai ser criado, escreva `(novo)` depois)"))
         if "<!-- gerado:" in texto:
             try:
                 if conteudo.com_trechos(texto) != texto:
@@ -429,13 +434,14 @@ def documentos():
 
 
 def _caminho_existe(alvo):
+    """Arquivo, pasta, padrão com `*` ou ferramenta citada sem a extensão (`tools/build_world`)."""
     limpo = re.sub(r"(:[\w.]+|#.*)$", "", alvo).rstrip("/.,;")
     if limpo.startswith(DE_FORA) or "…" in limpo:
         return True
     limpo = re.sub(r"<[^>]*>", "*", limpo)
-    if not base.tem_curinga(limpo):
-        return _existe(limpo)
-    return any(areas._casa(limpo, a) or areas._casa(limpo + "/**", a) for a in base.arquivos())
+    if _existe(limpo):
+        return True
+    return any(areas._casa(limpo + fim, a) for a in base.arquivos() for fim in ("", "/**", ".*"))
 
 
 # --- Código ---

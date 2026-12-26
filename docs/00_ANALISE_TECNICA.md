@@ -201,7 +201,7 @@ com licença restritiva.
 - **Sprints de 2 semanas**; *Definition of Done*: testes passando, nenhum erro no log, orçamento de desempenho
   respeitado, documentação atualizada em `docs/PROGRESSO.md`.
 - **Git**: `main` estável, *branches* por funcionalidade, commits descritivos e Git LFS para binários de arte.
-- **Testes automáticos** (`tools/run_tests.sh`): unitários, validação de dados (missões/diálogos) e *playthrough*
+- **Testes automáticos** (`tests/run_all.sh`): unitários, validação de dados (missões/diálogos) e *playthrough*
   da missão demonstrativa; capturas de tela automatizadas para revisão visual.
 
 ---

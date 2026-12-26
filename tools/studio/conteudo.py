@@ -327,6 +327,9 @@ def medida(caminho):
     return ""
 
 
+ESTADOS_RECURSO = ("final", "provisorio", "aprovar", "só na versão Godot")
+
+
 def gerar_recursos():
     """Inventário de tudo que está em assets/ e shaders/. As colunas escritas à mão (origem em diante) ficam."""
     antigos = {l["arquivo"]: l for l in ler_csv(base.RECURSOS)}

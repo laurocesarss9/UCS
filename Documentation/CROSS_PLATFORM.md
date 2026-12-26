@@ -1,0 +1,230 @@
+# As três versões: o que se compartilha e como
+
+| Versão | Papel | Estado |
+|---|---|---|
+| **Godot 4.8** (este repositório) | base: prototipar, validar mecânicas, produzir conteúdo | jogável, 0.4.0-dev |
+| **Unreal Engine 5** | versão principal, para PC | não começou |
+| **Unity 6** | versão para celular, Android primeiro e iOS depois | não começou |
+
+## 1. O princípio
+
+**Um conteúdo, três jogos.** O que é do UCS (história, IDs, números, medidas, mapa, sons) nasce uma vez, aqui. O que é
+da engine (código, cena, sombreador, material, animação final, interface) nasce em cada uma, do jeito dela.
+
+- **Código não atravessa.** Nem se traduz linha a linha: cada versão implementa a
+  [especificação](GAMEPLAY_SYSTEMS.md), e o resultado é que se compara ([seção 9](#9-o-que-tem-de-dar-igual)).
+- **Mão única.** Conteúdo sai daqui para lá. Quem achar um erro de conteúdo na Unreal conserta aqui e gera de novo.
+- **Mecânica nova se prova aqui primeiro**, onde testar é barato. Só depois vai para as finais.
+- **Repositórios separados** (proposta, a aprovar): um para cada versão final. Cada engine tem o próprio tamanho de
+  arquivo, equipe e ritmo, e a base continua leve para testar em servidor.
+
+## 2. O que atravessa e o que não
+
+| | Atravessa | Fica em cada versão |
+|---|---|---|
+| História | missões, diálogos, provas, cenas em JSON | como a cena é filmada e animada |
+| Números | velocidades, tempos, distâncias, custos | ajuste fino dentro da tolerância |
+| Mapa | ruas, relevo, quadras, lugares, medidas | malha final, luz, vegetação, carregamento |
+| Personagens | ID, nome, papel, voz, altura, ficha de aparência | modelo, roupa, rosto e animação finais |
+| Veículos | ID, massa, motor, marchas, aderência, medidas | modelo final e física própria da engine |
+| Som | todos os arquivos, com nome igual | mixagem, espaço e efeito |
+| Interface | textos, o que aparece e quando | desenho das telas, fontes, navegação |
+| Salvamento | o significado das chaves | o formato do arquivo: **partida não passa de uma versão para outra** |
+
+**O que cada arquivo de `data/` vale fora daqui** está em [registry/content_files.csv](registry/content_files.csv):
+
+- `total`: qualquer engine lê como está.
+- `converter`: vale nas três, com posição, ângulo ou cor convertidos.
+- `parcial`: uma parte vale; o resto é receita do gerador do Godot.
+- `godot`: só a base usa. As outras recebem o resultado pronto.
+
+## 3. Identificadores
+
+O ID é a única coisa que as três versões têm em comum em tempo de execução. A lista completa é
+[registry/ids.csv](registry/ids.csv).
+
+<!-- gerado: contagem_ids -->
+| Tipo | O que é | Quantos |
+|---|---|---|
+| `capitulo` | Capítulo da campanha | 6 |
+| `missao` | Missão | 3 |
+| `objetivo` | Objetivo de missão (missao/objetivo) | 54 |
+| `dialogo` | Diálogo | 28 |
+| `fala` | Fala com voz (nome do arquivo de áudio) | 397 |
+| `cinematica` | Cinemática | 19 |
+| `personagem` | Personagem com nome | 30 |
+| `flag` | Escolha ou fato guardado na partida | 38 |
+| `item` | Item de inventário | 8 |
+| `evidencia` | Prova de um caso | 15 |
+| `caso` | Caso do caderno | 3 |
+| `deducao` | Pergunta de um caso | 13 |
+| `operacao` | Operação da história | 2 |
+| `vigia` | Vigia da história | 1 |
+| `fuga` | Perseguição da história | 1 |
+| `chamado` | Tipo de chamado da Central | 10 |
+| `equipamento` | Equipamento de mão | 5 |
+| `veiculo` | Modelo de veículo | 11 |
+| `oficio` | Ofício de quem trabalha na rua | 13 |
+| `lugar` | Lugar no mapa | 30 |
+| `bairro` | Bairro | 6 |
+| `linha_onibus` | Linha de ônibus | 4 |
+<!-- fim -->
+
+1. **ID publicado não muda e não se reaproveita.** Saiu do jogo? A linha vira `aposentado` e continua lá.
+2. `snake_case`, minúsculas, sem acento, em português, dizendo o que é: `delegacia`, `ev_dvr`, `m02_dois_pesos`.
+3. Formatos fixos: missão `m<número>_<nome>`; diálogo `dlg_<nome>`; cena `cin_<nome>`; prova `ev_<nome>`; fala
+   `m<número>_<personagem>_<número>`.
+4. **Nunca comparar por nome exibido.** O nome muda de idioma; o ID, não.
+5. ID novo entra no arquivo de dados, e `python3 tools/studio/ucs.py gerar` o acrescenta ao registro.
+
+## 4. O pacote de conteúdo
+
+*Planejado: tarefa CP-01, à espera de aprovação. Hoje o conteúdo está em `data/` e `assets/`, e nada o empacota.*
+
+Um arquivo `ucs_conteudo_<versão>.zip`, gerado por um comando a partir de um commit, com tudo o que as outras versões
+leem:
+
+```
+manifesto.json          versão do conteúdo, commit, eixos, lista de arquivos com soma SHA-256
+ids.csv                 todos os IDs ativos e aposentados
+valores.csv             os números das mecânicas, com unidade
+historia/               missões, diálogos, cenas, provas, personagens, capítulos
+policia/                abordagem, chamados, trânsito, custódia, confronto, operações
+mundo/                  regiões, ruas, lugares, ônibus, sons do lugar, trânsito por hora
+veiculos/               mecânica e medidas
+modelos/                glTF: calibração, veículos, personagens, células do mapa (CP-02)
+audio/                  OGG, e vozes quando houver
+imagens/                PNG: adesivos, placas, letreiros
+```
+
+**Versão do conteúdo** (`maior.menor.correção`): a maior muda quando alguém que lê o pacote antigo quebraria (campo que
+saiu, ID aposentado, formato novo); a menor, quando entra conteúdo; a correção, em texto e número. Cada versão final
+declara com qual versão de conteúdo foi feita e recusa abrir uma `maior` diferente.
+
+**O pacote só vale se:** sai idêntico duas vezes do mesmo commit; todo ID citado existe; e um leitor independente, sem
+Godot, abre e confere posições e números.
+
+**O que já foi provado:** o Godot 4.8 deste projeto grava um veículo e um personagem com esqueleto de 30 ossos e pesos
+em glTF 2.0. Os **materiais não vão**: os sombreadores são da base. Vão a cor por vértice, os canais de textura e o nome
+do material, e cada engine monta o seu.
+
+## 5. Eixos, unidades e ângulos
+
+Os dados usam o sistema da base: **metros; x para leste, y para cima, z para o sul**; frente do objeto em −z; ângulo em
+graus, 0 para o norte e positivo para a esquerda (90 é oeste).
+
+| | Godot (dados) | Unity | Unreal |
+|---|---|---|---|
+| Unidade | metro | metro | centímetro |
+| Para cima | +y | +y | +z |
+| Frente | −z | +z | +x |
+| Mão | direita | esquerda | esquerda |
+| Posição `(x, y, z)` | `(x, y, z)` | `(x, y, −z)` | `(−100·z, 100·x, 100·y)` |
+| Giro `θ` em torno do eixo vertical | `θ` | `−θ` | `−θ` |
+| Cor nos JSON | sRGB, `#rrggbb` | converter para linear | converter para linear |
+| Mapa de normais | verde para cima | verde para cima | verde para baixo: inverter na importação |
+
+**Exemplo:** a Base do Grupamento Carcará (`base_patio`) está em x = −245, z = −200, com chão em y = 0.
+
+- Unity: `(−245, 0, 200)`. Unreal: `(20000, −24500, 0)`.
+
+**Modelos em glTF.** A especificação manda +y para cima, frente em +z, metros. Os modelos daqui olham para −z, então o
+exportador os gira **180° em torno do eixo vertical** antes de gravar. Com isso o importador da Unity (glTFast, que
+troca o sinal do x) entrega o modelo já olhando para +z. Na Unreal, confira com a peça abaixo e corrija o giro na
+importação.
+
+**Peça de calibração** (CP-02): um cubo de 1 m com uma seta para a frente, uma para cima e uma para a direita, cada uma
+de uma cor. É a primeira coisa que se importa em cada engine. Se ela sair torta, nada mais entra até acertar.
+
+## 6. A versão para PC: Unreal Engine
+
+**Para quê:** o visual que o pedido original descreve para PC: luz global, sombras, reflexos, cidade cheia.
+
+| Sistema da base | Caminho na Unreal |
+|---|---|
+| Dados em JSON e CSV | um módulo de importação que gera Data Assets e Data Tables com o ID como chave. Ninguém digita número à mão |
+| Mapa por células | World Partition, com a mesma grade de 128 m |
+| Prédios e mobiliário | malhas modulares com Nanite, no lugar indicado pelos dados |
+| Luz e clima | Lumen, com a mesma hora do dia e os mesmos seis climas |
+| Personagens | modelos finais com o esqueleto da engine; altura e proporção da ficha |
+| Veículos | Chaos Vehicles, ajustado até bater a tabela de comportamento |
+| Multidão | sistema próprio para volume; a rotina vem dos dados |
+| Missões e diálogos | um leitor do mesmo formato, em C++; cenas em Sequencer a partir das posições dos dados |
+| Regras policiais | C++, uma máquina de estados por sistema, com os nomes de estado da especificação |
+
+**Convenções:** `UCS` como prefixo dos módulos; uma pasta por sistema, com o nome do sistema em
+[systems.json](registry/systems.json); valores sempre lidos dos dados.
+
+**A confirmar quando o projeto for criado**, na documentação da versão adotada: formatos de som aceitos na importação
+(se OGG não servir, o pacote leva WAV), importador de glTF e orientação de saída.
+
+## 7. A versão para celular: Unity
+
+**Para quê:** Android em aparelho intermediário, com iOS em seguida.
+
+| Sistema da base | Caminho na Unity |
+|---|---|
+| Dados em JSON e CSV | importador no editor que gera ScriptableObjects com o ID como chave |
+| Mapa por células | cenas aditivas pela Addressables, na mesma grade de 128 m |
+| Renderização | URP, com o perfil Baixo da base como ponto de partida |
+| Prédios e mobiliário | malhas combinadas por célula e níveis de detalhe |
+| Personagens | modelos leves; figurantes com animação em textura |
+| Veículos | física própria ou WheelCollider, ajustada até bater a tabela |
+| Interface | toque primeiro: os botões, rótulos e regras da base, já provados em seis telas |
+| Missões e diálogos | um leitor do mesmo formato, em C# |
+
+**Limites do celular**, para decidir desde o primeiro dia: 30 quadros por segundo no aparelho mínimo, 60 no recomendado;
+sem download obrigatório depois de instalar; sessão curta, com salvamento ao perder o foco; bateria e calor medidos em
+30 minutos de jogo. Modelo e memória do aparelho mínimo ainda serão escolhidos.
+
+**iOS** (PLA-07) sai do mesmo projeto. Exige computador da Apple para gerar o pacote.
+
+## 8. Pacotes da versão Godot
+
+A base também se distribui, para testar e mostrar.
+
+| Plataforma | Estado | Como gerar |
+|---|---|---|
+| Linux | funciona | `godot --headless --path . --export-release "Linux" build/linux/UCS_RioUnderworld.x86_64` |
+| Windows 10 e 11 | gerado; aberto só no Wine | `godot --headless --path . --export-release "Windows Desktop" build/windows/UCS_RioUnderworld.exe` |
+| Android | predefinição pronta; **nenhum pacote gerado** | precisa de Android SDK, JDK e chave de assinatura |
+
+- **Nada de desenvolvimento entra no pacote:** `tools/` e `tests/` ficam fora pelo filtro; `docs/`, `Documentation/` e
+  `.claude/`, porque o Godot não os lê.
+- **JSON entra pelo filtro `*.json`.** Um JSON novo fora de `data/` iria junto sem querer: só `data/` guarda dados do
+  jogo.
+- **Versão** em um lugar só por plataforma: `project.godot` e `export_presets.cfg`. As duas mudam juntas.
+- **Renderizador:** Forward+ no computador, Mobile no Android, Compatibilidade como saída para placa antiga. Todo efeito
+  novo é conferido nos três, porque a mesma cor sai diferente.
+
+**Regras para o código da base servir a PC e celular:**
+
+1. Todo comando existe em teclado, controle e toque, com rótulo certo em cada um.
+2. Limite de quantidade (gente, carro, luz, chuva) sai do perfil de qualidade, nunca do código.
+3. Nada de caminho do Windows ou do Linux: `res://` e `user://`.
+4. Tela nova passa nas seis telas de `ui_test`.
+5. Nada depende de 60 quadros por segundo: tudo usa o tempo decorrido.
+
+## 9. O que tem de dar igual
+
+Como se confere que as três versões são o mesmo jogo. Vale para o que já foi portado.
+
+| O quê | Tolerância | Como medir |
+|---|---|---|
+| Velocidades, tempos e alcances de Ventura | 5% | pista de 100 m e cronômetro, com os [valores](registry/gameplay_values.csv) |
+| Aceleração, velocidade máxima e freada | 10% | a [tabela de veículos](GAMEPLAY_SYSTEMS.md#catálogo) |
+| Medidas do mapa | 0,1 m | posição de dez lugares sorteados do registro |
+| Missões | mesma ordem, escolhas, provas e desfechos | o mesmo roteiro de escolhas dá o mesmo estado final |
+| Regras policiais | idênticas | a lista de princípios de [Trabalho policial](GAMEPLAY_SYSTEMS.md#5-trabalho-policial) |
+| Textos | idênticos | comparação com o pacote |
+| Visual, animação e som | livre | cada versão no melhor que a plataforma dá |
+
+## 10. Mudou alguma coisa? Quem precisa saber
+
+| Mudança aqui | O que fazer |
+|---|---|
+| Texto, número ou lugar | `ucs.py gerar`; entra na próxima versão do pacote |
+| Campo novo num JSON | descrever em `content_files.csv`; é mudança **menor** |
+| Campo que sai ou muda de sentido | justificar em [TECHNICAL_DESIGN](TECHNICAL_DESIGN.md#9-decisões-registradas); é mudança **maior** |
+| Mecânica nova | primeiro a especificação, depois o código; com critérios de "deu igual" |
+| Mudança só visual do Godot | nada: não atravessa |

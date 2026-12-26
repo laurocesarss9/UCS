@@ -694,7 +694,7 @@
 			"responsavel": "ucs-gameplay",
 			"resumo": "Corrida, altinha, pesca, porrinha e fotos de cartão-postal, descritas em dados.",
 			"documentos": [
-				"Documentation/GAMEPLAY_SYSTEMS.md#11-planejado-atividades-fora-do-serviço",
+				"Documentation/GAMEPLAY_SYSTEMS.md#13-planejado-atividades-fora-do-serviço",
 				"Documentation/DEVELOPMENT_ROADMAP.md#f46d--atividades-secundárias"
 			],
 			"depende": ["jogo.movimento", "jogo.interacao", "ia.rotina"],
@@ -978,6 +978,7 @@
 			"responsavel": "ucs-architect",
 			"resumo": "Predefinição de exportação, perfil baixo, telas e toque prontos.",
 			"dados": ["export_presets.cfg"],
+			"conferir": "Gerar o APK, instalar num aparelho arm64 e jogar o Prólogo inteiro só com toque, no perfil Baixo.",
 			"documentos": ["Documentation/CROSS_PLATFORM.md#8-pacotes-da-versão-godot"],
 			"falta": "Nenhum APK foi gerado nem aberto num aparelho; a versão na predefinição ainda é a 0.3.0."
 		},
