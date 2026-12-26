@@ -82,8 +82,8 @@ abordagem.olhar,jogo.abordagem,26,m,Alcance do olhar de perto,src/police/police_
 abordagem.sem_olhar,jogo.abordagem,8,m,"Sem observar, só quem está perto e à frente",src/police/police_director.gd:NEAR_RANGE
 abordagem.arma_assusta,jogo.abordagem,11,m,Arma na mão sem motivo assusta quem está a esta distância,src/police/police_director.gd:SCARE_RANGE
 abordagem.disparos_tolerados,jogo.abordagem,2,,Disparos sem motivo até a arma ser recolhida,src/police/police_director.gd:SHOTS_ALLOWED
-base.repor,jogo.abordagem,14,m,Passar pelo pátio repõe munição e curativos,src/police/police_director.gd:BASE_RANGE
-base.oficina,jogo.abordagem,45,m,Viaturas a esta distância do pátio são consertadas,src/police/police_director.gd:WORKSHOP
+base.repor,jogo.abordagem,14,m,Passar pelo pátio do Carcará repõe munição e curativos,src/police/police_director.gd:BASE_RANGE
+base.oficina,jogo.abordagem,45,m,Viaturas a esta distância do pátio do Carcará são consertadas,src/police/police_director.gd:WORKSHOP
 abordagem.revista,jogo.abordagem,3.6,s,Tempo de uma revista,src/police/encounter.gd:SEARCH_TIME
 abordagem.algema,jogo.abordagem,3,s,Tempo para algemar,src/police/encounter.gd:CUFF_TIME
 abordagem.abandono,jogo.abordagem,17,m,Ventura se afastou: a pessoa também vai embora,src/police/encounter.gd:LEAVE_RANGE

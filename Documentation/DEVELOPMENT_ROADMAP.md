@@ -74,8 +74,8 @@ finais.
 
 - **Pedido:** "Garagens e seleção de veículos" · "Carros, motos, viaturas e veículos civis".
 - **Especificação:** [GAMEPLAY_SYSTEMS](GAMEPLAY_SYSTEMS.md#10-planejado-garagem).
-- **Não muda:** os veículos do pátio e do meio-fio continuam livres como hoje; conserto de graça na base; partida antiga
-  abre com a viatura.
+- **Não muda:** os veículos do pátio e do meio-fio continuam livres como hoje; conserto de graça no pátio do Carcará;
+  partida antiga abre com a viatura.
 
 | Parte | Quem | Arquivos novos ou tocados | Pode ir em paralelo |
 |---|---|---|---|
@@ -93,7 +93,10 @@ finais.
   certos. A garagem não a troca enquanto uma missão a usa.
 - "Reconhecer a polícia" está em vários lugares: no assalto, por exemplo, quem está armado corre de qualquer carro que
   Ventura dirija perto demais. A descaracterizada pede uma pergunta só, respondida num lugar só.
-- O plantão livre traz de volta apenas a carreira: a escolha do veículo mora em `GameState`, com ela.
+- O plantão livre traz de volta apenas a carreira: a escolha do veículo mora em `GameState`, com ela, e é uma só para as
+  duas bases.
+- Consertar e repor munição só acontece no pátio do Carcará (`BASE`, em `src/police/police_director.gd`). Quem pegar um
+  veículo na base do Porto vai esperar o mesmo dela: depende da decisão da seção 7.
 - O aviso do começo do plantão diz "A viatura está no meio-fio": passa a dizer o veículo certo.
 
 **Pronto quando:**
@@ -180,6 +183,7 @@ texto do jogo mora no código.
 |---|---|---|
 | já | levar este ambiente de trabalho para a `main` | sim: sessões novas começam por lá e só então enxergam as Skills e os agentes |
 | antes de F4.6b, parte 1 | patente que libera cada veículo novo | descaracterizada no Cabo (400 XP), picape no 3º Sargento (1.000 XP): um chamado bem resolvido dá de 20 a 40 |
+| antes de F4.6b, parte 5 | a base do Porto também conserta e repõe munição, como a do Carcará | sim: o quadro de chaves estará nas duas, e hoje quem trabalha no porto precisa atravessar o túnel |
 | antes de F4.6c | desenho da economia | o de GAMEPLAY_SYSTEMS, sem melhorias de bairro na primeira volta |
 | antes de CP-01 | repositórios separados para Unreal e Unity | sim |
 | antes de F5.2 | esqueleto dos Capítulos 2 a 4 | discutir o final de Aguiar e o destino de Caio antes de escrever |

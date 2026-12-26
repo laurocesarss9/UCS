@@ -28,10 +28,10 @@ Autoloads: `EventBus`, `Settings`, `InputConfig`, `GameState`, `WorldRegistry`, 
 Da carreira ou da história, em `src/core/game_state.gd`:
 
 ```gdscript
-var garagem: Dictionary = {}          # último veículo escolhido em cada base
-# reset():      garagem = {}
+var garagem := ""                     # último veículo escolhido no quadro de chaves; vazio: a viatura
+# reset():      garagem = ""
 # to_dict():    "garagem": garagem,
-# from_dict():  garagem = d.get("garagem", {})
+# from_dict():  garagem = str(d.get("garagem", ""))
 ```
 
 Os quatro lugares, sempre. Esquecer o `reset()` leva o estado de uma partida para a outra.

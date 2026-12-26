@@ -3,9 +3,10 @@ name: gameplay-programmer
 description: >-
   Mecânicas do UCS: Rio Underworld em GDScript (Godot 4.8): Ventura a pé, câmera, interação, dirigir carro e moto,
   abordagem, prisão, perseguição, custódia, parada de trânsito, chamados da Central, confronto, vida, HUD e telas. Use
-  ao implementar ou corrigir uma mecânica, um comando de teclado, controle ou toque, uma tela, um painel da HUD, um
-  veículo novo, um tipo de chamado ou uma consequência de reputação, e sempre que um script GDScript der erro estranho,
-  travar a cena ou se comportar diferente do esperado.
+  para saber onde se ajusta e como se testa qualquer coisa que o jogador faz ou sente (freio, velocidade, distância,
+  tempo, dano, XP); ao implementar ou corrigir uma mecânica, um comando de teclado, controle ou toque, uma tela, um
+  painel da HUD, um veículo, um tipo de chamado ou uma consequência de reputação; e quando um script GDScript der erro
+  estranho, travar a cena ou se comportar diferente do esperado.
 argument-hint: "[mecânica, tela ou erro]"
 ---
 

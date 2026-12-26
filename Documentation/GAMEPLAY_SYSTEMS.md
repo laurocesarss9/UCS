@@ -85,7 +85,7 @@ acontecer** com verbo e nome: "Conversar com Dona Rosa", "Examinar o DVR", "Assu
 - **Entrar e sair** são gestos: a pessoa anda até a porta, abre, senta. Só sai quase parado, e por um lado livre.
 - **Três câmeras:** perto, longe e de dentro.
 - **Avaria:** amassa onde bateu e baixa o estado (de 100 a 0). Com pouco estado, perde força, solta vapor e para. **Nada
-  explode.** A oficina da base conserta.
+  explode.** O pátio da base do Carcará conserta; o da base do Porto, ainda não.
 - **Sirene e luzes** abrem caminho no trânsito e fazem gente olhar.
 - **Só se dirige o que é da polícia:** as viaturas e a moto. Carro de morador não se pega.
 
@@ -195,8 +195,8 @@ Onze modelos inventados em `data/vehicles/modelos.json`. Comportamento medido na
 | Sem observar, só quem está perto e à frente | 8 m | `abordagem.sem_olhar` | `src/police/police_director.gd:NEAR_RANGE` |
 | Arma na mão sem motivo assusta quem está a esta distância | 11 m | `abordagem.arma_assusta` | `src/police/police_director.gd:SCARE_RANGE` |
 | Disparos sem motivo até a arma ser recolhida | 2 | `abordagem.disparos_tolerados` | `src/police/police_director.gd:SHOTS_ALLOWED` |
-| Passar pelo pátio repõe munição e curativos | 14 m | `base.repor` | `src/police/police_director.gd:BASE_RANGE` |
-| Viaturas a esta distância do pátio são consertadas | 45 m | `base.oficina` | `src/police/police_director.gd:WORKSHOP` |
+| Passar pelo pátio do Carcará repõe munição e curativos | 14 m | `base.repor` | `src/police/police_director.gd:BASE_RANGE` |
+| Viaturas a esta distância do pátio do Carcará são consertadas | 45 m | `base.oficina` | `src/police/police_director.gd:WORKSHOP` |
 | Tempo de uma revista | 3.6 s | `abordagem.revista` | `src/police/encounter.gd:SEARCH_TIME` |
 | Tempo para algemar | 3 s | `abordagem.algema` | `src/police/encounter.gd:CUFF_TIME` |
 | Ventura se afastou: a pessoa também vai embora | 17 m | `abordagem.abandono` | `src/police/encounter.gd:LEAVE_RANGE` |
@@ -506,16 +506,16 @@ O caminho até o destino segue as ruas e a mão para quem dirige; calçadas, bec
 e em "carros, motos, viaturas e veículos civis".
 
 **O que já existe e continua como está:** a viatura no meio-fio no começo do plantão, as viaturas e a moto do pátio que
-se podem assumir, o conserto na base. **Nada disso passa a depender de patente.**
+se podem assumir, o conserto no pátio do Carcará. **Nada disso passa a depender de patente.**
 
 **O que entra:**
 
 1. **Quadro de chaves** na parede das duas bases: um objeto de verdade, com interação.
 2. **Tela da garagem:** lista de veículos, modelo girando, ficha (velocidade, arranque, freio, lugares, leva detido, usa
    o corredor), estado e onde ele está. "Pegar as chaves" põe o veículo na vaga de saída do pátio.
-3. **Frota em dados**, em `data/vehicles/garagem.json` (novo): viatura e moto, livres desde o começo; **descaracterizada** (carro
-   comum com sirene escondida) e **picape com adesivo**, liberadas por patente.
-4. **Começo de plantão** com o último veículo escolhido.
+3. **Frota em dados**, em `data/vehicles/garagem.json` (novo): viatura e moto, livres desde o começo;
+   **descaracterizada** (carro comum com sirene escondida) e **picape com adesivo**, liberadas por patente.
+4. **Começo de plantão** com o último veículo escolhido. É uma escolha só, que vale para as duas bases.
 5. **Descaracterizada:** quem erra ou foge não a reconhece até as luzes acenderem.
 6. **Partida antiga** abre com a viatura, como sempre foi.
 

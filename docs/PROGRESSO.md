@@ -13,6 +13,7 @@ estabelecimentos.* O trabalho está no ramo `fase-4`, e o jogo se identifica com
 | F4.4 Porto Novo: o segundo pedaço do mapa, com túnel, elevado, cais, armazéns, hospital e base | **pronta** |
 | F4.5 Capítulo 1, parte 2: o desmanche do Galego | **pronta** |
 | F4.6a Motos: Ventura pilota, a rua ganha motociclistas, quem cai é socorrido | **pronta** |
+| Estúdio com IA: documentação central, registro, Skills, agentes e o UCS Director | **pronto** |
 | F4.6b Garagem e escolha de veículos | a seguir ([plano](../Documentation/DEVELOPMENT_ROADMAP.md#f46b--garagem-e-escolha-de-veículo)) |
 | F4.6c Economia e estabelecimentos | espera uma decisão |
 | F4.6d Atividades secundárias | espera uma decisão |
@@ -128,6 +129,24 @@ A primeira missão que usa a cidade inteira: começa no pátio da base, atravess
 - **Motos paradas**: 279, em 85 grupos, perto das portas mais movimentadas do comércio. Se alguém bate nelas, vão ao
   chão; depois, longe da vista, voltam para a vaga.
 
+### Estúdio com IA
+
+Não é uma funcionalidade do jogo: é o jeito de desenvolvê-lo daqui para a frente. Nenhum arquivo do jogo mudou.
+
+- **Documentação central** ([`Documentation/`](../Documentation/README.md)): dez documentos e um índice, escritos a
+  partir do que está implementado. Dizem o que o jogo é, as regras com seus números, o que falta, em que ordem e quais
+  decisões ainda são de quem dirige o projeto.
+- **Registro**: 77 sistemas com estado, dono, arquivos, testes e dependências. IDs, números das mecânicas, recursos e
+  arquivos de dados ficam em tabelas que a ferramenta refaz e confere.
+- **Oito Skills** com procedimento, padrão de qualidade, limitações e critério de conclusão próprios deste projeto, e 11
+  arquivos de referência com receitas, formatos e armadilhas já pagas.
+- **UCS Director e oito especialistas.** O Diretor sabe o que falta, planeja, distribui, confere contra o GDD e mantém o
+  roteiro. Cada especialista só escreve na própria área: uma trava recusa o resto até alguém autorizar.
+- **`ucs`** (`python3 tools/studio/ucs.py`): uma ferramenta só para planejar, achar o que já existe, saber o que uma
+  mudança pode quebrar, rodar o teste certo e passar pelos sete critérios de qualidade. Usa só o Python.
+- **Três versões**: o que atravessa para Unreal e Unity são dados, IDs, números, textos, sons e modelos. Código, não. O
+  pacote de conteúdo e o guia de migração estão no roteiro (CP-01 e CP-02).
+
 ### Desempenho
 
 Custo de scripts e física por quadro, medido com `tools/traffic_bench`, sem janela, numa CPU de 4 núcleos. O desenho
@@ -202,6 +221,9 @@ Pista de testes (`tools/vehicle_bench.tscn`), pé no fundo e freada em linha ret
 | Gerador de personagens (`characters_test`) | 2.193 verificações, 0 falhas |
 | Comércio, rotina, multidão e mapa por células (`shops_test`, `routine_test`, `crowd_test`, `streaming_test`) | 688 verificações, 0 falhas |
 | Fechar com trabalho em segundo plano (`exit_test`) | o programa encerra |
+| Ferramentas do estúdio (`tools/studio/teste_estudio.py`) | 22 testes, 0 falhas |
+| Estúdio numa cópia nova do projeto: importar, compilar, portão de qualidade, fotos, medição, robô e a bateria, pelo `ucs` | sucesso em todos |
+| Diretor e especialistas em sessões de verdade do Claude Code: planejar, distribuir, executar, conferir, e a trava de áreas | sucesso, depois dos consertos abaixo |
 | Bot: Prólogo nos três desfechos, partida da 0.1.0 continuada, as duas partes do Capítulo 1 nos três planos de cada uma e plantão com a viatura e a moto | sucesso em 12 de 12, 0 erros de engine |
 | Prévia 5 exportada para Linux: Prólogo, as duas partes do Capítulo 1 e plantão com a viatura e a moto, jogados pelo bot | sucesso nos quatro; o plantão, também com a tela desenhada |
 | Prévia 5 exportada para Windows: Prólogo, a parte 2 do Capítulo 1 e plantão com a viatura e a moto, jogados pelo bot no Wine 9.0, sem janela | sucesso nos três; a cópia de teste recebeu o mesmo ajuste da 0.1.0 que contorna uma falha do Wine, o arquivo entregue é o original |
@@ -307,11 +329,22 @@ Com as motos (só os três últimos são delas; os outros já existiam e aparece
 - Moto empurrada no descanso deslizava em pé por até nove metros; agora cai.
 - Quem descia da moto antes de ela parar de todo a deixava cair.
 
+Com o estúdio (nos ensaios com o Claude Code):
+
+- Nas sessões na nuvem, um agente não abre outro, e o Diretor ficava sem equipe. Agora ele devolve ordens de serviço
+  prontas, a conversa principal abre os especialistas e leva os relatórios de volta a ele.
+- A conversa principal respondia no lugar do Diretor, e parte dos pedidos ia direto ao código, sem abrir a Skill do
+  assunto. O `CLAUDE.md` e as descrições agora dizem isso, e cada assunto abre a sua.
+- O robô com fotos rodava sem desenhar, e a medição da multidão ignorava o perfil pedido.
+- O Diretor achou cinco contradições no plano da garagem, já corrigidas, e uma falta: só o pátio da base do Carcará
+  conserta e repõe munição. Se a base do Porto também deve fazer isso, está entre as decisões pendentes do roteiro.
+
 ### Limitações conhecidas desta etapa
 
 - Na campanha, a viatura e o parceiro só aparecem na parte 2 do Capítulo 1; o Prólogo e a parte 1 continuam a pé.
 - Uma placa ou uma copa de árvore ainda pode ficar entre a câmera e quem fala.
 - Não há garagem para escolher o veículo, e Ventura ainda não anda de ônibus.
+- Uma sessão nova do Claude Code só enxerga as Skills e os agentes no ramo `fase-4`, até ele ir para a `main`.
 - Uma vez em centenas de execuções aceleradas e sem janela, a engine fechou sozinha na sua própria mistura de áudio. Não
   se repetiu, e nunca aconteceu em velocidade normal.
 - Continua sem medição em placa de vídeo e em celular reais, sem APK gerado e sem teste em Windows de verdade.

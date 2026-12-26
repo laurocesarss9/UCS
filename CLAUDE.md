@@ -24,7 +24,13 @@ Valem sempre, para todo agente. Vieram de quem dirige o projeto.
 6. Passos pequenos. Teste cada um antes do próximo e conserte a regressão antes de avançar.
 7. Use os commits como pontos de volta.
 
+Antes de mudar um arquivo que existe: leia a parte que importa, rode `ucs impacto <arquivo>`, mude só o necessário, no
+estilo que já está lá, e não reformate o resto.
+
 ## Fluxo de uma tarefa
+
+**Antes de procurar no código, abra a Skill do assunto** (tabela em [Equipe](#equipe)), mesmo que seja só para responder
+uma pergunta. Ela diz onde olhar, o que já deu errado ali e como se prova que ficou certo.
 
 1. **Analisar.** `ucs situacao` (o que falta, o que está livre) e `ucs tarefa <ID>` (ordem de serviço com arquivos,
    donos, testes e critérios).
@@ -32,7 +38,7 @@ Valem sempre, para todo agente. Vieram de quem dirige o projeto.
 3. **Verificar o que existe.** `ucs buscar <palavras>` antes de criar qualquer coisa; `ucs impacto <arquivo>` antes de
    mexer.
 4. **Implementar**, em passos pequenos, na área certa (`ucs dono <arquivo>`).
-5. **Testar.** `ucs compilar`, depois `ucs teste <nome> _caso`, depois `ucs testes --rodar`.
+5. **Testar**, do menor para o maior, como em [Testes](#testes).
 6. **Corrigir** e voltar ao 5. Teste que falha nunca fica para depois.
 7. **Documentar** pela tabela abaixo. `ucs gerar` e `ucs conferir` sem erro.
 8. **Registrar.** `ucs portao`, commit, estado novo no roadmap e uma linha em `docs/PROGRESSO.md`.
@@ -82,6 +88,18 @@ Camadas, contratos e onde encaixar o que é novo: [Desenho técnico](Documentati
 
 **Eixos:** x leste, z sul, y para cima, em metros. A frente de tudo é −Z local. `yaw` em JSON é em graus: 0 norte,
 90 oeste, 180 sul, −90 leste.
+
+## Testes
+
+- Máquina ou cópia nova: `ucs instalar-godot` (Linux), `ucs importar` e `ucs compilar`, antes de tudo
+  ([Preparar a máquina](Documentation/TESTING_GUIDE.md#10-preparar-a-máquina)).
+- Código: `ucs compilar` → `ucs teste <nome> _caso` → `ucs testes --rodar` (as etapas ligadas ao que mudou) →
+  `ucs portao`. Antes de fechar uma etapa ou juntar ramos, `ucs bateria` inteira, cerca de meia hora.
+- Dado: `ucs teste dados`. Aparência: `ucs foto <nome>`, e abra as imagens. Rua cheia, mapa ou personagem: `ucs medir`
+  antes e depois. Missão: `ucs robo --missao=<id>` em todos os desfechos.
+- Mecânica nova nasce com teste. Conserto começa pelo teste que falha por causa do defeito.
+- Teste que falha às vezes é defeito, do jogo ou do teste. Ache qual; não afrouxe o limite para ele passar.
+- Não testou, diga. Como escrever, armadilhas e critérios: [Guia de testes](Documentation/TESTING_GUIDE.md).
 
 ## Nomes e IDs
 

@@ -111,9 +111,12 @@ def avaliar(arquivos, modo="normal"):
     if pendentes:
         fora.append((ESTABILIDADE, "falta", "etapas destes sistemas que não rodaram: " + ", ".join(pendentes)))
     if a["vizinhos"] and modo != "completo":
-        nomes = [f"{v} (usa {', '.join(d)})" for v, d in a["vizinhos"].items()]
-        fora.append((INTEGRACAO, "falta", f"{len(nomes)} sistemas usam o que mudou: " + "; ".join(nomes[:8])
-                     + ("; ..." if len(nomes) > 8 else "") + ". Antes de juntar: `ucs.py portao --completo`"))
+        por_uso = {}
+        for v, usados in a["vizinhos"].items():
+            por_uso.setdefault(", ".join(usados), []).append(v)
+        quem = "; ".join(f"quem usa {u}: " + ", ".join(vs[:8]) + (" e outros" if len(vs) > 8 else "") for u, vs in por_uso.items())
+        fora.append((INTEGRACAO, "falta", f"{len(a['vizinhos'])} sistemas usam o que mudou e não foram testados ({quem}). "
+                     "Antes de juntar: `ucs.py portao --completo`"))
     elif do_jogo:
         fora.append((INTEGRACAO, "ok", "quem usa os sistemas tocados também foi testado" if a["vizinhos"] else "nenhum outro sistema usa o que mudou"))
 

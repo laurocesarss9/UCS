@@ -17,6 +17,7 @@ import base  # noqa: E402
 import codigo  # noqa: E402
 import conferencia  # noqa: E402
 import conteudo  # noqa: E402
+import godot  # noqa: E402
 import guarda  # noqa: E402
 import registro  # noqa: E402
 
@@ -38,6 +39,11 @@ class Caminhos(unittest.TestCase):
         self.assertEqual(base.relativo("res://src/main.gd"), "src/main.gd")
         self.assertEqual(base.relativo(RAIZ + "/src/../data/items.json"), "data/items.json")
         self.assertIsNone(base.relativo("/etc/hosts"))
+
+    def test_ramo_desconhecido(self):
+        with self.assertRaises(base.Aviso) as erro:
+            base.alterados("ramo_que_nao_existe")
+        self.assertIn("ramo_que_nao_existe", str(erro.exception))
 
 
 class Cadeado(unittest.TestCase):
@@ -150,6 +156,38 @@ class Conferencia(unittest.TestCase):
     def test_codigo(self):
         self.assertIn("src/vehicles/motorcycle.gd", codigo.indice())
         self.assertEqual(codigo.indice()["src/vehicles/motorcycle.gd"].classe, "Motorcycle")
+
+
+class Jogo(unittest.TestCase):
+    """O comando que chegaria ao Godot, sem abrir o jogo."""
+
+    def setUp(self):
+        self.comando = []
+        self.antes = godot.rodar, godot.executavel, os.environ.get("DISPLAY")
+        godot.rodar = lambda comando, *_, **__: self.comando.append([str(c) for c in comando])
+        godot.executavel = lambda: "godot"
+        os.environ["DISPLAY"] = ":0"      # com monitor: sem ele, o comando passa pelo xvfb-run
+
+    def tearDown(self):
+        godot.rodar, godot.executavel, tela = self.antes
+        if tela is None:
+            os.environ.pop("DISPLAY", None)
+        else:
+            os.environ["DISPLAY"] = tela
+
+    def test_robo_so_desenha_para_fotografar(self):
+        godot.robo(["--missao=m01_boa_mare"])
+        self.assertIn("--headless", self.comando[-1])
+        godot.robo(["--planos=sim", "--capturas=build/planos"])
+        self.assertNotIn("--headless", self.comando[-1])
+        self.assertIn("--capturas=" + os.path.join(RAIZ, "build", "planos"), self.comando[-1])
+
+    def test_medir_com_perfil(self):
+        godot.medir("crowd", [], "baixo")
+        self.assertEqual(self.comando[-1][-1], "baixo")
+        for nome, perfil in (("crowd", "inexistente"), ("vehicle", "baixo"), ("inexistente", "")):
+            with self.assertRaises(base.Aviso):
+                godot.medir(nome, [], perfil)
 
 
 if __name__ == "__main__":

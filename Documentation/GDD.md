@@ -162,7 +162,7 @@ todos eles estão. `python3 tools/studio/ucs.py conferir planejamento` reprova s
 | MAP-05 | Regiões portuárias e industriais | `mundo.mapa`, `arte.construcoes` | pronto | — |
 | MAP-06 | Avenidas, túneis, viadutos e estradas | `mundo.ruas`, `mundo.regioes` | parcial | Avenidas, um túnel e um elevado prontos; faltam vias expressas e a estrada da serra. |
 | MAP-07 | Morros, vegetação tropical, florestas e mirantes | `mundo.relevo`, `mundo.regioes` | parcial | Morros e dois mirantes prontos; falta a mata em que se anda, com trilhas. |
-| MAP-08 | Delegacias, hospitais, bases, oficinas e comércio | `mundo.lojas`, `jogo.economia` | parcial | Falta a oficina que atende o jogador: hoje o conserto é só no pátio da base. |
+| MAP-08 | Delegacias, hospitais, bases, oficinas e comércio | `mundo.lojas`, `jogo.economia` | parcial | Falta a oficina que atende o jogador: hoje o conserto é só no pátio da base do Carcará. |
 | MAP-09 | Comunidades fictícias de diferentes regiões | `mundo.comunidade`, `mundo.regioes` | parcial | Só o Morro do Sabiá; faltam a comunidade da beira da baía e as da Zona Norte. |
 | MAP-10 | Identidade carioca na arquitetura, na vegetação, na sinalização e nos veículos | `arte.construcoes`, `mundo.mobiliario`, `arte.carrocerias` | pronto | — |
 | MAP-11 | Mundo conectado, sem carregamento entre bairros | `mundo.streaming`, `mundo.mapa` | pronto | — |

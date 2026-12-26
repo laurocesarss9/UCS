@@ -67,7 +67,7 @@ com o jeito certo de ampliar cada um, estão em [references/contratos.md](refere
 Todo dado novo que precisa sobreviver:
 
 - vai em `GameState` (se é da carreira ou da história) ou num provedor do `SaveSystem` (se é do mundo);
-- é lido com valor padrão que reproduz o jogo de antes: `d.get("garagem", {})`;
+- é lido com valor padrão que reproduz o jogo de antes: `d.get("garagem", "")`, em que vazio é a viatura;
 - ganha um caso em `tests/save_test.gd` que abre as partidas de `tests/saves/`.
 
 `SAVE_VERSION` só sobe se um campo antigo mudar de sentido, e isso se evita.

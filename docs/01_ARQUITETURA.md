@@ -286,7 +286,7 @@ câmera e chão que molha e seca aos poucos.
   aparências da multidão de passagem, que ficam guardados. Morador e gente de chamado são pedidos um
   pouco antes de entrar em cena (`HumanoidMesh.request`), e só as 64 malhas mais recentes ficam na memória.
 - `HumanoidRig` anima por código: parado, andar para qualquer lado, correr, agachar, cabeça que acompanha
-  um alvo, gesto de fala, 34 poses (rádio, algemado, mãos à vista, ao volante, debruçado na janela de um carro, ferido,
+  um alvo, gesto de fala, 40 poses (rádio, algemado, mãos à vista, ao volante, debruçado na janela de um carro, ferido,
   enfaixando) e as camadas de quem está armado. `reach` leva a mão a um ponto exato: volante, maçaneta, peitoril. Só
   as poses em uso entram na conta de cada quadro. Usa a mesma API de ossos de um modelo importado, então trocar por
   arte final não muda o controle.
@@ -329,12 +329,12 @@ Crowd (tique de 0,5 s; lotação = perfil de qualidade × hora × clima)
 ```
 
 - `PedGraph`: calçadas em volta das quadras, faixas de pedestre, calçadão e os becos e escadarias da
-  comunidade num `AStar3D` (cerca de 6,6 mil nós, todos ligados). Becos vizinhos do morro sem casa no
+  comunidade num `AStar3D` (cerca de 9,2 mil nós, todos ligados). Becos vizinhos do morro sem casa no
   meio ganham passagens laterais, e cada nó do morro guarda a distância pela rede até o asfalto para
   estimar viagens sem rodar o A*. Portas, bancos e pontos de ônibus entram como nós de entrada.
-- `Citizens`: cerca de 1.080 pessoas. São 172 funcionários das lojas (em turnos), os donos das
-  8 biroscas e 900 moradores com perfil: trabalhador, estudante, aposentado, em casa, ambulante e
-  noturno. A agenda cobre 24 h em trechos *parado no lugar* e *a caminho*. As distâncias são medidas
+- `Citizens`: cerca de 1.490 pessoas. São 212 funcionários das lojas (em turnos), os donos das
+  8 biroscas, 73 pessoas com posto de trabalho na rua (`oficios.json`) e 1.200 moradores com perfil:
+  trabalhador, estudante, aposentado, em casa, ambulante e noturno. A agenda cobre 24 h em trechos *parado no lugar* e *a caminho*. As distâncias são medidas
   a pé pela rede, não em linha reta. A agenda inclui padaria antes do trabalho, almoço no botequim,
   praça, praia, ônibus para outro bairro e bar à noite.
   Os lugares têm lotação e reserva, então duas pessoas nunca ocupam a mesma cadeira na mesma hora.
