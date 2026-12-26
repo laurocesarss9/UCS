@@ -382,7 +382,7 @@ project.godot          configuração do projeto (autoloads, renderização, fí
 export_presets.cfg     exportação para Windows, Linux e Android
 assets/                fontes (Barlow, OFL) e áudio gerado
 data/                  conteúdo em JSON: mapa, missões, diálogos, cinemáticas, polícia, personagens, itens
-Documentation/         o jogo em dez documentos: GDD, mecânicas, mundo, história, mapa, roteiro, testes e outros
+Documentation/         o jogo em documentos: GDD, mecânicas, mundo, história, mapa, roteiro, testes, ferramentas e outros
 docs/                  referência da versão Godot: análise técnica, arquitetura, mapa, história e progresso
 scenes/                cena principal
 shaders/               céu, água, terreno, fachadas, vegetação, personagens, veículos, luzes

@@ -1,0 +1,388 @@
+id,categoria,nome,descricao,origem,fonte,licenca,formato,depende,engines,estado,medida,triangulos
+fachada_moderna,texturas,Fachada residencial moderna,"Quatro vãos por quatro andares, com sacadas e ar-condicionado.",codigo,shaders/facade.gdshader,projeto,png,,godot unreal unity,final,,
+fachada_loja,texturas,Térreo comercial,"Três vitrines de rua, uma delas fechada.",codigo,shaders/facade.gdshader,projeto,png,,godot unreal unity,final,,
+fachada_colonial,texturas,Fachada eclética,"Janelas em arco, venezianas e pilastras.",codigo,shaders/facade.gdshader,projeto,png,,godot unreal unity,final,,
+fachada_colonial_terreo,texturas,Térreo eclético,Portas altas em arco.,codigo,shaders/facade.gdshader,projeto,png,,godot unreal unity,final,,
+fachada_colonial_loja,texturas,Térreo eclético com loja,Portas em arco com vitrine.,codigo,shaders/facade.gdshader,projeto,png,,godot unreal unity,final,,
+fachada_vidro,texturas,Pele de vidro,Fachada de torre comercial.,codigo,shaders/facade.gdshader,projeto,png,,godot unreal unity,final,,
+fachada_tijolo_aparente,texturas,Tijolo aparente com janelas,"Parede de casa de comunidade, sem reboco.",codigo,shaders/facade.gdshader,projeto,png,,godot unreal unity,final,,
+fachada_reboco,texturas,Reboco pintado com janelas,"Parede pintada, com o tijolo aparecendo onde o reboco caiu.",codigo,shaders/facade.gdshader,projeto,png,,godot unreal unity,final,,
+fachada_bloco,texturas,Bloco de concreto com janelas,Parede de bloco sem reboco.,codigo,shaders/facade.gdshader,projeto,png,,godot unreal unity,final,,
+fachada_institucional,texturas,Fachada institucional,Janelas em fita.,codigo,shaders/facade.gdshader,projeto,png,,godot unreal unity,final,,
+laje,texturas,Laje de concreto,Cobertura plana manchada.,codigo,shaders/facade.gdshader,projeto,png,,godot unreal unity,final,,
+telhado_ceramico,texturas,Telhado cerâmico,Fileiras de telha.,codigo,shaders/facade.gdshader,projeto,png,,godot unreal unity,final,,
+parede_lisa,texturas,Parede lisa,"Reboco liso, com escorridos.",codigo,shaders/facade.gdshader,projeto,png,,godot unreal unity,final,,
+parede_interna,texturas,Parede interna,"Parede de dentro, limpa.",codigo,shaders/facade.gdshader,projeto,png,,godot unreal unity,final,,
+tijolo,texturas,Tijolo à vista,"Tijolo miúdo, para multiplicar pela cor do prédio.",codigo,shaders/facade.gdshader,projeto,png,,godot unreal unity,final,,
+piso_asfalto,texturas,Asfalto,"Asfalto gasto, com brita.",codigo,shaders/ground.gdshader,projeto,png,,godot unreal unity,final,,
+piso_pedra_portuguesa,texturas,Pedra portuguesa,Calçada clara com losangos escuros.,codigo,shaders/ground.gdshader,projeto,png,,godot unreal unity,final,,
+piso_calcadao_ondas,texturas,Calçadão em ondas,Mosaico preto e branco da orla.,codigo,shaders/ground.gdshader,projeto,png,,godot unreal unity,final,,
+piso_cimentado,texturas,Cimentado,Piso de viela e quintal.,codigo,shaders/ground.gdshader,projeto,png,,godot unreal unity,final,,
+piso_granito,texturas,Granito,Placas de granito de praça.,codigo,shaders/ground.gdshader,projeto,png,,godot unreal unity,final,,
+piso_pintura,texturas,Pintura de solo,"Tinta gasta, para multiplicar pela cor da faixa.",codigo,shaders/ground.gdshader,projeto,png,,godot unreal unity,final,,
+piso_grama,texturas,Grama,Grama de praça.,codigo,shaders/ground.gdshader,projeto,png,,godot unreal unity,final,,
+piso_meio_fio,texturas,Meio-fio,Granito de guia.,codigo,shaders/ground.gdshader,projeto,png,,godot unreal unity,final,,
+piso_terra,texturas,Terra batida,Chão de terra.,codigo,shaders/ground.gdshader,projeto,png,,godot unreal unity,final,,
+piso_lajota,texturas,Lajota,Cerâmica lisa de interior.,codigo,shaders/ground.gdshader,projeto,png,,godot unreal unity,final,,
+piso_lajota_xadrez,texturas,Lajota xadrez,Cerâmica miúda de dois tons.,codigo,shaders/ground.gdshader,projeto,png,,godot unreal unity,final,,
+piso_cimento_queimado,texturas,Cimento queimado,Piso de casa.,codigo,shaders/ground.gdshader,projeto,png,,godot unreal unity,final,,
+piso_patio,texturas,Pátio industrial,Placas de concreto com terra e óleo.,codigo,shaders/ground.gdshader,projeto,png,,godot unreal unity,final,,
+adesivo_viatura,texturas,Adesivo da viatura,"Faixas, brasão e número da viatura do Carcará.",autoral,assets/vehicles/adesivo_viatura.png,projeto,png,,godot unreal unity,final,,
+adesivo_moto_policia,texturas,Adesivo da moto do Carcará,Faixas e número da moto.,autoral,assets/vehicles/adesivo_moto_policia.png,projeto,png,,godot unreal unity,final,,
+adesivo_ambulancia,texturas,Adesivo do resgate,Faixas e cruz da ambulância.,autoral,assets/vehicles/adesivo_ambulancia.png,projeto,png,,godot unreal unity,final,,
+adesivo_taxi,texturas,Adesivo do táxi,Faixa azul e número do táxi.,autoral,assets/vehicles/adesivo_taxi.png,projeto,png,,godot unreal unity,final,,
+adesivo_onibus,texturas,Adesivo do ônibus,Pintura e nome da empresa de ônibus.,autoral,assets/vehicles/adesivo_onibus.png,projeto,png,,godot unreal unity,final,,
+placas,texturas,Folha de placas,"Placas de carro e de moto, uma por quadro.",autoral,assets/vehicles/placas.png,projeto,png,,godot unreal unity,final,,
+letreiros,texturas,Folha de letreiros,Letreiros e tabelas das linhas de ônibus.,autoral,assets/vehicles/letreiros.png,projeto,png,,godot unreal unity,final,,
+veiculo_pintura,materiais,Pintura de veículo,"Lataria que recebe a cor da frota, com verniz.",codigo,shaders/vehicle_surface.gdshaderinc,projeto,json,,godot unreal unity,final,,
+veiculo_opaco,materiais,Partes opacas do veículo,"Borracha, plástico, tecido, cromado e metal, pela paleta.",codigo,shaders/vehicle_surface.gdshaderinc,projeto,json,,godot unreal unity,final,,
+veiculo_adesivo,materiais,Pintura com adesivo,Lataria com o adesivo do modelo por cima.,codigo,shaders/vehicle_surface.gdshaderinc,projeto,json,texturas/adesivo_viatura texturas/adesivo_moto_policia texturas/adesivo_ambulancia texturas/adesivo_taxi texturas/adesivo_onibus,godot unreal unity,final,,
+veiculo_vidro,materiais,Vidro de veículo,"Vidro escurecido, transparente.",codigo,shaders/vehicle_surface.gdshaderinc,projeto,json,,godot unreal unity,final,,
+veiculo_luzes,materiais,Luzes do veículo,"Lentes de farol, lanterna e sirene. A segunda coordenada diz o canal que acende.",codigo,shaders/vehicle_surface.gdshaderinc,projeto,json,,godot unreal unity,final,,
+veiculo_placa,materiais,Placa,Quadro da folha de placas.,codigo,shaders/vehicle_surface.gdshaderinc,projeto,json,texturas/placas,godot unreal unity,final,,
+veiculo_letreiro,materiais,Letreiro do ônibus,"Linha da folha de letreiros, aceso.",codigo,shaders/vehicle_surface.gdshaderinc,projeto,json,texturas/letreiros,godot unreal unity,final,,
+cenario_opaco,materiais,Objetos do cenário,"Pedra, plástico, tinta, metal e vidro opaco, pela paleta.",codigo,shaders/prop.gdshader,projeto,json,,godot unreal unity,final,,
+cenario_luz,materiais,Lâmpadas do cenário,O que acende: a segunda coordenada leva a energia da noite e a do dia.,codigo,shaders/prop.gdshader,projeto,json,,godot unreal unity,final,,
+cenario_folha,materiais,Vegetação,"Folha e tronco, com dois lados. A segunda coordenada leva o balanço do vento.",codigo,shaders/foliage.gdshader,projeto,json,,godot unreal unity,final,,
+pele,materiais,Pele,Tom na cor do vértice.,codigo,shaders/character.gdshader,projeto,json,,godot unreal unity,final,,
+tecido,materiais,Tecido,"Roupa, na cor do vértice.",codigo,shaders/character.gdshader,projeto,json,,godot unreal unity,final,,
+camuflado,materiais,Camuflado,"Farda do Carcará. As duas coordenadas dão a posição no corpo, para o desenho.",codigo,shaders/character.gdshader,projeto,json,,godot unreal unity,final,,
+couro,materiais,Couro e borracha,"Bota, cinto e coldre.",codigo,shaders/character.gdshader,projeto,json,,godot unreal unity,final,,
+cabelo,materiais,Cabelo,Cabelo e barba.,codigo,shaders/character.gdshader,projeto,json,,godot unreal unity,final,,
+olhos,materiais,Olhos,"Globo ocular, liso.",codigo,shaders/character.gdshader,projeto,json,,godot unreal unity,final,,
+fachada_moderna,materiais,Fachada residencial moderna,"Material de parede, com cor do vértice, máscara de tinta e acabamento.",codigo,tools/export/surface_table.gd,projeto,json,texturas/fachada_moderna,godot unreal unity,final,,
+fachada_loja,materiais,Térreo comercial,"Material de parede, com cor do vértice, máscara de tinta e acabamento.",codigo,tools/export/surface_table.gd,projeto,json,texturas/fachada_loja,godot unreal unity,final,,
+fachada_colonial,materiais,Fachada eclética,"Material de parede, com cor do vértice, máscara de tinta e acabamento.",codigo,tools/export/surface_table.gd,projeto,json,texturas/fachada_colonial,godot unreal unity,final,,
+fachada_colonial_terreo,materiais,Térreo eclético,"Material de parede, com cor do vértice, máscara de tinta e acabamento.",codigo,tools/export/surface_table.gd,projeto,json,texturas/fachada_colonial_terreo,godot unreal unity,final,,
+fachada_colonial_loja,materiais,Térreo eclético com loja,"Material de parede, com cor do vértice, máscara de tinta e acabamento.",codigo,tools/export/surface_table.gd,projeto,json,texturas/fachada_colonial_loja,godot unreal unity,final,,
+fachada_vidro,materiais,Pele de vidro,"Material de parede, com cor do vértice, máscara de tinta e acabamento.",codigo,tools/export/surface_table.gd,projeto,json,texturas/fachada_vidro,godot unreal unity,final,,
+fachada_tijolo_aparente,materiais,Tijolo aparente com janelas,"Material de parede, com cor do vértice, máscara de tinta e acabamento.",codigo,tools/export/surface_table.gd,projeto,json,texturas/fachada_tijolo_aparente,godot unreal unity,final,,
+fachada_reboco,materiais,Reboco pintado com janelas,"Material de parede, com cor do vértice, máscara de tinta e acabamento.",codigo,tools/export/surface_table.gd,projeto,json,texturas/fachada_reboco,godot unreal unity,final,,
+fachada_bloco,materiais,Bloco de concreto com janelas,"Material de parede, com cor do vértice, máscara de tinta e acabamento.",codigo,tools/export/surface_table.gd,projeto,json,texturas/fachada_bloco,godot unreal unity,final,,
+fachada_institucional,materiais,Fachada institucional,"Material de parede, com cor do vértice, máscara de tinta e acabamento.",codigo,tools/export/surface_table.gd,projeto,json,texturas/fachada_institucional,godot unreal unity,final,,
+laje,materiais,Laje de concreto,"Material de parede, com cor do vértice, máscara de tinta e acabamento.",codigo,tools/export/surface_table.gd,projeto,json,texturas/laje,godot unreal unity,final,,
+telhado_ceramico,materiais,Telhado cerâmico,"Material de parede, com cor do vértice, máscara de tinta e acabamento.",codigo,tools/export/surface_table.gd,projeto,json,texturas/telhado_ceramico,godot unreal unity,final,,
+parede_lisa,materiais,Parede lisa,"Material de parede, com cor do vértice, máscara de tinta e acabamento.",codigo,tools/export/surface_table.gd,projeto,json,texturas/parede_lisa,godot unreal unity,final,,
+parede_interna,materiais,Parede interna,"Material de parede, com cor do vértice, máscara de tinta e acabamento.",codigo,tools/export/surface_table.gd,projeto,json,texturas/parede_interna,godot unreal unity,final,,
+tijolo,materiais,Tijolo à vista,"Material de parede, com cor do vértice, máscara de tinta e acabamento.",codigo,tools/export/surface_table.gd,projeto,json,texturas/tijolo,godot unreal unity,final,,
+piso_asfalto,materiais,Asfalto,"Material de piso, com cor do vértice, máscara de tinta e acabamento.",codigo,tools/export/surface_table.gd,projeto,json,texturas/piso_asfalto,godot unreal unity,final,,
+piso_pedra_portuguesa,materiais,Pedra portuguesa,"Material de piso, com cor do vértice, máscara de tinta e acabamento.",codigo,tools/export/surface_table.gd,projeto,json,texturas/piso_pedra_portuguesa,godot unreal unity,final,,
+piso_calcadao_ondas,materiais,Calçadão em ondas,"Material de piso, com cor do vértice, máscara de tinta e acabamento.",codigo,tools/export/surface_table.gd,projeto,json,texturas/piso_calcadao_ondas,godot unreal unity,final,,
+piso_cimentado,materiais,Cimentado,"Material de piso, com cor do vértice, máscara de tinta e acabamento.",codigo,tools/export/surface_table.gd,projeto,json,texturas/piso_cimentado,godot unreal unity,final,,
+piso_granito,materiais,Granito,"Material de piso, com cor do vértice, máscara de tinta e acabamento.",codigo,tools/export/surface_table.gd,projeto,json,texturas/piso_granito,godot unreal unity,final,,
+piso_pintura,materiais,Pintura de solo,"Material de piso, com cor do vértice, máscara de tinta e acabamento.",codigo,tools/export/surface_table.gd,projeto,json,texturas/piso_pintura,godot unreal unity,final,,
+piso_grama,materiais,Grama,"Material de piso, com cor do vértice, máscara de tinta e acabamento.",codigo,tools/export/surface_table.gd,projeto,json,texturas/piso_grama,godot unreal unity,final,,
+piso_meio_fio,materiais,Meio-fio,"Material de piso, com cor do vértice, máscara de tinta e acabamento.",codigo,tools/export/surface_table.gd,projeto,json,texturas/piso_meio_fio,godot unreal unity,final,,
+piso_terra,materiais,Terra batida,"Material de piso, com cor do vértice, máscara de tinta e acabamento.",codigo,tools/export/surface_table.gd,projeto,json,texturas/piso_terra,godot unreal unity,final,,
+piso_lajota,materiais,Lajota,"Material de piso, com cor do vértice, máscara de tinta e acabamento.",codigo,tools/export/surface_table.gd,projeto,json,texturas/piso_lajota,godot unreal unity,final,,
+piso_lajota_xadrez,materiais,Lajota xadrez,"Material de piso, com cor do vértice, máscara de tinta e acabamento.",codigo,tools/export/surface_table.gd,projeto,json,texturas/piso_lajota_xadrez,godot unreal unity,final,,
+piso_cimento_queimado,materiais,Cimento queimado,"Material de piso, com cor do vértice, máscara de tinta e acabamento.",codigo,tools/export/surface_table.gd,projeto,json,texturas/piso_cimento_queimado,godot unreal unity,final,,
+piso_patio,materiais,Pátio industrial,"Material de piso, com cor do vértice, máscara de tinta e acabamento.",codigo,tools/export/surface_table.gd,projeto,json,texturas/piso_patio,godot unreal unity,final,,
+viatura,veiculos,Cerrado 4x4,"Viatura do Grupamento Carcará, 4x4, com adesivo próprio e barra de luzes.",codigo,data/vehicles/modelos.json,projeto,glb,materiais/veiculo_adesivo materiais/veiculo_luzes materiais/veiculo_opaco materiais/veiculo_placa materiais/veiculo_vidro texturas/adesivo_viatura,godot unreal unity,final,2.11 x 2.08 x 4.59 m,27780 11986 2100 600
+hatch,veiculos,Tiê 1.0,Carro popular de cinco portas. Aceita qualquer cor da frota.,codigo,data/vehicles/modelos.json,projeto,glb,materiais/veiculo_luzes materiais/veiculo_opaco materiais/veiculo_pintura materiais/veiculo_placa materiais/veiculo_vidro,godot unreal unity,final,1.89 x 1.85 x 3.95 m,22486 9830 2322 556
+sedan,veiculos,Marola 1.6,Sedã médio. Aceita qualquer cor da frota.,codigo,data/vehicles/modelos.json,projeto,glb,materiais/veiculo_luzes materiais/veiculo_opaco materiais/veiculo_pintura materiais/veiculo_placa materiais/veiculo_vidro,godot unreal unity,final,1.95 x 1.85 x 4.42 m,22276 9428 1950 522
+taxi,veiculos,Marola Táxi,Sedã amarelo com faixa azul e luminoso no teto.,codigo,data/vehicles/modelos.json,projeto,glb,materiais/veiculo_adesivo materiais/veiculo_luzes materiais/veiculo_opaco materiais/veiculo_placa materiais/veiculo_vidro texturas/adesivo_taxi,godot unreal unity,final,1.95 x 1.85 x 4.42 m,23268 9956 2274 534
+van,veiculos,Carreto Furgão,"Furgão de entrega, com a parte de trás fechada.",codigo,data/vehicles/modelos.json,projeto,glb,materiais/veiculo_luzes materiais/veiculo_opaco materiais/veiculo_pintura materiais/veiculo_placa materiais/veiculo_vidro,godot unreal unity,final,2.31 x 2.34 x 4.98 m,20852 9014 2372 536
+ambulancia,veiculos,Carreto Resgate,"Furgão alto do resgate, com adesivo e barra de luzes.",codigo,data/vehicles/modelos.json,projeto,glb,materiais/veiculo_adesivo materiais/veiculo_luzes materiais/veiculo_opaco materiais/veiculo_placa materiais/veiculo_vidro texturas/adesivo_ambulancia,godot unreal unity,final,2.31 x 2.36 x 5.53 m,23520 10030 2420 560
+picape,veiculos,Boiadeiro CD,Picape de cabine dupla com caçamba aberta.,codigo,data/vehicles/modelos.json,projeto,glb,materiais/veiculo_luzes materiais/veiculo_opaco materiais/veiculo_pintura materiais/veiculo_placa materiais/veiculo_vidro,godot unreal unity,final,2.14 x 2.1 x 5.06 m,21444 9072 2052 568
+suv,veiculos,Jandaia 1.6,"Utilitário de cidade, com rack no teto.",codigo,data/vehicles/modelos.json,projeto,glb,materiais/veiculo_luzes materiais/veiculo_opaco materiais/veiculo_pintura materiais/veiculo_placa materiais/veiculo_vidro,godot unreal unity,final,2.02 x 1.99 x 4.29 m,24852 10884 2060 576
+onibus,veiculos,Três Morros 1722,"Ônibus urbano com salão, bancos, portas e letreiro de linha.",codigo,data/vehicles/modelos.json,projeto,glb,materiais/veiculo_adesivo materiais/veiculo_letreiro materiais/veiculo_luzes materiais/veiculo_opaco materiais/veiculo_placa materiais/veiculo_vidro texturas/adesivo_onibus,godot unreal unity,final,2.99 x 3.27 x 11.68 m,31250 15138 4174 596
+moto_policia,veiculos,Siriema 300,"Moto do Grupamento Carcará, com baú, mastro de luz e adesivo.",codigo,data/vehicles/modelos.json,projeto,glb,materiais/veiculo_adesivo materiais/veiculo_luzes materiais/veiculo_opaco materiais/veiculo_placa materiais/veiculo_vidro texturas/adesivo_moto_policia,godot unreal unity,final,0.9 x 1.56 x 2.15 m,23754 8978 1966 672
+moto,veiculos,Maritaca 160,"Moto de rua, 160 cilindradas. Aceita qualquer cor da frota.",codigo,data/vehicles/modelos.json,projeto,glb,materiais/veiculo_luzes materiais/veiculo_opaco materiais/veiculo_pintura materiais/veiculo_placa,godot unreal unity,final,0.78 x 1.26 x 1.93 m,19704 7378 1670 484
+ventura,personagens,Soldado Davi Ventura,Protagonista — recém-chegado ao Grupamento Tático Carcará.,codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.79 x 1.86 x 0.4 m,24486 6710
+pacheco,personagens,Sargento Edson Pacheco,"Veterano, parceiro e mentor informal.",codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.79 x 1.86 x 0.35 m,21662 5494
+duarte,personagens,Major Helena Duarte,Comandante do Grupamento Carcará.,codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.79 x 1.85 x 0.32 m,21390 5410
+rosa,personagens,Rosa Albuquerque,Dona da loja Conecta Cell.,codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.79 x 1.85 x 0.32 m,22824 5576
+nonato,personagens,Raimundo Nonato da Silva,Jornaleiro da Rua das Amendoeiras há 38 anos.,codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.79 x 1.87 x 0.3 m,24838 6326
+conceicao,personagens,Maria da Conceição Rocha,"Presidente da Associação de Moradores do Morro do Sabiá, professora aposentada.",codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.79 x 1.89 x 0.32 m,23186 6038
+diego,personagens,Diego Santos,"19 anos, ex-aluno do Projeto Sabiá Social.",codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.79 x 1.87 x 0.33 m,28030 6522
+bira,personagens,Ubirajara Monteiro,"Encarregado do pátio Boa Maré, pai da Lívia.",codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.79 x 1.86 x 0.33 m,25644 5672
+nando,personagens,Fernando Paiva,Segurança do pátio Boa Maré.,codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.79 x 1.85 x 0.32 m,22036 5152
+tito,personagens,"Cristiano Lemos, o Tito",Segurança do pátio Boa Maré.,codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.79 x 1.84 x 0.32 m,19648 4794
+leo,personagens,Leonardo Pires,"Olheiro do pátio Boa Maré, 23 anos.",codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.79 x 1.87 x 0.31 m,22188 5152
+wesley,personagens,Wesley Andrade,"Desmonta aparelhos por diária, estuda técnico à noite, 24 anos.",codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.79 x 1.86 x 0.3 m,22504 5584
+jo,personagens,Joana Batista,"Desmonta aparelhos por diária, mãe de três.",codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.79 x 1.85 x 0.32 m,22392 5144
+cida,personagens,Aparecida Moreira,Vende café na esquina da Boa Maré há onze anos.,codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.79 x 1.85 x 0.4 m,22164 5364
+telma,personagens,Escrivã Telma Barreto,"Escrivã da Delegacia Distrital, dezenove anos de balcão.",codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.79 x 1.87 x 0.32 m,22812 5584
+cassio,personagens,Inspetor Cássio Medeiros,"Inspetor da Delegacia Distrital, cuida da custódia.",codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.79 x 1.84 x 0.32 m,22892 5262
+rute,personagens,Enfermeira Rute Sampaio,Chefe da emergência do Hospital Municipal do Porto.,codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.79 x 1.86 x 0.32 m,22908 5584
+everaldo,personagens,Técnico Everaldo Pires,Técnico de enfermagem da UPA Princesa.,codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.79 x 1.87 x 0.31 m,25724 5672
+prates,personagens,Cabo Ivone Prates,De plantão na Base Avançada do Porto.,codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.79 x 1.85 x 0.32 m,21208 5260
+aguiar,personagens,Subtenente Osvaldo Aguiar,"Guarda do Depósito de Bens Apreendidos do Carcará, compadre do Pacheco, 54 anos.",codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.79 x 1.86 x 0.31 m,21608 5676
+galego,personagens,"Baltasar Nogueira, o Galego","Dono do ferro-velho do Porto Novo, 61 anos.",codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.79 x 1.86 x 0.32 m,25956 6156
+marlene,personagens,Marlene Couto,"Vende pastel na Feira do Elevado, mãe do Cauê, 47 anos.",codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.79 x 1.89 x 0.33 m,23786 6634
+caue,personagens,Cauê Couto,"Aprendiz no ferro-velho há dois meses, 19 anos.",codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.79 x 1.87 x 0.31 m,22096 5152
+nilo,personagens,Nilo Fontes,"Encarregado do ferro-velho, opera a prensa, 48 anos.",codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.79 x 1.86 x 0.33 m,22308 5204
+celio,personagens,Célio Barros,"Segurança do ferro-velho, 41 anos.",codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.79 x 1.85 x 0.33 m,25632 5672
+italo,personagens,Ítalo Reis,"Segurança do ferro-velho, 26 anos.",codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.79 x 1.86 x 0.31 m,22152 5152
+dirceu,personagens,Dirceu Alves,"Porteiro do ferro-velho, 58 anos.",codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.79 x 1.86 x 0.31 m,25440 6460
+figurante_01,personagens,Figurante 1,"Pessoa da multidão, sorteada pelo mesmo gerador das calçadas do jogo.",codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.73 x 1.85 x 0.32 m,5208
+figurante_02,personagens,Figurante 2,"Pessoa da multidão, sorteada pelo mesmo gerador das calçadas do jogo.",codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.73 x 1.83 x 0.42 m,5374
+figurante_03,personagens,Figurante 3,"Pessoa da multidão, sorteada pelo mesmo gerador das calçadas do jogo.",codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.73 x 1.83 x 0.31 m,5354
+figurante_04,personagens,Figurante 4,"Pessoa da multidão, sorteada pelo mesmo gerador das calçadas do jogo.",codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.73 x 1.84 x 0.32 m,6940
+figurante_05,personagens,Figurante 5,"Pessoa da multidão, sorteada pelo mesmo gerador das calçadas do jogo.",codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.73 x 1.83 x 0.31 m,5158
+figurante_06,personagens,Figurante 6,"Pessoa da multidão, sorteada pelo mesmo gerador das calçadas do jogo.",codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.73 x 1.82 x 0.31 m,4754
+figurante_07,personagens,Figurante 7,"Pessoa da multidão, sorteada pelo mesmo gerador das calçadas do jogo.",codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.73 x 1.83 x 0.32 m,5642
+figurante_08,personagens,Figurante 8,"Pessoa da multidão, sorteada pelo mesmo gerador das calçadas do jogo.",codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.73 x 1.85 x 0.32 m,5154
+figurante_09,personagens,Figurante 9,"Pessoa da multidão, sorteada pelo mesmo gerador das calçadas do jogo.",codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.73 x 1.83 x 0.32 m,5754
+figurante_10,personagens,Figurante 10,"Pessoa da multidão, sorteada pelo mesmo gerador das calçadas do jogo.",codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.73 x 1.85 x 0.31 m,5128
+figurante_11,personagens,Figurante 11,"Pessoa da multidão, sorteada pelo mesmo gerador das calçadas do jogo.",codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.73 x 1.83 x 0.33 m,5420
+figurante_12,personagens,Figurante 12,"Pessoa da multidão, sorteada pelo mesmo gerador das calçadas do jogo.",codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.73 x 1.84 x 0.3 m,6412
+manequim,personagens,Manequim,"Corpo neutro para testar animação e escala: 1,75 m, sem rosto detalhado.",codigo,src/characters/humanoid_mesh.gd,projeto,glb,materiais/cabelo materiais/camuflado materiais/couro materiais/olhos materiais/pele materiais/tecido,godot unreal unity,final,1.73 x 1.82 x 0.3 m,4742
+parado,animacoes,Parado,Respira e muda o peso de perna.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+andar,animacoes,Andar,"Passo de passeio, 1,4 m/s.",codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,0.967 s,
+andar_rapido,animacoes,Andar depressa,"Passo apertado, 2,2 m/s.",codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,0.633 s,
+correr,animacoes,Correr,"Trote, 4,2 m/s.",codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,0.533 s,
+correr_forte,animacoes,Correr forte,"Arrancada, 6,2 m/s.",codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,0.467 s,
+andar_costas,animacoes,Andar de costas,"Recua olhando para a frente, 1,4 m/s.",codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,0.967 s,
+andar_direita,animacoes,Andar para a direita,"Passo lateral, 1,4 m/s.",codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,0.967 s,
+andar_esquerda,animacoes,Andar para a esquerda,"Passo lateral, 1,4 m/s.",codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,0.967 s,
+agachado,animacoes,Agachado,Parado e abaixado.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+andar_agachado,animacoes,Andar agachado,"Abaixado, 1,2 m/s.",codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,1.133 s,
+no_ar,animacoes,No ar,"Corpo solto, durante um salto ou uma queda.",codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,1.0 s,
+bracos_cruzados,animacoes,Braços cruzados,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+no_telefone,animacoes,Falando ao telefone,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+maos_ao_alto,animacoes,Mãos ao alto,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+algemado,animacoes,Algemado,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+resiste,animacoes,Tenta se soltar,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+conversa,animacoes,Conversando,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+aponta,animacoes,Apontando com o braço,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+no_radio,animacoes,Falando no rádio,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+guarda_chuva,animacoes,Segurando guarda-chuva,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+sinal_de_parada,animacoes,"Mão aberta à frente, pedindo parada",Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+maos_na_cabeca,animacoes,Mãos na cabeça,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+palmas_abertas,animacoes,"Palmas abertas, acalmando",Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+filmando,animacoes,Filmando com o celular,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+revista,animacoes,Fazendo uma revista,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+pondo_algema,animacoes,Pondo a algema,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+espiando,animacoes,Espiando por uma quina,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+agarra,animacoes,Segurando alguém pelo braço,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+curativo,animacoes,Fazendo um curativo,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+carrega,animacoes,Carregando uma caixa,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+entrega,animacoes,Estendendo uma caixa,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+na_janela,animacoes,"Curvado, falando pela janela de um carro",Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+trabalha,animacoes,Trabalhando numa bancada,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+olha_o_relogio,animacoes,Olhando o relógio de pulso,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+abraco,animacoes,Abraçando,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+sentado,animacoes,Sentado num banco,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+sentado_no_chao,animacoes,Sentado no chão,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+ajoelhado,animacoes,Ajoelhado,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+socorre,animacoes,"Ajoelhado, socorrendo alguém",Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+danca,animacoes,Dançando,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.8 s,
+cansado,animacoes,"Curvado, recuperando o fôlego",Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+encolhido,animacoes,"Encolhido, protegendo a cabeça",Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+ferido,animacoes,"Ferido, caído",Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+sentado_algemado,animacoes,Sentado e algemado,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+atordoado,animacoes,Atordoado,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+ao_volante,animacoes,Dirigindo um carro,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+de_carona,animacoes,Passageiro de carro,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+detido_no_banco,animacoes,Detido no banco de trás,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+na_moto,animacoes,Pilotando uma moto,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+levanta_peso,animacoes,"Agachado, erguendo um peso",Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+rola,animacoes,Rolando no chão depois de uma queda,Pose com movimento leve de respiração.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,3.7 s,
+armado,animacoes,Arma baixa,"Em pé, com a arma apontada para o chão.",codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,2.0 s,
+mirando,animacoes,Mirando com as duas mãos,"Pose de mira, para combinar com qualquer passo.",codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,2.0 s,
+mirando_uma_mao,animacoes,Mirando com uma mão,Pose de mira com um braço só.,codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,2.0 s,
+arma_ao_alto,animacoes,Arma para o alto,"Pronto, com a arma junto ao ombro.",codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,2.0 s,
+recarrega,animacoes,Recarregando,"Troca de carregador, encenada.",codigo,src/characters/humanoid_rig.gd,projeto,glb,personagens/manequim,godot unreal unity,final,2.0 s,
+predio_residencial,construcoes,Prédio residencial,"Prédio de sete andares, sacadas e ar-condicionado.",codigo,src/world/builders/city_builder.gd,projeto,glb,materiais/fachada_moderna materiais/laje materiais/parede_lisa,godot unreal unity,final,16.0 x 24.55 x 14.0 m,54
+predio_com_loja,construcoes,Prédio com loja no térreo,Prédio de sete andares sobre o comércio.,codigo,src/world/builders/city_builder.gd,projeto,glb,materiais/fachada_loja materiais/fachada_moderna materiais/laje materiais/parede_lisa,godot unreal unity,final,18.0 x 28.75 x 15.0 m,70
+sobrado,construcoes,Sobrado,"Sobrado eclético de dois andares, com telhado cerâmico.",codigo,src/world/builders/city_builder.gd,projeto,glb,materiais/fachada_colonial materiais/fachada_colonial_terreo materiais/laje materiais/telhado_ceramico,godot unreal unity,final,12.7 x 12.96 x 14.7 m,32
+sobrado_com_loja,construcoes,Sobrado com loja,Sobrado de três andares com loja embaixo.,codigo,src/world/builders/city_builder.gd,projeto,glb,materiais/fachada_colonial materiais/fachada_colonial_loja materiais/laje materiais/telhado_ceramico,godot unreal unity,final,13.7 x 17.24 x 15.7 m,32
+torre_comercial,construcoes,Torre comercial,Torre envidraçada de quinze andares.,codigo,src/world/builders/city_builder.gd,projeto,glb,materiais/fachada_vidro materiais/laje materiais/parede_lisa,godot unreal unity,final,24.0 x 58.5 x 24.0 m,54
+predio_institucional,construcoes,Prédio institucional,"Prédio público de três andares, com janelas em fita.",codigo,src/world/builders/city_builder.gd,projeto,glb,materiais/fachada_institucional materiais/laje,godot unreal unity,final,26.0 x 11.3 x 16.0 m,10
+casa_tijolo,construcoes,Casa de tijolo aparente,"Casa de comunidade de dois andares, com laje e caixa-d'água.",codigo,src/world/builders/favela_builder.gd,projeto,glb,materiais/cenario_opaco materiais/fachada_tijolo_aparente materiais/laje materiais/parede_lisa,godot unreal unity,final,5.4 x 7.45 x 6.0 m,110
+casa_reboco,construcoes,Casa rebocada,"Casa pintada de três andares, com varanda.",codigo,src/world/builders/favela_builder.gd,projeto,glb,materiais/cenario_opaco materiais/fachada_reboco materiais/laje materiais/parede_lisa,godot unreal unity,final,5.8 x 10.9 x 7.1 m,130
+casa_bloco,construcoes,Casa de bloco,"Casa de bloco de concreto, com puxadinho na laje.",codigo,src/world/builders/favela_builder.gd,projeto,glb,materiais/fachada_bloco materiais/fachada_tijolo_aparente materiais/laje materiais/parede_lisa,godot unreal unity,final,5.6 x 9.1 x 5.6 m,36
+armazem,construcoes,Armazém do cais,"Armazém de tijolo com lanternim, portões e janelas em arco, 24 por 44 m.",codigo,src/world/builders/plan_builder.gd,projeto,glb,materiais/cenario_opaco materiais/parede_lisa materiais/telhado_ceramico materiais/tijolo,godot unreal unity,final,25.2 x 12.69 x 44.8 m,2686
+padaria,interiores,Padaria,"Balcão com vitrine, prateleira de pães, máquina de café e geladeira.",codigo,src/world/builders/shop_builder.gd,projeto,glb,materiais/cenario_luz materiais/cenario_opaco materiais/parede_interna materiais/piso_lajota,godot unreal unity,final,10.0 x 3.4 x 9.2 m,3864
+botequim,interiores,Botequim,"Balcão comprido com banquetas, garrafas, chopeira e mesas.",codigo,src/world/builders/shop_builder.gd,projeto,glb,materiais/cenario_luz materiais/cenario_opaco materiais/parede_interna materiais/piso_lajota_xadrez,godot unreal unity,final,9.0 x 3.4 x 8.2 m,2388
+farmacia,interiores,Farmácia,"Balcão, prateleiras, gôndolas e balança.",codigo,src/world/builders/shop_builder.gd,projeto,glb,materiais/cenario_luz materiais/cenario_opaco materiais/parede_interna materiais/piso_lajota,godot unreal unity,final,10.0 x 3.4 x 10.2 m,2520
+loja_conecta,interiores,Loja Conecta Cell,Loja de celulares da Dona Rosa.,codigo,src/world/builders/interior_builder.gd,projeto,glb,materiais/cenario_luz materiais/cenario_opaco materiais/parede_interna materiais/piso_lajota,godot unreal unity,final,15.6 x 3.4 x 9.8 m,1334
+casa_diego,interiores,Casa do Diego,Casa de um cômodo no Morro do Sabiá.,codigo,src/world/builders/interior_builder.gd,projeto,glb,materiais/cenario_luz materiais/cenario_opaco materiais/parede_interna materiais/piso_cimento_queimado,godot unreal unity,final,6.6 x 2.5 x 6.8 m,308
+delegacia,interiores,Delegacia Distrital,"Saguão com balcão, bancos e mesas.",codigo,src/world/builders/station_builder.gd,projeto,glb,materiais/cenario_luz materiais/cenario_opaco materiais/parede_interna materiais/piso_lajota,godot unreal unity,final,15.2 x 3.4 x 10.2 m,3144
+amendoeira,vegetacao,Amendoeira-da-praia,"Copa em andares, com folhas que avermelham.",codigo,src/world/builders/prop_builder.gd,projeto,glb,materiais/cenario_folha,godot unreal unity,final,6.6 x 5.66 x 6.07 m,272
+oiti,vegetacao,Oiti,Árvore de rua de copa fechada.,codigo,src/world/builders/prop_builder.gd,projeto,glb,materiais/cenario_folha,godot unreal unity,final,5.43 x 5.9 x 5.65 m,412
+coqueiro,vegetacao,Coqueiro,"Tronco inclinado, com cocos.",codigo,src/world/builders/prop_builder.gd,projeto,glb,materiais/cenario_folha,godot unreal unity,final,6.73 x 9.27 x 6.62 m,452
+palmeira_imperial,vegetacao,Palmeira-imperial,"Palmeira alta, de 14 a 17 m.",codigo,src/world/builders/prop_builder.gd,projeto,glb,materiais/cenario_folha,godot unreal unity,final,7.19 x 16.7 x 7.12 m,128
+arbusto,vegetacao,Arbusto,Moita de canteiro.,codigo,src/world/builders/square_props.gd,projeto,glb,materiais/cenario_folha,godot unreal unity,final,1.77 x 1.2 x 1.32 m,240
+canteiro,vegetacao,Canteiro,Canteiro de pedra plantado.,codigo,src/world/builders/square_props.gd,projeto,glb,materiais/cenario_folha materiais/cenario_opaco,godot unreal unity,final,2.4 x 1.26 x 1.03 m,264
+poste_rua,objetos_urbanos,Poste de rua,"Poste de aço com um braço, 7,5 m.",codigo,src/world/builders/prop_builder.gd,projeto,glb,materiais/cenario_luz materiais/cenario_opaco,godot unreal unity,final,0.36 x 7.64 x 2.23 m,72
+poste_alto,objetos_urbanos,Poste alto,"Poste de aço de braço comprido, 9,5 m.",codigo,src/world/builders/prop_builder.gd,projeto,glb,materiais/cenario_luz materiais/cenario_opaco,godot unreal unity,final,0.38 x 9.64 x 3.64 m,72
+luminaria_viaduto,objetos_urbanos,Luminária de viaduto,Calha de luz presa debaixo do elevado.,codigo,src/world/builders/prop_builder.gd,projeto,glb,materiais/cenario_luz materiais/cenario_opaco,godot unreal unity,final,0.42 x 0.14 x 1.3 m,24
+poste_colonial,objetos_urbanos,Lampião colonial,Lampião de ferro do centro antigo.,codigo,src/world/builders/prop_builder.gd,projeto,glb,materiais/cenario_luz materiais/cenario_opaco,godot unreal unity,final,0.48 x 4.52 x 0.48 m,72
+poste_orla,objetos_urbanos,Poste da orla,"Poste claro do calçadão, 8 m.",codigo,src/world/builders/prop_builder.gd,projeto,glb,materiais/cenario_luz materiais/cenario_opaco,godot unreal unity,final,0.4 x 8.24 x 2.22 m,60
+poste_avenida,objetos_urbanos,Poste de avenida,"Poste de canteiro central, com dois braços.",codigo,src/world/builders/prop_builder.gd,projeto,glb,materiais/cenario_luz materiais/cenario_opaco,godot unreal unity,final,0.38 x 9.74 x 5.7 m,96
+poste_patio,objetos_urbanos,Refletor de pátio,"Poste com refletor inclinado, para pátio e cais.",codigo,src/world/builders/prop_builder.gd,projeto,glb,materiais/cenario_luz materiais/cenario_opaco,godot unreal unity,final,0.62 x 7.16 x 0.85 m,60
+luminaria_viela,objetos_urbanos,Luminária de viela,"Lâmpada em braço curto, presa na parede.",codigo,src/world/builders/prop_builder.gd,projeto,glb,materiais/cenario_luz materiais/cenario_opaco,godot unreal unity,final,0.12 x 0.2 x 0.51 m,20
+lixeira,objetos_urbanos,Lixeira de calçada,"Lixeira presa ao poste, padrão de rua.",codigo,src/world/builders/prop_builder.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,0.48 x 0.97 x 0.5 m,45
+orelhao,objetos_urbanos,Orelhão,Telefone público com concha.,codigo,src/world/builders/prop_builder.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,0.96 x 2.37 x 0.84 m,110
+ponto_onibus,objetos_urbanos,Ponto de ônibus,Abrigo com banco e painel.,codigo,src/world/builders/prop_builder.gd,projeto,glb,materiais/cenario_luz materiais/cenario_opaco,godot unreal unity,final,4.27 x 2.72 x 2.27 m,604
+semaforo,objetos_urbanos,Semáforo,Poste com braço e focos; as luzes acendem pelo material.,codigo,src/world/builders/prop_builder.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,5.0 x 5.88 x 0.45 m,204
+placa_pare,objetos_urbanos,Placa de parada,Placa octogonal em poste baixo.,codigo,src/world/builders/prop_builder.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,0.67 x 2.73 x 0.08 m,42
+placa_rua,objetos_urbanos,Placa de rua,Nome das duas ruas da esquina.,codigo,src/world/builders/prop_builder.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,1.05 x 2.9 x 1.05 m,42
+banca_jornal,objetos_urbanos,Banca de jornal,Banca de chapa com revistas e toldo.,codigo,src/world/builders/prop_builder.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,2.8 x 2.36 x 2.09 m,144
+quiosque,objetos_urbanos,Quiosque,Quiosque de praia com balcão.,codigo,src/world/builders/prop_builder.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,7.2 x 3.15 x 5.05 m,48
+carrinho_cafe,objetos_urbanos,Carrinho de café,Carrinho de rua com garrafas térmicas.,codigo,src/world/builders/prop_builder.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,2.11 x 2.32 x 1.9 m,416
+posto_salva_vidas,objetos_urbanos,Posto de salva-vidas,Torre de concreto na areia.,codigo,src/world/builders/prop_builder.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,4.05 x 5.2 x 2.9 m,108
+guarda_sol,objetos_urbanos,Guarda-sol,Guarda-sol de praia com cadeira.,codigo,src/world/builders/prop_builder.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,2.42 x 2.35 x 2.7 m,55
+mesa_bar,objetos_urbanos,Mesa de bar,Mesa e cadeiras de plástico.,codigo,src/world/builders/prop_builder.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,1.8 x 0.74 x 1.8 m,126
+banco_praca,objetos_urbanos,Banco de praça,Banco de ripas de madeira.,codigo,src/world/builders/prop_builder.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,1.8 x 0.83 x 0.53 m,84
+chafariz,objetos_urbanos,Chafariz,Chafariz de pedra com tanque redondo.,codigo,src/world/builders/prop_builder.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,9.02 x 2.6 x 9.02 m,342
+portao,objetos_urbanos,Portão,"Portão de correr de barras, 8 m.",codigo,src/world/builders/prop_builder.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,12.8 x 3.85 x 0.63 m,48
+guarita,objetos_urbanos,Guarita,Guarita de segurança com janela.,codigo,src/world/builders/prop_builder.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,2.6 x 2.8 x 2.6 m,36
+mastro_bandeira,objetos_urbanos,Mastro de bandeira,Mastro com bandeira de uma cor.,codigo,src/world/builders/prop_builder.gd,projeto,glb,materiais/cenario_folha materiais/cenario_opaco,godot unreal unity,final,1.86 x 9.0 x 0.1 m,20
+rede_volei,objetos_urbanos,Rede de vôlei,Rede de praia com dois postes.,codigo,src/world/builders/prop_builder.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,9.1 x 2.5 x 0.09 m,40
+toldo,objetos_urbanos,Toldo,"Toldo de lona para loja, 4 m.",codigo,src/world/builders/prop_builder.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,4.0 x 0.42 x 1.25 m,12
+conteiner,objetos_urbanos,Contêiner,"Contêiner de aço de 20 pés, fechado.",codigo,src/world/builders/yard_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,2.44 x 2.59 x 6.13 m,624 12
+conteiner_aberto,objetos_urbanos,Contêiner aberto,"O mesmo contêiner, com as portas abertas.",codigo,src/world/builders/yard_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,3.1 x 2.59 x 6.07 m,552 12
+carcaca_carro,objetos_urbanos,Carcaça de carro,"Carro desmontado, sem rodas nem vidros.",codigo,src/world/builders/yard_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,1.77 x 1.18 x 4.08 m,228
+caminhao_bau,objetos_urbanos,Caminhão baú,"Caminhão parado, com baú.",codigo,src/world/builders/yard_props.gd,projeto,glb,materiais/cenario_luz materiais/cenario_opaco,godot unreal unity,final,2.4 x 3.12 x 7.63 m,540
+cacamba,objetos_urbanos,Caçamba de entulho,Caçamba de aço cheia.,codigo,src/world/builders/yard_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,1.89 x 1.4 x 3.62 m,286
+caixote,objetos_urbanos,Caixote,Caixote de madeira.,codigo,src/world/builders/yard_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,1.07 x 1.05 x 1.07 m,312
+fardo,objetos_urbanos,Fardo prensado,Fardo de sucata amarrado.,codigo,src/world/builders/yard_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,1.17 x 0.94 x 1.08 m,348
+pilha_pneus,objetos_urbanos,Pilha de pneus,Cinco pneus usados.,codigo,src/world/builders/yard_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,0.78 x 1.06 x 0.77 m,432
+tambor,objetos_urbanos,Tambor,Tambor de aço de 200 litros.,codigo,src/world/builders/yard_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,0.6 x 0.88 x 0.59 m,222
+paletes,objetos_urbanos,Pilha de paletes,Seis paletes de madeira.,codigo,src/world/builders/yard_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,1.25 x 0.85 x 1.06 m,576
+barreira,objetos_urbanos,Barreira de concreto,Barreira de trânsito.,codigo,src/world/builders/yard_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,2.0 x 0.92 x 0.54 m,26
+estante_pecas,objetos_urbanos,Estante de peças,Estante de aço com peças de carro.,codigo,src/world/builders/yard_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,3.08 x 2.5 x 0.53 m,396
+bancada,objetos_urbanos,Bancada de oficina,Bancada com ferramentas.,codigo,src/world/builders/yard_props.gd,projeto,glb,materiais/cenario_luz materiais/cenario_opaco,godot unreal unity,final,3.4 x 1.44 x 1.1 m,608
+caixas,objetos_urbanos,Caixas de papelão,Nove caixas empilhadas.,codigo,src/world/builders/yard_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,1.69 x 1.27 x 1.03 m,216
+sucata,objetos_urbanos,Monte de sucata,"Monte de ferro-velho, 9 por 6 m.",codigo,src/world/builders/yard_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,9.49 x 2.3 x 6.16 m,1032
+balanca_veiculos,objetos_urbanos,Balança de veículos,Plataforma de pesagem com mostrador.,codigo,src/world/builders/yard_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,4.43 x 2.19 x 7.6 m,776
+guindaste_cais,objetos_urbanos,Guindaste de pórtico,Pórtico de contêineres do cais.,codigo,src/world/builders/port_props.gd,projeto,glb,materiais/cenario_luz materiais/cenario_opaco,godot unreal unity,final,59.0 x 43.18 x 20.2 m,1012
+guindaste_antigo,objetos_urbanos,Guindaste antigo,Guindaste de lança do porto velho.,codigo,src/world/builders/port_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,15.3 x 21.05 x 9.88 m,588
+navio,objetos_urbanos,Navio cargueiro,"Cargueiro atracado, com contêineres.",codigo,src/world/builders/port_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,21.95 x 32.4 x 114.03 m,6792
+barco,objetos_urbanos,Barco de pesca,Barco pequeno de madeira.,codigo,src/world/builders/port_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,3.72 x 6.2 x 9.5 m,412
+vagao_fechado,objetos_urbanos,Vagão fechado,Vagão de carga coberto.,codigo,src/world/builders/port_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,13.76 x 3.4 x 2.94 m,828
+vagao_tanque,objetos_urbanos,Vagão-tanque,Vagão de líquidos.,codigo,src/world/builders/port_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,13.76 x 3.82 x 2.5 m,526
+vagao_gondola,objetos_urbanos,Vagão-gôndola,Vagão aberto de laterais altas.,codigo,src/world/builders/port_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,13.76 x 2.65 x 2.86 m,672
+vagao_plataforma,objetos_urbanos,Vagão-plataforma,"Vagão raso, para contêiner.",codigo,src/world/builders/port_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,13.76 x 3.54 x 2.5 m,1644
+carreta,objetos_urbanos,Carreta com contêiner,Semirreboque carregado.,codigo,src/world/builders/port_props.gd,projeto,glb,materiais/cenario_luz materiais/cenario_opaco,godot unreal unity,final,2.84 x 3.84 x 14.58 m,2184
+empilhadeira_porto,objetos_urbanos,Empilhadeira de contêiner,Empilhadeira grande de lança.,codigo,src/world/builders/port_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,6.0 x 5.6 x 9.15 m,328
+cabeco,objetos_urbanos,Cabeço de amarração,Cabeço de ferro do cais.,codigo,src/world/builders/port_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,0.72 x 0.6 x 0.72 m,144
+ancora,objetos_urbanos,Âncora,Âncora antiga exposta.,codigo,src/world/builders/port_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,4.4 x 5.84 x 4.4 m,696
+trilho,objetos_urbanos,Trecho de trilho,"Trilho com dormentes, 16 m.",codigo,src/world/builders/port_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,16.0 x 0.19 x 2.3 m,264
+escada_cais,objetos_urbanos,Escada de cais,Escada de ferro na parede do cais.,codigo,src/world/builders/port_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,0.57 x 3.37 x 0.52 m,182
+defensa,objetos_urbanos,Defensa,Pneu de proteção do cais.,codigo,src/world/builders/port_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,1.04 x 1.29 x 0.43 m,68
+guarita_porto,objetos_urbanos,Guarita do porto,Portaria com cancela.,codigo,src/world/builders/port_props.gd,projeto,glb,materiais/cenario_luz materiais/cenario_opaco,godot unreal unity,final,2.44 x 2.5 x 2.4 m,322
+prensa,objetos_urbanos,Prensa hidráulica,Prensa de carros do ferro-velho.,codigo,src/world/builders/port_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,4.6 x 4.85 x 5.67 m,264
+esteira,objetos_urbanos,Esteira de sucata,"Esteira transportadora, 18 m.",codigo,src/world/builders/port_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,2.32 x 0.59 x 18.0 m,960
+elevador_oficina,objetos_urbanos,Elevador de oficina,Elevador de carros de duas colunas.,codigo,src/world/builders/port_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,3.7 x 3.29 x 4.08 m,328
+coreto,objetos_urbanos,Coreto,Coreto de praça com cobertura.,codigo,src/world/builders/square_props.gd,projeto,glb,materiais/cenario_luz materiais/cenario_opaco,godot unreal unity,final,8.4 x 6.6 x 9.37 m,1232
+barraca_fruta,objetos_urbanos,Barraca de fruta,Barraca de feira com frutas.,codigo,src/world/builders/square_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,3.2 x 2.42 x 2.17 m,1848
+barraca_verdura,objetos_urbanos,Barraca de verdura,Barraca de feira com verduras.,codigo,src/world/builders/square_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,3.2 x 2.42 x 2.17 m,1848
+barraca_peixe,objetos_urbanos,Barraca de peixe,Barraca de feira com peixes no gelo.,codigo,src/world/builders/square_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,3.2 x 2.42 x 2.17 m,1848
+barraca_pastel,objetos_urbanos,Barraca de pastel,Barraca de feira com fritadeira.,codigo,src/world/builders/square_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,3.2 x 2.42 x 2.2 m,1860
+food_truck,objetos_urbanos,Food truck,Trailer de comida com balcão e toldo.,codigo,src/world/builders/square_props.gd,projeto,glb,materiais/cenario_luz materiais/cenario_opaco,godot unreal unity,final,5.85 x 2.69 x 3.15 m,396
+trave,objetos_urbanos,Trave de futebol,Trave de quadra com rede.,codigo,src/world/builders/square_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,3.19 x 2.1 x 1.01 m,242
+rampa_skate,objetos_urbanos,Rampa de skate,"Quarter pipe de concreto, 7 m.",codigo,src/world/builders/square_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,7.0 x 1.53 x 2.8 m,72
+caixote_skate,objetos_urbanos,Caixote de skate,Funbox de concreto.,codigo,src/world/builders/square_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,2.6 x 0.98 x 6.0 m,52
+barras_ginastica,objetos_urbanos,Barras de ginástica,Barra fixa da academia de rua.,codigo,src/world/builders/square_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,1.6 x 2.3 x 0.1 m,72
+simulador_caminhada,objetos_urbanos,Simulador de caminhada,Aparelho da academia de rua.,codigo,src/world/builders/square_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,0.9 x 1.35 x 1.0 m,96
+banco_abdominal,objetos_urbanos,Banco de abdominal,Aparelho da academia de rua.,codigo,src/world/builders/square_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,0.6 x 0.97 x 1.3 m,72
+volante_ginastica,objetos_urbanos,Volante de ombros,Aparelho da academia de rua.,codigo,src/world/builders/square_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,1.0 x 1.95 x 0.67 m,72
+mesa_jogos,objetos_urbanos,Mesa de jogos,Mesa de concreto com tabuleiro e bancos.,codigo,src/world/builders/square_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,1.94 x 0.78 x 1.92 m,372
+mesa_samba,objetos_urbanos,Mesa de samba,Mesa comprida de roda de samba.,codigo,src/world/builders/square_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,5.1 x 1.28 x 2.38 m,1112
+carro_alegorico,objetos_urbanos,Carro alegórico,Carro de desfile decorado.,codigo,src/world/builders/square_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,9.77 x 6.92 x 12.7 m,944
+painel_informativo,objetos_urbanos,Painel informativo,Painel de linha e mapa.,codigo,src/world/builders/square_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,1.6 x 2.4 x 0.08 m,48
+obelisco,objetos_urbanos,Obelisco,Obelisco de pedra em base larga.,codigo,src/world/builders/square_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,2.6 x 7.5 x 2.6 m,84
+modulo_escritorio,objetos_urbanos,Módulo de escritório,Escritório de contêiner com porta e janela.,codigo,src/world/builders/square_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,6.4 x 2.81 x 2.58 m,120
+entrada_coberta,objetos_urbanos,Entrada coberta,Marquise de entrada com letreiro.,codigo,src/world/builders/square_props.gd,projeto,glb,materiais/cenario_luz materiais/cenario_opaco,godot unreal unity,final,6.5 x 3.36 x 1.65 m,300
+mureta,objetos_urbanos,Mureta,"Mureta de pedra, 6 m.",codigo,src/world/builders/square_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,6.0 x 0.67 x 0.46 m,24
+guarda_corpo,objetos_urbanos,Guarda-corpo,"Guarda-corpo de aço, 6 m.",codigo,src/world/builders/square_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,6.07 x 1.14 x 0.08 m,84
+alambrado,objetos_urbanos,Alambrado,"Tela de arame em postes, 6 m.",codigo,src/world/builders/square_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,6.08 x 3.02 x 0.07 m,322
+gradil,objetos_urbanos,Gradil,"Grade de ferro sobre mureta, 6 m.",codigo,src/world/builders/square_props.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,6.08 x 2.3 x 0.24 m,444
+quadra_marcada,objetos_urbanos,Marcação de quadra,"Piso pintado de quadra, 24 por 14 m.",codigo,src/world/builders/square_props.gd,projeto,glb,materiais/piso_pintura,godot unreal unity,final,24.0 x 0.01 x 14.0 m,64
+cobertura_posto,objetos_urbanos,Cobertura de posto,"Cobertura metálica com colunas, 26 por 10 m.",codigo,src/world/builders/plan_builder.gd,projeto,glb,materiais/cenario_luz materiais/cenario_opaco,godot unreal unity,final,26.1 x 5.05 x 10.1 m,336
+heliponto,objetos_urbanos,Heliponto,"Plataforma de pouso, 19 m.",codigo,src/world/builders/plan_builder.gd,projeto,glb,materiais/cenario_luz materiais/cenario_opaco,godot unreal unity,final,19.0 x 1.15 x 19.0 m,480
+mastro_antena,objetos_urbanos,Mastro de antena,"Mastro treliçado, 17 m.",codigo,src/world/builders/plan_builder.gd,projeto,glb,materiais/cenario_luz materiais/cenario_opaco,godot unreal unity,final,2.31 x 20.02 x 2.31 m,442
+escadaria,objetos_urbanos,Escadaria,"Escadaria de concreto, 4,6 m de subida.",codigo,src/world/builders/plan_builder.gd,projeto,glb,materiais/cenario_opaco,godot unreal unity,final,9.34 x 5.77 x 9.66 m,612
+fumaca_pneu,efeitos_visuais,Fumaça de pneu,Sai das rodas de trás quando o pneu desliza de verdade.,codigo,src/vehicles/vehicle_fx.gd,projeto,json,audio/pneu_canta,godot unreal unity,final,,
+poeira_roda,efeitos_visuais,Poeira de roda,"O mesmo tufo, na cor da terra, quando a roda anda fora do asfalto a mais de 4 m/s.",codigo,src/vehicles/vehicle_fx.gd,projeto,json,,godot unreal unity,final,,
+motor_quente,efeitos_visuais,Fumaça do capô,Vapor claro que escurece conforme o carro se aproxima do fim.,codigo,src/vehicles/vehicle_fx.gd,projeto,json,,godot unreal unity,final,,
+marca_derrapagem,efeitos_visuais,Marca de derrapagem,"Faixa escura no asfalto, da largura do pneu, mais forte quanto mais ele desliza.",codigo,src/vehicles/skid_marks.gd,projeto,json,,godot unreal unity,final,,
+respingo,efeitos_visuais,Respingo na água,Leque de gotas e anel de espuma quando algo cai na baía. Os valores são de uma pessoa; um carro usa o dobro.,codigo,src/world/environment/splash.gd,projeto,json,audio/agua_queda,godot unreal unity,final,,
+chuva,efeitos_visuais,Chuva,"Riscos de água numa caixa de 40 por 40 m em volta da câmera, com a quantidade do perfil de qualidade. Não entra embaixo de laje.",codigo,src/world/environment/weather.gd,projeto,json,audio/amb_chuva,godot unreal unity,final,,
+relampago,efeitos_visuais,Relâmpago,"Dois clarões seguidos no céu, com o trovão de 0,8 a 3 s depois.",codigo,src/world/environment/weather.gd,projeto,json,audio/trovao,godot unreal unity,final,,
+clarao_disparo,efeitos_visuais,Clarão de disparo,"Estrela de três planos na boca da arma, com uma luz de 7 m de alcance.",codigo,src/combat/combat_fx.gd,projeto,json,,godot unreal unity,final,,
+rastro_disparo,efeitos_visuais,Rastro de disparo,"Risco claro de até 4,5 m que corre até o alvo.",codigo,src/combat/combat_fx.gd,projeto,json,audio/zunido,godot unreal unity,final,,
+poeira_impacto,efeitos_visuais,Poeira de impacto,Dois tufos na cor do que foi atingido. Nada gráfico: gente reage com o corpo.,codigo,src/combat/combat_fx.gd,projeto,json,audio/impacto_metal,godot unreal unity,final,,
+arco_enguia,efeitos_visuais,Arco da Enguia,Raio elétrico entre a arma de choque e quem ela alcança.,codigo,src/combat/combat_fx.gd,projeto,json,audio/choque,godot unreal unity,final,,
+fumaca_prensa,efeitos_visuais,Fumaça da prensa,Escapamento do motor da prensa do ferro-velho.,codigo,src/gameplay/press_line.gd,projeto,json,audio/prensa_motor,godot unreal unity,final,,
+agua_queda,audio,Queda na água,Alguma coisa pesada caindo na baía.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+alerta,audio,Foi visto,"Duas notas graves e secas, com surdo.",autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+algema,audio,Algema,Catraca curta e dois fechos de metal.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+amb_chuva,audio,Chuva,Chuva constante.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+amb_cidade,audio,Cidade,"Rumor de rua, com motores e buzinas ao longe.",autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+amb_gente,audio,Gente conversando,Burburinho de rua cheia: ninguém se entende.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+amb_morro,audio,Morro,"Passarinhos, vento e vida de comunidade.",autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+amb_noite,audio,Noite,Grilos e rua vazia.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+amb_porto,audio,Beira do cais,"Água na pedra, gerador de navio e trabalho ao longe.",autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+amb_praia,audio,Praia,Ondas que chegam e voltam.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+amb_tunel,audio,Túnel,Ventilação e rumor de carro em galeria fechada.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+batida_forte,audio,Batida forte,Colisão com lata amassando e vidro.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+batida_leve,audio,Batida leve,Encostada de para-choque.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+buzina,audio,Buzina de carro,Duas notas de buzina comum.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+buzina_moto,audio,Buzina de moto,Buzina curta e aguda.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+capacete,audio,Capacete,Espuma roçando e a viseira que fecha.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+carro_porta,audio,Porta de carro fechando,Porta de carro que bate.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+carro_porta_abre,audio,Porta de carro abrindo,Trinco e porta de carro que abre.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+choque,audio,Enguia,Estalo e zumbido elétrico picotado.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+clique_seco,audio,Clique seco,Arma sem munição.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+coldre,audio,Coldre,Couro e um estalo de fecho.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+conteiner,audio,Contêiner,Um contêiner encostando no outro.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+coracao,audio,Coração,"Batimento abafado, com pouca vida.",autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+festa,audio,Roda de samba,"Samba de roda instrumental, em ciclo de oito compassos.",autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+gaivota_1,audio,Gaivota 1,Gritos de gaivota ao longe.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+gaivota_2,audio,Gaivota 2,Gritos de gaivota ao longe.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+gaivota_3,audio,Gaivota 3,Gritos de gaivota ao longe.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+impacto_metal,audio,Impacto em metal,Pancada curta em chapa.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+lata_batida,audio,Batidas na lataria,Alguém batendo de dentro de um carro.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+metal_arrasta,audio,Metal arrastando,Metal raspando no asfalto.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+moto_descanso,audio,Descanso da moto,A mola estica e o pé de metal bate.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+motor_alto,audio,Motor cheio,Motor a gasolina a 3600 rpm.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+motor_baixo,audio,Motor em marcha lenta,Motor a gasolina a 1300 rpm.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+motor_diesel,audio,Motor a diesel,Diesel de furgão e picape a 1300 rpm.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+motor_moto,audio,Motor de moto,Um cilindro a 3000 rpm.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+motor_moto_alto,audio,Motor de moto cheio,O mesmo cilindro a 7000 rpm.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+music_confronto,audio,Confronto,"Tema de tiroteio, pesado e lento.",autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,provisorio,,
+music_impasse,audio,Impasse,"Pedal grave, relógio de tamborim e um acorde que não resolve.",autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,provisorio,,
+music_perseguicao,audio,Perseguição,"Surdo, caixa e tamborim sincopado.",autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,provisorio,,
+music_tema_menu,audio,Tema do menu,Tema calmo do menu principal.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,provisorio,,
+music_tema_prologo,audio,Tema do prólogo,Tema do Prólogo.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,provisorio,,
+navio_apito,audio,Apito de navio,"Apito grave ao largo, com a volta do som nos morros.",autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+onibus_ar,audio,Ar do ônibus,Descarga de ar das portas.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+papel,audio,Papel,Folha de papel mexida.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+partida,audio,Partida do motor,Arranque e motor pegando.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+passo_areia,audio,Passo na areia,Um passo em areia.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+passo_asfalto,audio,Passo no asfalto,Um passo em asfalto.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+passo_concreto,audio,Passo no concreto,Um passo em calçada.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+pneu_canta,audio,Pneu cantando,Borracha deslizando no asfalto.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+porta_abrir,audio,Porta abrindo,Porta de casa que range e abre.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+porta_batida,audio,Batida na porta,Três toques numa porta de madeira.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+porta_fechar,audio,Porta fechando,Porta de casa que fecha.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+prensa_fecha,audio,Prensa fechando,"A bomba força, a chapa cede e tudo acaba num baque.",autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+prensa_motor,audio,Prensa em marcha,Bomba hidráulica a diesel trabalhando.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+prensa_para,audio,Prensa parando,"O motor morre, o ar escapa e a tampa descansa.",autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+radio_chamado,audio,Aviso de chamado,Dois bipes de alto-falante pequeno.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+radio_chiado,audio,Chiado de rádio,"Abertura de canal: estalo, chiado e estalo.",autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+recarga,audio,Recarga,Três gestos de metal e plástico.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+rodagem,audio,Rodagem,Pneu rodando no asfalto.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+roupa,audio,Roupa,Tecido roçando.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+sirene_curta,audio,Sirene curta,"Dois uivos, para anunciar a chegada.",autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+sirene_longa,audio,Sirene contínua,Sirene em ciclo.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+solda,audio,Solda,"Eletrodo pegando, com zumbido de máquina.",autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+telefone_toca,audio,Telefone tocando,Celular simples vibrando numa mesa.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+tiro_arara,audio,Disparo da Arara,"Disparo de cinema, mais agudo, com eco de rua.",autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+tiro_carijo,audio,Disparo da Carijó,"Disparo de cinema, mais grave, com eco de rua.",autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+trovao,audio,Trovão,Trovão que rola ao longe.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+ui_anotar,audio,Anotar,Lápis no papel: duas voltas em torno de um detalhe.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+ui_confirm,audio,Confirmar,Confirmação de menu.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+ui_erro,audio,Não encaixa,"Duas batidas surdas, sem castigo.",autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+ui_evidencia,audio,Prova encontrada,Marimba curta de descoberta.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+ui_hover,audio,Passar pela opção,Toque leve de menu.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+ui_ligar,audio,Ligar provas,"A batida do alfinete, a linha esticando e o acorde da conclusão.",autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+ui_objetivo,audio,Objetivo cumprido,Marimba de objetivo cumprido.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+vidro,audio,Vidro quebrando,Vidro que estoura e cai.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,
+zunido,audio,Zunido,Algo passou perto demais: um sopro que desce de tom.,autoral,tools/audio/gen_audio.py,projeto,ogg,,godot unreal unity,final,,

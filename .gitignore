@@ -6,6 +6,8 @@ export_credentials.cfg
 build/
 screenshots/
 *.tmp
+# Recurso de fora que a licença não deixa guardar aqui (Fab, Mixamo)
+library/privado/
 # Sistema
 .DS_Store
 Thumbs.db

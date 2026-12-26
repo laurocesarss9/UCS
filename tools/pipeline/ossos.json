@@ -1,0 +1,25 @@
+{
+  "sobre": "O esqueleto do jogo (src/characters/humanoid_mesh.gd) e o osso equivalente em cada lugar. Esquerda e direita são as da pessoa. `cadeia` é o nome da corrente no IK Rig da Unreal. Os outros 11 ossos são do rosto e só existem no nosso.",
+  "ossos": [
+    {"osso": "Hips", "unreal": "pelvis", "unity": "Hips", "mixamo": "Hips", "cadeia": "Root"},
+    {"osso": "Spine", "unreal": "spine_01", "unity": "Spine", "mixamo": "Spine", "cadeia": "Spine"},
+    {"osso": "Chest", "unreal": "spine_03", "unity": "Chest", "mixamo": "Spine2", "cadeia": "Spine"},
+    {"osso": "Neck", "unreal": "neck_01", "unity": "Neck", "mixamo": "Neck", "cadeia": "Head"},
+    {"osso": "Head", "unreal": "head", "unity": "Head", "mixamo": "Head", "cadeia": "Head"},
+    {"osso": "UpperArm_L", "unreal": "upperarm_l", "unity": "LeftUpperArm", "mixamo": "LeftArm", "cadeia": "LeftArm"},
+    {"osso": "LowerArm_L", "unreal": "lowerarm_l", "unity": "LeftLowerArm", "mixamo": "LeftForeArm", "cadeia": "LeftArm"},
+    {"osso": "Hand_L", "unreal": "hand_l", "unity": "LeftHand", "mixamo": "LeftHand", "cadeia": "LeftArm"},
+    {"osso": "UpperArm_R", "unreal": "upperarm_r", "unity": "RightUpperArm", "mixamo": "RightArm", "cadeia": "RightArm"},
+    {"osso": "LowerArm_R", "unreal": "lowerarm_r", "unity": "RightLowerArm", "mixamo": "RightForeArm", "cadeia": "RightArm"},
+    {"osso": "Hand_R", "unreal": "hand_r", "unity": "RightHand", "mixamo": "RightHand", "cadeia": "RightArm"},
+    {"osso": "UpperLeg_L", "unreal": "thigh_l", "unity": "LeftUpperLeg", "mixamo": "LeftUpLeg", "cadeia": "LeftLeg"},
+    {"osso": "LowerLeg_L", "unreal": "calf_l", "unity": "LeftLowerLeg", "mixamo": "LeftLeg", "cadeia": "LeftLeg"},
+    {"osso": "Foot_L", "unreal": "foot_l", "unity": "LeftFoot", "mixamo": "LeftFoot", "cadeia": "LeftLeg"},
+    {"osso": "UpperLeg_R", "unreal": "thigh_r", "unity": "RightUpperLeg", "mixamo": "RightUpLeg", "cadeia": "RightLeg"},
+    {"osso": "LowerLeg_R", "unreal": "calf_r", "unity": "RightLowerLeg", "mixamo": "RightLeg", "cadeia": "RightLeg"},
+    {"osso": "Foot_R", "unreal": "foot_r", "unity": "RightFoot", "mixamo": "RightFoot", "cadeia": "RightLeg"},
+    {"osso": "Jaw", "unreal": "", "unity": "Jaw", "mixamo": "", "cadeia": ""},
+    {"osso": "Eye_L", "unreal": "", "unity": "LeftEye", "mixamo": "", "cadeia": ""},
+    {"osso": "Eye_R", "unreal": "", "unity": "RightEye", "mixamo": "", "cadeia": ""}
+  ]
+}

@@ -19,7 +19,8 @@ Quem repete, desatualiza: cada assunto mora em um lugar, e os outros apontam par
 | escrever código no lugar certo | [Desenho técnico](TECHNICAL_DESIGN.md) e [docs/01](../docs/01_ARQUITETURA.md) |
 | escrever uma cena ou missão | [Bíblia da história](STORY_BIBLE.md) e [docs/03](../docs/03_HISTORIA.md) |
 | construir um lugar | [Bíblia do mundo](WORLD_BIBLE.md), [Planejamento do mapa](MAP_DESIGN.md) e [docs/02](../docs/02_MAPA_RIO.md) |
-| pôr um som, uma textura, um modelo | [Inventário de recursos](ASSET_DATABASE.md) |
+| pôr um som, uma textura, um modelo | [Inventário de recursos](ASSET_DATABASE.md) e a [biblioteca](../library/README.md) |
+| exportar para outra engine, trazer do Blender, do Substance ou do Mixamo | [Esteira de recursos](ASSET_PIPELINE.md) |
 | levar algo para a Unreal ou a Unity | [As três versões](CROSS_PLATFORM.md) |
 | escolher um programa, um plugin ou um serviço | [Ecossistema de ferramentas](TOOLS_ECOSYSTEM.md) |
 | testar e entregar | [Guia de testes](TESTING_GUIDE.md) |
@@ -31,11 +32,12 @@ Em [`registry/`](registry/systems.json) está o que as ferramentas leem. É a me
 
 | Arquivo | O que é | Quem escreve |
 |---|---|---|
-| `systems.json` | 77 sistemas: estado, dono, código, dados, testes, o que falta | à mão, quando um sistema muda de estado |
+| `systems.json` | os sistemas: estado, dono, código, dados, testes, o que falta | à mão, quando um sistema muda de estado |
 | `areas.json` | de que agente é cada arquivo | à mão, com aprovação |
 | `ids.csv` | todos os IDs do jogo | `ucs.py gerar`; nunca apague uma linha |
 | `gameplay_values.csv` | os números das mecânicas, lidos do código | `ucs.py gerar`; à mão, só para acrescentar uma linha com a fonte |
 | `assets.csv` | sons, imagens, fontes e sombreadores | `ucs.py gerar`; origem e licença, à mão |
+| `library.csv` | a biblioteca de recursos em planilha, uma linha por recurso | `ucs.py gerar`, a partir de `library/` |
 | `content_files.csv` | cada arquivo de `data/` e o que vale nas outras engines | à mão, quando nasce um arquivo de dados |
 | `tools.json` | as ferramentas de fora: classe, custo, licença, o que foi provado | à mão, depois de provar ou conferir uma |
 

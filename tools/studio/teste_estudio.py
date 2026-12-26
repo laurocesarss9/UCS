@@ -20,7 +20,9 @@ import conteudo  # noqa: E402
 import ferramentas  # noqa: E402
 import godot  # noqa: E402
 import guarda  # noqa: E402
+import pacote  # noqa: E402
 import portao  # noqa: E402
+import recursos  # noqa: E402
 import registro  # noqa: E402
 
 RAIZ = str(base.RAIZ)
@@ -184,6 +186,50 @@ class Ferramentas(unittest.TestCase):
         with self.assertRaises(base.Aviso) as erro:
             ferramentas.ferramenta("nanit")
         self.assertIn("nanite", str(erro.exception))
+
+
+class Biblioteca(unittest.TestCase):
+    """As fichas, sem Blender nem Godot. A esteira inteira se prova em tools/pipeline/teste_esteira.py."""
+
+    def reclama(self, categoria="objetos_urbanos", **campos):
+        ficha = {"id": "peca", "categoria": categoria, "nome": "Peça", "descricao": "x", "origem": "externo", "fonte": "https://exemplo.invalid/peca",
+                 "licenca": "cc0", "formato": "blend", "depende": [], "engines": ["unreal", "unity"], "estado": "provisorio", **campos}
+        return " / ".join([*recursos._da_licenca(ficha, recursos.licencas()), *recursos._da_receita(ficha)])
+
+    def test_licenca_manda(self):
+        receita = {"de": "arquivo", "arquivo": "library/privado/peca.fbx"}
+        self.assertEqual(self.reclama(receita=receita), "")
+        self.assertIn("não permite unity", self.reclama(licenca="fab_ue_only", receita=receita))
+        self.assertIn("não está em", self.reclama(licenca="qualquer", receita=receita))
+        self.assertIn("pede crédito", self.reclama(licenca="cc_by", receita=receita))
+        self.assertEqual(self.reclama(licenca="cc_by", credito="Autora, Peça", receita=receita), "")
+        self.assertIn("endereço", self.reclama(fonte="uma loja", receita=receita))
+        solto = {"de": "arquivo", "arquivo": "README.md"}      # qualquer arquivo que esteja no Git
+        self.assertIn("não deixa o arquivo solto", self.reclama(licenca="mixamo", receita=solto))
+
+    def test_receita(self):
+        self.assertIn("falta a `receita`", self.reclama())
+        self.assertIn("precisa de `type`", self.reclama(receita={"de": "objeto"}))
+        self.assertIn("não existe", self.reclama(receita={"de": "sorte"}))
+
+    def test_eixos_do_documento(self):
+        """O exemplo de CROSS_PLATFORM.md, seção 5: o pátio da Base."""
+        self.assertEqual(recursos.na_engine("unity", (-245.0, 0.0, -200.0)), [-245.0, 0.0, 200.0])
+        self.assertEqual(recursos.na_engine("unreal", (-245.0, 0.0, -200.0)), [20000.0, -24500.0, 0.0])
+
+    def test_catalogo_grava_igual(self):
+        for categoria, livro in recursos.catalogos().items():
+            with self.subTest(categoria):
+                antes = base.ler(f"library/{categoria}/catalogo.json")
+                recursos.gravar_catalogo(categoria, livro)
+                self.assertEqual(base.ler(f"library/{categoria}/catalogo.json"), antes)
+
+    def test_nome_da_textura(self):
+        regras = {e: r["texturas"] for e, r in recursos.perfis()["engines"].items()}
+        self.assertEqual(pacote.nome_na_engine("tijolo_acabamento", regras["unity"]), "tijolo_metal_liso")
+        self.assertEqual(pacote.nome_na_engine("tijolo_acabamento", regras["unreal"]), "T_tijolo_acabamento")
+        self.assertEqual(pacote.filtros("cor", 1024, 1024, regras["unity"]), [])
+        self.assertIn("scale=1024:512", pacote.filtros("cor", 2048, 1024, regras["unity"])[0])
 
 
 class Jogo(unittest.TestCase):

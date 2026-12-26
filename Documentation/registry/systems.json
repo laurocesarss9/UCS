@@ -951,6 +951,18 @@
 			"documentos": ["CLAUDE.md", "Documentation/README.md"]
 		},
 		{
+			"id": "entrega.recursos",
+			"nome": "Biblioteca de recursos e esteira para as três engines",
+			"estado": "parcial",
+			"responsavel": "ucs-art",
+			"resumo": "Uma ficha por recurso, com origem e licença, e a exportação de modelos, movimentos, texturas e sons na forma que cada engine quer, conferida por outro leitor.",
+			"dados": ["library/**", "tools/export/*", "tools/pipeline/*", "tools/resource_shots.*"],
+			"testes": ["esteira"],
+			"conferir": "ucs conferir biblioteca e ucs recursos-testar.",
+			"documentos": ["Documentation/ASSET_PIPELINE.md", "library/README.md"],
+			"falta": "As versões da Unreal e da Unity ainda não foram abertas nessas engines: só conferidas por outros leitores."
+		},
+		{
 			"id": "entrega.linux",
 			"nome": "Linux (PC)",
 			"estado": "pronto",
@@ -1002,8 +1014,8 @@
 				"Documentation/CROSS_PLATFORM.md#4-o-pacote-de-conteúdo",
 				"Documentation/DEVELOPMENT_ROADMAP.md#cp-01--exportador-do-pacote-de-conteúdo"
 			],
-			"depende": ["mundo.mapa", "arte.construcoes", "arte.carrocerias", "arte.personagens"],
-			"falta": "O exportador ainda não existe: hoje o conteúdo sai direto dos arquivos de data/ e assets/."
+			"depende": ["mundo.mapa", "entrega.recursos"],
+			"falta": "Modelos, texturas e sons já saem (entrega.recursos). Falta empacotar os dados de história, polícia e mundo, com versão e somas."
 		},
 		{
 			"id": "entrega.unreal",

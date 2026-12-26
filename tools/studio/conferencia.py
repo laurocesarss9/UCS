@@ -12,6 +12,7 @@ import base
 import codigo
 import conteudo
 import ferramentas
+import recursos as biblioteca
 import registro
 
 SKILLS = ("game-architect", "level-designer", "gameplay-programmer", "npc-ai", "mission-designer", "environment-artist",
@@ -19,7 +20,8 @@ SKILLS = ("game-architect", "level-designer", "gameplay-programmer", "npc-ai", "
 SECOES_DA_SKILL = ("Descrição da especialidade", "Quando usar", "Procedimentos de trabalho", "Padrões de qualidade",
                    "Ferramentas recomendadas", "Limitações", "Critérios de conclusão")
 DOCUMENTOS = ("GDD.md", "TECHNICAL_DESIGN.md", "WORLD_BIBLE.md", "STORY_BIBLE.md", "MAP_DESIGN.md", "GAMEPLAY_SYSTEMS.md",
-              "ASSET_DATABASE.md", "DEVELOPMENT_ROADMAP.md", "CROSS_PLATFORM.md", "TESTING_GUIDE.md", "TOOLS_ECOSYSTEM.md")
+              "ASSET_DATABASE.md", "DEVELOPMENT_ROADMAP.md", "CROSS_PLATFORM.md", "TESTING_GUIDE.md", "TOOLS_ECOSYSTEM.md",
+              "ASSET_PIPELINE.md")
 MAX_LINHAS_SCRIPT = 1200
 MAX_LINHAS_CLAUDE = 200
 MAX_LINHAS_SKILL = 500
@@ -360,8 +362,8 @@ def _ciclos(lista):
 
 # --- Documentos ---
 LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)\)")
-CAMINHO = re.compile(r"`((?:src|data|tests|tools|docs|Documentation|shaders|assets|scenes|\.claude)/[^`\s]*)`( \(novo\))?")
-DE_FORA = (".claude/worktrees", ".claude/autorizacoes.json", ".claude/settings.local.json", "assets/audio/vo", "assets/models")
+CAMINHO = re.compile(r"`((?:src|data|tests|tools|docs|Documentation|shaders|assets|scenes|library|engines|\.claude)/[^`\s]*)`( \(novo\))?")
+DE_FORA = (".claude/worktrees", ".claude/autorizacoes.json", ".claude/settings.local.json", "assets/audio/vo", "assets/models", "library/privado")
 
 
 def ancora(titulo):
@@ -437,7 +439,7 @@ def documentos():
 def _caminho_existe(alvo):
     """Arquivo, pasta, padrão com `*` ou ferramenta citada sem a extensão (`tools/build_world`)."""
     limpo = re.sub(r"(:[\w.]+|#.*)$", "", alvo).rstrip("/.,;")
-    if limpo.startswith(DE_FORA) or "…" in limpo:
+    if limpo.startswith(DE_FORA) or "…" in limpo or "/fontes" in limpo:      # `fontes/` só nasce com o primeiro arquivo de artista
         return True
     limpo = re.sub(r"<[^>]*>", "*", limpo)
     if _existe(limpo):
@@ -480,6 +482,7 @@ TODAS = {
     "numeros": ("Números de jogabilidade", numeros),
     "recursos": ("Recursos e arquivos de dados", recursos),
     "ferramentas": ("Registro de ferramentas", ferramentas.conferir),
+    "biblioteca": ("Biblioteca de recursos", biblioteca.conferir),
     "planejamento": ("GDD e roadmap", planejamento),
     "documentos": ("Links, caminhos e trechos gerados", documentos),
     "codigo": ("Estrutura do código", estrutura),

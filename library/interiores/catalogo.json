@@ -1,0 +1,13 @@
+{
+  "categoria": "interiores",
+  "sobre": "Salas mobiliadas, tiradas do mapa. A origem é a soleira da porta, com a sala para trás dela.",
+  "padrao": {"origem": "codigo", "fonte": "src/world/builders/shop_builder.gd", "licenca": "projeto", "formato": "glb", "depende": ["materiais/parede_interna", "materiais/piso_lajota", "materiais/cenario_opaco"], "engines": ["godot", "unreal", "unity"], "estado": "final"},
+  "recursos": [
+    {"id": "padaria", "nome": "Padaria", "descricao": "Balcão com vitrine, prateleira de pães, máquina de café e geladeira.", "receita": {"de": "loja", "kind": "padaria"}, "depende": ["materiais/cenario_luz", "materiais/cenario_opaco", "materiais/parede_interna", "materiais/piso_lajota"]},
+    {"id": "botequim", "nome": "Botequim", "descricao": "Balcão comprido com banquetas, garrafas, chopeira e mesas.", "receita": {"de": "loja", "kind": "botequim"}, "depende": ["materiais/cenario_luz", "materiais/cenario_opaco", "materiais/parede_interna", "materiais/piso_lajota_xadrez"]},
+    {"id": "farmacia", "nome": "Farmácia", "descricao": "Balcão, prateleiras, gôndolas e balança.", "receita": {"de": "loja", "kind": "farmacia"}, "depende": ["materiais/cenario_luz", "materiais/cenario_opaco", "materiais/parede_interna", "materiais/piso_lajota"]},
+    {"id": "loja_conecta", "nome": "Loja Conecta Cell", "descricao": "Loja de celulares da Dona Rosa.", "fonte": "src/world/builders/interior_builder.gd", "receita": {"de": "interior", "lot": "loja_conecta"}, "depende": ["materiais/cenario_luz", "materiais/cenario_opaco", "materiais/parede_interna", "materiais/piso_lajota"]},
+    {"id": "casa_diego", "nome": "Casa do Diego", "descricao": "Casa de um cômodo no Morro do Sabiá.", "fonte": "src/world/builders/interior_builder.gd", "depende": ["materiais/cenario_luz", "materiais/cenario_opaco", "materiais/parede_interna", "materiais/piso_cimento_queimado"], "receita": {"de": "interior", "lot": "casa_diego"}},
+    {"id": "delegacia", "nome": "Delegacia Distrital", "descricao": "Saguão com balcão, bancos e mesas.", "fonte": "src/world/builders/station_builder.gd", "receita": {"de": "interior", "lot": "delegacia"}, "depende": ["materiais/cenario_luz", "materiais/cenario_opaco", "materiais/parede_interna", "materiais/piso_lajota"]}
+  ]
+}

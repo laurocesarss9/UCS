@@ -1,0 +1,42 @@
+{
+  "sobre": "Como cada engine recebe cada tipo de recurso. Quem lê é tools/studio/recursos.py; o porquê de cada valor está em Documentation/ASSET_PIPELINE.md.",
+  "tipos": {
+    "calibracao": "peca", "objetos_urbanos": "peca", "vegetacao": "peca", "construcoes": "peca", "interiores": "peca",
+    "veiculos": "veiculo", "personagens": "pessoa", "animacoes": "movimento"
+  },
+  "engines": {
+    "godot": {
+      "malhas": {
+        "peca": [{"arquivo": "{id}.glb", "preparo": "pecas", "giro": 180, "niveis": [0], "nome_do_nivel": false, "colisao": "{malha}_col{n}-convcolonly", "colisao_malha": "{malha}_colm{n}-colonly"}],
+        "veiculo": [{"arquivo": "{id}.glb", "preparo": "pecas", "giro": 180, "niveis": [0], "nome_do_nivel": false, "colisao": "{malha}_col{n}-convcolonly", "colisao_malha": "{malha}_colm{n}-colonly"}],
+        "pessoa": [{"arquivo": "{id}.glb", "preparo": "pessoa", "giro": 180, "niveis": [0], "nome_do_nivel": false}],
+        "movimento": [{"arquivo": "{id}.glb", "preparo": "pessoa", "giro": 180, "niveis": [0], "nome_do_nivel": false, "animacoes": true}]
+      },
+      "texturas": {"maximo": 1024, "acabamento": "orm", "normal": "verde_para_cima", "prefixo": ""},
+      "audio": {"formato": "ogg"}
+    },
+    "unreal": {
+      "malhas": {
+        "peca": [{"arquivo": "SM_{id}.glb", "preparo": "unido", "giro": 90, "prefixo": "SM_", "separar_vidro": true, "sem_imagens": true, "colisao": "UCX_{malha}_{n:02d}"}],
+        "veiculo": [
+          {"arquivo": "SM_{id}.glb", "preparo": "unido", "giro": 90, "prefixo": "SM_", "separar_vidro": true, "sem_imagens": true, "colisao": "UCX_{malha}_{n:02d}"},
+          {"arquivo": "SK_{id}.fbx", "preparo": "esqueleto_rigido", "giro": 90, "escala": 100.0, "prefixo": "SK_"}
+        ],
+        "pessoa": [{"arquivo": "SK_{id}.fbx", "preparo": "pessoa", "escala": 100.0, "prefixo": "SK_", "niveis": [0], "nome_do_nivel": false, "osso_raiz": "root", "frente": "y"}],
+        "movimento": [{"arquivo": "A_{id}.fbx", "preparo": "pessoa", "escala": 100.0, "sem_malha": true, "osso_raiz": "root", "animacoes": true, "frente": "y"}]
+      },
+      "texturas": {"maximo": 2048, "acabamento": "orm", "normal": "verde_para_baixo", "prefixo": "T_"},
+      "audio": {"formato": "wav", "taxa": 48000, "bits": 16}
+    },
+    "unity": {
+      "malhas": {
+        "peca": [{"arquivo": "{id}.fbx", "preparo": "pecas", "eixo_na_malha": true, "colisao": "{malha}_col_{n}", "colisao_malha": "{malha}_col_malha_{n}"}],
+        "veiculo": [{"arquivo": "{id}.fbx", "preparo": "pecas", "eixo_na_malha": true, "colisao": "{malha}_col_{n}", "colisao_malha": "{malha}_col_malha_{n}"}],
+        "pessoa": [{"arquivo": "{id}.fbx", "preparo": "pessoa"}],
+        "movimento": [{"arquivo": "{id}.fbx", "preparo": "pessoa", "sem_malha": true, "animacoes": true}]
+      },
+      "texturas": {"maximo": 1024, "acabamento": "metal_e_liso", "normal": "verde_para_cima", "prefixo": ""},
+      "audio": {"formato": "wav", "taxa": 48000, "bits": 16}
+    }
+  }
+}

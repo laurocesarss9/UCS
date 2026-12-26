@@ -1,0 +1,18 @@
+{
+  "categoria": "veiculos",
+  "sobre": "Carros, ônibus e motos. O ID é o mesmo de data/vehicles/modelos.json, que guarda forma e mecânica.",
+  "padrao": {"origem": "codigo", "fonte": "data/vehicles/modelos.json", "licenca": "projeto", "formato": "glb", "depende": [], "engines": ["godot", "unreal", "unity"], "estado": "final"},
+  "recursos": [
+    {"id": "viatura", "nome": "Cerrado 4x4", "descricao": "Viatura do Grupamento Carcará, 4x4, com adesivo próprio e barra de luzes.", "depende": ["materiais/veiculo_adesivo", "materiais/veiculo_luzes", "materiais/veiculo_opaco", "materiais/veiculo_placa", "materiais/veiculo_vidro", "texturas/adesivo_viatura"], "receita": {"de": "veiculo"}},
+    {"id": "hatch", "nome": "Tiê 1.0", "descricao": "Carro popular de cinco portas. Aceita qualquer cor da frota.", "depende": ["materiais/veiculo_luzes", "materiais/veiculo_opaco", "materiais/veiculo_pintura", "materiais/veiculo_placa", "materiais/veiculo_vidro"], "receita": {"de": "veiculo"}},
+    {"id": "sedan", "nome": "Marola 1.6", "descricao": "Sedã médio. Aceita qualquer cor da frota.", "depende": ["materiais/veiculo_luzes", "materiais/veiculo_opaco", "materiais/veiculo_pintura", "materiais/veiculo_placa", "materiais/veiculo_vidro"], "receita": {"de": "veiculo"}},
+    {"id": "taxi", "nome": "Marola Táxi", "descricao": "Sedã amarelo com faixa azul e luminoso no teto.", "depende": ["materiais/veiculo_adesivo", "materiais/veiculo_luzes", "materiais/veiculo_opaco", "materiais/veiculo_placa", "materiais/veiculo_vidro", "texturas/adesivo_taxi"], "receita": {"de": "veiculo"}},
+    {"id": "van", "nome": "Carreto Furgão", "descricao": "Furgão de entrega, com a parte de trás fechada.", "depende": ["materiais/veiculo_luzes", "materiais/veiculo_opaco", "materiais/veiculo_pintura", "materiais/veiculo_placa", "materiais/veiculo_vidro"], "receita": {"de": "veiculo"}},
+    {"id": "ambulancia", "nome": "Carreto Resgate", "descricao": "Furgão alto do resgate, com adesivo e barra de luzes.", "depende": ["materiais/veiculo_adesivo", "materiais/veiculo_luzes", "materiais/veiculo_opaco", "materiais/veiculo_placa", "materiais/veiculo_vidro", "texturas/adesivo_ambulancia"], "receita": {"de": "veiculo"}},
+    {"id": "picape", "nome": "Boiadeiro CD", "descricao": "Picape de cabine dupla com caçamba aberta.", "depende": ["materiais/veiculo_luzes", "materiais/veiculo_opaco", "materiais/veiculo_pintura", "materiais/veiculo_placa", "materiais/veiculo_vidro"], "receita": {"de": "veiculo"}},
+    {"id": "suv", "nome": "Jandaia 1.6", "descricao": "Utilitário de cidade, com rack no teto.", "depende": ["materiais/veiculo_luzes", "materiais/veiculo_opaco", "materiais/veiculo_pintura", "materiais/veiculo_placa", "materiais/veiculo_vidro"], "receita": {"de": "veiculo"}},
+    {"id": "onibus", "nome": "Três Morros 1722", "descricao": "Ônibus urbano com salão, bancos, portas e letreiro de linha.", "depende": ["materiais/veiculo_adesivo", "materiais/veiculo_letreiro", "materiais/veiculo_luzes", "materiais/veiculo_opaco", "materiais/veiculo_placa", "materiais/veiculo_vidro", "texturas/adesivo_onibus"], "receita": {"de": "veiculo"}},
+    {"id": "moto_policia", "nome": "Siriema 300", "descricao": "Moto do Grupamento Carcará, com baú, mastro de luz e adesivo.", "depende": ["materiais/veiculo_adesivo", "materiais/veiculo_luzes", "materiais/veiculo_opaco", "materiais/veiculo_placa", "materiais/veiculo_vidro", "texturas/adesivo_moto_policia"], "receita": {"de": "veiculo"}},
+    {"id": "moto", "nome": "Maritaca 160", "descricao": "Moto de rua, 160 cilindradas. Aceita qualquer cor da frota.", "depende": ["materiais/veiculo_luzes", "materiais/veiculo_opaco", "materiais/veiculo_pintura", "materiais/veiculo_placa"], "receita": {"de": "veiculo"}}
+  ]
+}

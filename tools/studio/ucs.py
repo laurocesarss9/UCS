@@ -17,6 +17,13 @@ Conferir
 Ferramentas de fora
   ferramentas [id] [--mcp]        o que há nesta máquina, para que serve, quanto custa e o que já foi provado
               [--para <assunto>]  qual usar para um trabalho (--engine godot|unreal|unity)
+  instalar-pipeline               o Blender como módulo do Python e o validador de glTF, em build/pipeline/ (cerca de 1 GB)
+Recursos (library/ é o catálogo; os arquivos de cada engine saem em build/recursos/)
+  recursos [id]                   a biblioteca por categoria, ou a ficha de um recurso: origem, licença, medidas, arquivos
+  recursos-exportar [id...]       gera e confere as versões (--categorias veiculos, --engines unity, --base só o glTF)
+  recursos-blend <id>             um .blend do recurso, com texturas, para melhorar no Blender
+  recursos-novo <categoria> <id>  ficha de um arquivo (--arquivo, --nome, --descricao, --origem, --fonte, --licenca, --credito)
+  recursos-testar                 a esteira inteira com arquivos de exemplo, os que servem e os que têm de ser recusados
 Autorizar (Diretor ou conversa principal)
   autorizar <agente> <arquivo> --motivo "..." [--horas 8]        revogar [agente] [arquivo]
 Godot (no máximo três jogos ao mesmo tempo; registros e fotos em build/estudio/)
@@ -44,6 +51,7 @@ import conferencia  # noqa: E402
 import conteudo  # noqa: E402
 import ferramentas  # noqa: E402
 import portao  # noqa: E402
+import recursos  # noqa: E402
 import registro  # noqa: E402
 
 USO = "python3 tools/studio/ucs.py"
@@ -189,6 +197,8 @@ def buscar(o):
     mostra("Tarefas do roadmap", [(t["id"], t["estado"], t["tarefa"]) for t in registro.tarefas() if serve(t["id"], t["tarefa"])])
     mostra("Classes", [(s.classe or c.rpartition("/")[2], c, s.doc.split("\n")[0][:110]) for c, s in codigo.indice().items() if serve(c, s.classe, s.doc)])
     mostra("IDs do conteúdo", [(l["tipo"], l["id"], l["nome"], l["arquivo"]) for l in conteudo.ler_csv(base.IDS) if serve(l["id"], l["nome"])])
+    mostra("Biblioteca de recursos", [(c, f["estado"], f["nome"] + ": " + f["descricao"]) for c, f in recursos.fichas().items()
+                                      if serve(c, f["nome"], f["descricao"])])
     mostra("Números", [(l["id"], f"{l['valor']} {l['unidade']}", l["descricao"], l["fonte"]) for l in conteudo.ler_csv(base.VALORES)
                        if serve(l["id"], l["descricao"])])
     titulos = []
@@ -366,6 +376,72 @@ def _mostrar_mcps():
     return 0
 
 
+# --- Recursos ---
+CAMPOS_DA_FICHA = ("arquivo", "nome", "descricao", "origem", "fonte", "licenca", "credito")
+
+
+def mostrar_recursos(o):
+    if o.id:
+        for f in recursos.achar(o.id):
+            _mostrar_recurso(f)
+        return 0
+    linhas = []
+    for c, nome in recursos.CATEGORIAS.items():
+        dela = [f for f in recursos.fichas().values() if f["categoria"] == c]
+        estados = [f"{sum(f['estado'] == e for f in dela)} {e}" for e in recursos.ESTADOS if any(f["estado"] == e for f in dela)]
+        linhas.append((c, nome, len(dela), ", ".join(estados), f"{sum(f['origem'] == 'externo' for f in dela)} de fora"))
+    base.titulo(f"Biblioteca: {len(recursos.fichas())} recursos")
+    base.tabela(linhas)
+    print(f"\n  {USO} recursos <id> · recursos-exportar <id> · buscar <palavras>")
+    return 0
+
+
+def _mostrar_recurso(f):
+    chave = f"{f['categoria']}/{f['id']}"
+    licenca, m = recursos.licencas()[f["licenca"]], recursos.medidas().get(chave, {})
+    medida = recursos._medida(m) + ("; triângulos " + ", ".join(map(str, m["triangulos"])) if "triangulos" in m else "")
+    usam = [c for c, x in recursos.fichas().items() if chave in x["depende"]]
+    feitos = sorted(p.relative_to(base.RAIZ).as_posix() for e in ferramentas.ENGINES for p in (base.RAIZ / recursos.SAIDA / e / f["categoria"]).glob(f"*{f['id']}.*")
+                    if p.stem in (f["id"], f"SM_{f['id']}", f"SK_{f['id']}", f"A_{f['id']}"))
+    base.titulo(f"{chave} — {f['nome']} ({f['estado']})")
+    linhas = [("O que é", f["descricao"]), ("Origem", f"{recursos.ORIGENS[f['origem']]}: {f['fonte']}"),
+              ("Licença", licenca["nome"] + (". " + licenca["limite"] if licenca["limite"] else "")), ("Formato", f["formato"]), ("Medida", medida),
+              ("Precisa de", ", ".join(f["depende"])), ("Usado por", ", ".join(usam[:12]) + (f" e mais {len(usam) - 12}" if len(usam) > 12 else "")),
+              ("Engines", ", ".join(ferramentas.ENGINES[e] for e in f["engines"])), ("Arquivos", ", ".join(feitos) or "ainda não exportados aqui")]
+    base.tabela([l for l in linhas if l[1]])
+
+
+def exportar_recursos(o):
+    return 1 if recursos.exportar(o.categorias, o.ids, o.engines, o.base) else 0
+
+
+def abrir_no_blender(o):
+    arquivo, f = recursos.para_editar(o.id)
+    print(f"pronto: {arquivo.relative_to(base.RAIZ)}")
+    print(f"Melhorado, salve em {recursos.BIBLIOTECA}/{f['categoria']}/fontes/{f['id']}.blend e aponte a receita da ficha para ele:\n"
+          f'  "origem": "autoral", "receita": {{"de": "arquivo", "arquivo": "{recursos.BIBLIOTECA}/{f["categoria"]}/fontes/{f["id"]}.blend"}}')
+    return 0
+
+
+def nova_ficha(o):
+    faltam = recursos.nova_ficha(o.categoria, o.id, **{c: getattr(o, c) for c in CAMPOS_DA_FICHA})
+    print(f"ficha criada em {recursos.BIBLIOTECA}/{o.categoria}/catalogo.json")
+    for m in faltam:
+        print("  falta: " + m)
+    return 0
+
+
+def instalar_pipeline(_):
+    import esteira
+    print("\n".join(esteira.instalar()))
+    return 0
+
+
+def testar_esteira(_):
+    import subprocess
+    return subprocess.run([sys.executable, str(base.RAIZ / "tools/pipeline/teste_esteira.py")], cwd=base.RAIZ).returncode
+
+
 # --- Autorizar ---
 def autorizar(o):
     if o.agente not in areas.atuais().agentes:
@@ -434,7 +510,7 @@ def main(argumentos=None):
     p = argparse.ArgumentParser(prog="ucs.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter, usage=f"{USO} <comando> [...]")
     s = p.add_subparsers(dest="comando", required=True, metavar="comando", help=argparse.SUPPRESS)
 
-    def novo(nome, funcao, *posicionais, **opcoes):
+    def novo(nome, funcao, /, *posicionais, **opcoes):
         c = s.add_parser(nome)
         for ident, mais in posicionais:
             c.add_argument(ident, **mais)
@@ -458,6 +534,13 @@ def main(argumentos=None):
     novo("testes", testes, desde=desde, todas=ligado, rodar=ligado)
     novo("portao", passar_portao, ("arquivos", muitos), desde=desde, rapido=ligado, completo=ligado)
     novo("ferramentas", mostrar_ferramentas, ("id", {"nargs": "?", "default": ""}), para={"default": ""}, engine={"default": ""}, mcp=ligado)
+    novo("instalar-pipeline", instalar_pipeline)
+    novo("recursos", mostrar_recursos, ("id", {"nargs": "?", "default": ""}))
+    novo("recursos-exportar", exportar_recursos, ("ids", muitos), categorias={"nargs": "+", "default": []}, engines={"nargs": "+", "default": []}, base=ligado)
+    novo("recursos-blend", abrir_no_blender, ("id", {}))
+    novo("recursos-novo", nova_ficha, ("categoria", {}), ("id", {}),
+         **{c: {"default": ""} for c in CAMPOS_DA_FICHA})
+    novo("recursos-testar", testar_esteira)
     novo("autorizar", autorizar, ("agente", {}), ("arquivo", {}), motivo={"required": True}, horas={"type": float, "default": areas.PRAZO},
          por={"default": ""})
     novo("revogar", revogar, ("agente", {"nargs": "?"}), ("arquivo", {"nargs": "?"}))

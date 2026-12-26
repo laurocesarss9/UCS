@@ -1,0 +1,13 @@
+{
+  "categoria": "vegetacao",
+  "sobre": "Árvores e plantas. A segunda coordenada de cada vértice leva quanto ele balança e a semente do vento.",
+  "padrao": {"origem": "codigo", "fonte": "src/world/builders/prop_builder.gd", "licenca": "projeto", "formato": "glb", "depende": ["materiais/cenario_folha"], "engines": ["godot", "unreal", "unity"], "estado": "final"},
+  "recursos": [
+    {"id": "amendoeira", "nome": "Amendoeira-da-praia", "descricao": "Copa em andares, com folhas que avermelham.", "receita": {"de": "arvore", "type": "amendoeira"}},
+    {"id": "oiti", "nome": "Oiti", "descricao": "Árvore de rua de copa fechada.", "receita": {"de": "arvore", "type": "oiti"}},
+    {"id": "coqueiro", "nome": "Coqueiro", "descricao": "Tronco inclinado, com cocos.", "receita": {"de": "arvore", "type": "coqueiro"}},
+    {"id": "palmeira_imperial", "nome": "Palmeira-imperial", "descricao": "Palmeira alta, de 14 a 17 m.", "receita": {"de": "arvore", "type": "palmeira_imperial"}},
+    {"id": "arbusto", "nome": "Arbusto", "descricao": "Moita de canteiro.", "fonte": "src/world/builders/square_props.gd", "receita": {"de": "peca", "type": "bush"}},
+    {"id": "canteiro", "nome": "Canteiro", "descricao": "Canteiro de pedra plantado.", "fonte": "src/world/builders/square_props.gd", "depende": ["materiais/cenario_folha", "materiais/cenario_opaco"], "receita": {"de": "peca", "type": "planter"}}
+  ]
+}

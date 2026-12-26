@@ -1,0 +1,2 @@
+# O Blender como módulo do Python, sem janela: é ele que faz a versão de cada engine. Quem instala: `ucs instalar-pipeline`.
+bpy==5.3.1 ; python_version == "3.13"

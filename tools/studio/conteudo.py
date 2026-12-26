@@ -408,6 +408,9 @@ def trecho(tipo, argumentos):
         a = areas.atuais()
         return _tabela_md(("Agente", "Skill", "Responsabilidade"),
                           [(f"`{n}`", f"`{d['skill']}`" if d["skill"] else "—", d["papel"]) for n, d in a.agentes.items()])
+    if tipo == "biblioteca":
+        import recursos
+        return _tabela_md(("Categoria", "Pasta", "Recursos", "Origem", "Estado", "Triângulos (nível completo)"), recursos.linhas_das_categorias())
     if tipo.startswith("ferramentas_"):
         import ferramentas
         if tipo == "ferramentas_matriz":
@@ -424,7 +427,7 @@ def trecho(tipo, argumentos):
 
 
 def documentos():
-    return [c for c in base.arquivos() if c.endswith(".md") and (c.startswith("Documentation/") or c.startswith(".claude/") or c in ("CLAUDE.md", "README.md"))]
+    return [c for c in base.arquivos() if c.endswith(".md") and (c.startswith(("Documentation/", ".claude/", "library/", "engines/")) or c in ("CLAUDE.md", "README.md"))]
 
 
 def com_trechos(texto):
@@ -433,8 +436,9 @@ def com_trechos(texto):
 
 def gerar():
     """Refaz tudo que sai do projeto. Devolve os arquivos que mudaram."""
+    import recursos
     mudou = []
-    for caminho, feito in ((base.IDS, gerar_ids), (base.VALORES, gerar_valores), (base.RECURSOS, gerar_recursos)):
+    for caminho, feito in ((base.IDS, gerar_ids), (base.VALORES, gerar_valores), (base.RECURSOS, gerar_recursos), (base.PLANILHA, recursos.planilha)):
         if base.gravar(caminho, feito()):
             mudou.append(caminho)
     base.arquivos.cache_clear()

@@ -1,8 +1,12 @@
 # Inventário de recursos
 
-Tudo o que o jogo usa e não é código: de onde veio, com que licença, em que estado está e como entra. A lista de
-verdade, arquivo por arquivo, é [registry/assets.csv](registry/assets.csv). `python3 tools/studio/ucs.py conferir
-recursos` reprova recurso sem ficha e ficha sem recurso.
+Tudo o que o jogo usa e não é código: de onde veio, com que licença, em que estado está e como entra. São duas listas:
+
+- **Arquivos** desta pasta, um por um: [registry/assets.csv](registry/assets.csv). `python3 tools/studio/ucs.py conferir
+  recursos` reprova arquivo sem ficha e ficha sem arquivo.
+- **Recursos** das três versões, inclusive o que o código constrói (veículo, pessoa, prédio, movimento, efeito): a
+  [biblioteca](../library/README.md), em planilha em [registry/library.csv](registry/library.csv). Como eles saem para
+  cada engine: [Esteira de recursos](ASSET_PIPELINE.md).
 
 ## 1. O quadro
 
@@ -20,6 +24,24 @@ recursos` reprova recurso sem ficha e ficha sem recurso.
 
 **Nada foi comprado, baixado pronto nem copiado.** Só a fonte Barlow vem de fora, com licença aberta. Geometria, pele de
 prédio, asfalto, água e céu são calculados pelo jogo e não têm arquivo.
+
+A biblioteca, por categoria:
+
+<!-- gerado: biblioteca -->
+| Categoria | Pasta | Recursos | Origem | Estado | Triângulos (nível completo) |
+|---|---|---|---|---|---|
+| Texturas | `texturas` | 35 | 28 codigo, 7 autoral | 35 final | — |
+| Materiais | `materiais` | 44 | 44 codigo | 44 final | — |
+| Veículos | `veiculos` | 11 | 11 codigo | 11 final | 19704 a 31250 |
+| Personagens | `personagens` | 40 | 40 codigo | 40 final | 4742 a 28030 |
+| Animações | `animacoes` | 56 | 56 codigo | 56 final | — |
+| Construções | `construcoes` | 10 | 10 codigo | 10 final | 10 a 2686 |
+| Interiores | `interiores` | 6 | 6 codigo | 6 final | 308 a 3864 |
+| Vegetação | `vegetacao` | 6 | 6 codigo | 6 final | 128 a 452 |
+| Objetos urbanos | `objetos_urbanos` | 91 | 91 codigo | 91 final | 12 a 6792 |
+| Efeitos visuais | `efeitos_visuais` | 12 | 12 codigo | 12 final | — |
+| Áudio | `audio` | 76 | 76 autoral | 71 final, 5 provisorio | — |
+<!-- fim -->
 
 ## 2. Regras de entrada
 
@@ -46,7 +68,7 @@ O arquivo guardado é o de **intercâmbio**, que as três engines leem. O format
 | Música | OGG Vorbis, 44,1 kHz, estéreo | volta em compasso inteiro | `assets/audio/` |
 | Voz | OGG Vorbis, 44,1 kHz, mono | um arquivo por fala, com o nome do campo `vo` | `assets/audio/vo/pt_BR/` |
 | Adesivo e imagem de cor | PNG, potência de 2 | sRGB; textura de dados é linear | `assets/vehicles/` |
-| Modelo 3D (quando houver) | glTF 2.0 (`.glb`) | metros, y para cima, frente em −z, origem no chão | `assets/models/` |
+| Modelo e movimento 3D feitos por artista | `.blend`, `.fbx` ou `.glb` | [padrão da esteira](ASSET_PIPELINE.md#4-o-padrão-de-cada-tipo) | `library/<categoria>/fontes/` |
 | Fonte | WOFF2, com o texto da licença ao lado | subconjunto com acentos do português | `assets/fonts/` |
 
 Nomes em `snake_case`, sem acento, dizendo o que é: `porta_ferro_abre.ogg`. Prefixos usados: `amb_` ambiente, `music_`
@@ -86,7 +108,7 @@ O sistema está pronto e **nenhuma fala foi gravada**. Cada fala tem um ID únic
 |---|---|---|
 | 397 falas gravadas | requisito FIN-03 | [VOZ-01](DEVELOPMENT_ROADMAP.md#6-tarefas-adiadas) |
 | Trilha de mais fôlego, com temas por bairro | requisito FIN-03 | VOZ-01 |
-| Modelos 3D em arquivo de intercâmbio (hoje a geometria nasce no código) | Unreal e Unity | [CP-02](DEVELOPMENT_ROADMAP.md#cp-02--modelos-e-mapa-em-gltf) |
+| O mapa montado em arquivo de intercâmbio (as peças já saem, uma por uma) | Unreal e Unity | [CP-02](DEVELOPMENT_ROADMAP.md#cp-02--modelos-e-mapa-em-gltf) |
 | Arte final de personagem, veículo e cidade | requisito FIN-02 | UE-02 e UN-02 |
 | Ícone final e imagens de loja | publicar | ainda sem tarefa: entra quando houver data de lançamento |
 
@@ -95,7 +117,9 @@ O sistema está pronto e **nenhuma fala foi gravada**. Cada fala tem um ID únic
 1. Confirme que ele não existe: `python3 tools/studio/ucs.py buscar <palavra>`.
 2. Se for som ou adesivo do projeto, acrescente a receita ao gerador (`tools/audio/gen_audio.py` ou
    `tools/vehicles/gen_liveries.py`) e gere por ele. Arquivo sem receita não se refaz.
+   Se for modelo ou movimento, siga a [esteira](ASSET_PIPELINE.md#5-o-que-vem-de-fora): a ficha dele é na biblioteca.
 3. Ponha na pasta certa, com o nome certo, e importe: `python3 tools/studio/ucs.py importar`.
 4. `python3 tools/studio/ucs.py gerar` cria a ficha. Preencha origem, licença e estado.
 5. Use por nome, através do sistema que já toca ou desenha aquele tipo de coisa (`AudioManager`, `VehicleCatalog`).
-6. `python3 tools/studio/ucs.py conferir recursos` e, se for som, `python3 tools/studio/ucs.py teste sounds`.
+6. Som, adesivo e tudo o que as outras versões também usam têm ficha na biblioteca: `ucs.py recursos-novo`.
+7. `python3 tools/studio/ucs.py conferir recursos biblioteca` e, se for som, `python3 tools/studio/ucs.py teste sounds`.

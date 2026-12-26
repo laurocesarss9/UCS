@@ -44,7 +44,7 @@ finais.
 | F4.5 | Capítulo 1, parte 2: "Dois Pesos" | feito | — | historia.missoes | — | ucs-missions |
 | F4.6a | Motos | feito | — | jogo.motos | — | ucs-gameplay |
 | IA-01 | Estúdio com IA: documentação, Skills, agentes e conferências | feito | — | qa.estudio | — | ucs-director |
-| IA-02 | Ecossistema de ferramentas: matriz, biblioteca de recursos, pipeline, avaliação de desempenho e preparo das outras engines | em andamento | IA-01 | qa.estudio, entrega.conteudo | ARQ-05 | ucs-architect, ucs-art, ucs-performance |
+| IA-02 | Ecossistema de ferramentas: matriz, biblioteca de recursos, pipeline, avaliação de desempenho e preparo das outras engines | em andamento | IA-01 | qa.estudio, entrega.recursos, entrega.conteudo | ARQ-05 | ucs-architect, ucs-art, ucs-performance |
 | F4.6b | Garagem e escolha de veículo | a fazer | — | jogo.garagem, nucleo.carreira | VEI-07, POL-09 | ucs-gameplay |
 | F4.6c | Economia | aguarda decisão | F4.6b | jogo.economia, nucleo.carreira | ECO-01, ECO-02, MAP-08, POL-09 | ucs-gameplay |
 | F4.6d | Atividades secundárias | aguarda decisão | F4.6c | jogo.atividades | ATV-01, HIS-05 | ucs-gameplay |
@@ -165,9 +165,10 @@ e um leitor independente, sem Godot, confere IDs, posições e números.
 
 ### CP-02 — Modelos e mapa em glTF
 
-Exportar o que hoje nasce no código: veículos, personagens, prédios, relevo e mobiliário, por célula do mapa, com os
-materiais nomeados. **Pronto quando:** a peça de calibração e um quarteirão abrem com medida e orientação certas num
-leitor de glTF que não seja o Godot.
+Exportar o que hoje nasce no código. Peça por peça já sai: veículos, personagens, prédios e mobiliário passam pela
+[esteira de recursos](ASSET_PIPELINE.md), feita na IA-02, com a peça de calibração. **Falta o mapa montado**: ruas,
+prédios no lugar e mobiliário por célula. **Pronto quando:** a peça de calibração e um quarteirão abrem com medida e
+orientação certas num leitor de glTF que não seja o Godot.
 
 ### UE-01 e UN-01 — O primeiro quarteirão nas versões finais
 

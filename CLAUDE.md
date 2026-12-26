@@ -55,8 +55,10 @@ data/            conteúdo em JSON: missions dialogues cinematics narrative poli
 shaders/ assets/ sombreadores; áudio, fontes e artes
 scenes/          main.tscn: o resto do jogo é montado por código
 tests/           validate_data, *_test, saves de versões antigas, run_all.sh (a bateria)
-tools/           *_shots (fotos), *_bench (medição), mapa, geradores de som e arte; studio/ é o `ucs`
-Documentation/   o que o jogo é e como se trabalha: dez documentos e registry/ (README.md é o índice)
+tools/           *_shots (fotos), *_bench (medição), mapa, geradores de som e arte; studio/ é o `ucs`; export/ e pipeline/
+                 levam modelos, texturas e sons para as três engines (`ucs recursos-exportar`)
+library/         a ficha de cada recurso: origem, licença, medidas (`ucs recursos <id>`)
+Documentation/   o que o jogo é e como se trabalha: os documentos e registry/ (README.md é o índice)
 docs/            referência da versão Godot: 01_ARQUITETURA, mapa, roteiro e PROGRESSO
 .claude/         Skills, agentes e a trava de áreas
 ```
@@ -138,6 +140,7 @@ ID é permanente: não se renomeia nem se reaproveita, porque salvamento e as ou
 | mapa, rua, bairro | `docs/02_MAPA_RIO.md`, `Documentation/MAP_DESIGN.md` |
 | história, personagem | `docs/03_HISTORIA.md`, `Documentation/STORY_BIBLE.md` |
 | arquivo novo em `data/` ou `assets/` | `registry/content_files.csv`, `registry/assets.csv` |
+| modelo, textura, som ou efeito novo ou mudado | a ficha em `library/`, e `ucs recursos-exportar <id>` |
 | comando, tecla, como executar | `README.md` |
 | tarefa que andou | `Documentation/DEVELOPMENT_ROADMAP.md`, `docs/PROGRESSO.md` |
 

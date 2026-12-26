@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "description": "O validador oficial de glTF, instalado em build/pipeline por `ucs instalar-pipeline`.",
+  "dependencies": {
+    "gltf-validator": "2.0.0-dev.3.10"
+  }
+}

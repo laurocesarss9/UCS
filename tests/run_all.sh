@@ -60,6 +60,8 @@
 #      viatura até o Porto Novo, a vigia, a operação com a prensa ligada, a perseguição e o cais, por cada escolha
 #   6. no plantão, o bot assume a viatura, atravessa a cidade, para um carro furtado e entrega quem dirigia na delegacia;
 #      depois vai de moto da base até a orla
+#   7. a esteira de recursos: peças do jogo e arquivos de fora viram as versões das três engines e são conferidos por
+#      outro leitor. Só onde ela está instalada (ucs instalar-pipeline); onde não está, a etapa diz PULADO
 #
 # Uso: tests/run_all.sh
 #   JOBS=3                    quantos testes ao mesmo tempo (padrão: núcleos menos um, até 4; JOBS=1, um por vez)
@@ -87,7 +89,11 @@ passo() {
 	local log="$LOG_DIR/$name.log"
 	local t0=$SECONDS
 	if com_limite "$@" >"$log" 2>&1; then
-		printf '  [ok]    %-34s %4ds\n' "$name" $((SECONDS - t0))
+		if grep -q "^PULADO" "$log"; then
+			printf '  [pulado] %-33s %s\n' "$name" "$(grep -m1 "^PULADO" "$log")"
+		else
+			printf '  [ok]    %-34s %4ds\n' "$name" $((SECONDS - t0))
+		fi
 	else
 		touch "$LOG_DIR/$name.falhou"
 		printf '  [FALHA] %-34s %4ds  (log: %s)\n%s\n' "$name" $((SECONDS - t0)) "$log" \
@@ -195,6 +201,8 @@ robo  bot_cap1b_nega         --missao=m02_dois_pesos --carimbo=guardado --recibo
 wait
 # este corre em tempo real e sozinho, como num computador de verdade
 passo bot_conduzido          "$GODOT" --headless --path . -- --bot --desfecho=conduzido
+# este abre até três programas por conta própria
+passo esteira                python3 tools/pipeline/teste_esteira.py
 
 if ls "$LOG_DIR"/*.falhou >/dev/null 2>&1; then
 	echo "RESULTADO: há falhas (veja os registros acima)."

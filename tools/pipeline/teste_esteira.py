@@ -1,0 +1,252 @@
+#!/usr/bin/env python3
+"""Prova a esteira de recursos de ponta a ponta: python3 tools/pipeline/teste_esteira.py (ou `ucs recursos-testar`).
+
+Com arquivos feitos na hora (exemplos.py): o que serve chega certo na medida, no nome e no lado da face; o que não serve é
+recusado dizendo por quê; o movimento de outro esqueleto gira o que tinha de girar. Com o que é do jogo: uma peça de cada tipo
+sai para as três engines e volta com as medidas que a biblioteca guarda. Textura e som: conta canal por canal e emenda.
+
+Precisa do ambiente da esteira (`ucs instalar-pipeline`). Sem ele não prova nada, e diz.
+"""
+
+import json
+import math
+import re
+import shutil
+import struct
+import subprocess
+import sys
+import tempfile
+import unittest
+import wave
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "studio"))
+
+import base  # noqa: E402
+import esteira  # noqa: E402
+import pacote  # noqa: E402
+import recursos  # noqa: E402
+
+AMOSTRA = ["calibracao", "viatura", "moto", "ventura", "manequim", "andar", "sobrado", "banca_jornal", "coqueiro", "padaria"]
+FORMATOS = {5120: "b", 5121: "B", 5122: "h", 5123: "H", 5125: "I", 5126: "f"}
+CASAS = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}
+
+
+class Glb:
+    """O bastante de um .glb para refazer a conta sem confiar em quem gravou."""
+
+    def __init__(self, arquivo):
+        dados = Path(arquivo).read_bytes()
+        n = struct.unpack("<I", dados[12:16])[0]
+        self.j, self.bin = json.loads(dados[20:20 + n]), dados[20 + n + 8:]
+
+    def valores(self, i):
+        a = self.j["accessors"][i]
+        v = self.j["bufferViews"][a["bufferView"]]
+        k, letra = CASAS[a["type"]], FORMATOS[a["componentType"]]
+        lido = struct.unpack_from(f"<{a['count'] * k}{letra}", self.bin, v.get("byteOffset", 0) + a.get("byteOffset", 0))
+        return [lido[x * k:x * k + k] for x in range(a["count"])]
+
+    def volume(self, nome):
+        """Volume com sinal da malha: positivo quando as faces olham para fora."""
+        malha = next(m for m in self.j["meshes"] if m["name"] == nome)
+        total = 0.0
+        for p in malha["primitives"]:
+            pontos, indices = self.valores(p["attributes"]["POSITION"]), [i[0] for i in self.valores(p["indices"])]
+            for t in range(0, len(indices), 3):
+                a, b, c = (pontos[i] for i in indices[t:t + 3])
+                total += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6.0
+        return total
+
+    def trilha(self, osso, qual):
+        """(primeiro, último) valor da trilha de um osso no primeiro movimento."""
+        a = self.j["animations"][0]
+        for c in a["channels"]:
+            if self.j["nodes"][c["target"]["node"]]["name"] == osso and c["target"]["path"] == qual:
+                v = self.valores(a["samplers"][c["sampler"]]["output"])
+                return v[0], v[-1]
+        return None
+
+
+def pixel(arquivo):
+    """Os canais (r, g, b, a) do primeiro ponto de uma imagem."""
+    r = subprocess.run([pacote._ffmpeg(), "-v", "error", "-i", str(arquivo), "-f", "rawvideo", "-pix_fmt", "rgba", "-"], capture_output=True, check=True)
+    return tuple(r.stdout[:4])
+
+
+class DeFora(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.pasta = Path(tempfile.mkdtemp(prefix="ucs-exemplos-"))
+        esteira.exportar_base(recursos.pasta("base"), ["personagens", "objetos_urbanos"], ["manequim", "banca_jornal"])
+        esteira._chamar([*esteira.blender(), str(base.RAIZ / "tools/pipeline/exemplos.py"), str(cls.pasta)])
+        pedidos = {}
+        for nome, categoria, ident in (("placa_teste.blend", "objetos_urbanos", "placa_teste"), ("placa_teste.fbx", "objetos_urbanos", "placa_teste"),
+                                       ("nome_errado.blend", "objetos_urbanos", "nome_errado"), ("sem_uv.blend", "objetos_urbanos", "sem_uv"),
+                                       ("material_solto.blend", "objetos_urbanos", "material_solto"), ("aceno.fbx", "animacoes", "aceno"),
+                                       ("sem_corpo.fbx", "animacoes", "sem_corpo")):
+            ficha = {"id": ident, "categoria": categoria, "receita": {"de": "arquivo", "esqueleto": "mixamo", "no_lugar": False}}
+            pedidos[nome] = recursos.trabalho_de_fora(ficha, cls.pasta / nome, recursos.pasta("base"))
+            pedidos[nome]["saida"] = str(cls.pasta / "saida" / (nome + ".glb"))
+        # ida e volta: o que a esteira entrega para editar tem de poder voltar igual
+        for ident, categoria in (("banca_jornal", "objetos_urbanos"), ("manequim", "personagens")):
+            base_ = recursos.pasta("base") / categoria / f"{ident}.glb"
+            pedidos[ident + ".blend"] = {"id": ident, "entrada": str(base_), "saida": str(cls.pasta / f"{ident}.blend"), "preparo": "para_editar"}
+        cls.feitos = dict(zip(pedidos, esteira.converter(list(pedidos.values()))))
+        volta = {}
+        for ident, categoria in (("banca_jornal", "objetos_urbanos"), ("manequim", "personagens")):
+            volta[ident] = recursos.trabalho_de_fora({"id": ident, "categoria": categoria, "receita": {}}, cls.pasta / f"{ident}.blend", recursos.pasta("base"))
+            volta[ident]["saida"] = str(cls.pasta / "volta" / f"{ident}.glb")
+        cls.volta = dict(zip(volta, esteira.converter(list(volta.values()))))
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.pasta, ignore_errors=True)
+
+    def test_peca_de_artista(self):
+        for nome in ("placa_teste.blend", "placa_teste.fbx"):
+            with self.subTest(nome):
+                f = self.feitos[nome]
+                self.assertNotIn("erro", f)
+                self.assertEqual(f["malhas"], ["placa_teste_chapa_LOD0", "placa_teste_col_0", "placa_teste_poste_LOD0"])
+                self.assertEqual((f["descricao"]["min"], f["descricao"]["max"]), ([-0.4, 0.0, -0.03], [0.4, 2.3, 0.07]))
+                g = Glb(f["saida"])
+                self.assertGreater(g.volume("placa_teste_chapa_LOD0"), 0.0, "as faces olham para dentro")
+                self.assertEqual(len(g.j.get("images", [])), 3)
+                self.assertEqual([m["name"] for m in g.j["materials"]], ["placa_teste_chapa"])
+
+    def test_recusa_dizendo_o_que_falta(self):
+        for nome, trecho in (("nome_errado.blend", "nomes fora do padrão: Cube.001"), ("sem_uv.blend", "UV"), ("material_solto.blend", "Material.002"),
+                             ("sem_corpo.fbx", "With Skin")):
+            with self.subTest(nome):
+                self.assertIn(trecho, self.feitos[nome].get("erro", "passou"))
+
+    def test_movimento_de_outro_esqueleto(self):
+        f = self.feitos["aceno.fbx"]
+        self.assertNotIn("erro", f)
+        self.assertEqual(f["quadros"], 30)
+        g = Glb(f["saida"])
+        altura = g.trilha("Hips", "translation")[0][1]
+        proporcao = altura / 1.08                                # o quadril do exemplo está a 1,08 m
+        meio = math.sin(math.radians(22.5)), math.cos(math.radians(22.5))
+        for osso, qual, certo in (("Hips", "translation", (0.0, altura + 0.10 * proporcao, 1.0 * proporcao)),
+                                  ("UpperArm_L", "rotation", (0.0, 0.0, -meio[0], meio[1])), ("LowerArm_R", "rotation", (0.0, math.sqrt(0.5), 0.0, math.sqrt(0.5))),
+                                  ("LowerArm_L", "rotation", (0.0, 0.0, 0.0, 1.0)), ("UpperLeg_L", "rotation", (0.0, 0.0, 0.0, 1.0))):
+            with self.subTest(osso):
+                for veio, devia in zip(g.trilha(osso, qual)[1], certo):
+                    self.assertAlmostEqual(veio, devia, places=2)
+
+    def test_ida_e_volta_pelo_blender(self):
+        for ident, categoria in (("banca_jornal", "objetos_urbanos"), ("manequim", "personagens")):
+            with self.subTest(ident):
+                self.assertNotIn("erro", self.volta[ident])
+                antes, depois = recursos.manifesto(categoria)[ident], self.volta[ident]["descricao"]
+                visiveis = [p for p in depois["pecas"] if p["materiais"] != ["colisao"]]
+                for lado in ("min", "max"):
+                    for a, b in zip(antes[lado], depois[lado]):
+                        self.assertAlmostEqual(a, b, places=2)
+                self.assertEqual({p["nome"]: p["triangulos"] for p in antes["pecas"]}, {p["nome"]: p["triangulos"] for p in visiveis})
+                self.assertEqual({m for p in antes["pecas"] for m in p["materiais"]}, {m for p in visiveis for m in p["materiais"]})
+                self.assertEqual(antes["colisao"], len(depois["pecas"]) - len(visiveis))
+
+
+    def test_da_ficha_ao_pacote(self):
+        """O caminho inteiro de um arquivo de fora, com a saída e as medidas numa pasta à parte: a biblioteca não muda."""
+        antes, sons = (recursos.SAIDA, recursos.MEDIDAS), pacote.sons
+        ficha = {"id": "placa_teste", "categoria": "objetos_urbanos", "nome": "Placa de teste", "descricao": "Só existe neste teste.", "origem": "externo",
+                 "fonte": "https://exemplo.invalid/placa", "licenca": "cc0", "formato": "blend", "depende": [], "engines": ["godot", "unreal", "unity"],
+                 "estado": "provisorio", "receita": {"de": "arquivo", "arquivo": str(self.pasta / "placa_teste.blend")}}
+        try:
+            recursos.SAIDA, recursos.MEDIDAS = str(self.pasta / "recursos"), str(self.pasta / "medidas.json")
+            recursos.medidas.cache_clear()
+            recursos.fichas()["objetos_urbanos/placa_teste"] = ficha
+            pacote.sons = lambda engine: []                          # os 76 sons do jogo não têm nada com esta conta
+            self.assertEqual(recursos.exportar(ids=["placa_teste"], engines=["unreal", "unity"]), 0)
+            self.assertEqual(recursos.medidas()["objetos_urbanos/placa_teste"]["tamanho"], [0.8, 2.3, 0.1])
+            for engine, malha, acabamento in (("unreal", "objetos_urbanos/SM_placa_teste.glb", "T_placa_teste_chapa_acabamento"),
+                                              ("unity", "objetos_urbanos/placa_teste.fbx", "placa_teste_chapa_metal_liso")):
+                with self.subTest(engine):
+                    p = json.loads((recursos.pasta(engine) / "pacote.json").read_text(encoding="utf-8"))
+                    self.assertEqual([a["arquivo"] for a in p["recursos"][0]["arquivos"]], [malha])
+                    self.assertEqual(p["materiais"]["placa_teste_chapa"]["texturas"]["acabamento"], acabamento)
+                    self.assertIn(acabamento, [t["nome"] for t in p["texturas"]])
+        finally:
+            (recursos.SAIDA, recursos.MEDIDAS), pacote.sons = antes, sons
+            del recursos.fichas()["objetos_urbanos/placa_teste"]
+            recursos.medidas.cache_clear()
+
+
+class DoJogo(unittest.TestCase):
+    def test_uma_peca_de_cada_tipo_nas_tres_engines(self):
+        guardadas = dict(recursos.medidas())
+        self.assertEqual(recursos.exportar(ids=AMOSTRA), 0)
+        mudou = [k for k in guardadas if k.split("/")[1] in AMOSTRA and recursos.medidas()[k] != guardadas[k]]
+        self.assertEqual(mudou, [], "o modelo mudou e a biblioteca guardava outra medida (já foi atualizada: confira e grave)")
+        for engine in ("godot", "unreal", "unity"):
+            with self.subTest(engine):
+                pacote_ = json.loads((recursos.pasta(engine) / "pacote.json").read_text(encoding="utf-8"))
+                for r in pacote_["recursos"]:
+                    for m in r["materiais"].values():
+                        self.assertIn(m, pacote_["materiais"], f"{r['id']}: material sem descrição")
+                    for a in r["arquivos"]:
+                        self.assertTrue((recursos.pasta(engine) / a["arquivo"]).is_file(), a["arquivo"])
+                nomes = {t["nome"] for t in pacote_["texturas"]}
+                usadas = {t for m in pacote_["materiais"].values() for t in m["texturas"].values()}
+                self.assertEqual(usadas - nomes, set())
+
+
+class TexturaESom(unittest.TestCase):
+    def setUp(self):
+        self.pasta = Path(tempfile.mkdtemp(prefix="ucs-mapas-"))
+
+    def tearDown(self):
+        shutil.rmtree(self.pasta, ignore_errors=True)
+
+    def _cor(self, nome, r, g, b):
+        saida = self.pasta / f"{nome}.png"
+        pacote._rodar("-f", "lavfi", "-i", f"color=c=0x{r:02X}{g:02X}{b:02X}:s=16x16", "-frames:v", "1", "-pix_fmt", "rgb24", saida)
+        return saida
+
+    def _passar(self, entrada, engine):
+        regra = recursos.perfis()["engines"][engine]["texturas"]
+        saida = self.pasta / engine / f"{pacote.nome_na_engine(entrada.stem, regra)}.png"
+        pacote._textura(entrada, saida, regra)
+        return saida
+
+    def _perto(self, veio, devia):
+        for a, b in zip(veio, devia):
+            self.assertLessEqual(abs(a - b), 2, f"{veio} em vez de {devia}")
+
+    def test_canais_de_cada_engine(self):
+        acabamento = self._cor("peca_acabamento", 200, 90, 40)      # oclusão 200, aspereza 90, metal 40
+        origem = pixel(acabamento)[:3]
+        self._perto(origem, (200, 90, 40))
+        self._perto(pixel(self._passar(acabamento, "unreal")), (*origem, 255))
+        self._perto(pixel(self._passar(acabamento, "unity")), (origem[2], origem[0], 0, 255 - origem[1]))
+        self.assertEqual(self._passar(acabamento, "unity").name, "peca_metal_liso.png")
+        normal = self._cor("peca_normal", 128, 200, 230)
+        origem = pixel(normal)[:3]
+        self._perto(pixel(self._passar(normal, "unity"))[:3], origem)
+        self._perto(pixel(self._passar(normal, "unreal"))[:3], (origem[0], 255 - origem[1], origem[2]))
+
+    def test_som_em_ciclo_emenda(self):
+        ficha = next(f for f in recursos.fichas().values() if f["categoria"] == "audio" and f["receita"].get("ciclo"))
+        entrada, saida = base.RAIZ / ficha["receita"]["arquivo"], self.pasta / "ciclo.wav"
+        pacote.converter_som(entrada, saida, 48000, True)
+        with wave.open(str(saida), "rb") as w:
+            self.assertEqual((w.getsampwidth(), w.getframerate()), (2, 48000))
+            canais, quadros = w.getnchannels(), w.getnframes()
+            v = struct.unpack(f"<{quadros * canais}h", w.readframes(quadros))[::canais]
+        r = subprocess.run([pacote._ffmpeg(), "-i", str(entrada)], capture_output=True, text=True)
+        h, m, s = map(float, re.search(r"Duration: (\d+):(\d+):([\d.]+)", r.stderr).groups())
+        self.assertAlmostEqual(quadros / 48000, 3600 * h + 60 * m + s, delta=0.02)
+        passos = sorted(abs(b - a) for a, b in zip(v, v[1:]))
+        self.assertLessEqual(abs(v[0] - v[-1]), max(passos[int(0.999 * len(passos))], 64), "estalo na emenda")
+
+
+if __name__ == "__main__":
+    if not esteira._python_do_ambiente() and not shutil.which("blender"):
+        print("PULADO: a esteira não está instalada nesta máquina (python3 tools/studio/ucs.py instalar-pipeline)")
+        sys.exit(0)
+    unittest.main(verbosity=2)

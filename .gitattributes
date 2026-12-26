@@ -7,3 +7,9 @@
 *.otf binary
 *.woff binary
 *.woff2 binary
+*.glb binary
+*.fbx binary
+*.blend binary
+*.psd binary
+*.exr binary
+*.tga binary
