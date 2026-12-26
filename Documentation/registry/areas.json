@@ -1,0 +1,115 @@
+{
+	"_doc": [
+		"Quem cuida de cada arquivo. Vale a última regra que casa com o caminho, como no .gitignore.",
+		"`dono` responde pela área; `tambem` pode mexer sem pedir. Os outros agentes precisam de autorização do UCS Director:",
+		"  python3 tools/studio/ucs.py autorizar <agente> <arquivo> --motivo \"...\"",
+		"O cadeado é tools/studio/guarda.py (ligado em .claude/settings.json). A conversa principal, sem agente, não tem trava.",
+		"`grupos` são apelidos para usar em `tambem`."
+	],
+	"agentes": {
+		"ucs-director": {"skill": "", "papel": "Coordena: sabe o que falta, planeja a próxima tarefa, distribui, confere contra o GDD e mantém o roadmap."},
+		"ucs-architect": {"skill": "game-architect", "papel": "Núcleo, contratos entre módulos, salvamento, compatibilidade entre engines e as ferramentas do estúdio."},
+		"ucs-level": {"skill": "level-designer", "papel": "Mapa, bairros, ruas, caminhos a pé, lojas e lugares da história."},
+		"ucs-gameplay": {"skill": "gameplay-programmer", "papel": "Mecânicas: Ventura, veículos, trabalho policial, confronto e interface."},
+		"ucs-npc": {"skill": "npc-ai", "papel": "Quem não é jogador: multidão, rotina, trânsito, parceiro, apoio, suspeitos e aliados."},
+		"ucs-missions": {"skill": "mission-designer", "papel": "Missões, diálogos, cinemáticas, investigação e os textos da história."},
+		"ucs-art": {"skill": "environment-artist", "papel": "Direção de arte: cenário, personagens, carrocerias, luz, clima, sombreadores e som."},
+		"ucs-performance": {"skill": "optimization", "papel": "Perfis de qualidade, carregamento por células, medição e orçamento de cada quadro."},
+		"ucs-qa": {"skill": "qa-testing", "papel": "Testes, robôs, validador de dados, caça e registro de defeitos."}
+	},
+	"grupos": {
+		"quem-implementa": ["ucs-architect", "ucs-level", "ucs-gameplay", "ucs-npc", "ucs-missions", "ucs-art", "ucs-performance", "ucs-qa"]
+	},
+	"regras": [
+		{"caminho": "**", "dono": "ucs-architect"},
+
+		{"caminho": "README.md", "dono": "ucs-director"},
+		{"caminho": "docs/PROGRESSO.md", "dono": "ucs-director"},
+		{"caminho": "docs/01_ARQUITETURA.md", "dono": "ucs-architect", "tambem": ["quem-implementa"]},
+		{"caminho": "docs/02_MAPA_RIO.md", "dono": "ucs-level"},
+		{"caminho": "docs/03_HISTORIA.md", "dono": "ucs-missions"},
+		{"caminho": "docs/capturas/**", "dono": "ucs-art", "tambem": ["ucs-director"]},
+
+		{"caminho": "Documentation/**", "dono": "ucs-architect"},
+		{"caminho": "Documentation/README.md", "dono": "ucs-director", "tambem": ["ucs-architect"]},
+		{"caminho": "Documentation/GDD.md", "dono": "ucs-director"},
+		{"caminho": "Documentation/DEVELOPMENT_ROADMAP.md", "dono": "ucs-director"},
+		{"caminho": "Documentation/WORLD_BIBLE.md", "dono": "ucs-level", "tambem": ["ucs-missions"]},
+		{"caminho": "Documentation/STORY_BIBLE.md", "dono": "ucs-missions"},
+		{"caminho": "Documentation/MAP_DESIGN.md", "dono": "ucs-level"},
+		{"caminho": "Documentation/GAMEPLAY_SYSTEMS.md", "dono": "ucs-gameplay", "tambem": ["ucs-npc"]},
+		{"caminho": "Documentation/ASSET_DATABASE.md", "dono": "ucs-art"},
+		{"caminho": "Documentation/TESTING_GUIDE.md", "dono": "ucs-qa"},
+		{"caminho": "Documentation/registry/systems.json", "dono": "ucs-director"},
+		{"caminho": "Documentation/registry/*.csv", "dono": "ucs-architect", "tambem": ["quem-implementa"]},
+
+		{"caminho": "data/world/**", "dono": "ucs-level"},
+		{"caminho": "data/world/{transito,onibus}.json", "dono": "ucs-npc", "tambem": ["ucs-level"]},
+		{"caminho": "data/world/sons.json", "dono": "ucs-art", "tambem": ["ucs-level"]},
+		{"caminho": "data/missions/**", "dono": "ucs-missions"},
+		{"caminho": "data/dialogues/**", "dono": "ucs-missions"},
+		{"caminho": "data/cinematics/**", "dono": "ucs-missions"},
+		{"caminho": "data/narrative/**", "dono": "ucs-missions"},
+		{"caminho": "data/narrative/characters.json", "dono": "ucs-missions", "tambem": ["ucs-art"]},
+		{"caminho": "data/narrative/{barks,oficios}.json", "dono": "ucs-npc", "tambem": ["ucs-missions"]},
+		{"caminho": "data/narrative/expressoes.json", "dono": "ucs-art"},
+		{"caminho": "data/items.json", "dono": "ucs-missions", "tambem": ["ucs-gameplay"]},
+		{"caminho": "data/police/**", "dono": "ucs-gameplay", "tambem": ["ucs-missions"]},
+		{"caminho": "data/police/equipamentos.json", "dono": "ucs-gameplay"},
+		{"caminho": "data/police/{operacoes,vigias,fugas}.json", "dono": "ucs-missions"},
+		{"caminho": "data/police/parceiro.json", "dono": "ucs-npc", "tambem": ["ucs-missions"]},
+		{"caminho": "data/vehicles/**", "dono": "ucs-gameplay", "tambem": ["ucs-art"]},
+
+		{"caminho": "src/core/{settings,quality_profiles}.gd", "dono": "ucs-performance", "tambem": ["ucs-architect"]},
+		{"caminho": "src/core/input_config.gd", "dono": "ucs-architect", "tambem": ["ucs-gameplay"]},
+		{"caminho": "src/gameplay/**", "dono": "ucs-missions"},
+		{"caminho": "src/gameplay/game_session.gd", "dono": "ucs-architect", "tambem": ["ucs-gameplay"]},
+		{"caminho": "src/gameplay/{health_care,water_rescue,route_guide}.gd", "dono": "ucs-gameplay"},
+		{"caminho": "src/{missions,dialogue,cinematics,investigation}/**", "dono": "ucs-missions"},
+
+		{"caminho": "src/{player,interaction,combat,police,ui}/**", "dono": "ucs-gameplay"},
+		{"caminho": "src/player/face_light.gd", "dono": "ucs-art"},
+		{"caminho": "src/ui/ui_theme.gd", "dono": "ucs-gameplay", "tambem": ["ucs-art"]},
+		{"caminho": "src/ui/perf_overlay.gd", "dono": "ucs-performance"},
+		{"caminho": "src/police/{partner,partner_chase,partner_post,partner_talk,ride_watch,support_unit,runner,crowd_parter,trail_follower}.gd", "dono": "ucs-npc", "tambem": ["ucs-gameplay"]},
+		{"caminho": "src/combat/{ally,opponent,fighter,cover_finder,panic}.gd", "dono": "ucs-npc", "tambem": ["ucs-gameplay"]},
+
+		{"caminho": "src/vehicles/**", "dono": "ucs-gameplay"},
+		{"caminho": "src/vehicles/{motorist,road_mover}.gd", "dono": "ucs-npc", "tambem": ["ucs-gameplay"]},
+		{"caminho": "src/vehicles/{vehicle_visual,moto_visual,vehicle_fx,skid_marks}.gd", "dono": "ucs-gameplay", "tambem": ["ucs-art"]},
+		{"caminho": "src/vehicles/body/**", "dono": "ucs-art"},
+
+		{"caminho": "src/{npc,traffic}/**", "dono": "ucs-npc"},
+		{"caminho": "src/traffic/{pull_over,getaway,wheelman,roam,stranded}.gd", "dono": "ucs-npc", "tambem": ["ucs-gameplay"]},
+		{"caminho": "src/{characters,audio}/**", "dono": "ucs-art"},
+		{"caminho": "src/characters/trades.gd", "dono": "ucs-npc", "tambem": ["ucs-art"]},
+
+		{"caminho": "src/world/**", "dono": "ucs-level"},
+		{"caminho": "src/world/{materials,mesh_builder,ocean,lamp_map,street_lights}.gd", "dono": "ucs-art"},
+		{"caminho": "src/world/environment/**", "dono": "ucs-art"},
+		{"caminho": "src/world/builders/**", "dono": "ucs-art", "tambem": ["ucs-level"]},
+		{"caminho": "src/world/layout/{citizens,bus_network}.gd", "dono": "ucs-npc", "tambem": ["ucs-level"]},
+		{"caminho": "src/world/layout/{ped_graph,walk_lines}.gd", "dono": "ucs-level", "tambem": ["ucs-npc"]},
+		{"caminho": "src/world/streaming/**", "dono": "ucs-performance"},
+		{"caminho": "src/world/builders/{cell_batcher,detail_builder,static_colliders}.gd", "dono": "ucs-performance", "tambem": ["ucs-level"]},
+
+		{"caminho": "shaders/**", "dono": "ucs-art"},
+		{"caminho": "assets/**", "dono": "ucs-art"},
+		{"caminho": "assets/audio/vo/**", "dono": "ucs-missions"},
+
+		{"caminho": "src/debug/**", "dono": "ucs-qa"},
+		{"caminho": "src/debug/photo.gd", "dono": "ucs-qa", "tambem": ["ucs-art"]},
+		{"caminho": "tests/**", "dono": "ucs-qa"},
+		{"caminho": "tests/*_test.*", "dono": "ucs-qa", "tambem": ["quem-implementa"]},
+		{"caminho": "tests/{game_test,road_test}.*", "dono": "ucs-qa"},
+		{"caminho": "tests/run_all.sh", "dono": "ucs-qa", "tambem": ["quem-implementa"]},
+
+		{"caminho": "tools/{audio,vehicles}/**", "dono": "ucs-art"},
+		{"caminho": "tools/{*_shots,shot_stage,screenshot,diag_mesh,diag_player}.*", "dono": "ucs-art", "tambem": ["quem-implementa"]},
+		{"caminho": "tools/{*_bench,frame_cost}.*", "dono": "ucs-performance", "tambem": ["ucs-qa"]},
+		{"caminho": "tools/{check_scripts,chase_bot}.*", "dono": "ucs-qa"},
+		{"caminho": "tools/{map_image,inspect_layout,layout_dump,build_world}.*", "dono": "ucs-level"},
+		{"caminho": "tools/studio/**", "dono": "ucs-architect"},
+		{"caminho": ".claude/**", "dono": "ucs-architect"}
+	]
+}

@@ -1,0 +1,698 @@
+tipo,id,nome,arquivo,estado
+capitulo,prologo,Prólogo — Primeiro Plantão,data/narrative/chapters.json,ativo
+capitulo,cap1,Capítulo 1 — Ferro-Velho · Boa Maré,data/narrative/chapters.json,ativo
+capitulo,cap1_2,Capítulo 1 — Ferro-Velho · Dois Pesos,data/narrative/chapters.json,ativo
+capitulo,cap2,Capítulo 2 — A Firma,data/narrative/chapters.json,ativo
+capitulo,cap3,Capítulo 3 — Maré Cheia,data/narrative/chapters.json,ativo
+capitulo,cap4,Capítulo 4 — Asfalto e Morro,data/narrative/chapters.json,ativo
+missao,m00_primeiro_plantao,Prólogo — Primeiro Plantão,data/missions/m00_primeiro_plantao.json,ativo
+missao,m01_boa_mare,Capítulo 1 — Ferro-Velho,data/missions/m01_boa_mare.json,ativo
+missao,m02_dois_pesos,Capítulo 1 — Ferro-Velho · Dois Pesos,data/missions/m02_dois_pesos.json,ativo
+objetivo,m00_primeiro_plantao/intro,,data/missions/m00_primeiro_plantao.json,ativo
+objetivo,m00_primeiro_plantao/briefing,Fale com o Sgt. Pacheco no pátio da base,data/missions/m00_primeiro_plantao.json,ativo
+objetivo,m00_primeiro_plantao/ir_loja,"Vá até a Conecta Cell, na Rua das Amendoeiras (Princesa)",data/missions/m00_primeiro_plantao.json,ativo
+objetivo,m00_primeiro_plantao/rosa,"Converse com Dona Rosa, a dona da loja",data/missions/m00_primeiro_plantao.json,ativo
+objetivo,m00_primeiro_plantao/pistas,"Investigue: gravação da câmera, rota de fuga e testemunhas ({count}/{total})",data/missions/m00_primeiro_plantao.json,ativo
+objetivo,m00_primeiro_plantao/pacheco_pistas,Conte ao Sgt. Pacheco o que você descobriu,data/missions/m00_primeiro_plantao.json,ativo
+objetivo,m00_primeiro_plantao/carona,,data/missions/m00_primeiro_plantao.json,ativo
+objetivo,m00_primeiro_plantao/entrada,Vá até a entrada do Morro do Sabiá,data/missions/m00_primeiro_plantao.json,ativo
+objetivo,m00_primeiro_plantao/conceicao,Converse com Dona Conceição na Associação de Moradores,data/missions/m00_primeiro_plantao.json,ativo
+objetivo,m00_primeiro_plantao/subir,Suba a Escadaria do Sabiá até a casa de porta azul,data/missions/m00_primeiro_plantao.json,ativo
+objetivo,m00_primeiro_plantao/bater,Bata na porta azul,data/missions/m00_primeiro_plantao.json,ativo
+objetivo,m00_primeiro_plantao/porta,Converse com Diego através da porta,data/missions/m00_primeiro_plantao.json,ativo
+objetivo,m00_primeiro_plantao/celulares,Recupere os celulares roubados,data/missions/m00_primeiro_plantao.json,ativo
+objetivo,m00_primeiro_plantao/diego,Converse com Diego,data/missions/m00_primeiro_plantao.json,ativo
+objetivo,m00_primeiro_plantao/fim_algemado,,data/missions/m00_primeiro_plantao.json,ativo
+objetivo,m00_primeiro_plantao/fim_conduzido,,data/missions/m00_primeiro_plantao.json,ativo
+objetivo,m00_primeiro_plantao/fim_liberado,,data/missions/m00_primeiro_plantao.json,ativo
+objetivo,m00_primeiro_plantao/epilogo,Fale com o Sgt. Pacheco na viatura,data/missions/m00_primeiro_plantao.json,ativo
+objetivo,m01_boa_mare/intro,,data/missions/m01_boa_mare.json,ativo
+objetivo,m01_boa_mare/briefing,Fale com a Major Duarte no pátio da base,data/missions/m01_boa_mare.json,ativo
+objetivo,m01_boa_mare/chegada,,data/missions/m01_boa_mare.json,ativo
+objetivo,m01_boa_mare/esquina,"Combine a entrada com o Sgt. Pacheco, na esquina",data/missions/m01_boa_mare.json,ativo
+objetivo,m01_boa_mare/operacao,Entre no pátio da Boa Maré,data/missions/m01_boa_mare.json,ativo
+objetivo,m01_boa_mare/recolher,"Recolha as provas: bancada, escritório e quem trabalhava ali ({count}/{total})",data/missions/m01_boa_mare.json,ativo
+objetivo,m01_boa_mare/carimbo,Mostre ao Sgt. Pacheco o que você achou,data/missions/m01_boa_mare.json,ativo
+objetivo,m01_boa_mare/major,,data/missions/m01_boa_mare.json,ativo
+objetivo,m01_boa_mare/relatorio,Preste contas à Major Duarte,data/missions/m01_boa_mare.json,ativo
+objetivo,m01_boa_mare/fim,,data/missions/m01_boa_mare.json,ativo
+objetivo,m02_dois_pesos/intro,,data/missions/m02_dois_pesos.json,ativo
+objetivo,m02_dois_pesos/briefing,Fale com a Major Duarte no pátio da base,data/missions/m02_dois_pesos.json,ativo
+objetivo,m02_dois_pesos/chave,"Pegue a chave da viatura com o Subtenente Aguiar, no depósito",data/missions/m02_dois_pesos.json,ativo
+objetivo,m02_dois_pesos/viagem,Vá com Pacheco até o Terminal do Porto,data/missions/m02_dois_pesos.json,ativo
+objetivo,m02_dois_pesos/feira,,data/missions/m02_dois_pesos.json,ativo
+objetivo,m02_dois_pesos/marlene,Peça um pastel na barraca da feira,data/missions/m02_dois_pesos.json,ativo
+objetivo,m02_dois_pesos/vigia,Observe o portão do ferro-velho,data/missions/m02_dois_pesos.json,ativo
+objetivo,m02_dois_pesos/recado,,data/missions/m02_dois_pesos.json,ativo
+objetivo,m02_dois_pesos/plano,Leia a mensagem do Cauê para a Dona Marlene,data/missions/m02_dois_pesos.json,ativo
+objetivo,m02_dois_pesos/voltar,Combine outra entrada com o Sgt. Pacheco,data/missions/m02_dois_pesos.json,ativo
+objetivo,m02_dois_pesos/prensa,,data/missions/m02_dois_pesos.json,ativo
+objetivo,m02_dois_pesos/operacao,Faça a prensa parar antes do carro azul,data/missions/m02_dois_pesos.json,ativo
+objetivo,m02_dois_pesos/abrir,Abra o porta-malas do carro azul,data/missions/m02_dois_pesos.json,ativo
+objetivo,m02_dois_pesos/porta_malas,,data/missions/m02_dois_pesos.json,ativo
+objetivo,m02_dois_pesos/resgate,Fale com o Cauê,data/missions/m02_dois_pesos.json,ativo
+objetivo,m02_dois_pesos/mae,,data/missions/m02_dois_pesos.json,ativo
+objetivo,m02_dois_pesos/recolher,Recolha as provas: escritório e portaria ({count}/{total}),data/missions/m02_dois_pesos.json,ativo
+objetivo,m02_dois_pesos/galego,Mostre ao Galego o que você achou,data/missions/m02_dois_pesos.json,ativo
+objetivo,m02_dois_pesos/aguiar,,data/missions/m02_dois_pesos.json,ativo
+objetivo,m02_dois_pesos/fuga,Não perca o carro do Aguiar,data/missions/m02_dois_pesos.json,ativo
+objetivo,m02_dois_pesos/cais_ida,Vá até a Praça do Cais,data/missions/m02_dois_pesos.json,ativo
+objetivo,m02_dois_pesos/cais_cena,,data/missions/m02_dois_pesos.json,ativo
+objetivo,m02_dois_pesos/cais,Fale com o Aguiar,data/missions/m02_dois_pesos.json,ativo
+objetivo,m02_dois_pesos/major,,data/missions/m02_dois_pesos.json,ativo
+objetivo,m02_dois_pesos/relatorio,Preste contas à Major Duarte,data/missions/m02_dois_pesos.json,ativo
+objetivo,m02_dois_pesos/fim,,data/missions/m02_dois_pesos.json,ativo
+dialogo,dlg_pacheco_briefing,,data/dialogues/m00_prologo.json,ativo
+dialogo,dlg_rosa,,data/dialogues/m00_prologo.json,ativo
+dialogo,dlg_nonato,,data/dialogues/m00_prologo.json,ativo
+dialogo,dlg_pacheco_pistas,,data/dialogues/m00_prologo.json,ativo
+dialogo,dlg_conceicao,,data/dialogues/m00_prologo.json,ativo
+dialogo,dlg_diego_porta,,data/dialogues/m00_prologo.json,ativo
+dialogo,dlg_diego,,data/dialogues/m00_prologo.json,ativo
+dialogo,dlg_pacheco_epilogo,,data/dialogues/m00_prologo.json,ativo
+dialogo,dlg_m01_duarte,,data/dialogues/m01_boa_mare.json,ativo
+dialogo,dlg_m01_esquina,,data/dialogues/m01_boa_mare.json,ativo
+dialogo,dlg_m01_cida,,data/dialogues/m01_boa_mare.json,ativo
+dialogo,dlg_m01_bira,,data/dialogues/m01_boa_mare.json,ativo
+dialogo,dlg_m01_jo,,data/dialogues/m01_boa_mare.json,ativo
+dialogo,dlg_m01_wesley,,data/dialogues/m01_boa_mare.json,ativo
+dialogo,dlg_m01_carimbo,,data/dialogues/m01_boa_mare.json,ativo
+dialogo,dlg_m01_relatorio,,data/dialogues/m01_boa_mare.json,ativo
+dialogo,dlg_m02_duarte,,data/dialogues/m02_dois_pesos.json,ativo
+dialogo,dlg_m02_aguiar,,data/dialogues/m02_dois_pesos.json,ativo
+dialogo,dlg_m02_marlene,,data/dialogues/m02_dois_pesos.json,ativo
+dialogo,dlg_m02_plano,,data/dialogues/m02_dois_pesos.json,ativo
+dialogo,dlg_m02_de_novo,,data/dialogues/m02_dois_pesos.json,ativo
+dialogo,dlg_m02_caue,,data/dialogues/m02_dois_pesos.json,ativo
+dialogo,dlg_m02_nilo,,data/dialogues/m02_dois_pesos.json,ativo
+dialogo,dlg_m02_dirceu,,data/dialogues/m02_dois_pesos.json,ativo
+dialogo,dlg_m02_cafe,,data/dialogues/m02_dois_pesos.json,ativo
+dialogo,dlg_m02_galego,,data/dialogues/m02_dois_pesos.json,ativo
+dialogo,dlg_m02_cais,,data/dialogues/m02_dois_pesos.json,ativo
+dialogo,dlg_m02_fim,,data/dialogues/m02_dois_pesos.json,ativo
+fala,m00_pac_001,pacheco,data/dialogues/m00_prologo.json,ativo
+fala,m00_pac_002,pacheco,data/dialogues/m00_prologo.json,ativo
+fala,m00_pac_003,pacheco,data/dialogues/m00_prologo.json,ativo
+fala,m00_cen_001,central,data/dialogues/m00_prologo.json,ativo
+fala,m00_pac_004,pacheco,data/dialogues/m00_prologo.json,ativo
+fala,m00_pac_005,pacheco,data/dialogues/m00_prologo.json,ativo
+fala,m00_pac_006,pacheco,data/dialogues/m00_prologo.json,ativo
+fala,m00_pac_007,pacheco,data/dialogues/m00_prologo.json,ativo
+fala,m00_pac_008,pacheco,data/dialogues/m00_prologo.json,ativo
+fala,m00_ros_001,rosa,data/dialogues/m00_prologo.json,ativo
+fala,m00_ros_002,rosa,data/dialogues/m00_prologo.json,ativo
+fala,m00_ros_003,rosa,data/dialogues/m00_prologo.json,ativo
+fala,m00_ros_004,rosa,data/dialogues/m00_prologo.json,ativo
+fala,m00_ven_001,ventura,data/dialogues/m00_prologo.json,ativo
+fala,m00_ros_005,rosa,data/dialogues/m00_prologo.json,ativo
+fala,m00_pac_009,pacheco,data/dialogues/m00_prologo.json,ativo
+fala,m00_non_001,nonato,data/dialogues/m00_prologo.json,ativo
+fala,m00_ven_002,ventura,data/dialogues/m00_prologo.json,ativo
+fala,m00_non_002,nonato,data/dialogues/m00_prologo.json,ativo
+fala,m00_non_003,nonato,data/dialogues/m00_prologo.json,ativo
+fala,m00_non_004,nonato,data/dialogues/m00_prologo.json,ativo
+fala,m00_non_005,nonato,data/dialogues/m00_prologo.json,ativo
+fala,m00_ven_003,ventura,data/dialogues/m00_prologo.json,ativo
+fala,m00_pac_010,pacheco,data/dialogues/m00_prologo.json,ativo
+fala,m00_ven_016,ventura,data/dialogues/m00_prologo.json,ativo
+fala,m00_ven_004,ventura,data/dialogues/m00_prologo.json,ativo
+fala,m00_ven_005,ventura,data/dialogues/m00_prologo.json,ativo
+fala,m00_ven_017,ventura,data/dialogues/m00_prologo.json,ativo
+fala,m00_pac_027,pacheco,data/dialogues/m00_prologo.json,ativo
+fala,m00_pac_011,pacheco,data/dialogues/m00_prologo.json,ativo
+fala,m00_ven_006,ventura,data/dialogues/m00_prologo.json,ativo
+fala,m00_pac_012,pacheco,data/dialogues/m00_prologo.json,ativo
+fala,m00_pac_013,pacheco,data/dialogues/m00_prologo.json,ativo
+fala,m00_pac_014,pacheco,data/dialogues/m00_prologo.json,ativo
+fala,m00_pac_015,pacheco,data/dialogues/m00_prologo.json,ativo
+fala,m00_pac_016,pacheco,data/dialogues/m00_prologo.json,ativo
+fala,m00_pac_017,pacheco,data/dialogues/m00_prologo.json,ativo
+fala,m00_con_001,conceicao,data/dialogues/m00_prologo.json,ativo
+fala,m00_con_002,conceicao,data/dialogues/m00_prologo.json,ativo
+fala,m00_ven_007,ventura,data/dialogues/m00_prologo.json,ativo
+fala,m00_con_003,conceicao,data/dialogues/m00_prologo.json,ativo
+fala,m00_con_004,conceicao,data/dialogues/m00_prologo.json,ativo
+fala,m00_ven_018,ventura,data/dialogues/m00_prologo.json,ativo
+fala,m00_con_011,conceicao,data/dialogues/m00_prologo.json,ativo
+fala,m00_ven_008,ventura,data/dialogues/m00_prologo.json,ativo
+fala,m00_con_005,conceicao,data/dialogues/m00_prologo.json,ativo
+fala,m00_con_006,conceicao,data/dialogues/m00_prologo.json,ativo
+fala,m00_con_007,conceicao,data/dialogues/m00_prologo.json,ativo
+fala,m00_con_008,conceicao,data/dialogues/m00_prologo.json,ativo
+fala,m00_die_001,diego,data/dialogues/m00_prologo.json,ativo
+fala,m00_ven_009,ventura,data/dialogues/m00_prologo.json,ativo
+fala,m00_con_009,conceicao,data/dialogues/m00_prologo.json,ativo
+fala,m00_die_002,diego,data/dialogues/m00_prologo.json,ativo
+fala,m00_die_003,diego,data/dialogues/m00_prologo.json,ativo
+fala,m00_ven_019,ventura,data/dialogues/m00_prologo.json,ativo
+fala,m00_ven_010,ventura,data/dialogues/m00_prologo.json,ativo
+fala,m00_die_004,diego,data/dialogues/m00_prologo.json,ativo
+fala,m00_die_005,diego,data/dialogues/m00_prologo.json,ativo
+fala,m00_ven_020,ventura,data/dialogues/m00_prologo.json,ativo
+fala,m00_die_011,diego,data/dialogues/m00_prologo.json,ativo
+fala,m00_con_010,conceicao,data/dialogues/m00_prologo.json,ativo
+fala,m00_die_006,diego,data/dialogues/m00_prologo.json,ativo
+fala,m00_die_007,diego,data/dialogues/m00_prologo.json,ativo
+fala,m00_die_008,diego,data/dialogues/m00_prologo.json,ativo
+fala,m00_ven_011,ventura,data/dialogues/m00_prologo.json,ativo
+fala,m00_die_009,diego,data/dialogues/m00_prologo.json,ativo
+fala,m00_ven_012,ventura,data/dialogues/m00_prologo.json,ativo
+fala,m00_die_010,diego,data/dialogues/m00_prologo.json,ativo
+fala,m00_ven_013,ventura,data/dialogues/m00_prologo.json,ativo
+fala,m00_pac_018,pacheco,data/dialogues/m00_prologo.json,ativo
+fala,m00_pac_019,pacheco,data/dialogues/m00_prologo.json,ativo
+fala,m00_pac_020,pacheco,data/dialogues/m00_prologo.json,ativo
+fala,m00_ven_014,ventura,data/dialogues/m00_prologo.json,ativo
+fala,m00_pac_021,pacheco,data/dialogues/m00_prologo.json,ativo
+fala,m00_pac_022,pacheco,data/dialogues/m00_prologo.json,ativo
+fala,m00_ven_015,ventura,data/dialogues/m00_prologo.json,ativo
+fala,m00_pac_023,pacheco,data/dialogues/m00_prologo.json,ativo
+fala,m00_pac_024,pacheco,data/dialogues/m00_prologo.json,ativo
+fala,m00_pac_025,pacheco,data/dialogues/m00_prologo.json,ativo
+fala,m00_cen_002,central,data/dialogues/m00_prologo.json,ativo
+fala,m00_pac_026,pacheco,data/dialogues/m00_prologo.json,ativo
+fala,m01_dua_001,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_002,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_003,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_004,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_005,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_006,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_007,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_008,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_ven_001,ventura,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_pac_001,pacheco,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_009,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_010,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_011,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_012,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_037,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_013,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_014,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_015,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_pac_002,pacheco,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_016,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_017,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_018,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_019,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_020,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_021,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_pac_003,pacheco,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_022,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_pac_004,pacheco,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_pac_005,pacheco,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_pac_006,pacheco,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_pac_007,pacheco,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_pac_008,pacheco,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_pac_009,pacheco,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_pac_010,pacheco,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_pac_011,pacheco,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_pac_012,pacheco,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_pac_013,pacheco,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_pac_014,pacheco,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_cid_001,cida,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_ven_002,ventura,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_cid_002,cida,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_cid_003,cida,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_cid_004,cida,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_cid_005,cida,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_cid_006,cida,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_ven_003,ventura,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_cid_007,cida,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_bir_001,bira,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_ven_004,ventura,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_bir_002,bira,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_bir_003,bira,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_bir_004,bira,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_bir_005,bira,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_bir_006,bira,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_bir_007,bira,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_bir_008,bira,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_ven_005,ventura,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_bir_009,bira,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_bir_010,bira,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_bir_011,bira,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_bir_012,bira,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_jo_001,jo,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_jo_002,jo,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_ven_006,ventura,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_jo_003,jo,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_ven_007,ventura,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_jo_004,jo,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_jo_005,jo,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_jo_006,jo,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_jo_007,jo,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_ven_008,ventura,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_jo_008,jo,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_wes_001,wesley,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_wes_002,wesley,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_wes_003,wesley,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_pac_015,pacheco,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_ven_014,ventura,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_pac_024,pacheco,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_ven_009,ventura,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_pac_016,pacheco,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_ven_010,ventura,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_pac_017,pacheco,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_ven_015,ventura,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_pac_025,pacheco,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_pac_018,pacheco,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_pac_019,pacheco,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_pac_020,pacheco,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_pac_021,pacheco,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_pac_022,pacheco,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_023,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_024,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_025,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_026,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_027,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_028,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_029,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_ven_011,ventura,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_030,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_ven_012,ventura,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_031,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_032,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_ven_013,ventura,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_033,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_ven_016,ventura,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_038,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_ven_017,ventura,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_039,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_034,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_035,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_ven_018,ventura,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_040,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_pac_023,pacheco,data/dialogues/m01_boa_mare.json,ativo
+fala,m01_dua_036,duarte,data/dialogues/m01_boa_mare.json,ativo
+fala,m02_dua_001,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_002,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_001,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_003,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_004,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_002,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_005,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_006,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_007,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_008,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_009,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_001,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_010,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_011,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_002,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_012,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_013,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_003,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_014,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_004,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_015,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_003,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_016,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_017,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_018,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_004,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_005,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_agu_001,aguiar,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_006,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_agu_002,aguiar,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_005,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_agu_003,aguiar,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_agu_004,aguiar,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_007,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_agu_005,aguiar,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_008,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_009,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_agu_006,aguiar,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_agu_007,aguiar,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_agu_008,aguiar,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_agu_009,aguiar,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_mar_001,marlene,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_010,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_mar_002,marlene,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_006,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_mar_003,marlene,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_mar_004,marlene,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_mar_005,marlene,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_mar_006,marlene,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_mar_007,marlene,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_mar_020,marlene,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_020,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_020,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_mar_021,marlene,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_021,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_021,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_mar_022,marlene,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_mar_023,marlene,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_mar_027,marlene,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_022,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_023,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_022,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_024,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_mar_024,marlene,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_025,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_mar_025,marlene,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_023,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_mar_026,marlene,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_011,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_012,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_013,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_014,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_015,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_016,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_017,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_cau_001,caue,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_007,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_cau_002,caue,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_008,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_cau_003,caue,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_009,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_cau_004,caue,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_010,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_cau_005,caue,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_cau_006,caue,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_cau_007,caue,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_011,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_cau_008,caue,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_cau_009,caue,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_012,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_nil_001,nilo,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_nil_002,nilo,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_nil_003,nilo,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_013,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_nil_004,nilo,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_014,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_nil_005,nilo,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_015,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_nil_006,nilo,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_nil_007,nilo,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_nil_008,nilo,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_nil_009,nilo,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dir_001,dirceu,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_016,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dir_002,dirceu,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dir_003,dirceu,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_gal_001,galego,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_017,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_gal_002,galego,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_gal_003,galego,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_018,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_019,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_gal_004,galego,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_024,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_gal_005,galego,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_025,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_gal_006,galego,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_026,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_gal_007,galego,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_027,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_018,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_gal_008,galego,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_028,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_029,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_030,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_gal_009,galego,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_019,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_gal_010,galego,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_031,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_gal_011,galego,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_gal_012,galego,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_gal_013,galego,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_gal_014,galego,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_gal_015,galego,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_032,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_gal_016,galego,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_026,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_agu_010,aguiar,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_agu_011,aguiar,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_027,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_agu_012,aguiar,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_agu_013,aguiar,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_agu_014,aguiar,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_033,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_agu_015,aguiar,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_028,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_agu_016,aguiar,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_029,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_agu_017,aguiar,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_034,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_agu_018,aguiar,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_035,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_agu_019,aguiar,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_036,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_agu_020,aguiar,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_agu_021,aguiar,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_agu_022,aguiar,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_agu_023,aguiar,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_agu_024,aguiar,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_030,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_031,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_037,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_032,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_038,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_033,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_039,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_034,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_040,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_035,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_041,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_agu_025,aguiar,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_042,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_agu_026,aguiar,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_agu_027,aguiar,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_019,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_020,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_021,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_022,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_023,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_024,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_025,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_026,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_027,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_028,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_029,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_030,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_043,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_031,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_032,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_033,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_034,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_035,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_036,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_037,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_038,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_039,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_040,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_041,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_044,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_042,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_043,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_044,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_045,duarte,data/dialogues/m02_dois_pesos.json,ativo
+cinematica,cin_prologo_intro,,data/cinematics/m00_prologo.json,ativo
+cinematica,cin_carona,,data/cinematics/m00_prologo.json,ativo
+cinematica,cin_desfecho_algemado,,data/cinematics/m00_prologo.json,ativo
+cinematica,cin_desfecho_conduzido,,data/cinematics/m00_prologo.json,ativo
+cinematica,cin_desfecho_liberado,,data/cinematics/m00_prologo.json,ativo
+cinematica,cin_m01_intro,,data/cinematics/m01_boa_mare.json,ativo
+cinematica,cin_m01_chegada,,data/cinematics/m01_boa_mare.json,ativo
+cinematica,cin_m01_major,,data/cinematics/m01_boa_mare.json,ativo
+cinematica,cin_m01_fim,,data/cinematics/m01_boa_mare.json,ativo
+cinematica,cin_m02_intro,,data/cinematics/m02_dois_pesos.json,ativo
+cinematica,cin_m02_feira,,data/cinematics/m02_dois_pesos.json,ativo
+cinematica,cin_m02_recado,,data/cinematics/m02_dois_pesos.json,ativo
+cinematica,cin_m02_prensa,,data/cinematics/m02_dois_pesos.json,ativo
+cinematica,cin_m02_porta_malas,,data/cinematics/m02_dois_pesos.json,ativo
+cinematica,cin_m02_mae,,data/cinematics/m02_dois_pesos.json,ativo
+cinematica,cin_m02_aguiar,,data/cinematics/m02_dois_pesos.json,ativo
+cinematica,cin_m02_cais,,data/cinematics/m02_dois_pesos.json,ativo
+cinematica,cin_m02_major,,data/cinematics/m02_dois_pesos.json,ativo
+cinematica,cin_m02_fim,,data/cinematics/m02_dois_pesos.json,ativo
+personagem,ventura,Soldado Davi Ventura,data/narrative/characters.json,ativo
+personagem,pacheco,Sargento Edson Pacheco,data/narrative/characters.json,ativo
+personagem,duarte,Major Helena Duarte,data/narrative/characters.json,ativo
+personagem,rosa,Rosa Albuquerque,data/narrative/characters.json,ativo
+personagem,nonato,Raimundo Nonato da Silva,data/narrative/characters.json,ativo
+personagem,conceicao,Maria da Conceição Rocha,data/narrative/characters.json,ativo
+personagem,diego,Diego Santos,data/narrative/characters.json,ativo
+personagem,bira,Ubirajara Monteiro,data/narrative/characters.json,ativo
+personagem,nando,Fernando Paiva,data/narrative/characters.json,ativo
+personagem,tito,"Cristiano Lemos, o Tito",data/narrative/characters.json,ativo
+personagem,leo,Leonardo Pires,data/narrative/characters.json,ativo
+personagem,wesley,Wesley Andrade,data/narrative/characters.json,ativo
+personagem,jo,Joana Batista,data/narrative/characters.json,ativo
+personagem,cida,Aparecida Moreira,data/narrative/characters.json,ativo
+personagem,telma,Escrivã Telma Barreto,data/narrative/characters.json,ativo
+personagem,cassio,Inspetor Cássio Medeiros,data/narrative/characters.json,ativo
+personagem,rute,Enfermeira Rute Sampaio,data/narrative/characters.json,ativo
+personagem,everaldo,Técnico Everaldo Pires,data/narrative/characters.json,ativo
+personagem,prates,Cabo Ivone Prates,data/narrative/characters.json,ativo
+personagem,aguiar,Subtenente Osvaldo Aguiar,data/narrative/characters.json,ativo
+personagem,galego,"Baltasar Nogueira, o Galego",data/narrative/characters.json,ativo
+personagem,marlene,Marlene Couto,data/narrative/characters.json,ativo
+personagem,caue,Cauê Couto,data/narrative/characters.json,ativo
+personagem,nilo,Nilo Fontes,data/narrative/characters.json,ativo
+personagem,celio,Célio Barros,data/narrative/characters.json,ativo
+personagem,italo,Ítalo Reis,data/narrative/characters.json,ativo
+personagem,dirceu,Dirceu Alves,data/narrative/characters.json,ativo
+personagem,central,Central de Operações,data/narrative/characters.json,ativo
+personagem,morador,Morador,data/narrative/characters.json,ativo
+personagem,pedestre,Pedestre,data/narrative/characters.json,ativo
+flag,abordagem,associacao; direta,data/dialogues/m00_prologo.json,ativo
+flag,aguiar_conversa,cuida; cuido,data/dialogues/m02_dois_pesos.json,ativo
+flag,cap1_parte1,true,data/missions/m01_boa_mare.json,ativo
+flag,cap1_parte2,true,data/missions/m02_dois_pesos.json,ativo
+flag,carimbo,guardado; major; relatorio,data/dialogues/m01_boa_mare.json,ativo
+flag,carimbo_entregue,true,data/dialogues/m02_dois_pesos.json,ativo
+flag,carimbo_negou,true,data/dialogues/m02_dois_pesos.json,ativo
+flag,carona,false; true,data/dialogues/m00_prologo.json,ativo
+flag,conceicao_acompanha,true,data/dialogues/m00_prologo.json,ativo
+flag,contou_major,false; true,data/dialogues/m01_boa_mare.json,ativo
+flag,desfecho,algemado; conduzido; liberado,data/dialogues/m00_prologo.json,ativo
+flag,desmanche_como,,data/police/operacoes.json,ativo
+flag,desmanche_de_novo,true,data/missions/m02_dois_pesos.json,ativo
+flag,dica_carimbo,true,data/dialogues/m01_boa_mare.json,ativo
+flag,entrega_aguiar,algemado; sem_algema; sozinho,data/dialogues/m02_dois_pesos.json,ativo
+flag,falou_cida,true,data/dialogues/m01_boa_mare.json,ativo
+flag,falou_dirceu,true,data/missions/m02_dois_pesos.json,ativo
+flag,falou_galego,true,data/dialogues/m02_dois_pesos.json,ativo
+flag,falou_nilo,true,data/missions/m02_dois_pesos.json,ativo
+flag,falou_wesley,true,data/dialogues/m01_boa_mare.json,ativo
+flag,folha_caio,contou; entregue; guardada,data/dialogues/m02_dois_pesos.json,ativo
+flag,fuga_aguiar,,data/police/fugas.json,ativo
+flag,insulina,base; ventura,data/dialogues/m01_boa_mare.json,ativo
+flag,ligou_filha,false; true,data/dialogues/m01_boa_mare.json,ativo
+flag,major_sabe_dentro,true,data/dialogues/m01_boa_mare.json,ativo
+flag,pasta_aguiar,inteira; metade,data/dialogues/m02_dois_pesos.json,ativo
+flag,patio_como,,data/police/operacoes.json,ativo
+flag,pista_cobranca,true,src/police/calls/call_robbery.gd,ativo
+flag,pista_galego,true,data/dialogues/m00_prologo.json,ativo
+flag,plano,cerco; frente; silencio,data/dialogues/m01_boa_mare.json,ativo
+flag,plano_porto,feira; lateral; portao,data/dialogues/m02_dois_pesos.json,ativo
+flag,postura,confiante; humilde,data/dialogues/m00_prologo.json,ativo
+flag,prologo_concluido,true,data/missions/m00_primeiro_plantao.json,ativo
+flag,prometeu_ligacao,false,data/missions/m01_boa_mare.json,ativo
+flag,prometeu_marlene,false; true,data/dialogues/m02_dois_pesos.json,ativo
+flag,rosa_empatia,true,data/dialogues/m00_prologo.json,ativo
+flag,sabe_bira,true,data/dialogues/m01_boa_mare.json,ativo
+flag,wesley_prova,false; true,data/dialogues/m01_boa_mare.json,ativo
+item,radio,Rádio HT,data/items.json,ativo
+item,algemas,Algemas,data/items.json,ativo
+item,lanterna,Lanterna tática,data/items.json,ativo
+item,caderno,Caderno de ocorrências,data/items.json,ativo
+item,arara9,Pistola Arara 9,data/items.json,ativo
+item,enguia,Enguia,data/items.json,ativo
+item,kit,Kit de primeiros socorros,data/items.json,ativo
+item,celulares,Celulares recuperados,data/items.json,ativo
+evidencia,ev_gravacao,Gravação da câmera,data/items.json,ativo
+evidencia,ev_mochila,Mochila abandonada,data/items.json,ativo
+evidencia,ev_depoimento,Depoimento de Seu Nonato,data/items.json,ativo
+evidencia,ev_lote_celulares,Lote de celulares,data/items.json,ativo
+evidencia,ev_caderno_entregas,Caderno de entregas,data/items.json,ativo
+evidencia,ev_radio_base,Rádio da estante,data/items.json,ativo
+evidencia,ev_papel_carimbo,Recibo carimbado,data/items.json,ativo
+evidencia,ev_depoimento_patio,Depoimento de Joana,data/items.json,ativo
+evidencia,ev_tres_horas,Folha das três horas,data/items.json,ativo
+evidencia,ev_cautela,Cautela da viatura,data/items.json,ativo
+evidencia,ev_vigia,Notas da vigia,data/items.json,ativo
+evidencia,ev_depoimento_caue,Depoimento de Cauê,data/items.json,ativo
+evidencia,ev_livro_pesagem,Livro de pesagem,data/items.json,ativo
+evidencia,ev_recibos_brancos,Talão de termos de saída,data/items.json,ativo
+evidencia,ev_recado_telefone,Bloco do telefone,data/items.json,ativo
+caso,conecta,Conecta Cell,data/narrative/analise.json,ativo
+caso,boa_mare,Boa Maré,data/narrative/analise.json,ativo
+caso,dois_pesos,Dois Pesos,data/narrative/analise.json,ativo
+deducao,quem,Quem é o rapaz do vídeo?,data/narrative/analise.json,ativo
+deducao,encomenda,Por que só seis aparelhos?,data/narrative/analise.json,ativo
+deducao,motivo,Por que ele fez isso?,data/narrative/analise.json,ativo
+deducao,deposito,De onde vieram esses aparelhos?,data/narrative/analise.json,ativo
+deducao,varrido,Por que as outras equipes acharam o pátio vazio?,data/narrative/analise.json,ativo
+deducao,aviso,É o rádio que avisa o pátio?,data/narrative/analise.json,ativo
+deducao,porto,Para onde ia a carga de hoje?,data/narrative/analise.json,ativo
+deducao,dentro,O que essas respostas têm em comum?,data/narrative/analise.json,ativo
+deducao,avisou,De que sala saiu o telefonema?,data/narrative/analise.json,ativo
+deducao,assina,De quem é a assinatura do carimbo?,data/narrative/analise.json,ativo
+deducao,pesos,O que o Galego pesa nesse livro?,data/narrative/analise.json,ativo
+deducao,prensa,Por que ligaram a prensa hoje?,data/narrative/analise.json,ativo
+deducao,aguiar,Quem é o amigo do Galego?,data/narrative/analise.json,ativo
+operacao,boa_mare,,data/police/operacoes.json,ativo
+operacao,desmanche,,data/police/operacoes.json,ativo
+vigia,portao_galego,,data/police/vigias.json,ativo
+fuga,aguiar,,data/police/fugas.json,ativo
+chamado,som_alto,Som alto,data/police/chamados.json,ativo
+chamado,discussao,Discussão na rua,data/police/chamados.json,ativo
+chamado,furto,Furto,data/police/chamados.json,ativo
+chamado,perdida,Pessoa perdida,data/police/chamados.json,ativo
+chamado,mal_subito,Mal súbito,data/police/chamados.json,ativo
+chamado,ronda,Ronda a pé,data/police/chamados.json,ativo
+chamado,denuncia,Denúncia anônima,data/police/chamados.json,ativo
+chamado,assalto,Assalto em andamento,data/police/chamados.json,ativo
+chamado,carro_furtado,Carro furtado,data/police/chamados.json,ativo
+chamado,batida,Batida de trânsito,data/police/chamados.json,ativo
+equipamento,arara9,Arara 9,data/police/equipamentos.json,ativo
+equipamento,enguia,Enguia,data/police/equipamentos.json,ativo
+equipamento,carijo,Carijó,data/police/equipamentos.json,ativo
+equipamento,carcaca,Pistola preta,data/police/equipamentos.json,ativo
+equipamento,brinquedo,Arma de brinquedo,data/police/equipamentos.json,ativo
+veiculo,viatura,Cerrado 4x4,data/vehicles/modelos.json,ativo
+veiculo,hatch,Tiê 1.0,data/vehicles/modelos.json,ativo
+veiculo,sedan,Marola 1.6,data/vehicles/modelos.json,ativo
+veiculo,taxi,Marola Táxi,data/vehicles/modelos.json,ativo
+veiculo,van,Carreto Furgão,data/vehicles/modelos.json,ativo
+veiculo,ambulancia,Carreto Resgate,data/vehicles/modelos.json,ativo
+veiculo,picape,Boiadeiro CD,data/vehicles/modelos.json,ativo
+veiculo,suv,Jandaia 1.6,data/vehicles/modelos.json,ativo
+veiculo,onibus,Três Morros 1722,data/vehicles/modelos.json,ativo
+veiculo,moto_policia,Siriema 300,data/vehicles/modelos.json,ativo
+veiculo,moto,Maritaca 160,data/vehicles/modelos.json,ativo
+oficio,estivador,estivadora / estivador,data/narrative/oficios.json,ativo
+oficio,conferente,conferente de carga,data/narrative/oficios.json,ativo
+oficio,operador,operadora de empilhadeira / operador de empilhadeira,data/narrative/oficios.json,ativo
+oficio,caminhoneiro,caminhoneira / caminhoneiro,data/narrative/oficios.json,ativo
+oficio,vigia,vigia do terminal,data/narrative/oficios.json,ativo
+oficio,feirante,feirante,data/narrative/oficios.json,ativo
+oficio,trailer,cozinheira de trailer / cozinheiro de trailer,data/narrative/oficios.json,ativo
+oficio,cafezinho,vendedora de café / vendedor de café,data/narrative/oficios.json,ativo
+oficio,jornaleiro,jornaleira / jornaleiro,data/narrative/oficios.json,ativo
+oficio,fiscal,fiscal de linha,data/narrative/oficios.json,ativo
+oficio,soldador,soldadora do barracão / soldador do barracão,data/narrative/oficios.json,ativo
+oficio,aderecista,aderecista,data/narrative/oficios.json,ativo
+oficio,pescador,pescadora / pescador,data/narrative/oficios.json,ativo
+lugar,hospital_porto,Hospital Municipal do Porto,data/world/porto_novo.json,ativo
+lugar,base_porto,Base Avançada do Porto,data/world/porto_novo.json,ativo
+lugar,terminal_porto,Terminal do Porto,data/world/porto_novo.json,ativo
+lugar,feira_elevado,Feira do Elevado,data/world/porto_novo.json,ativo
+lugar,pista_elevado,Pista do Elevado,data/world/porto_novo.json,ativo
+lugar,largo_estiva,Largo da Estiva,data/world/porto_novo.json,ativo
+lugar,mirante_estiva,Mirante da Estiva,data/world/porto_novo.json,ativo
+lugar,praca_cais,Praça do Cais,data/world/porto_novo.json,ativo
+lugar,armazens_cais,Armazéns do Cais,data/world/porto_novo.json,ativo
+lugar,barracao_unidos,Barracão da Unidos do Sabiá,data/world/porto_novo.json,ativo
+lugar,ferro_velho,Ferro-velho do Galego,data/world/porto_novo.json,ativo
+lugar,vigia_feira,"Mesa da feira, de frente para o ferro-velho",data/world/porto_novo.json,ativo
+lugar,patio_desmanche,Pátio do ferro-velho,data/world/porto_novo.json,ativo
+lugar,base_patio,Base do Grupamento Carcará,data/world/rio_fase1.json,ativo
+lugar,loja_conecta,Conecta Cell,data/world/rio_fase1.json,ativo
+lugar,area_investigacao,Área da ocorrência,data/world/rio_fase1.json,ativo
+lugar,entrada_sabia,Entrada do Morro do Sabiá,data/world/rio_fase1.json,ativo
+lugar,associacao,Associação de Moradores,data/world/rio_fase1.json,ativo
+lugar,casa_diego_porta,Casa de porta azul,data/world/rio_fase1.json,ativo
+lugar,viatura_sabia,Viatura do Sgt. Pacheco,data/world/rio_fase1.json,ativo
+lugar,mirante_sabia,Mirante do Sabiá,data/world/rio_fase1.json,ativo
+lugar,upa,UPA 24h Princesa,data/world/rio_fase1.json,ativo
+lugar,delegacia,Delegacia Distrital,data/world/rio_fase1.json,ativo
+lugar,praca_rosario,Largo do Rosário,data/world/rio_fase1.json,ativo
+lugar,posto5,Posto 5,data/world/rio_fase1.json,ativo
+lugar,arcos,Arcos,data/world/rio_fase1.json,ativo
+lugar,patio_boa_mare,Pátio da Boa Maré,data/world/rio_fase1.json,ativo
+lugar,patio_esquina,Esquina da Rua do Rosário,data/world/rio_fase1.json,ativo
+lugar,portao_boa_mare,Portão da Boa Maré,data/world/rio_fase1.json,ativo
+lugar,porta_boa_mare,Porta lateral da Boa Maré,data/world/rio_fase1.json,ativo
+bairro,porto,Porto Novo,data/world/porto_novo.json,ativo
+bairro,praia,Praia da Princesa,data/world/rio_fase1.json,ativo
+bairro,sabia,Morro do Sabiá,data/world/rio_fase1.json,ativo
+bairro,princesa,Princesa,data/world/rio_fase1.json,ativo
+bairro,arcos,Arcos,data/world/rio_fase1.json,ativo
+bairro,centro,Centro Velho,data/world/rio_fase1.json,ativo
+linha_onibus,112,Princesa × Centro Velho,data/world/onibus.json,ativo
+linha_onibus,208,Orla × Princesa,data/world/onibus.json,ativo
+linha_onibus,331,Lapa Velha × Centro Velho,data/world/onibus.json,ativo
+linha_onibus,409,Orla × Porto Novo,data/world/onibus.json,ativo

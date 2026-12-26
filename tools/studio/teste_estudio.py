@@ -1,0 +1,156 @@
+#!/usr/bin/env python3
+"""Testes das próprias ferramentas do estúdio, sem Godot: python3 tools/studio/teste_estudio.py"""
+
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+sys.dont_write_bytecode = True
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+import areas  # noqa: E402
+import base  # noqa: E402
+import codigo  # noqa: E402
+import conferencia  # noqa: E402
+import conteudo  # noqa: E402
+import guarda  # noqa: E402
+import registro  # noqa: E402
+
+RAIZ = str(base.RAIZ)
+
+
+def pedido(agente, ferramenta="Edit", pasta=RAIZ, **dados):
+    return guarda.decidir({"agent_type": agente, "tool_name": ferramenta, "tool_input": dados, "cwd": pasta})
+
+
+class Caminhos(unittest.TestCase):
+    def test_curingas(self):
+        self.assertTrue(base.casa("src/*.gd", "src/main.gd"))
+        self.assertFalse(base.casa("src/*.gd", "src/core/util.gd"))
+        self.assertTrue(base.casa("src/**", "src/core/util.gd"))
+        self.assertTrue(base.casa("data/police/{fugas,vigias}.json", "data/police/vigias.json"))
+
+    def test_relativo(self):
+        self.assertEqual(base.relativo("res://src/main.gd"), "src/main.gd")
+        self.assertEqual(base.relativo(RAIZ + "/src/../data/items.json"), "data/items.json")
+        self.assertIsNone(base.relativo("/etc/hosts"))
+
+
+class Cadeado(unittest.TestCase):
+    def test_sem_trava(self):
+        for agente in (None, "", "Explore", "general-purpose"):
+            self.assertIsNone(pedido(agente, file_path=f"{RAIZ}/src/core/event_bus.gd"))
+            self.assertIsNone(pedido(agente, "Bash", command="git push origin fase-4"))
+
+    def test_arquivos(self):
+        self.assertIsNone(pedido("ucs-gameplay", file_path=f"{RAIZ}/src/vehicles/driving.gd"))
+        self.assertIn("ucs-architect", pedido("ucs-gameplay", file_path=f"{RAIZ}/src/core/event_bus.gd"))
+        self.assertIn("ucs-level", pedido("ucs-gameplay", file_path=f"{RAIZ}/.claude/worktrees/x/src/world/world.gd"))
+        self.assertIsNone(pedido("ucs-gameplay", file_path="/tmp/rascunho.txt"))
+        self.assertIsNotNone(pedido("ucs-npc", "NotebookEdit", notebook_path=f"{RAIZ}/src/world/world.gd"))
+
+    def test_terminal(self):
+        livres = ("cat src/ui/hud.gd", "grep -rn sinal src | head", "python3 tools/studio/ucs.py conferir", "git status --short",
+                  "echo oi > /tmp/x", "cat a | tee /tmp/b", "git log --oneline 2>/dev/null", "godot --headless --path . 2>&1 | tail -3")
+        for c in livres:
+            self.assertIsNone(pedido("ucs-level", "Bash", command=c), c)
+        presos = ("sed -i 's/a/b/' src/ui/hud.gd", "cd src/ui && sed -i 's/a/b/' hud.gd", "cat > src/ui/hud.gd <<'F'\nx\nF",
+                  "cp /tmp/x src/ui/hud.gd", "rm src/ui/hud.gd", "timeout 5 tee src/ui/hud.gd < /tmp/x", "git push", "git -C . push",
+                  "git checkout -- src/ui/hud.gd", "python3 tools/studio/ucs.py autorizar ucs-level src/ui/hud.gd --motivo x")
+        for c in presos:
+            self.assertIsNotNone(pedido("ucs-level", "Bash", command=c), c)
+
+    def test_diretor(self):
+        self.assertIsNone(pedido("ucs-director", file_path=f"{RAIZ}/{base.ROADMAP}"))
+        self.assertIsNone(pedido("ucs-director", "Bash", command="git push -u origin fase-4"))
+        self.assertIn("autorizar", pedido("ucs-director", file_path=f"{RAIZ}/src/ui/hud.gd"))
+
+    def test_autorizacao(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            areas.autorizar("ucs-npc", "src/world/world.gd", "teste", 1, raiz=pasta)
+            self.assertTrue(areas.autorizado("ucs-npc", "src/world/world.gd", pasta))
+            self.assertFalse(areas.autorizado("ucs-level", "src/world/world.gd", pasta))
+            areas.autorizar("ucs-npc", "src/ui/hud.gd", "vencida", -1, raiz=pasta)
+            self.assertFalse(areas.autorizado("ucs-npc", "src/ui/hud.gd", pasta))
+            self.assertEqual(areas.revogar("ucs-npc", raiz=pasta), 1)
+
+    def test_como_o_claude_chama(self):
+        def chamar(texto):
+            return subprocess.run([sys.executable, str(Path(__file__).with_name("guarda.py"))], input=texto, capture_output=True,
+                                  text=True, timeout=30)
+        r = chamar(json.dumps({"agent_type": "ucs-npc", "tool_name": "Write", "cwd": RAIZ, "tool_input": {"file_path": f"{RAIZ}/src/ui/hud.gd"}}))
+        self.assertEqual(json.loads(r.stdout)["hookSpecificOutput"]["permissionDecision"], "deny")
+        r = chamar("isto não é JSON")
+        self.assertEqual((r.returncode, r.stdout), (0, ""))      # defeito do cadeado não para o trabalho
+
+
+class Conteudo(unittest.TestCase):
+    def test_constantes(self):
+        texto = 'const A := 2.5   # nota\nconst B := Vector2(1.0, -3)\nconst C := {"x": [1, 2], "y": {"z": deg_to_rad(30.0)}}\n' \
+                "const D := A * 2 + 1\nstatic var E := 0.5\nconst F: Array[float] = [\n\t1.0,  # um\n\t2.0,\n]\n"
+        self.assertEqual([conteudo.constante(texto, n) for n in "ABDEF"], [2.5, [1.0, -3], 6.0, 0.5, [1.0, 2.0]])
+        self.assertEqual(conteudo.constante(texto, "C")["y"]["z"], 30.0)
+        with self.assertRaises(base.Aviso):
+            conteudo.constante(texto, "NADA")
+
+    def test_fontes(self):
+        self.assertEqual(conteudo.valor_da_fonte("src/player/player.gd:WALK"), 1.9)
+        with self.assertRaises(base.Aviso):
+            conteudo.valor_da_fonte("data/items.json:items.nao_existe")
+
+    def test_id_que_some_fica_aposentado(self):
+        guardado = conteudo.ler_csv
+        try:
+            conteudo.ler_csv = lambda _: [{"tipo": "missao", "id": "m99_antiga", "nome": "Antiga", "arquivo": "x", "estado": "ativo"}]
+            self.assertIn("missao,m99_antiga,Antiga,x,aposentado", conteudo.gerar_ids())
+        finally:
+            conteudo.ler_csv = guardado
+
+    def test_trechos(self):
+        texto = "a\n<!-- gerado: valores jogador.andar -->\nvelho\n<!-- fim -->\nb\n"
+        novo = conteudo.com_trechos(texto)
+        self.assertIn("1.9 m/s", novo)
+        self.assertNotIn("velho", novo)
+        self.assertEqual(conteudo.com_trechos(novo), novo)
+
+
+class Registro(unittest.TestCase):
+    def test_etapas(self):
+        etapas = registro.etapas()
+        self.assertEqual(etapas["sair"], ("teste", "exit"))      # com LIMITE= na frente
+        self.assertEqual(etapas["bot_plantao"][0], "robo")       # com dois espaços
+
+    def test_dependencias(self):
+        self.assertIn("jogo.direcao", registro.dependencias()["jogo.motos"])
+        self.assertIn("ui.hud", registro.dependentes("jogo.motos"))
+
+    def test_tabela(self):
+        linhas = registro.linhas_de_tabela("| A | B |\n|---|---|\n| `x`, `y` | a \\| b |\n")
+        self.assertEqual(linhas[2], (3, ["`x`, `y`", "a | b"]))
+        self.assertEqual(registro.lista(linhas[2][1][0]), ["x", "y"])
+        self.assertEqual(registro.lista("—"), [])
+
+    def test_secao(self):
+        self.assertEqual(registro.secao("## A\nx\n### B — t\ny\n#### c\nz\n### D\nw", "B "), "### B — t\ny\n#### c\nz")
+
+
+class Conferencia(unittest.TestCase):
+    def test_ancora(self):
+        self.assertEqual(conferencia.ancora("4. Veículos: `motos` e *carros*"), "4-veículos-motos-e-carros")
+
+    def test_cabecalho(self):
+        dados = conferencia.frente('---\nname: x\ndescription: "um: dois"\nskills:\n  - a\n  - b\n---\ntexto')
+        self.assertEqual(dados, {"name": "x", "description": "um: dois", "skills": ["a", "b"]})
+        self.assertIsNone(conferencia.frente("name: x"))
+
+    def test_codigo(self):
+        self.assertIn("src/vehicles/motorcycle.gd", codigo.indice())
+        self.assertEqual(codigo.indice()["src/vehicles/motorcycle.gd"].classe, "Motorcycle")
+
+
+if __name__ == "__main__":
+    unittest.main()

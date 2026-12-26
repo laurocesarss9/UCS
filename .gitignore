@@ -9,3 +9,9 @@ screenshots/
 # Sistema
 .DS_Store
 Thumbs.db
+
+# Estúdio com IA: o que é desta máquina ou desta conversa
+.claude/worktrees/
+.claude/settings.local.json
+.claude/autorizacoes.json
+__pycache__/

@@ -1,0 +1,34 @@
+arquivo,sistema,conteudo,portabilidade,observacao
+data/items.json,nucleo.carreira,"Equipamento de Ventura e provas: nome, descrição e categoria",total,
+data/missions/*.json,historia.missoes,"Missões: objetivos em ordem, condições, pontos de retorno, o que cada um muda no mundo",converter,Posições e ângulos do mapa dentro das ações
+data/dialogues/*.json,historia.dialogos,"Conversas em grafo: falas, humor, escolhas, consequências e o código da voz (`vo`)",total,`shot` é o plano de câmera sugerido
+data/cinematics/*.json,historia.cinematicas,"Cenas: planos de câmera, legendas e ações",converter,Posições da câmera; `fov` é o ângulo vertical
+data/narrative/analise.json,historia.investigacao,"O que há para notar em cada prova, casos e deduções",parcial,`modelo` é a peça gerada no Godot
+data/narrative/barks.json,ia.npc,"Falas soltas da rua por bairro, hora e clima",total,
+data/narrative/chapters.json,historia.campanha,"Capítulos, resumo e o que libera cada um",total,
+data/narrative/characters.json,arte.personagens,"Personagens: nome, papel, cor da legenda e aparência",parcial,`appearance` descreve o corpo gerado no Godot; serve de ficha para o modelo final
+data/narrative/expressoes.json,arte.rosto,"Dezesseis humores em pesos por parte do rosto, e o humor de cada pose",converter,Vira pesos de blend shape nas outras engines
+data/narrative/oficios.json,ia.trabalho,"Ofícios de rua: roupa, posto, turno, falas",parcial,`traje` usa as peças de roupa do Godot
+data/police/abordagem.json,jogo.abordagem,"Falas de uma abordagem e o que cada desfecho muda (reputação, XP, registro)",total,
+data/police/chamados.json,jogo.chamados,"Dez tipos de chamado: rádio, peso, horário, falas e desfechos",total,
+data/police/confronto.json,jogo.confronto,"Perfis de quem ameaça, falas e consequências",total,
+data/police/direcao.json,jogo.acidentes,"Quase atropelamento, queda, batida: falas e consequências",total,
+data/police/distrital.json,jogo.custodia,"Viagem até a delegacia, balcão, registros e notícia do caso",total,
+data/police/equipamentos.json,jogo.confronto,"Equipamento de mão, fictício: alcance, dano, precisão, som",total,
+data/police/fugas.json,historia.fuga,"Perseguição da história: carro, largada, falas e fim",converter,Posições no mapa
+data/police/operacoes.json,historia.operacao,"Operações: gente no lugar, entradas, rondas, perigo e desfechos",converter,Posições no mapa
+data/police/parceiro.json,jogo.parceiro,"Tudo que Pacheco diz, por situação, e as conversas dele",total,
+data/police/pessoas.json,jogo.abordagem,"Nomes, ocupações, pertences e pendências de quem é abordado",total,
+data/police/postos.json,jogo.custodia,Entrega na base e atendimento no hospital,total,
+data/police/transito.json,jogo.encostar,"Conversa com quem é parado no trânsito, chances e consequências",total,
+data/police/vigias.json,historia.vigia,"Vigia: relógio, falas e fatos na hora de cada um",converter,Posições no mapa
+data/vehicles/modelos.json,jogo.frota,"Onze modelos: nome, massa, motor, marchas, aderência e a forma da carroceria",parcial,"`mechanics` vale nas três; `form`, `trim` e `cabin` geram a malha no Godot"
+data/vehicles/placas.json,jogo.frota,"Textos das placas fictícias, na ordem em que estão na imagem",total,
+data/world/rio_fase1.json,mundo.mapa,"Zona Sul, Centro Velho, Arcos e morro: limites, relevo, ruas, bairros, lugares",converter,O gerador do Godot monta quadras e prédios a partir daqui
+data/world/porto_novo.json,mundo.mapa,"Porto Novo: baía, morros, ruas, túnel, elevado e lugares",converter,O gerador do Godot monta quadras e prédios a partir daqui
+data/world/base_carcara.json,mundo.mapa,Pátio da base do Grupamento Carcará,converter,Plano de quadra
+data/world/patio_alfandega.json,mundo.mapa,"Pátio da Boa Maré, cenário da primeira operação",converter,Plano de quadra
+data/world/porto/*.json,mundo.mapa,"Quadras do porto: armazéns, base, hospital, ferro-velho, praças, terminal, ferrovia",converter,Planos de quadra
+data/world/onibus.json,ia.onibus,"Linhas, letreiros, trajetos e pontos",converter,Pontos no mapa
+data/world/sons.json,arte.som,Sons que vêm de um lugar de tempos em tempos,total,
+data/world/transito.json,ia.transito,Movimento por hora e mistura de veículos,total,

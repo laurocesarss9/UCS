@@ -1,0 +1,218 @@
+id,sistema,valor,unidade,descricao,fonte
+jogador.andar,jogo.movimento,1.9,m/s,Andar,src/player/player.gd:WALK
+jogador.correr,jogo.movimento,4.3,m/s,Correr,src/player/player.gd:RUN
+jogador.disparar,jogo.movimento,6.9,m/s,Disparar (gasta fôlego),src/player/player.gd:SPRINT
+jogador.agachado,jogo.movimento,1.7,m/s,Andar agachado,src/player/player.gd:CROUCH
+jogador.pulo,jogo.movimento,4.6,m/s,Impulso do pulo,src/player/player.gd:JUMP_VELOCITY
+jogador.gravidade,jogo.movimento,15,m/s²,Gravidade de Ventura,src/player/player.gd:GRAVITY
+jogador.degrau,jogo.movimento,0.42,m,Degrau que sobe sem pular,src/player/player.gd:STEP_HEIGHT
+jogador.queda_machuca,jogo.movimento,11,m/s,Velocidade de queda a partir da qual se machuca,src/player/player.gd:FALL_DAMAGE_SPEED
+jogador.vida,jogo.movimento,100,,Vida cheia,src/player/player.gd:MAX_HEALTH
+jogador.folego,jogo.movimento,100,,Fôlego cheio,src/player/player.gd:MAX_STAMINA
+interacao.alcance,jogo.interacao,2.4,m,Alcance do botão de interagir,src/interaction/interactor.gd:RADIUS
+saude.balcao,jogo.saude,5.5,m,A que distância de quem atende precisa estar quem está sob custódia,src/gameplay/health_care.gd:RANGE
+saude.atende_abaixo_de,jogo.saude,0.96,da vida,"Abaixo disto, Ventura tem o que tratar",src/gameplay/health_care.gd:HURT
+saude.tempo_do_curativo,jogo.saude,0.4,h de jogo,Quanto o relógio anda no atendimento,src/gameplay/health_care.gd:HOURS
+kit.quantidade,jogo.saude,2,,Kits de primeiros socorros no cinto,data/police/equipamentos.json:kit.quantidade
+kit.cura,jogo.saude,45,de vida,Quanto um kit cura,data/police/equipamentos.json:kit.cura
+kit.tempo,jogo.saude,2.8,s,Tempo para usar um kit,data/police/equipamentos.json:kit.tempo
+veiculo.estado,jogo.direcao,100,,Estado de um veículo inteiro,src/vehicles/vehicle.gd:MAX_CONDITION
+veiculo.batida,jogo.direcao,2.4,m/s,Tranco que já conta como batida,src/vehicles/vehicle.gd:CRASH_MIN
+veiculo.volante,jogo.direcao,35,graus,Rodas viradas até o fim,src/vehicles/vehicle.gd:MAX_STEER
+veiculo.afunda,jogo.direcao,1.3,s,Tempo na água funda até voltar para terra,src/vehicles/vehicle.gd:SINK
+veiculo.mergulho,jogo.direcao,34,de estado,O que o mergulho estraga,src/vehicles/vehicle.gd:DUNKED
+veiculo.sair,jogo.direcao,1.2,m/s,"Mais rápido que isto, primeiro freia e depois sai",src/vehicles/driving.gd:EXIT_SPEED
+moto.inclina,jogo.motos,42,graus,"Até onde deita, no seco",src/vehicles/motorcycle.gd:MOST
+moto.guidao,jogo.motos,32,graus,Guidão no batente,src/vehicles/motorcycle.gd:LOCK
+moto.derruba,jogo.motos,5.5,m/s,Tranco que derruba quem está nela,src/vehicles/motorcycle.gd:THROWN
+moto.derruba_de_lado,jogo.motos,3.4,m/s,Tranco de lado que derruba,src/vehicles/motorcycle.gd:SHOVED
+moto.derruba_parada,jogo.motos,0.7,m/s,"Empurrão que a tomba no descanso, sem ninguém",src/vehicles/motorcycle.gd:NUDGED
+moto.levantar,jogo.motos,1.6,s,Tempo para levantar do chão,src/vehicles/motorcycle.gd:LIFT.0
+moto.de_re,jogo.motos,1.1,m/s,"De ré, empurrada com os pés",src/vehicles/motorcycle.gd:WALK_BACK
+moto.tombo_sem_dano,jogo.motos,3,m/s,Tombo sem machucar até esta velocidade,src/vehicles/driving.gd:HURT.0
+moto.tombo_dano,jogo.motos,1.9,de vida por m/s,Dano acima disso,src/vehicles/driving.gd:HURT.1
+moto.tombo_maximo,jogo.motos,48,de vida,O máximo que um tombo tira,src/vehicles/driving.gd:HURT.2
+frota.soltos,jogo.frota,6,,Carros estacionados soltos na física ao mesmo tempo,src/vehicles/fleet.gd:MAX_AWAKE
+frota.soltos_maximo,jogo.frota,12,,"... e até quantos, para não apagar um que está à vista",src/vehicles/fleet.gd:MOST_AWAKE
+sinal.verde_avenida,ia.transito,22,s,Verde da avenida,src/traffic/signal_plan.gd:GREEN.0
+sinal.verde_rua,ia.transito,15,s,Verde da rua,src/traffic/signal_plan.gd:GREEN.1
+sinal.amarelo,ia.transito,3,s,Amarelo,src/traffic/signal_plan.gd:YELLOW
+sinal.limpeza,ia.transito,1.6,s,Todos no vermelho entre uma vez e outra,src/traffic/signal_plan.gd:CLEAR
+sinal.ciclo,ia.transito,46.2,s,Ciclo inteiro,src/traffic/signal_plan.gd:CYCLE
+sinal.onda,ia.transito,12.5,m/s,Velocidade da onda verde,src/traffic/signal_plan.gd:WAVE
+sinal.pisca,ia.transito,0; 5,h,Horas em que o sinal só pisca,src/traffic/signal_plan.gd:ASLEEP
+transito.freada,ia.transito,2.3,m/s²,Freada tranquila,src/traffic/traffic_car.gd:BRAKE
+transito.freada_forte,ia.transito,7.5,m/s²,A mais forte,src/traffic/traffic_car.gd:HARD
+transito.distancia,ia.transito,2,m,Espaço parado atrás de alguém,src/traffic/traffic_car.gd:GAP
+transito.ouve_sirene,ia.transito,55,m,De quão longe ouve a sirene que vem atrás,src/traffic/traffic_car.gd:HEARD
+transito.quem_corre,ia.transito,1.42,× o limite,Quanto do limite faz quem corre,src/traffic/traffic_car.gd:HASTE
+transito.pressa_da_conversao,ia.transito,0.78,× um carro,Quanto da velocidade de um carro o ônibus faz nas conversões,src/traffic/traffic_car.gd:LONG_TURN
+transito.surge_perto,ia.transito,70,m,Nenhum carro surge mais perto que isto,src/traffic/traffic.gd:NEAR_SPAWN
+transito.some,ia.transito,300,m,Daqui em diante sai de cena,src/traffic/traffic.gd:GONE
+transito.presos,ia.transito,40; 40,s; m,"Preso há tanto tempo, a mais de tantos metros e fora da vista: some",src/traffic/traffic.gd:JAM
+motorista.sem_farol,ia.transito,30,por mil,Farol apagado à noite,src/vehicles/motorist.gd:PER_THOUSAND.NO_LIGHTS
+motorista.lanterna,ia.transito,35,por mil,Lanterna queimada,src/vehicles/motorist.gd:PER_THOUSAND.DEAD_LAMP
+motorista.corre,ia.transito,40,por mil,Corre acima do limite,src/vehicles/motorist.gd:PER_THOUSAND.SPEEDING
+motorista.fura_sinal,ia.transito,30,por mil,Avança o sinal,src/vehicles/motorist.gd:PER_THOUSAND.RED_LIGHT
+motorista.celular,ia.transito,30,por mil,Dirige olhando o celular,src/vehicles/motorist.gd:PER_THOUSAND.PHONE
+corredor.passa,ia.transito,5,m/s,A moto anda isto a mais que a fila,src/traffic/corridor.gd:PASS
+corredor.sirene,ia.transito,8,m/s,... e isto com uma sirene atrás,src/traffic/corridor.gd:RUN
+corredor.sem_pressa,ia.transito,0.2,,Parte dos motociclistas que prefere esperar na fila,src/traffic/corridor.gd:PATIENT
+onibus.porta_aberta,ia.onibus,4.5; 8.5,s,"Portas abertas, no mínimo (de, até)",src/traffic/bus_trip.gd:STAY
+onibus.porta_maximo,ia.onibus,28,s,... e no máximo,src/traffic/bus_trip.gd:LONGEST
+onibus.descanso,ia.onibus,12; 35,s,"No ponto final, fora do mapa",src/traffic/bus_trip.gd:REST
+onibus.sobem,ia.onibus,6,pessoas,"Sobem numa parada, no máximo",src/traffic/bus_boarding.gd:MOST_UP
+onibus.descem,ia.onibus,4,pessoas,"Descem numa parada, no máximo",src/traffic/bus_boarding.gd:MOST_DOWN
+pedestre.susto,ia.npc,1.5,s,Antecedência com que um carro assusta,src/npc/road_sense.gd:HORIZON
+pedestre.susto_sirene,ia.npc,3.2,s,... com buzina ou sirene,src/npc/road_sense.gd:LOUD_HORIZON
+pedestre.reacao,ia.npc,0.12; 0.42,s,"Tempo até sair do lugar (de, até)",src/npc/road_sense.gd:REACT
+pedestre.machuca,ia.npc,2.4,m/s,Batida mais lenta que isto só empurra,src/npc/road_sense.gd:HARM
+pedestre.corre,ia.npc,4.6,m/s,O mais depressa que foge de um carro,src/npc/road_sense.gd:MAX_PACE
+jogador.atropelado,ia.npc,3.4,de vida por m/s,O que Ventura perde ao ser atropelado,src/npc/road_sense.gd:RUN_OVER
+calcada.olha,ia.npc,3.2,m,Quanto olha à frente para desviar,src/npc/sidewalk_sense.gd:AHEAD
+calcada.folga,ia.npc,0.62,m,"Entre uma pessoa e outra, de meio a meio",src/npc/sidewalk_sense.gd:SPACE
+multidao.base,ia.multidao,30,pessoas,"Pedestres completos na densidade 1,0",src/npc/crowd.gd:BASE_POPULATION
+multidao.nasce,ia.multidao,85,m,Até onde surgem,src/npc/crowd.gd:SPAWN_MAX
+multidao.some,ia.multidao,105,m,Daqui em diante somem,src/npc/crowd.gd:DESPAWN
+figurante.troca,ia.multidao,30,m,"Mais perto que isto, o figurante vira pedestre completo",src/npc/far_crowd.gd:NEAR
+figurante.maximo,ia.multidao,320,pessoas,Figurantes ao mesmo tempo,src/npc/far_crowd.gd:MAX
+rotina.pressa,ia.rotina,1.4,×,Passo na chuva ou numa operação policial,src/npc/city_routine.gd:HURRY
+abordagem.ordem,jogo.abordagem,20,m,Até onde uma ordem é ouvida,src/police/police_director.gd:ORDER_RANGE
+abordagem.olhar,jogo.abordagem,26,m,Alcance do olhar de perto,src/police/police_director.gd:LOOK_RANGE
+abordagem.sem_olhar,jogo.abordagem,8,m,"Sem observar, só quem está perto e à frente",src/police/police_director.gd:NEAR_RANGE
+abordagem.arma_assusta,jogo.abordagem,11,m,Arma na mão sem motivo assusta quem está a esta distância,src/police/police_director.gd:SCARE_RANGE
+abordagem.disparos_tolerados,jogo.abordagem,2,,Disparos sem motivo até a arma ser recolhida,src/police/police_director.gd:SHOTS_ALLOWED
+base.repor,jogo.abordagem,14,m,Passar pelo pátio repõe munição e curativos,src/police/police_director.gd:BASE_RANGE
+base.oficina,jogo.abordagem,45,m,Viaturas a esta distância do pátio são consertadas,src/police/police_director.gd:WORKSHOP
+abordagem.revista,jogo.abordagem,3.6,s,Tempo de uma revista,src/police/encounter.gd:SEARCH_TIME
+abordagem.algema,jogo.abordagem,3,s,Tempo para algemar,src/police/encounter.gd:CUFF_TIME
+abordagem.abandono,jogo.abordagem,17,m,Ventura se afastou: a pessoa também vai embora,src/police/encounter.gd:LEAVE_RANGE
+abordagem.paciencia,jogo.abordagem,coopera 24; duvida 7; reclama 15; congela 28,s,Quanto cada um espera,src/police/encounter.gd:PATIENCE
+abordagem.pendencia,jogo.abordagem,0.045,das pessoas,Quem tem alguma pendência de verdade,data/police/pessoas.json:chance_pendencia
+disputa.acertos,jogo.abordagem,3,,Acertos para algemar quem resiste,src/police/struggle.gd:NEED
+disputa.erros,jogo.abordagem,2,,Erros até a pessoa se soltar,src/police/struggle.gd:MISSES
+disputa.parceiro,jogo.abordagem,0.55,×,Chance de resistir com o parceiro ao lado,src/police/struggle.gd:HELPED
+plateia.raio,jogo.abordagem,15,m,Quem está a esta distância pode parar para olhar,src/police/witnesses.gd:RADIUS
+plateia.maximo,jogo.abordagem,9,pessoas,Plateia ao mesmo tempo,src/police/witnesses.gd:MAX_WATCHERS
+promessa.de,jogo.abordagem,16.5,h,Promessa a comerciante: a partir de,src/police/promises.gd:FROM
+promessa.ate,jogo.abordagem,19.5,h,... até,src/police/promises.gd:UNTIL
+fuga_pe.com_folego,jogo.fuga_pe,6.2,m/s,"Quem foge, com fôlego",src/police/runner.gd:FAST
+fuga_pe.sem_folego,jogo.fuga_pe,4.1,m/s,... sem fôlego,src/police/runner.gd:SLOW
+fuga_pe.no_fim,jogo.fuga_pe,2.8,m/s,... insistindo muito tempo,src/police/runner.gd:WORN
+fuga_pe.folego,jogo.fuga_pe,16; 29,s,"Tempo correndo até esgotar (de, até)",src/police/runner.gd:BREATH_TIME
+fuga_pe.ve,jogo.fuga_pe,80,m,Até onde Ventura enxerga quem foge,src/police/pursuit.gd:SIGHT
+fuga_pe.perde,jogo.fuga_pe,6.5,s,"Sem ver por tanto tempo, vira busca",src/police/pursuit.gd:LOSE_TIME
+fuga_pe.busca,jogo.fuga_pe,80,s,Duração da busca,src/police/pursuit.gd:SEARCH_TIME
+fuga_pe.segura,jogo.fuga_pe,2.5,m,Dá para segurar com o botão,src/police/pursuit.gd:GRAB
+fuga_pe.encosta,jogo.fuga_pe,1.1,m,Encostou: segura sozinho,src/police/pursuit.gd:TOUCH
+fuga_pe.folego_de_ventura,jogo.fuga_pe,0.72,×,"Numa perseguição, o disparo de Ventura gasta menos",src/police/pursuit.gd:EFFORT
+custodia.passo,jogo.custodia,2.7,m/s,Passo de quem vai algemado,src/police/custody.gd:ESCORT_SPEED
+custodia.espera,jogo.custodia,9,m,Além disto a pessoa para e espera,src/police/custody.gd:WAIT_RANGE
+custodia.some,jogo.custodia,38,m,"Sozinha, some além disto",src/police/custody.gd:LOST_RANGE
+custodia.viatura,jogo.custodia,90,m,"Com a viatura até aqui, vai nela; mais longe, pede apoio",src/police/custody.gd:CAR_RANGE
+custodia.reclama,jogo.custodia,22,s,"Deixada na viatura, reclama",src/police/custody.gd:COMPLAIN
+custodia.descuido,jogo.custodia,75,s,... e depois disto conta contra Ventura,src/police/custody.gd:NEGLECT
+custodia.machuca,jogo.custodia,8,m/s,Batida que machuca quem vai no banco de trás,src/police/custody.gd:HURT
+encostar.ve,jogo.encostar,46,m,Até onde percebe uma infração,src/police/road_watch.gd:SIGHT
+encostar.certeza,jogo.encostar,0.8,s,À vista por tanto tempo até ter certeza,src/police/road_watch.gd:NOTICE
+encostar.lembra,jogo.encostar,40,s,Quanto tempo guarda que viu,src/police/road_watch.gd:MEMORY
+encostar.ordem,jogo.encostar,38,m,Distância máxima do carro que recebe a ordem,src/police/road_watch.gd:FAR
+encostar.insiste,jogo.encostar,6,s,Dá para repetir a ordem depois disto,src/police/traffic_stop.gd:INSIST
+encostar.espera,jogo.encostar,75,s,Quanto o motorista espera por Ventura,src/police/traffic_stop.gd:PATIENCE
+fuga_carro.ve,jogo.fuga_carro,160,m,Enxerga o carro até aqui,src/police/car_chase.gd:SIGHT
+fuga_carro.perde,jogo.fuga_carro,6,s,"Sem ver por tanto tempo, vira busca",src/police/car_chase.gd:LOSE_TIME
+fuga_carro.colado,jogo.fuga_carro,8,m,Colado: aperta o máximo,src/police/car_chase.gd:NEAR
+fuga_carro.longe,jogo.fuga_carro,46,m,Daqui em diante já não aperta,src/police/car_chase.gd:FAR
+fuga_carro.pressao,jogo.fuga_carro,0.02,por s,O que a pressão sobe colado (1 = desiste),src/police/car_chase.gd:PRESS
+fuga_carro.alivio,jogo.fuga_carro,0.0167,por s,... e o que desce longe,src/police/car_chase.gd:EASE
+fuga_carro.sirene,jogo.fuga_carro,1.25,×,Com a sirene tocando,src/police/car_chase.gd:SIREN
+fuga_carro.alto_falante,jogo.fuga_carro,0.07,,O que rende cada ordem pelo alto-falante,src/police/car_chase.gd:SHOUT
+fuga_carro.tranco,jogo.fuga_carro,0.08,,... e cada tranco,src/police/car_chase.gd:HIT
+fuga_carro.cercado,jogo.fuga_carro,2.2,s,Parado com a viatura em cima por tanto tempo: acabou,src/police/car_chase.gd:BOXED
+fuga_carro.busca,jogo.fuga_carro,90,s,Duração da busca,src/police/car_chase.gd:SEARCH_TIME
+acidente.socorro,jogo.acidentes,3.4,s,Tempo do primeiro socorro,src/police/accident.gd:HELP_TIME
+acidente.grave,jogo.acidentes,11,m/s,Batida em alta velocidade,src/police/accident.gd:GRAVE
+acidente.fugiu,jogo.acidentes,70,m,"Longe assim por mais de dois segundos, Ventura foi embora",src/police/accident.gd:FLEE_DIST
+acidente.espera,jogo.acidentes,50,s,"Sem Ventura por perto, a rua se vira sozinha",src/police/accident.gd:PATIENCE
+parceiro.passo,jogo.parceiro,6.6,m/s,Corre até isto para acompanhar,src/police/partner.gd:PACE
+parceiro.pega_carona,jogo.parceiro,110; 25,m; s,"Ventura longe assim, há tanto tempo: vem de carona",src/police/partner.gd:GIVE_UP
+parceiro.ajuda,jogo.parceiro,5,m,"Perto assim, ajuda a segurar",src/police/partner.gd:COVERS
+parceiro.corre,jogo.parceiro,5.7; 4,m/s,"Correndo atrás de alguém (com fôlego, sem)",src/police/partner_chase.gd:SPRINT
+parceiro.folego,jogo.parceiro,24,s,Fôlego de Pacheco,src/police/partner_chase.gd:BREATH
+apoio.demora,jogo.apoio,5,s,Do pedido até a viatura sair,src/police/support_unit.gd:DELAY
+apoio.trocou,jogo.apoio,75,s,Presa há tanto tempo: vem outra,src/police/support_unit.gd:LATE
+chamado.primeiro,jogo.chamados,20,s,Do começo do plantão ao primeiro chamado,src/police/calls/call_director.gd:FIRST
+chamado.intervalo,jogo.chamados,40; 85,s,"Entre um chamado e outro (de, até)",src/police/calls/call_director.gd:GAP
+chamado.oferta,jogo.chamados,22,s,Quanto a Central espera a resposta,src/police/calls/call_director.gd:OFFER_TIME
+chamado.sem_ninguem,jogo.chamados,210,s,"Sem ninguém no local, passa para outra equipe",src/police/calls/call_director.gd:ARRIVE_LIMIT
+chamado.a_pe,jogo.chamados,60; 230,m,"De quão longe chamam quem está a pé (de, até)",src/police/calls/call_scene.gd:ON_FOOT
+chamado.de_carro,jogo.chamados,150; 480,m,... e quem tem a viatura à mão,src/police/calls/call_scene.gd:BY_CAR
+chamado.furto_vantagem,jogo.chamados,46,m,Vantagem de quem levou,src/police/calls/call_theft.gd:HEAD_START
+chamado.furto_parecidos,jogo.chamados,3,pessoas,"Gente parecida com a descrição, sem culpa",src/police/calls/call_theft.gd:LOOKALIKES
+chamado.furto_tempo,jogo.chamados,230,s,Tempo até sumir,src/police/calls/call_theft.gd:LIMIT_TIME
+chamado.carro_acha,jogo.chamados,52; 32,m,Reconhece o carro: da viatura e a pé,src/police/calls/call_stolen_car.gd:SPOT
+chamado.carro_iguais,jogo.chamados,2,carros,"Quantos iguais, com outra placa",src/police/calls/call_stolen_car.gd:TWINS
+chamado.carro_tempo,jogo.chamados,300,s,Tempo até outra equipe achar,src/police/calls/call_stolen_car.gd:LIMIT
+confronto.ordem,jogo.confronto,26,m,Alcance da ordem de largar a arma,src/combat/confrontation.gd:ORDER_RANGE
+confronto.conversa,jogo.confronto,30,m,Até onde dá para conversar,src/combat/confrontation.gd:TALK_RANGE
+confronto.abandono,jogo.confronto,75,m,"Longe assim, Ventura foi embora",src/combat/confrontation.gd:LEFT_RANGE
+confronto.vista,jogo.confronto,24,m,Até onde um suspeito enxerga,src/combat/opponent.gd:SIGHT
+confronto.vista_agachado,jogo.confronto,12,m,... com Ventura agachado,src/combat/opponent.gd:SIGHT_LOW
+cobertura.alcance,jogo.confronto,1.3,m,Distância para encostar numa cobertura,src/combat/player_cover.gd:REACH
+cobertura.alta,jogo.confronto,1.42,m,Daqui para cima é cobertura alta,src/combat/player_cover.gd:HIGH_Y
+cobertura.deslizar,jogo.confronto,2.1,m/s,Andar encostado,src/combat/player_cover.gd:SLIDE
+confronto.algemar,jogo.confronto,2,s,Algemar quem se rendeu,src/combat/confront_hands.gd:TIME.algemar
+confronto.socorrer,jogo.confronto,2.8,s,Socorrer um ferido,src/combat/confront_hands.gd:TIME.socorrer
+arara9.carregador,jogo.confronto,12,disparos,Arara 9: carregador,data/police/equipamentos.json:equipamentos.arara9.carregador
+arara9.reserva,jogo.confronto,36,disparos,Arara 9: reserva,data/police/equipamentos.json:equipamentos.arara9.reserva
+arara9.dano,jogo.confronto,36,de vida,Arara 9: dano de perto,data/police/equipamentos.json:equipamentos.arara9.dano
+arara9.alcance,jogo.confronto,55,m,Arara 9: alcance,data/police/equipamentos.json:equipamentos.arara9.alcance
+arara9.recarga,jogo.confronto,1.7,s,Arara 9: recarga,data/police/equipamentos.json:equipamentos.arara9.recarga
+enguia.carga,jogo.confronto,1,carga,Enguia: por vez,data/police/equipamentos.json:equipamentos.enguia.carregador
+enguia.reserva,jogo.confronto,5,cargas,Enguia: reserva,data/police/equipamentos.json:equipamentos.enguia.reserva
+enguia.alcance,jogo.confronto,9,m,Enguia: alcance,data/police/equipamentos.json:equipamentos.enguia.alcance
+enguia.atordoa,jogo.confronto,5,s,Enguia: quanto atordoa,data/police/equipamentos.json:equipamentos.enguia.atordoa
+rota.refaz,jogo.rota,1.4,s,Refaz o caminho no máximo a cada tanto,src/gameplay/route_guide.gd:REPLAN
+rota.chegou_carro,jogo.rota,16,m,"Chegou, de carro",src/gameplay/route_guide.gd:ARRIVE_CAR
+rota.chegou_a_pe,jogo.rota,7,m,... e a pé,src/gameplay/route_guide.gd:ARRIVE_FOOT
+patente.cabo,nucleo.carreira,400,XP,Cabo,src/core/game_state.gd:RANKS.1.xp
+patente.sargento3,nucleo.carreira,1000,XP,3º Sargento,src/core/game_state.gd:RANKS.2.xp
+patente.sargento2,nucleo.carreira,2000,XP,2º Sargento,src/core/game_state.gd:RANKS.3.xp
+patente.sargento1,nucleo.carreira,3500,XP,1º Sargento,src/core/game_state.gd:RANKS.4.xp
+patente.subtenente,nucleo.carreira,5500,XP,Subtenente,src/core/game_state.gd:RANKS.5.xp
+carreira.registros,nucleo.carreira,40,,Registros guardados na folha de serviço,src/core/game_state.gd:SERVICE_LOG_MAX
+consequencia.conversa_gentil,jogo.abordagem,nada,,Conversa e liberação com educação (reputação),data/police/abordagem.json:consequencias.conversa_gentil.rep
+consequencia.revista_seca,jogo.abordagem,comunidade -3,,Revista sem motivo (reputação),data/police/abordagem.json:consequencias.revista_seca.rep
+consequencia.revista_motivo_gentil,jogo.abordagem,comunidade 1,,"Revista com motivo, explicada (reputação)",data/police/abordagem.json:consequencias.revista_motivo_gentil.rep
+consequencia.conducao_justa,jogo.abordagem,corporacao 4,,Condução com motivo (reputação),data/police/abordagem.json:consequencias.conducao_justa.rep
+consequencia.conducao_abusiva,jogo.abordagem,comunidade -8; corporacao -6,,Condução sem motivo (reputação),data/police/abordagem.json:consequencias.conducao_abusiva.rep
+consequencia.promessa_cumprida,jogo.abordagem,comunidade 3,,Promessa cumprida (reputação),data/police/abordagem.json:consequencias.promessa_cumprida.rep
+consequencia.promessa_quebrada,jogo.abordagem,comunidade -3,,Promessa não cumprida (reputação),data/police/abordagem.json:consequencias.promessa_quebrada.rep
+vigia.acalma,historia.vigia,0.08,por s,Quanto a atenção de quem é vigiado baixa,src/gameplay/story_watch.gd:CALM
+vigia.aviso,historia.vigia,0.4,,Atenção em que o parceiro avisa (1 = foram vistos),src/gameplay/story_watch.gd:WHISPER
+vigia.relogio,historia.vigia,2.4,×,Passo do relógio quando não há nada para ver,src/gameplay/story_watch.gd:HURRY
+fuga.aguiar_calma,historia.fuga,0.35,,Calma de Aguiar ao volante (0 a 1),data/police/fugas.json:aguiar.calma
+fuga.aguiar_folego,historia.fuga,1.7,,Fôlego de Aguiar (0 a 1),data/police/fugas.json:aguiar.folego
+perfil.baixo.carros,nucleo.qualidade,18,carros,Perfil baixo: trânsito,src/core/quality_profiles.gd:PROFILES.baixo.cars
+perfil.baixo.pessoas,nucleo.qualidade,0.35,×,Perfil baixo: densidade de pedestres,src/core/quality_profiles.gd:PROFILES.baixo.npc_density
+perfil.baixo.figurantes,nucleo.qualidade,50,pessoas,Perfil baixo: figurantes,src/core/quality_profiles.gd:PROFILES.baixo.npc_far
+perfil.baixo.detalhe,nucleo.qualidade,70,m,Perfil baixo: distância do detalhe,src/core/quality_profiles.gd:PROFILES.baixo.detail_distance
+perfil.baixo.escala,nucleo.qualidade,0.7,×,Perfil baixo: escala do desenho,src/core/quality_profiles.gd:PROFILES.baixo.render_scale
+perfil.medio.carros,nucleo.qualidade,34,carros,Perfil médio: trânsito,src/core/quality_profiles.gd:PROFILES.medio.cars
+perfil.medio.pessoas,nucleo.qualidade,0.6,×,Perfil médio: densidade de pedestres,src/core/quality_profiles.gd:PROFILES.medio.npc_density
+perfil.medio.figurantes,nucleo.qualidade,110,pessoas,Perfil médio: figurantes,src/core/quality_profiles.gd:PROFILES.medio.npc_far
+perfil.medio.detalhe,nucleo.qualidade,120,m,Perfil médio: distância do detalhe,src/core/quality_profiles.gd:PROFILES.medio.detail_distance
+perfil.medio.escala,nucleo.qualidade,0.85,×,Perfil médio: escala do desenho,src/core/quality_profiles.gd:PROFILES.medio.render_scale
+perfil.alto.carros,nucleo.qualidade,56,carros,Perfil alto: trânsito,src/core/quality_profiles.gd:PROFILES.alto.cars
+perfil.alto.pessoas,nucleo.qualidade,1,×,Perfil alto: densidade de pedestres,src/core/quality_profiles.gd:PROFILES.alto.npc_density
+perfil.alto.figurantes,nucleo.qualidade,220,pessoas,Perfil alto: figurantes,src/core/quality_profiles.gd:PROFILES.alto.npc_far
+perfil.alto.detalhe,nucleo.qualidade,200,m,Perfil alto: distância do detalhe,src/core/quality_profiles.gd:PROFILES.alto.detail_distance
+perfil.alto.escala,nucleo.qualidade,1,×,Perfil alto: escala do desenho,src/core/quality_profiles.gd:PROFILES.alto.render_scale
+perfil.ultra.carros,nucleo.qualidade,80,carros,Perfil ultra: trânsito,src/core/quality_profiles.gd:PROFILES.ultra.cars
+perfil.ultra.pessoas,nucleo.qualidade,1.3,×,Perfil ultra: densidade de pedestres,src/core/quality_profiles.gd:PROFILES.ultra.npc_density
+perfil.ultra.figurantes,nucleo.qualidade,300,pessoas,Perfil ultra: figurantes,src/core/quality_profiles.gd:PROFILES.ultra.npc_far
+perfil.ultra.detalhe,nucleo.qualidade,280,m,Perfil ultra: distância do detalhe,src/core/quality_profiles.gd:PROFILES.ultra.detail_distance
+perfil.ultra.escala,nucleo.qualidade,1,×,Perfil ultra: escala do desenho,src/core/quality_profiles.gd:PROFILES.ultra.render_scale
+celula.lado,mundo.streaming,128,m,Lado de uma célula,src/world/builders/cell_batcher.gd:CELL
+celula.raio,mundo.streaming,380,m,Raio carregado no perfil cheio,src/world/streaming/cell_streamer.gd:BASE_RADIUS
+celula.orcamento,mundo.streaming,3000,µs,Tempo por quadro para montar detalhe,src/world/streaming/cell_streamer.gd:COMMIT_BUDGET_USEC

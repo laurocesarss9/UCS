@@ -1,0 +1,1028 @@
+{
+	"_doc": [
+		"Registro de sistemas do UCS: o que existe, em que pé está, quem cuida, onde está o código e que testes o cobrem.",
+		"Mantido à mão pelo UCS Director. Conferido por `python3 tools/studio/ucs.py conferir`.",
+		"estado: pronto (feito e testado) | parcial (funciona, mas falta o que está em `falta`) | planejado (ainda não existe).",
+		"Todo script de src/ pertence a um sistema só. `testes` são etapas de tests/run_all.sh. `conferir` é o que nenhum teste vê.",
+		"`depende` só em sistemas planejados: nos outros a dependência sai do próprio código (`ucs.py sistema <id>`)."
+	],
+	"sistemas": [
+		{
+			"id": "nucleo.partida",
+			"nome": "Abertura, menu e partida",
+			"estado": "pronto",
+			"responsavel": "ucs-architect",
+			"resumo": "Do executável ao jogo: carregamento, menu, partida nova, plantão livre, pausa e saída.",
+			"codigo": ["src/main.gd", "src/gameplay/game_session.gd"],
+			"dados": ["project.godot", "scenes/main.tscn"],
+			"testes": ["sair", "bot_conduzido", "bot_plantao"],
+			"documentos": ["docs/01_ARQUITETURA.md#1-árvore-da-cena-em-execução"]
+		},
+		{
+			"id": "nucleo.eventos",
+			"nome": "Eventos, registro do mundo e utilidades",
+			"estado": "pronto",
+			"responsavel": "ucs-architect",
+			"resumo": "EventBus, WorldRegistry, leitura de JSON e câmera lenta: o que os módulos usam para conversar sem se conhecer.",
+			"codigo": ["src/core/event_bus.gd", "src/core/world_registry.gd", "src/core/util.gd", "src/core/time_warp.gd"],
+			"testes": ["compilar_scripts", "dados"],
+			"documentos": ["docs/01_ARQUITETURA.md#2-núcleo-autoloads"]
+		},
+		{
+			"id": "nucleo.carreira",
+			"nome": "Carreira e estado da partida",
+			"estado": "parcial",
+			"responsavel": "ucs-architect",
+			"resumo": "Flags, reputação, XP e patente, inventário, provas, folha de serviço e marcos da campanha.",
+			"codigo": ["src/core/game_state.gd"],
+			"dados": ["data/items.json"],
+			"testes": ["policia", "salvar"],
+			"documentos": ["docs/01_ARQUITETURA.md#2-núcleo-autoloads", "Documentation/GAMEPLAY_SYSTEMS.md#9-progressão-e-carreira"],
+			"falta": "A patente sobe e aparece nas telas, mas ainda não libera nada no jogo."
+		},
+		{
+			"id": "nucleo.salvar",
+			"nome": "Salvamento",
+			"estado": "pronto",
+			"responsavel": "ucs-architect",
+			"resumo": "Dois lugares de salvamento em JSON (campanha e plantão), por provedores; abre arquivos de versões antigas.",
+			"codigo": ["src/core/save_system.gd"],
+			"testes": ["salvar", "capitulo_volta", "bot_salvo_antigo"],
+			"documentos": ["docs/01_ARQUITETURA.md#14-salvamento"]
+		},
+		{
+			"id": "nucleo.entrada",
+			"nome": "Entrada: teclado, mouse e controle",
+			"estado": "pronto",
+			"responsavel": "ucs-architect",
+			"resumo": "As ações do jogo e o que cada aparelho aperta; o toque emite as mesmas ações.",
+			"codigo": ["src/core/input_config.gd"],
+			"testes": ["telas", "evidencias"],
+			"documentos": [
+				"docs/01_ARQUITETURA.md#13-configurações-qualidade-e-plataformas",
+				"Documentation/GAMEPLAY_SYSTEMS.md#12-interface-e-controles"
+			]
+		},
+		{
+			"id": "nucleo.qualidade",
+			"nome": "Configurações e perfis de qualidade",
+			"estado": "pronto",
+			"responsavel": "ucs-performance",
+			"resumo": "Opções de quem joga e os quatro perfis (baixo, médio, alto, ultra) que todo sistema caro consulta.",
+			"codigo": ["src/core/settings.gd", "src/core/quality_profiles.gd"],
+			"testes": ["telas", "multidao"],
+			"documentos": ["docs/01_ARQUITETURA.md#13-configurações-qualidade-e-plataformas"]
+		},
+		{
+			"id": "mundo.mapa",
+			"nome": "Mapa a partir dos dados",
+			"estado": "pronto",
+			"responsavel": "ucs-level",
+			"resumo": "Lê o JSON das regiões e decide quadras, lotes, pátios e lugares, sempre igual (determinístico).",
+			"codigo": [
+				"src/world/world.gd",
+				"src/world/layout/city_layout.gd",
+				"src/world/layout/lot_layout.gd",
+				"src/world/layout/street_grid.gd",
+				"src/world/layout/plan_layout.gd",
+				"src/world/layout/yard_layout.gd",
+				"src/world/layout/aqueduct.gd"
+			],
+			"dados": [
+				"data/world/rio_fase1.json",
+				"data/world/porto_novo.json",
+				"data/world/base_carcara.json",
+				"data/world/patio_alfandega.json",
+				"data/world/porto/*.json"
+			],
+			"testes": ["dados", "lugares", "caminhos"],
+			"documentos": ["docs/01_ARQUITETURA.md#6-mundo", "Documentation/MAP_DESIGN.md#6-como-acrescentar-uma-região"]
+		},
+		{
+			"id": "mundo.regioes",
+			"nome": "Regiões do Rio construídas",
+			"estado": "parcial",
+			"responsavel": "ucs-level",
+			"resumo": "Princesa, praia, Centro Velho, Arcos, Morro do Sabiá e Porto Novo.",
+			"dados": ["data/world/rio_fase1.json", "data/world/porto_novo.json"],
+			"testes": ["lugares", "caminhos", "transito_porto"],
+			"documentos": ["Documentation/MAP_DESIGN.md#2-o-que-já-existe", "Documentation/MAP_DESIGN.md#5-plano-mestre"],
+			"falta": "Zona Oeste, Lagoa e zona nobre, Zona Norte, segunda comunidade, vias expressas, mata e trilhas da serra."
+		},
+		{
+			"id": "mundo.relevo",
+			"nome": "Relevo, morros e praia",
+			"estado": "pronto",
+			"responsavel": "ucs-level",
+			"resumo": "Campo de altura único, malha do terreno, encostas e água.",
+			"codigo": ["src/world/layout/terrain_field.gd", "src/world/builders/terrain_builder.gd", "src/world/ocean.gd"],
+			"testes": ["caminhos", "lugares"],
+			"documentos": ["docs/01_ARQUITETURA.md#6-mundo"]
+		},
+		{
+			"id": "mundo.comunidade",
+			"nome": "Comunidade no morro",
+			"estado": "pronto",
+			"responsavel": "ucs-level",
+			"resumo": "Escadarias, becos, casas pela encosta, lajes, fiação e caixas-d’água do Morro do Sabiá.",
+			"codigo": ["src/world/layout/favela_layout.gd", "src/world/builders/favela_builder.gd"],
+			"testes": ["caminhos", "perseguicao_lugares"],
+			"documentos": ["docs/01_ARQUITETURA.md#6-mundo", "Documentation/MAP_DESIGN.md#2-o-que-já-existe"]
+		},
+		{
+			"id": "mundo.ruas",
+			"nome": "Malha das ruas, túnel e elevado",
+			"estado": "pronto",
+			"responsavel": "ucs-level",
+			"resumo": "Faixas com mão, cruzamentos e conversões; vias por trajeto com curva, subida, túnel e viaduto.",
+			"codigo": [
+				"src/world/layout/road_network.gd",
+				"src/world/layout/road_way.gd",
+				"src/world/layout/way_layout.gd",
+				"src/world/layout/lane_path.gd",
+				"src/world/builders/way_builder.gd"
+			],
+			"testes": ["veiculos_passeio", "transito_fluxo", "transito_porto"],
+			"documentos": ["docs/01_ARQUITETURA.md#a-malha-das-ruas"]
+		},
+		{
+			"id": "mundo.pedestres",
+			"nome": "Caminhos a pé",
+			"estado": "pronto",
+			"responsavel": "ucs-level",
+			"resumo": "Rede de calçadas, faixas, becos e escadas, desvio do que está no caminho e malha local para lugares fechados.",
+			"codigo": [
+				"src/world/layout/ped_graph.gd",
+				"src/world/layout/walk_lines.gd",
+				"src/world/walk_grid.gd",
+				"src/world/walk_probe.gd"
+			],
+			"testes": ["caminhos", "rotina", "confronto_sistemas"],
+			"documentos": ["docs/01_ARQUITETURA.md#andar-sem-esbarrar"]
+		},
+		{
+			"id": "mundo.mobiliario",
+			"nome": "Mobiliário urbano",
+			"estado": "pronto",
+			"responsavel": "ucs-level",
+			"resumo": "Postes, árvores, bancos, orelhões, abrigos, bancas, motos no meio-fio: o que povoa calçadas e praças.",
+			"codigo": ["src/world/layout/street_furniture.gd", "src/world/layout/moto_bays.gd"],
+			"testes": ["caminhos", "motos_piloto"],
+			"documentos": ["docs/01_ARQUITETURA.md#6-mundo"]
+		},
+		{
+			"id": "mundo.lojas",
+			"nome": "Comércio com interior",
+			"estado": "pronto",
+			"responsavel": "ucs-level",
+			"resumo": "Padarias, botequins e farmácias em que se entra, com horário, porta de enrolar e gente.",
+			"codigo": [
+				"src/world/layout/shop_layout.gd",
+				"src/world/shops/shop_director.gd",
+				"src/world/shops/rollup_door.gd",
+				"src/world/builders/shop_builder.gd"
+			],
+			"testes": ["lojas"],
+			"documentos": ["docs/01_ARQUITETURA.md#comércio-com-interior"]
+		},
+		{
+			"id": "mundo.streaming",
+			"nome": "Carregamento por células",
+			"estado": "pronto",
+			"responsavel": "ucs-performance",
+			"resumo": "Camada base sempre à vista e detalhe por células de 128 m, montado em segundo plano.",
+			"codigo": [
+				"src/world/streaming/cell_streamer.gd",
+				"src/world/streaming/detail_index.gd",
+				"src/world/builders/detail_builder.gd",
+				"src/world/builders/cell_batcher.gd",
+				"src/world/builders/static_colliders.gd"
+			],
+			"testes": ["streaming"],
+			"documentos": ["docs/01_ARQUITETURA.md#streaming-por-células"]
+		},
+		{
+			"id": "mundo.clima",
+			"nome": "Hora do dia e clima",
+			"estado": "pronto",
+			"responsavel": "ucs-art",
+			"resumo": "Ciclo de 24 horas, sol, lua e céu, seis climas com transição, chão que molha e seca, vento e raios.",
+			"codigo": ["src/world/environment/**"],
+			"testes": ["rotina", "dados"],
+			"conferir": "Fotos com tools/screenshot.tscn em horas e climas diferentes.",
+			"documentos": ["docs/01_ARQUITETURA.md#tempo-e-clima"]
+		},
+		{
+			"id": "mundo.luzes",
+			"nome": "Luz da rua",
+			"estado": "pronto",
+			"responsavel": "ucs-art",
+			"resumo": "Postes que iluminam de verdade perto da câmera e, de longe, por um mapa de luz visto de cima.",
+			"codigo": ["src/world/lamp_map.gd", "src/world/street_lights.gd"],
+			"conferir": "Fotos à noite com tools/screenshot.tscn nos três renderizadores.",
+			"documentos": ["docs/01_ARQUITETURA.md#luz-da-rua-e-cores-por-renderizador"]
+		},
+		{
+			"id": "mundo.mapa2d",
+			"nome": "Mapa desenhado",
+			"estado": "pronto",
+			"responsavel": "ucs-level",
+			"resumo": "O mapa visto de cima para o minimapa e a tela de mapa, desenhado a partir do layout.",
+			"codigo": ["src/world/map_renderer.gd"],
+			"testes": ["telas"],
+			"conferir": "Imagem com tools/map_image.tscn.",
+			"documentos": ["docs/01_ARQUITETURA.md#12-interface"]
+		},
+		{
+			"id": "arte.construcoes",
+			"nome": "Construções e objetos do cenário",
+			"estado": "pronto",
+			"responsavel": "ucs-art",
+			"resumo": "Prédios, orla, marcos, galpões, delegacia, interiores, peças de praça, porto e ferro-velho, letreiros.",
+			"codigo": [
+				"src/world/builders/city_builder.gd",
+				"src/world/builders/coast_builder.gd",
+				"src/world/builders/landmark_builder.gd",
+				"src/world/builders/plan_builder.gd",
+				"src/world/builders/piece_builder.gd",
+				"src/world/builders/yard_builder.gd",
+				"src/world/builders/interior_builder.gd",
+				"src/world/builders/station_builder.gd",
+				"src/world/builders/prop_builder.gd",
+				"src/world/builders/port_props.gd",
+				"src/world/builders/square_props.gd",
+				"src/world/builders/yard_props.gd",
+				"src/world/builders/sign_builder.gd",
+				"src/world/builders/bus_shelter.gd"
+			],
+			"testes": ["lugares", "caminhos", "streaming"],
+			"conferir": "Fotos com tools/screenshot.tscn.",
+			"documentos": ["docs/01_ARQUITETURA.md#6-mundo"]
+		},
+		{
+			"id": "arte.materiais",
+			"nome": "Malhas, materiais e sombreadores",
+			"estado": "pronto",
+			"responsavel": "ucs-art",
+			"resumo": "Quem junta triângulos, a biblioteca de materiais e os sombreadores, com a mesma cor nos três renderizadores.",
+			"codigo": ["src/world/mesh_builder.gd", "src/world/materials.gd"],
+			"dados": ["shaders/*"],
+			"conferir": "Fotos nos três renderizadores; erro de sombreador só aparece desenhando.",
+			"documentos": ["docs/01_ARQUITETURA.md#luz-da-rua-e-cores-por-renderizador"]
+		},
+		{
+			"id": "arte.personagens",
+			"nome": "Personagens: corpo, roupa e gesto",
+			"estado": "pronto",
+			"responsavel": "ucs-art",
+			"resumo": "Corpos, cabeças, cabelos, roupas e poses gerados no projeto, com esqueleto de 30 ossos.",
+			"codigo": ["src/characters/*.gd", "src/characters/head/*.gd"],
+			"dados": ["data/narrative/characters.json"],
+			"testes": ["personagens", "trabalho"],
+			"documentos": ["docs/01_ARQUITETURA.md#7-personagens-jogador-e-câmera"]
+		},
+		{
+			"id": "arte.rosto",
+			"nome": "Rostos vivos",
+			"estado": "pronto",
+			"responsavel": "ucs-art",
+			"resumo": "Boca que acompanha a fala, piscada, olhar e dezesseis humores.",
+			"codigo": ["src/characters/face/*.gd", "src/player/face_light.gd"],
+			"dados": ["data/narrative/expressoes.json"],
+			"testes": ["rostos"],
+			"documentos": ["docs/01_ARQUITETURA.md#7-personagens-jogador-e-câmera"]
+		},
+		{
+			"id": "arte.carrocerias",
+			"nome": "Carrocerias",
+			"estado": "pronto",
+			"responsavel": "ucs-art",
+			"resumo": "Onze modelos esculpidos por curvas, com três níveis de detalhe, salão, gente dentro e adesivos.",
+			"codigo": ["src/vehicles/body/*.gd"],
+			"dados": ["data/vehicles/modelos.json"],
+			"testes": ["motos_fisica", "veiculos_uso"],
+			"conferir": "Fotos com tools/vehicle_shots.tscn e tools/moto_shots.tscn.",
+			"documentos": ["docs/01_ARQUITETURA.md#carrocerias"]
+		},
+		{
+			"id": "arte.som",
+			"nome": "Som",
+			"estado": "pronto",
+			"responsavel": "ucs-art",
+			"resumo": "Efeitos, ambientes por bairro, música por situação e sons que vêm de um lugar.",
+			"codigo": ["src/audio/*.gd"],
+			"dados": ["data/world/sons.json", "assets/audio/*.ogg"],
+			"testes": ["sons", "dados"],
+			"documentos": ["docs/01_ARQUITETURA.md#15-áudio"]
+		},
+		{
+			"id": "ia.multidao",
+			"nome": "Multidão com nível de detalhe",
+			"estado": "pronto",
+			"responsavel": "ucs-npc",
+			"resumo": "Pedestres completos por perto e figurantes ao longe, conforme bairro, hora, clima e perfil.",
+			"codigo": ["src/npc/crowd.gd", "src/npc/far_crowd.gd"],
+			"testes": ["multidao"],
+			"documentos": ["docs/01_ARQUITETURA.md#multidão-com-nível-de-detalhe"]
+		},
+		{
+			"id": "ia.npc",
+			"nome": "Pedestre: andar, desviar e reagir",
+			"estado": "pronto",
+			"responsavel": "ucs-npc",
+			"resumo": "O personagem que anda, conversa, desvia de gente e de carro e abre o guarda-chuva.",
+			"codigo": ["src/npc/npc.gd", "src/npc/sidewalk_sense.gd", "src/npc/road_sense.gd", "src/npc/umbrella.gd"],
+			"dados": ["data/narrative/barks.json"],
+			"testes": ["calcada", "veiculos_gente", "motos_gente"],
+			"documentos": ["docs/01_ARQUITETURA.md#andar-sem-esbarrar", "docs/01_ARQUITETURA.md#gente-e-carros"]
+		},
+		{
+			"id": "ia.rotina",
+			"nome": "Moradores com agenda",
+			"estado": "pronto",
+			"responsavel": "ucs-npc",
+			"resumo": "Gente com casa, trabalho e horário, que sai, volta, espera ônibus e foge da chuva.",
+			"codigo": ["src/npc/city_routine.gd", "src/world/layout/citizens.gd"],
+			"testes": ["rotina"],
+			"documentos": ["docs/01_ARQUITETURA.md#rotina-da-cidade"]
+		},
+		{
+			"id": "ia.trabalho",
+			"nome": "Quem trabalha na rua",
+			"estado": "pronto",
+			"responsavel": "ucs-npc",
+			"resumo": "Treze ofícios com posto, turno, roupa de serviço e carga nos braços.",
+			"codigo": ["src/npc/labor.gd", "src/characters/trades.gd"],
+			"dados": ["data/narrative/oficios.json"],
+			"testes": ["trabalho"],
+			"documentos": ["docs/01_ARQUITETURA.md#rotina-da-cidade"]
+		},
+		{
+			"id": "ia.transito",
+			"nome": "Trânsito",
+			"estado": "pronto",
+			"responsavel": "ucs-npc",
+			"resumo": "Motoristas e motociclistas que seguem a faixa, respeitam sinal e pedestre, mudam de faixa e abrem caminho à sirene.",
+			"codigo": [
+				"src/traffic/traffic.gd",
+				"src/traffic/traffic_car.gd",
+				"src/traffic/traffic_lights.gd",
+				"src/traffic/traffic_sound.gd",
+				"src/traffic/signal_plan.gd",
+				"src/traffic/crosswalks.gd",
+				"src/traffic/curb.gd",
+				"src/traffic/tight_spot.gd",
+				"src/traffic/weaver.gd",
+				"src/traffic/corridor.gd",
+				"src/traffic/road_trip.gd",
+				"src/vehicles/motorist.gd",
+				"src/vehicles/road_mover.gd"
+			],
+			"dados": ["data/world/transito.json"],
+			"testes": ["transito_reacao", "transito_motos", "transito_fluxo", "transito_porto"],
+			"documentos": ["docs/01_ARQUITETURA.md#motoristas", "docs/01_ARQUITETURA.md#sinais-e-faixas-de-pedestres"]
+		},
+		{
+			"id": "ia.onibus",
+			"nome": "Linhas de ônibus",
+			"estado": "pronto",
+			"responsavel": "ucs-npc",
+			"resumo": "Quatro linhas com ponto, embarque, lotação por hora e letreiro.",
+			"codigo": [
+				"src/world/layout/bus_network.gd",
+				"src/traffic/bus_service.gd",
+				"src/traffic/bus_trip.gd",
+				"src/traffic/bus_boarding.gd"
+			],
+			"dados": ["data/world/onibus.json"],
+			"testes": ["onibus_linhas", "onibus_paradas"],
+			"documentos": ["docs/01_ARQUITETURA.md#ônibus"]
+		},
+		{
+			"id": "jogo.movimento",
+			"nome": "Movimento a pé",
+			"estado": "pronto",
+			"responsavel": "ucs-gameplay",
+			"resumo": "Andar, correr, disparar com fôlego, agachar, pular, subir degrau, cair e nadar até a escada.",
+			"codigo": ["src/player/player.gd"],
+			"testes": ["perseguicao_lugares", "caminhos", "bot_conduzido"],
+			"documentos": ["docs/01_ARQUITETURA.md#7-personagens-jogador-e-câmera", "Documentation/GAMEPLAY_SYSTEMS.md#1-ventura-a-pé"]
+		},
+		{
+			"id": "jogo.camera",
+			"nome": "Câmera",
+			"estado": "pronto",
+			"responsavel": "ucs-gameplay",
+			"resumo": "Terceira pessoa sobre o ombro, mira, colisão com o cenário e as três câmeras de direção.",
+			"codigo": ["src/player/camera_rig.gd", "src/player/drive_camera.gd"],
+			"conferir": "Fotos com tools/drive_shots.tscn e jogando: colisão com parede e beco.",
+			"documentos": ["docs/01_ARQUITETURA.md#7-personagens-jogador-e-câmera", "Documentation/GAMEPLAY_SYSTEMS.md#1-ventura-a-pé"]
+		},
+		{
+			"id": "jogo.interacao",
+			"nome": "Interação com pessoas, portas e objetos",
+			"estado": "pronto",
+			"responsavel": "ucs-gameplay",
+			"resumo": "Um botão para tudo que está ao alcance: falar, abrir, pegar, usar.",
+			"codigo": ["src/interaction/*.gd"],
+			"testes": ["evidencias", "lojas", "bot_algemado_direta"],
+			"documentos": ["docs/01_ARQUITETURA.md#11-interação", "Documentation/GAMEPLAY_SYSTEMS.md#2-interação"]
+		},
+		{
+			"id": "jogo.saude",
+			"nome": "Ferimento, socorro e água",
+			"estado": "pronto",
+			"responsavel": "ucs-gameplay",
+			"resumo": "Vida, curativo, atendimento na UPA e no hospital, e a volta de quem cai na baía.",
+			"codigo": ["src/gameplay/health_care.gd", "src/gameplay/water_rescue.gd"],
+			"testes": ["lugares", "custodia_porto"],
+			"documentos": [
+				"docs/01_ARQUITETURA.md#quem-se-machuca-e-quem-cai-na-água",
+				"Documentation/GAMEPLAY_SYSTEMS.md#3-vida-ferimento-e-socorro"
+			]
+		},
+		{
+			"id": "jogo.direcao",
+			"nome": "Dirigir",
+			"estado": "pronto",
+			"responsavel": "ucs-gameplay",
+			"resumo": "Física de quatro rodas, motor e marchas, entrar e sair, avarias, sirene, rastro e sons.",
+			"codigo": [
+				"src/vehicles/vehicle.gd",
+				"src/vehicles/wheel_sim.gd",
+				"src/vehicles/drivetrain.gd",
+				"src/vehicles/driving.gd",
+				"src/vehicles/seating.gd",
+				"src/vehicles/car_steps.gd",
+				"src/vehicles/vehicle_audio.gd",
+				"src/vehicles/vehicle_fx.gd",
+				"src/vehicles/vehicle_visual.gd",
+				"src/vehicles/skid_marks.gd"
+			],
+			"dados": ["data/vehicles/modelos.json"],
+			"testes": ["veiculos_passeio", "veiculos_uso", "veiculos_gente"],
+			"documentos": [
+				"docs/01_ARQUITETURA.md#o-carro-que-se-dirige",
+				"docs/01_ARQUITETURA.md#gente-nos-bancos",
+				"Documentation/GAMEPLAY_SYSTEMS.md#4-veículos"
+			]
+		},
+		{
+			"id": "jogo.motos",
+			"nome": "Motos",
+			"estado": "pronto",
+			"responsavel": "ucs-gameplay",
+			"resumo": "Duas rodas que inclinam, caem e levantam; capacete, garupa, descanso e corredor.",
+			"codigo": [
+				"src/vehicles/motorcycle.gd",
+				"src/vehicles/moto_visual.gd",
+				"src/vehicles/saddle.gd",
+				"src/vehicles/bike_lift.gd"
+			],
+			"dados": ["data/vehicles/modelos.json"],
+			"testes": ["motos_fisica", "motos_piloto", "motos_gente"],
+			"documentos": ["docs/01_ARQUITETURA.md#a-moto", "Documentation/GAMEPLAY_SYSTEMS.md#4-veículos"]
+		},
+		{
+			"id": "jogo.frota",
+			"nome": "Frota e catálogo de veículos",
+			"estado": "pronto",
+			"responsavel": "ucs-gameplay",
+			"resumo": "Os carros que ninguém dirige, estacionados e no trânsito, e o catálogo de modelos, cores e placas.",
+			"codigo": [
+				"src/vehicles/fleet.gd",
+				"src/vehicles/fleet_car.gd",
+				"src/vehicles/fleet_lights.gd",
+				"src/vehicles/vehicle_catalog.gd"
+			],
+			"dados": ["data/vehicles/modelos.json", "data/vehicles/placas.json"],
+			"testes": ["veiculos_uso", "dados"],
+			"documentos": ["docs/01_ARQUITETURA.md#a-frota"]
+		},
+		{
+			"id": "jogo.abordagem",
+			"nome": "Abordagem, revista e algema",
+			"estado": "pronto",
+			"responsavel": "ucs-gameplay",
+			"resumo": "Mandar parar, conversar, revistar com ou sem motivo, algemar e responder pelo que fez.",
+			"codigo": [
+				"src/police/police_director.gd",
+				"src/police/encounter.gd",
+				"src/police/reaction.gd",
+				"src/police/person_file.gd",
+				"src/police/descriptor.gd",
+				"src/police/witnesses.gd",
+				"src/police/promises.gd",
+				"src/police/struggle.gd",
+				"src/police/police_text.gd",
+				"src/police/police_radio.gd",
+				"src/police/trail_follower.gd"
+			],
+			"dados": ["data/police/abordagem.json", "data/police/pessoas.json"],
+			"testes": ["policia", "parceiro_trabalha"],
+			"documentos": ["docs/01_ARQUITETURA.md#9-trabalho-policial", "Documentation/GAMEPLAY_SYSTEMS.md#5-trabalho-policial"]
+		},
+		{
+			"id": "jogo.fuga_pe",
+			"nome": "Perseguição a pé",
+			"estado": "pronto",
+			"responsavel": "ucs-gameplay",
+			"resumo": "Quem foge escolhe caminho, cansa, se esconde e se rende; a calçada abre passagem.",
+			"codigo": ["src/police/pursuit.gd", "src/police/runner.gd", "src/police/crowd_parter.gd"],
+			"testes": ["perseguicao_lugares", "perseguicao_desfechos"],
+			"documentos": ["docs/01_ARQUITETURA.md#9-trabalho-policial", "Documentation/GAMEPLAY_SYSTEMS.md#5-trabalho-policial"]
+		},
+		{
+			"id": "jogo.custodia",
+			"nome": "Levar até a delegacia",
+			"estado": "pronto",
+			"responsavel": "ucs-gameplay",
+			"resumo": "O banco de trás, a viagem, o balcão, cada registro e a notícia do caso depois.",
+			"codigo": [
+				"src/police/custody.gd",
+				"src/police/custody_desk.gd",
+				"src/police/custody_ride.gd",
+				"src/police/custody_talk.gd",
+				"src/police/station_desk.gd",
+				"src/police/handover_post.gd"
+			],
+			"dados": ["data/police/distrital.json", "data/police/postos.json"],
+			"testes": ["custodia_viagem", "custodia_balcao", "custodia_porto"],
+			"documentos": ["docs/01_ARQUITETURA.md#da-rua-à-delegacia", "Documentation/GAMEPLAY_SYSTEMS.md#5-trabalho-policial"]
+		},
+		{
+			"id": "jogo.encostar",
+			"nome": "Mandar encostar",
+			"estado": "pronto",
+			"responsavel": "ucs-gameplay",
+			"resumo": "Ver quem errou, dar a ordem, conversar na janela ou ao lado da moto, multar, reter ou liberar.",
+			"codigo": [
+				"src/police/road_duty.gd",
+				"src/police/road_watch.gd",
+				"src/police/traffic_stop.gd",
+				"src/police/stop_talk.gd",
+				"src/police/car_file.gd",
+				"src/police/rider_stop.gd",
+				"src/police/back_to_car.gd",
+				"src/traffic/pull_over.gd"
+			],
+			"dados": ["data/police/transito.json"],
+			"testes": ["parada_conversa", "parada_calcada", "parada_moto", "motos_parada"],
+			"documentos": ["docs/01_ARQUITETURA.md#mandar-encostar", "Documentation/GAMEPLAY_SYSTEMS.md#5-trabalho-policial"]
+		},
+		{
+			"id": "jogo.fuga_carro",
+			"nome": "Perseguição de carro",
+			"estado": "pronto",
+			"responsavel": "ucs-gameplay",
+			"resumo": "Pressão, cerco, tranco, esconderijo e desistência, contra carro ou moto.",
+			"codigo": ["src/police/car_chase.gd", "src/traffic/getaway.gd", "src/traffic/wheelman.gd"],
+			"testes": ["fuga_carro", "fuga_moto", "fuga_busca", "fuga_avenidas", "fuga_ruas", "motos_fuga"],
+			"documentos": ["docs/01_ARQUITETURA.md#perseguição-de-carro", "Documentation/GAMEPLAY_SYSTEMS.md#5-trabalho-policial"]
+		},
+		{
+			"id": "jogo.acidentes",
+			"nome": "Batida, atropelamento e queda de moto",
+			"estado": "pronto",
+			"responsavel": "ucs-gameplay",
+			"resumo": "Quem se machuca cai consciente e espera socorro; ficar, socorrer ou ir embora tem consequência.",
+			"codigo": ["src/police/accident.gd", "src/police/car_crash.gd"],
+			"dados": ["data/police/direcao.json"],
+			"testes": ["veiculos_gente", "motos_queda", "motos_queda_volta"],
+			"documentos": ["docs/01_ARQUITETURA.md#gente-e-carros", "Documentation/GAMEPLAY_SYSTEMS.md#5-trabalho-policial"]
+		},
+		{
+			"id": "jogo.parceiro",
+			"nome": "Parceiro de patrulha",
+			"estado": "pronto",
+			"responsavel": "ucs-npc",
+			"resumo": "Pacheco anda ao lado, senta no carona, toma posição em cada ocorrência, corta caminho e opina.",
+			"codigo": [
+				"src/police/partner.gd",
+				"src/police/partner_chase.gd",
+				"src/police/partner_post.gd",
+				"src/police/partner_talk.gd",
+				"src/police/ride_watch.gd"
+			],
+			"dados": ["data/police/parceiro.json"],
+			"testes": ["parceiro_anda", "parceiro_trabalha", "parceiro_fala"],
+			"documentos": ["docs/01_ARQUITETURA.md#o-parceiro", "Documentation/GAMEPLAY_SYSTEMS.md#5-trabalho-policial"]
+		},
+		{
+			"id": "jogo.apoio",
+			"nome": "Apoio e ambulância",
+			"estado": "pronto",
+			"responsavel": "ucs-npc",
+			"resumo": "Viatura e ambulância que atravessam o trânsito até quem chamou.",
+			"codigo": ["src/police/support_unit.gd", "src/traffic/service_trip.gd"],
+			"testes": ["apoio_viagem", "apoio_imprevistos"],
+			"documentos": ["docs/01_ARQUITETURA.md#quem-vem-com-pressa"]
+		},
+		{
+			"id": "jogo.chamados",
+			"nome": "Chamados da Central",
+			"estado": "pronto",
+			"responsavel": "ucs-gameplay",
+			"resumo": "Dez tipos de ocorrência despachados pelo rádio, a pé ou de viatura, com desfechos próprios.",
+			"codigo": ["src/police/calls/*.gd", "src/traffic/roam.gd", "src/traffic/stranded.gd"],
+			"dados": ["data/police/chamados.json"],
+			"testes": [
+				"chamados_som",
+				"chamados_furto",
+				"chamados_ajuda",
+				"chamados_denuncia",
+				"chamados_assalto",
+				"chamados_porto",
+				"chamados_carro",
+				"chamados_batida",
+				"chamados_batida_rua",
+				"chamados_procura"
+			],
+			"documentos": ["docs/01_ARQUITETURA.md#chamados-da-central", "Documentation/GAMEPLAY_SYSTEMS.md#5-trabalho-policial"]
+		},
+		{
+			"id": "jogo.confronto",
+			"nome": "Confronto",
+			"estado": "pronto",
+			"responsavel": "ucs-gameplay",
+			"resumo": "Impasse que se conversa, cobertura, tiro com equipamento fictício, rendição e socorro. Ninguém morre.",
+			"codigo": ["src/combat/*.gd"],
+			"dados": ["data/police/confronto.json", "data/police/equipamentos.json"],
+			"testes": ["confronto_sistemas", "confronto_reacoes", "confronto_tiroteio"],
+			"documentos": ["docs/01_ARQUITETURA.md#confronto", "Documentation/GAMEPLAY_SYSTEMS.md#6-confronto"]
+		},
+		{
+			"id": "jogo.rota",
+			"nome": "Rota no mapa",
+			"estado": "pronto",
+			"responsavel": "ucs-gameplay",
+			"resumo": "O caminho até o objetivo, a pé pelas calçadas ou de carro respeitando a mão.",
+			"codigo": ["src/gameplay/route_guide.gd"],
+			"testes": ["veiculos_gente", "motos_piloto"],
+			"documentos": ["docs/01_ARQUITETURA.md#o-caminho-no-mapa"]
+		},
+		{
+			"id": "jogo.garagem",
+			"nome": "Garagem e escolha de veículo",
+			"estado": "planejado",
+			"responsavel": "ucs-gameplay",
+			"resumo": "Escolher no quadro de chaves da base com que veículo sair; novos modelos por patente.",
+			"documentos": [
+				"Documentation/GAMEPLAY_SYSTEMS.md#10-planejado-garagem",
+				"Documentation/DEVELOPMENT_ROADMAP.md#f46b--garagem-e-escolha-de-veículo"
+			],
+			"depende": ["jogo.frota", "jogo.direcao", "jogo.motos", "nucleo.carreira", "nucleo.salvar", "ui.menus"],
+			"falta": "Tudo: ainda não há tela, dados nem estado salvo."
+		},
+		{
+			"id": "jogo.economia",
+			"nome": "Economia",
+			"estado": "planejado",
+			"responsavel": "ucs-gameplay",
+			"resumo": "Soldo por tempo de serviço e patente, nunca por prisão, e onde gastar.",
+			"documentos": [
+				"Documentation/GAMEPLAY_SYSTEMS.md#11-planejado-economia",
+				"Documentation/DEVELOPMENT_ROADMAP.md#f46c--economia"
+			],
+			"depende": ["nucleo.carreira", "nucleo.salvar", "mundo.lojas", "ui.menus"],
+			"falta": "Tudo: o jogo ainda não tem dinheiro."
+		},
+		{
+			"id": "jogo.atividades",
+			"nome": "Atividades fora do serviço",
+			"estado": "planejado",
+			"responsavel": "ucs-gameplay",
+			"resumo": "Corrida, altinha, pesca, porrinha e fotos de cartão-postal, descritas em dados.",
+			"documentos": [
+				"Documentation/GAMEPLAY_SYSTEMS.md#11-planejado-atividades-fora-do-serviço",
+				"Documentation/DEVELOPMENT_ROADMAP.md#f46d--atividades-secundárias"
+			],
+			"depende": ["jogo.movimento", "jogo.interacao", "ia.rotina"],
+			"falta": "Tudo: não há atividade nenhuma fora do serviço e da história."
+		},
+		{
+			"id": "ui.base",
+			"nome": "Base da interface",
+			"estado": "pronto",
+			"responsavel": "ucs-gameplay",
+			"resumo": "Raiz das telas, tema, fontes, carregamento, cinema e a base dos menus.",
+			"codigo": [
+				"src/ui/ui_root.gd",
+				"src/ui/ui_theme.gd",
+				"src/ui/loading_screen.gd",
+				"src/ui/cinematic_overlay.gd",
+				"src/ui/pinch.gd",
+				"src/ui/menus/menu_screen.gd",
+				"src/ui/menus/confirm_dialog.gd"
+			],
+			"dados": ["assets/fonts/*"],
+			"testes": ["telas"],
+			"documentos": ["docs/01_ARQUITETURA.md#12-interface"]
+		},
+		{
+			"id": "ui.hud",
+			"nome": "HUD",
+			"estado": "pronto",
+			"responsavel": "ucs-gameplay",
+			"resumo": "Objetivo, minimapa, vida, painel de direção, mira, chamado, abordagem, vigia e caixa de diálogo.",
+			"codigo": [
+				"src/ui/hud.gd",
+				"src/ui/minimap.gd",
+				"src/ui/map_icons.gd",
+				"src/ui/combat_hud.gd",
+				"src/ui/drive_hud.gd",
+				"src/ui/police_hud.gd",
+				"src/ui/road_hud.gd",
+				"src/ui/struggle_hud.gd",
+				"src/ui/watch_hud.gd",
+				"src/ui/dialogue_box.gd"
+			],
+			"testes": ["telas"],
+			"conferir": "Fotos com tools/ui_shots.tscn.",
+			"documentos": ["docs/01_ARQUITETURA.md#12-interface", "Documentation/GAMEPLAY_SYSTEMS.md#12-interface-e-controles"]
+		},
+		{
+			"id": "ui.menus",
+			"nome": "Menus e mapa",
+			"estado": "pronto",
+			"responsavel": "ucs-gameplay",
+			"resumo": "Menu principal, capítulos, pausa, configurações, mapa da cidade, resumo da missão e créditos.",
+			"codigo": [
+				"src/ui/menus/main_menu.gd",
+				"src/ui/menus/pause_menu.gd",
+				"src/ui/menus/settings_menu.gd",
+				"src/ui/menus/chapter_select.gd",
+				"src/ui/menus/mission_summary.gd",
+				"src/ui/menus/credits.gd",
+				"src/ui/menus/map_screen.gd"
+			],
+			"testes": ["telas"],
+			"conferir": "Fotos com tools/ui_shots.tscn.",
+			"documentos": ["docs/01_ARQUITETURA.md#12-interface"]
+		},
+		{
+			"id": "ui.caderno",
+			"nome": "Caderno de ocorrências",
+			"estado": "pronto",
+			"responsavel": "ucs-gameplay",
+			"resumo": "Missão, provas para examinar de perto, ligações do caso, carreira e folha de serviço.",
+			"codigo": ["src/ui/menus/mission_log.gd", "src/ui/notebook/*.gd"],
+			"testes": ["evidencias", "telas"],
+			"documentos": ["docs/01_ARQUITETURA.md#12-interface", "docs/01_ARQUITETURA.md#10-investigação"]
+		},
+		{
+			"id": "ui.toque",
+			"nome": "Controles de toque",
+			"estado": "parcial",
+			"responsavel": "ucs-gameplay",
+			"resumo": "Analógico virtual e botões por situação, em cada formato de tela.",
+			"codigo": ["src/ui/touch_controls.gd"],
+			"testes": ["telas"],
+			"documentos": ["docs/01_ARQUITETURA.md#12-interface", "Documentation/GAMEPLAY_SYSTEMS.md#12-interface-e-controles"],
+			"falta": "Nunca foi usado num aparelho de verdade: só com toque simulado."
+		},
+		{
+			"id": "historia.missoes",
+			"nome": "Motor de missões",
+			"estado": "pronto",
+			"responsavel": "ucs-missions",
+			"resumo": "Objetivos em dados, condições, pontos de retorno, capítulos e o que cada missão muda no mundo.",
+			"codigo": ["src/missions/*.gd", "src/gameplay/mission_director.gd", "src/gameplay/world_entities.gd"],
+			"dados": ["data/missions/*.json"],
+			"testes": ["dados", "capitulo_volta", "historia_viagem", "bot_algemado_direta", "bot_liberado", "bot_conduzido"],
+			"documentos": ["docs/01_ARQUITETURA.md#3-missões"]
+		},
+		{
+			"id": "historia.dialogos",
+			"nome": "Diálogos",
+			"estado": "pronto",
+			"responsavel": "ucs-missions",
+			"resumo": "Conversas em grafo com escolhas, humores, planos de câmera e consequências.",
+			"codigo": ["src/dialogue/*.gd"],
+			"dados": ["data/dialogues/*.json"],
+			"testes": ["dados", "bot_algemado_direta", "bot_cap1_cerco"],
+			"documentos": ["docs/01_ARQUITETURA.md#4-diálogos"]
+		},
+		{
+			"id": "historia.cinematicas",
+			"nome": "Cinemáticas",
+			"estado": "pronto",
+			"responsavel": "ucs-missions",
+			"resumo": "Cenas com planos, movimento de câmera, legendas e ações no mundo.",
+			"codigo": ["src/cinematics/*.gd"],
+			"dados": ["data/cinematics/*.json"],
+			"testes": ["dados", "bot_conduzido"],
+			"conferir": "Fotos com tools/story_shots.tscn.",
+			"documentos": ["docs/01_ARQUITETURA.md#5-cinemáticas"]
+		},
+		{
+			"id": "historia.investigacao",
+			"nome": "Provas e deduções",
+			"estado": "pronto",
+			"responsavel": "ucs-missions",
+			"resumo": "Examinar cada prova, anotar, ligar as pistas e responder às perguntas do caso.",
+			"codigo": ["src/investigation/*.gd"],
+			"dados": ["data/narrative/analise.json"],
+			"testes": ["evidencias"],
+			"documentos": ["docs/01_ARQUITETURA.md#10-investigação", "Documentation/GAMEPLAY_SYSTEMS.md#7-investigação"]
+		},
+		{
+			"id": "historia.operacao",
+			"nome": "Operações da história",
+			"estado": "pronto",
+			"responsavel": "ucs-missions",
+			"resumo": "O confronto dentro de uma missão: planos de entrada, gente no lugar, prensa ligada, derrota e volta.",
+			"codigo": ["src/gameplay/story_fight.gd", "src/gameplay/story_danger.gd", "src/gameplay/press_line.gd"],
+			"dados": ["data/police/operacoes.json"],
+			"testes": ["capitulo_operacao", "capitulo_queda", "historia_prensa"],
+			"documentos": ["docs/01_ARQUITETURA.md#operações-de-missão"]
+		},
+		{
+			"id": "historia.vigia",
+			"nome": "Vigia",
+			"estado": "pronto",
+			"responsavel": "ucs-missions",
+			"resumo": "Observar de longe sem ser notado, com fatos que acontecem na hora deles.",
+			"codigo": ["src/gameplay/story_watch.gd"],
+			"dados": ["data/police/vigias.json"],
+			"testes": ["historia_vigia"],
+			"documentos": ["docs/01_ARQUITETURA.md#vigia-viagem-e-fuga"]
+		},
+		{
+			"id": "historia.fuga",
+			"nome": "Perseguição da história",
+			"estado": "pronto",
+			"responsavel": "ucs-missions",
+			"resumo": "Uma fuga em que quem dirige é personagem, e todo desfecho segue adiante.",
+			"codigo": ["src/gameplay/story_chase.gd"],
+			"dados": ["data/police/fugas.json"],
+			"testes": ["historia_fuga"],
+			"documentos": ["docs/01_ARQUITETURA.md#vigia-viagem-e-fuga"]
+		},
+		{
+			"id": "historia.campanha",
+			"nome": "Campanha",
+			"estado": "parcial",
+			"responsavel": "ucs-missions",
+			"resumo": "Prólogo e Capítulo 1 em duas partes, com escolhas que atravessam as missões.",
+			"dados": ["data/narrative/chapters.json", "data/missions/*.json"],
+			"testes": [
+				"bot_cap1_silencio",
+				"bot_cap1_frente",
+				"bot_cap1b_inteiro",
+				"bot_cap1b_lateral",
+				"bot_cap1b_feira",
+				"bot_cap1b_nega"
+			],
+			"documentos": ["Documentation/STORY_BIBLE.md", "docs/03_HISTORIA.md"],
+			"falta": "Capítulos 2 (A Firma), 3 (Maré Cheia) e 4 (Asfalto e Morro)."
+		},
+		{
+			"id": "historia.dublagem",
+			"nome": "Dublagem",
+			"estado": "planejado",
+			"responsavel": "ucs-missions",
+			"resumo": "Uma gravação por fala: o código `vo` já existe em todas e a boca já acompanha o texto.",
+			"documentos": ["Documentation/ASSET_DATABASE.md#5-vozes"],
+			"depende": ["historia.dialogos", "arte.rosto"],
+			"falta": "Nenhuma fala gravada."
+		},
+		{
+			"id": "qa.bateria",
+			"nome": "Bateria de testes",
+			"estado": "pronto",
+			"responsavel": "ucs-qa",
+			"resumo": "Oitenta e cinco etapas sem janela, cada uma num processo, e o validador dos dados.",
+			"dados": ["tests/run_all.sh"],
+			"testes": ["importar", "compilar_scripts", "dados"],
+			"documentos": ["docs/01_ARQUITETURA.md#18-testes-e-ferramentas", "Documentation/TESTING_GUIDE.md#2-a-bateria"]
+		},
+		{
+			"id": "qa.robos",
+			"nome": "Robôs que jogam",
+			"estado": "pronto",
+			"responsavel": "ucs-qa",
+			"resumo": "Jogam capítulos e plantões inteiros com os comandos de quem joga.",
+			"codigo": [
+				"src/debug/bot_*.gd",
+				"src/debug/drive_bot.gd",
+				"src/debug/duty_bot.gd",
+				"src/debug/error_counter.gd",
+				"src/debug/fight_bot.gd",
+				"src/debug/operation_bot.gd",
+				"src/debug/playthrough_bot.gd",
+				"src/debug/shift_bot.gd",
+				"src/debug/sneak_bot.gd",
+				"src/debug/story_bot.gd"
+			],
+			"testes": ["bot_plantao", "bot_conduzido"],
+			"documentos": ["docs/01_ARQUITETURA.md#18-testes-e-ferramentas", "Documentation/TESTING_GUIDE.md#4-robôs-que-jogam"]
+		},
+		{
+			"id": "qa.fotos",
+			"nome": "Fotos de conferência",
+			"estado": "pronto",
+			"responsavel": "ucs-art",
+			"resumo": "Cenas que montam uma situação e fotografam, para olhar o que teste nenhum vê.",
+			"codigo": ["src/debug/photo.gd"],
+			"dados": ["tools/*_shots.gd"],
+			"conferir": "Rodar uma cena de foto e abrir o resultado.",
+			"documentos": ["Documentation/TESTING_GUIDE.md#5-fotos-de-conferência"]
+		},
+		{
+			"id": "qa.bancadas",
+			"nome": "Medição de desempenho",
+			"estado": "pronto",
+			"responsavel": "ucs-performance",
+			"resumo": "Bancadas de trânsito, polícia, multidão e veículos, e o painel de desempenho no jogo.",
+			"codigo": ["src/ui/perf_overlay.gd"],
+			"dados": ["tools/*_bench.gd", "tools/frame_cost.gd"],
+			"conferir": "Rodar as bancadas e comparar com os números de docs/PROGRESSO.md.",
+			"documentos": ["Documentation/TESTING_GUIDE.md#6-medir-desempenho"]
+		},
+		{
+			"id": "qa.estudio",
+			"nome": "Estúdio com IA",
+			"estado": "pronto",
+			"responsavel": "ucs-architect",
+			"resumo": "Documentos, registro, Skills, agentes, cadeado de áreas e o comando que confere tudo.",
+			"dados": ["Documentation/registry/*", ".claude/**", "tools/studio/*"],
+			"conferir": "python3 tools/studio/teste_estudio.py e python3 tools/studio/ucs.py conferir.",
+			"documentos": ["CLAUDE.md", "Documentation/README.md"]
+		},
+		{
+			"id": "entrega.linux",
+			"nome": "Linux (PC)",
+			"estado": "pronto",
+			"responsavel": "ucs-architect",
+			"resumo": "Pacote para Linux de 64 bits.",
+			"dados": ["export_presets.cfg"],
+			"conferir": "Exportar, abrir o pacote e jogar com o robô.",
+			"documentos": ["Documentation/CROSS_PLATFORM.md#8-pacotes-da-versão-godot"]
+		},
+		{
+			"id": "entrega.windows",
+			"nome": "Windows (PC)",
+			"estado": "parcial",
+			"responsavel": "ucs-architect",
+			"resumo": "Pacote para Windows de 64 bits.",
+			"dados": ["export_presets.cfg"],
+			"conferir": "Exportar e abrir no Wine; depois num PC real.",
+			"documentos": ["Documentation/CROSS_PLATFORM.md#8-pacotes-da-versão-godot"],
+			"falta": "Só foi aberto no Wine, sem placa de vídeo: falta um PC com Windows de verdade."
+		},
+		{
+			"id": "entrega.android",
+			"nome": "Android",
+			"estado": "parcial",
+			"responsavel": "ucs-architect",
+			"resumo": "Predefinição de exportação, perfil baixo, telas e toque prontos.",
+			"dados": ["export_presets.cfg"],
+			"documentos": ["Documentation/CROSS_PLATFORM.md#8-pacotes-da-versão-godot"],
+			"falta": "Nenhum APK foi gerado nem aberto num aparelho; a versão na predefinição ainda é a 0.3.0."
+		},
+		{
+			"id": "entrega.ios",
+			"nome": "iPhone e iPad",
+			"estado": "planejado",
+			"responsavel": "ucs-architect",
+			"resumo": "Fica para a versão em Unity, que precisa de um Mac para gerar o pacote.",
+			"documentos": ["Documentation/CROSS_PLATFORM.md#7-a-versão-para-celular-unity"],
+			"depende": ["entrega.unity"],
+			"falta": "Tudo."
+		},
+		{
+			"id": "entrega.conteudo",
+			"nome": "Pacote de conteúdo para outras engines",
+			"estado": "planejado",
+			"responsavel": "ucs-architect",
+			"resumo": "Exportar dados, mapa, modelos e sons num pacote versionado que Unreal e Unity leem.",
+			"documentos": [
+				"Documentation/CROSS_PLATFORM.md#4-o-pacote-de-conteúdo",
+				"Documentation/DEVELOPMENT_ROADMAP.md#cp-01--exportador-do-pacote-de-conteúdo"
+			],
+			"depende": ["mundo.mapa", "arte.construcoes", "arte.carrocerias", "arte.personagens"],
+			"falta": "O exportador ainda não existe: hoje o conteúdo sai direto dos arquivos de data/ e assets/."
+		},
+		{
+			"id": "entrega.unreal",
+			"nome": "Versão principal para PC (Unreal Engine)",
+			"estado": "planejado",
+			"responsavel": "ucs-architect",
+			"resumo": "A versão de PC, em repositório próprio, com o mesmo conteúdo.",
+			"documentos": ["Documentation/CROSS_PLATFORM.md#6-a-versão-para-pc-unreal-engine"],
+			"depende": ["entrega.conteudo"],
+			"falta": "Tudo: o projeto ainda não foi criado."
+		},
+		{
+			"id": "entrega.unity",
+			"nome": "Versão para celular (Unity)",
+			"estado": "planejado",
+			"responsavel": "ucs-architect",
+			"resumo": "A versão de Android e iOS, em repositório próprio, com o mesmo conteúdo.",
+			"documentos": ["Documentation/CROSS_PLATFORM.md#7-a-versão-para-celular-unity"],
+			"depende": ["entrega.conteudo"],
+			"falta": "Tudo: o projeto ainda não foi criado."
+		}
+	]
+}
