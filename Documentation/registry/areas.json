@@ -110,6 +110,13 @@
 		{"caminho": "tools/{check_scripts,chase_bot}.*", "dono": "ucs-qa"},
 		{"caminho": "tools/{map_image,inspect_layout,layout_dump,build_world}.*", "dono": "ucs-level"},
 		{"caminho": "tools/studio/**", "dono": "ucs-architect"},
-		{"caminho": ".claude/**", "dono": "ucs-architect"}
+		{"caminho": ".claude/**", "dono": "ucs-architect"},
+		{"caminho": ".claude/skills/level-designer/**", "dono": "ucs-architect", "tambem": ["ucs-level", "ucs-art"]},
+		{"caminho": ".claude/skills/gameplay-programmer/**", "dono": "ucs-architect", "tambem": ["ucs-gameplay"]},
+		{"caminho": ".claude/skills/npc-ai/**", "dono": "ucs-architect", "tambem": ["ucs-npc"]},
+		{"caminho": ".claude/skills/mission-designer/**", "dono": "ucs-architect", "tambem": ["ucs-missions"]},
+		{"caminho": ".claude/skills/environment-artist/**", "dono": "ucs-architect", "tambem": ["ucs-art"]},
+		{"caminho": ".claude/skills/optimization/**", "dono": "ucs-architect", "tambem": ["ucs-performance"]},
+		{"caminho": ".claude/skills/qa-testing/**", "dono": "ucs-architect", "tambem": ["ucs-qa"]}
 	]
 }

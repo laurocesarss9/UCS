@@ -72,9 +72,10 @@ finais.
 
 ### F4.6b — Garagem e escolha de veículo
 
-**Pedido:** "Garagens e seleção de veículos" · "Carros, motos, viaturas e veículos civis". **Especificação:**
-[GAMEPLAY_SYSTEMS](GAMEPLAY_SYSTEMS.md#10-planejado-garagem). **Não muda:** os veículos do pátio e do meio-fio continuam
-livres como hoje; conserto de graça na base; partida antiga abre com a viatura.
+- **Pedido:** "Garagens e seleção de veículos" · "Carros, motos, viaturas e veículos civis".
+- **Especificação:** [GAMEPLAY_SYSTEMS](GAMEPLAY_SYSTEMS.md#10-planejado-garagem).
+- **Não muda:** os veículos do pátio e do meio-fio continuam livres como hoje; conserto de graça na base; partida antiga
+  abre com a viatura.
 
 | Parte | Quem | Arquivos novos ou tocados | Pode ir em paralelo |
 |---|---|---|---|

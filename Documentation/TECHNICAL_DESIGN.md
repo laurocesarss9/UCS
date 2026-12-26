@@ -107,7 +107,7 @@ Todo arquivo de `data/`, com o sistema que o lê e o quanto dele serve às outra
 | `data/narrative/barks.json` | Falas soltas da rua por bairro, hora e clima | total |  |
 | `data/narrative/chapters.json` | Capítulos, resumo e o que libera cada um | total |  |
 | `data/narrative/characters.json` | Personagens: nome, papel, cor da legenda e aparência | parcial | `appearance` descreve o corpo gerado no Godot; serve de ficha para o modelo final |
-| `data/narrative/expressoes.json` | Dezesseis humores em pesos por parte do rosto, e o humor de cada pose | converter | Vira pesos de blend shape nas outras engines |
+| `data/narrative/expressoes.json` | Dezoito humores em pesos por parte do rosto, e o humor de cada pose | converter | Vira pesos de blend shape nas outras engines |
 | `data/narrative/oficios.json` | Ofícios de rua: roupa, posto, turno, falas | parcial | `traje` usa as peças de roupa do Godot |
 | `data/police/abordagem.json` | Falas de uma abordagem e o que cada desfecho muda (reputação, XP, registro) | total |  |
 | `data/police/chamados.json` | Dez tipos de chamado: rádio, peso, horário, falas e desfechos | total |  |

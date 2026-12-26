@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json.schemastore.org/claude-code-settings.json",
+  "permissions": {
+    "allow": [
+      "Bash(python3 tools/studio/ucs.py situacao)",
+      "Bash(python3 tools/studio/ucs.py tarefa *)",
+      "Bash(python3 tools/studio/ucs.py buscar *)",
+      "Bash(python3 tools/studio/ucs.py sistema *)",
+      "Bash(python3 tools/studio/ucs.py dono *)",
+      "Bash(python3 tools/studio/ucs.py impacto *)",
+      "Bash(python3 tools/studio/ucs.py conferir *)",
+      "Bash(python3 tools/studio/ucs.py conferir)"
+    ],
+    "ask": [
+      "Bash(git push *main*)",
+      "Bash(git push *--force*)",
+      "Bash(git push -f *)",
+      "Bash(git push * -f*)",
+      "Bash(git reset --hard*)",
+      "Bash(git clean *)",
+      "Bash(python3 tools/studio/ucs.py instalar-godot*)"
+    ]
+  },
+  "worktree": {
+    "baseRef": "head"
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Edit|Write|NotebookEdit|Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "for p in python3 python py; do \"$p\" -c \"\" >/dev/null 2>&1 && exec \"$p\" \"${CLAUDE_PROJECT_DIR}/tools/studio/guarda.py\"; done; exit 0",
+            "timeout": 20
+          }
+        ]
+      }
+    ]
+  }
+}

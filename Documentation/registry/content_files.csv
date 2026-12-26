@@ -7,7 +7,7 @@ data/narrative/analise.json,historia.investigacao,"O que há para notar em cada 
 data/narrative/barks.json,ia.npc,"Falas soltas da rua por bairro, hora e clima",total,
 data/narrative/chapters.json,historia.campanha,"Capítulos, resumo e o que libera cada um",total,
 data/narrative/characters.json,arte.personagens,"Personagens: nome, papel, cor da legenda e aparência",parcial,`appearance` descreve o corpo gerado no Godot; serve de ficha para o modelo final
-data/narrative/expressoes.json,arte.rosto,"Dezesseis humores em pesos por parte do rosto, e o humor de cada pose",converter,Vira pesos de blend shape nas outras engines
+data/narrative/expressoes.json,arte.rosto,"Dezoito humores em pesos por parte do rosto, e o humor de cada pose",converter,Vira pesos de blend shape nas outras engines
 data/narrative/oficios.json,ia.trabalho,"Ofícios de rua: roupa, posto, turno, falas",parcial,`traje` usa as peças de roupa do Godot
 data/police/abordagem.json,jogo.abordagem,"Falas de uma abordagem e o que cada desfecho muda (reputação, XP, registro)",total,
 data/police/chamados.json,jogo.chamados,"Dez tipos de chamado: rádio, peso, horário, falas e desfechos",total,

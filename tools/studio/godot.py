@@ -22,6 +22,7 @@ from pathlib import Path
 
 import base
 import codigo
+import conteudo
 import registro
 
 VERSAO = "4.8"
@@ -284,7 +285,11 @@ def bateria(filtro=None, nome="bateria"):
 
 
 def robo(argumentos, limite=1200):
-    return rodar(_jogo("--fixed-fps", "60", "--path", ".", "--", "--bot", *argumentos), "robo", limite)
+    """O robô joga. Com --capturas=<pasta> o jogo precisa desenhar: sem janela, ele não fotografa."""
+    fotos = [i for i, a in enumerate(argumentos) if a.startswith("--capturas=")]
+    for i in fotos:
+        argumentos[i] = "--capturas=" + str(base.RAIZ / argumentos[i].split("=", 1)[1])
+    return rodar(_jogo("--fixed-fps", "60", "--path", ".", "--", "--bot", *argumentos, desenho=bool(fotos)), "robo", limite)
 
 
 # --- Fotos e medições ---
@@ -318,10 +323,27 @@ def foto(nome, argumentos, limite=600, pasta=None, renderizador=""):
     return rodar(comando, f"foto_{nome}", limite), pasta
 
 
+def _le_perfil(nome):
+    """A medição, ou a cena de que ela herda, lê a variável PERFIL?"""
+    texto = base.ler(f"tools/{nome}_bench.gd")
+    if "shot_stage.gd" in texto.split("\n")[0]:
+        texto += base.ler("tools/shot_stage.gd")
+    return '"PERFIL"' in texto
+
+
 def medir(nome, argumentos, perfil="", limite=900):
     """Uma medição, com a máquina só para ela (outro jogo aberto muda o resultado)."""
     if not (base.RAIZ / f"tools/{nome}_bench.tscn").is_file():
         raise base.Aviso(f"não há medição `{nome}`. Existem: " + ", ".join(cenas("_bench.tscn")))
+    if perfil:
+        perfis = conteudo.valor_da_fonte("src/core/quality_profiles.gd:PROFILES")
+        if perfil not in perfis:
+            raise base.Aviso(f"não há perfil `{perfil}`. Existem: " + ", ".join(perfis))
+        if nome == "crowd" and not argumentos:
+            # Esta medição recebe a lotação na linha de comando, não pela variável PERFIL: ninguém, e a gente do perfil.
+            argumentos = [f"0,{perfis[perfil]['npc_density']}", str(perfis[perfil]["npc_far"]), perfil]
+        elif not _le_perfil(nome):
+            raise base.Aviso(f"a medição `{nome}` não depende do perfil: rode sem --perfil")
     comando = _jogo("--fixed-fps", "60", "--path", ".", f"res://tools/{nome}_bench.tscn", "--", *argumentos)
     return rodar(comando, f"medir_{nome}{'_' + perfil if perfil else ''}", limite, ambiente={"PERFIL": perfil} if perfil else None,
                  vagas=VAGAS)

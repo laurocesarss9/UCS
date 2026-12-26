@@ -1,0 +1,43 @@
+# Armadilhas dos testes, com o porquê
+
+Todas aconteceram neste projeto. As da linguagem e da engine estão em
+[gameplay-programmer](../../gameplay-programmer/references/armadilhas.md).
+
+## Parece que passou, e não passou
+
+| Armadilha | Por quê | O que fazer |
+|---|---|---|
+| erro de script e a cena fica parada até o limite | a engine não encerra o jogo quando um script não compila | `ucs teste` lê o registro e encerra no primeiro erro; à mão, compile antes |
+| `ucs compilar` passou e o jogo quebra | ele não vê método ou chave inexistente em valor sem tipo | ponha tipo; rode o caso que passa por ali |
+| sombreador com erro não reprova nada | sem janela, ele nem é lido | tire uma foto e procure `SHADER ERROR` |
+| "0 verificações, 0 falhas" | nome de caso errado não roda nada | `ucs teste` recusa; à mão, leia o total |
+| registro sem a linha final do total | acabou o tempo no meio | é falha, não sucesso |
+| `_check(await _until(...))` | `_until` não devolve nada | espere, depois confira a condição |
+| medição ótima, sem `--fixed-fps 60` | o jogo corre atrás do relógio e o número é ruído | use `ucs medir` |
+| o teste novo passa e ninguém o roda | ficou fora de `tests/run_all.sh` | o validador reprova: ponha na lista, com todos os casos |
+
+## Falha, e o jogo está certo
+
+| Armadilha | Por quê | O que fazer |
+|---|---|---|
+| "a pessoa ainda está ali" | a multidão reaproveita o corpo: o nó já é outra pessoa | guarde `person_seed`; `_is_gone(n, quem)` |
+| `player.teleport()` acabou com a ocorrência | ele avisa o mundo, e quem está numa cena policial ou perseguição encerra | mova com `global_position` |
+| leu a posição logo depois de `physics_frame` | o `await` volta **antes** do `_physics_process` dos nós daquele quadro | espere a condição, ou mais um quadro |
+| a porta não abre | `Door.set_open(true)` não faz nada enquanto ela está trancada | destranque antes, como a história faz |
+| a pessoa não se vira na conversa | quem tem `busy_by` é de outro sistema | teste a conversa pelo sistema que a tem |
+| gente a mais no caso seguinte | quem veio de `crowd.borrow` não volta sozinho | `crowd.dismiss` no fim do caso |
+| o carro posto em cena sumiu | com `traffic.enabled = false`, quem está longe é retirado | pergunte `traffic.cars.has(c)` antes de usar |
+| o carro acordou sem motorista | foi acordado no mesmo quadro em que nasceu | espere uns 0,1 s |
+| ficou preso no vermelho | espera de até 21 s na avenida e 28 s na rua | limite maior, ou escolha a hora do sinal |
+| só falha com a máquina cheia | o limite é em segundos de jogo, mas o carregamento é em tempo real | espere pela condição, não pela carga |
+| o sorteio é sempre o mesmo depois de abrir um salvamento | a semente vem com a partida | para variar, passe `semente=` |
+
+## Confunde
+
+- **`null == <objeto liberado>` é verdadeiro.** Use `is_instance_valid`.
+- **Dois testes juntos** não brigam pelo salvamento: a base dá uma pasta a cada processo. Teste que não herda dela
+  precisa fazer o mesmo.
+- **Registro com caractere estranho**: o `grep` acha que é binário e se cala. Use `grep -a`.
+- **Foto de gente andando** precisa de ritmo fixo, ou o passo sai travado; `ucs foto` já lê o ritmo de cada cena.
+- **Classe, som ou cena nova** exige importar: `ucs teste` faz sozinho; à mão, `ucs importar`.
+- **Mensagens sem importância**: ALSA, `resources still in use at exit`, `Condition "status < 0"`.
