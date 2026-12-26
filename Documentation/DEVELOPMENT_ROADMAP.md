@@ -44,6 +44,7 @@ finais.
 | F4.5 | Capítulo 1, parte 2: "Dois Pesos" | feito | — | historia.missoes | — | ucs-missions |
 | F4.6a | Motos | feito | — | jogo.motos | — | ucs-gameplay |
 | IA-01 | Estúdio com IA: documentação, Skills, agentes e conferências | feito | — | qa.estudio | — | ucs-director |
+| IA-02 | Ecossistema de ferramentas: matriz, biblioteca de recursos, pipeline, avaliação de desempenho e preparo das outras engines | em andamento | IA-01 | qa.estudio, entrega.conteudo | ARQ-05 | ucs-architect, ucs-art, ucs-performance |
 | F4.6b | Garagem e escolha de veículo | a fazer | — | jogo.garagem, nucleo.carreira | VEI-07, POL-09 | ucs-gameplay |
 | F4.6c | Economia | aguarda decisão | F4.6b | jogo.economia, nucleo.carreira | ECO-01, ECO-02, MAP-08, POL-09 | ucs-gameplay |
 | F4.6d | Atividades secundárias | aguarda decisão | F4.6c | jogo.atividades | ATV-01, HIS-05 | ucs-gameplay |
@@ -69,6 +70,26 @@ finais.
 | FR-01 | Franquia: provar a base com outro protagonista ou outra cidade | adiado | F5.6 | mundo.mapa, historia.missoes | EXP-01 | ucs-architect |
 
 ## 4. Tarefas aprovadas
+
+### IA-02 — Ecossistema de ferramentas
+
+- **Pedido:** ampliar a infraestrutura com ferramentas profissionais para as três engines, uma de cada vez, sem
+  substituir o que já funciona. Primeiro a matriz e a classificação; depois as essenciais, cada uma testada antes da
+  próxima.
+- **Documento:** [TOOLS_ECOSYSTEM](TOOLS_ECOSYSTEM.md).
+- **Não muda:** o jogo. Nada disto entra no pacote, e nenhum plugin é ligado no projeto da Godot.
+
+| Parte | O que entrega |
+|---|---|
+| 1. Matriz | ferramentas avaliadas, com custo, licença, vantagem, limite e classe |
+| 2. Pipeline e biblioteca | modelos, animações, texturas, sons e relevo saem do jogo para arquivo, com ficha e versão por engine |
+| 3. Desempenho | relatório gravado pelo próprio jogo e metas por classe de PC e de Android |
+| 4. Laboratório da Godot | os seis plugins avaliados, cada um num projeto separado que se refaz por comando |
+| 5. Unreal e Unity | projetos-modelo com o que foi escolhido, prontos para abrir numa máquina com o editor |
+| 6. Skill `game-tools-integrator` | como reconhecer, escolher, ligar e testar uma ferramenta |
+
+**Pronto quando:** cada ferramenta essencial que roda aqui foi testada com um recurso do UCS, o que não roda está
+marcado assim, a documentação diz como usar cada uma, e a bateria inteira continua passando.
 
 ### F4.6b — Garagem e escolha de veículo
 

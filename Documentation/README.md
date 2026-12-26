@@ -21,6 +21,7 @@ Quem repete, desatualiza: cada assunto mora em um lugar, e os outros apontam par
 | construir um lugar | [Bíblia do mundo](WORLD_BIBLE.md), [Planejamento do mapa](MAP_DESIGN.md) e [docs/02](../docs/02_MAPA_RIO.md) |
 | pôr um som, uma textura, um modelo | [Inventário de recursos](ASSET_DATABASE.md) |
 | levar algo para a Unreal ou a Unity | [As três versões](CROSS_PLATFORM.md) |
+| escolher um programa, um plugin ou um serviço | [Ecossistema de ferramentas](TOOLS_ECOSYSTEM.md) |
 | testar e entregar | [Guia de testes](TESTING_GUIDE.md) |
 | saber o que já foi feito | [docs/PROGRESSO](../docs/PROGRESSO.md) |
 
@@ -36,6 +37,7 @@ Em [`registry/`](registry/systems.json) está o que as ferramentas leem. É a me
 | `gameplay_values.csv` | os números das mecânicas, lidos do código | `ucs.py gerar`; à mão, só para acrescentar uma linha com a fonte |
 | `assets.csv` | sons, imagens, fontes e sombreadores | `ucs.py gerar`; origem e licença, à mão |
 | `content_files.csv` | cada arquivo de `data/` e o que vale nas outras engines | à mão, quando nasce um arquivo de dados |
+| `tools.json` | as ferramentas de fora: classe, custo, licença, o que foi provado | à mão, depois de provar ou conferir uma |
 
 ```bash
 python3 tools/studio/ucs.py situacao

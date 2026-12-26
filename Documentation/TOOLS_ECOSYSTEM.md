@@ -1,0 +1,334 @@
+# Ecossistema de ferramentas
+
+Que ferramentas de fora servem ao UCS, quanto custam, com que licença, o que cada uma dá e o que limita, e como entram
+sem mexer no que já funciona. O registro é [registry/tools.json](registry/tools.json); as tabelas daqui saem dele.
+
+```bash
+python3 tools/studio/ucs.py ferramentas
+```
+
+diz o que há na sua máquina. `ferramentas <id>` abre a ficha de uma, com as fontes, e `ferramentas --para <assunto>` diz
+qual usar para um trabalho.
+
+## 1. O que existe hoje
+
+Inspeção de 26/12/2026, na máquina de desenvolvimento (Linux na nuvem, sem placa de vídeo) e no repositório.
+
+| O quê | Encontrado |
+|---|---|
+| Godot | 4.8 estável, com o jogo inteiro |
+| Unreal Engine | nenhum projeto e nenhum editor. A adotar: 5.8 |
+| Unity | nenhum projeto e nenhum editor. A adotar: 6.7 LTS |
+| Plugins | nenhum, em nenhuma engine |
+| Dependências do jogo | nenhuma: só a fonte Barlow vem de fora |
+| Dependências do estúdio | Python 3.9 ou mais novo e git; ffmpeg para refazer os sons |
+| Blender, FMOD Studio, Substance, Houdini, QGIS, Gaea | não instalados |
+| MCPs ligados ao Claude Code nesta pasta | nenhum |
+
+### O que já existe e fica
+
+Nenhuma ferramenta substitui um sistema pronto. Onde há coisa parecida, o motivo de ficar com o nosso:
+
+| O jogo já tem | Ferramenta parecida | Por que fica o nosso |
+|---|---|---|
+| Relevo calculado, com altura exata e testada (`src/world/layout/terrain_field.gd`) | Terrain3D | ruas, casas e escadarias nascem da mesma conta; trocar mexeria no mapa inteiro |
+| Céu, seis climas e relógio de 24 horas (`src/world/environment/`) | Sky3D | além de pronto, o nome `TimeOfDay` é o mesmo nos dois, e o jogo deixa de compilar |
+| Falas, escolhas e missões em JSON (`data/dialogues/`, `data/missions/`) | Dialogue Manager | o JSON serve às três engines, e o nome `DialogueManager` é o mesmo nos dois |
+| Pedestre, motorista, parceiro e suspeito (`src/npc/`, `src/traffic/`, `src/combat/`) | LimboAI | lógica própria, medida e coberta por teste |
+| Câmera de ombro, mira, carro, moto e cinemática (`src/player/camera_rig.gd`) | Phantom Camera | já faz tudo isso |
+| Sons com receita e mistura (`src/audio/`, `tools/audio/gen_audio.py`) | FMOD | funciona, e o arquivo de som atravessa para as outras engines |
+| Gerador da cidade (`src/world/`) | Houdini, PCG da Unreal | é determinístico e testado; as outras engines recebem o resultado |
+
+### O que dá para reaproveitar nas outras versões
+
+Conteúdo em `data/`, IDs e números do [registro](README.md#o-registro), sons, adesivos, perfis de qualidade e a forma
+dos modelos. O que atravessa e o que fica: [As três versões](CROSS_PLATFORM.md#2-o-que-atravessa-e-o-que-não).
+
+### Problemas que pesam na escolha
+
+1. **Não há modelo em arquivo.** Carro, gente, prédio e poste nascem no código, com o material escrito nos vértices. Sem
+   um pipeline, a Unreal e a Unity começariam do zero.
+2. **Sombreador não atravessa.** O que é cor calculada na Godot vira textura ou material novo em cada engine.
+3. **Dois nomes em conflito** com plugins da Godot: `TimeOfDay` e `DialogueManager`. Plugin se prova fora do jogo.
+4. **Desempenho se vê, mas não se guarda.** O painel da tecla F3 mostra os números do instante; não há relatório para
+   comparar aparelhos nem metas escritas.
+5. **Nenhuma medida em placa de vídeo, Windows ou celular de verdade.** Toda conta de quadros feita aqui é de
+   processador.
+
+## 2. A matriz
+
+**sim:** roda dentro da engine. **arquivo:** entra pelo que ela exporta. **terceiros:** ligação não oficial. **—:** não
+serve. As situações são *testada* (rodou aqui), *preparada* (tudo pronto deste lado) e *avaliada* (só estudada).
+
+### Comuns às três versões
+
+<!-- gerado: ferramentas_matriz base -->
+| Ferramenta | Godot | Unreal | Unity | Versão | Custo | Licença | Classe | Situação |
+|---|---|---|---|---|---|---|---|---|
+| Godot | sim | — | — | 4.8 | grátis | MIT | essencial | testada |
+| glTF 2.0 e o validador da Khronos | sim | sim | sim | validador 2.0.0-dev.3.10 | grátis | Apache-2.0 | essencial | avaliada |
+| FFmpeg | arquivo | arquivo | arquivo | 6.1 ou mais novo | grátis | LGPL ou GPL, conforme a compilação | essencial | avaliada |
+| Git LFS | sim | sim | sim | 3.4 ou mais novo | grátis até 10 GiB guardados e 10 GiB baixados por mês no GitHub | MIT | recomendada | avaliada |
+<!-- fim -->
+
+### Godot, o protótipo
+
+<!-- gerado: ferramentas_matriz godot -->
+| Ferramenta | Godot | Unreal | Unity | Versão | Custo | Licença | Classe | Situação |
+|---|---|---|---|---|---|---|---|---|
+| Terrain3D | sim | — | — | 1.1.0 | grátis | MIT | opcional | testada |
+| LimboAI | sim | — | — | 1.9.0 | grátis | MIT | opcional | testada |
+| Phantom Camera | sim | — | — | 0.12.1 | grátis | MIT | opcional | testada |
+| Dialogue Manager | sim | — | — | 4.3.0 | grátis | MIT | opcional | testada |
+| FMOD GDExtension | terceiros | — | — | 6.1.0-4.5.0 | a do FMOD Studio | MIT na ligação; FMOD é da Firelight | experimental | testada |
+| Sky3D | sim | — | — | 2.1.0 | grátis | MIT | experimental | testada |
+<!-- fim -->
+
+### Unreal Engine, a versão de PC
+
+<!-- gerado: ferramentas_matriz unreal -->
+| Ferramenta | Godot | Unreal | Unity | Versão | Custo | Licença | Classe | Situação |
+|---|---|---|---|---|---|---|---|---|
+| Unreal Engine | — | sim | — | 5.8 | grátis até US$ 1 milhão de receita por jogo; depois, 5% (há programas que reduzem) | contrato da Epic (EULA) | essencial | avaliada |
+| Nanite | — | sim | — | da 5.8 | incluído | a da Unreal | essencial | avaliada |
+| Lumen | — | sim | — | da 5.8 | incluído | a da Unreal | essencial | avaliada |
+| PCG Framework | — | sim | — | pronto para produção desde a 5.7 | incluído | a da Unreal | essencial | avaliada |
+| World Partition | — | sim | — | da 5.8 | incluído | a da Unreal | essencial | avaliada |
+| Chaos Vehicles | — | sim | — | da 5.8 (a Epic ainda o marca como experimental) | incluído | a da Unreal | essencial | avaliada |
+| Sequencer | — | sim | — | da 5.8 | incluído | a da Unreal | essencial | avaliada |
+| MetaHuman | — | sim | — | da 5.8 | grátis até US$ 1 milhão de receita | MetaHuman (serve em qualquer engine, conforme a página da Epic) | recomendada | avaliada |
+| Motion Matching | — | sim | — | pronto para produção desde a 5.4 | incluído; o exemplo da Epic traz as animações | a da Unreal (as animações do exemplo só valem nela) | recomendada | avaliada |
+| Behavior Trees e State Tree | — | sim | — | da 5.8 | incluído | a da Unreal | recomendada | avaliada |
+| FMOD para Unreal | — | sim | — | 2.04, que aceita a 5.8 | a do FMOD Studio | a do FMOD Studio | recomendada | avaliada |
+| Gameplay Ability System | — | sim | — | da 5.8 | incluído | a da Unreal | opcional | avaliada |
+<!-- fim -->
+
+### Unity, a versão de celular
+
+<!-- gerado: ferramentas_matriz unity -->
+| Ferramenta | Godot | Unreal | Unity | Versão | Custo | Licença | Classe | Situação |
+|---|---|---|---|---|---|---|---|---|
+| Unity | — | — | sim | 6.7 LTS (6000.7) | Personal grátis até US$ 200 mil por ano; Pro por volta de US$ 2.310 por pessoa ao ano | contrato da Unity | essencial | avaliada |
+| Universal Render Pipeline | — | — | sim | 17.7 (com a 6.7) | incluído | Unity Companion | essencial | avaliada |
+| Shader Graph | — | — | sim | 17.7 (com a 6.7) | incluído | Unity Companion | essencial | avaliada |
+| Cinemachine | — | — | sim | 6.7 (é a linha 3) | grátis | Unity Companion | essencial | avaliada |
+| Input System | — | — | sim | 6.7 (agora vem com o editor) | incluído | Unity Companion | essencial | avaliada |
+| Addressables | — | — | sim | 4.2.0 | incluído | Unity Companion | essencial | avaliada |
+| Object Pooling | — | — | sim | UnityEngine.Pool, da própria engine | incluído | a da Unity | essencial | avaliada |
+| Unity glTFast | — | — | sim | 6.21.0 | grátis | Apache-2.0 | essencial | avaliada |
+| AI Navigation | — | — | sim | 2.0.17 | incluído | Unity Companion | recomendada | avaliada |
+| FMOD para Unity | — | — | sim | 2.03.16 | a do FMOD Studio | a do FMOD Studio | recomendada | avaliada |
+| Entities (ECS) | — | — | sim | 6.7 | incluído | Unity Companion | experimental | avaliada |
+<!-- fim -->
+
+### Programas e serviços de fora
+
+<!-- gerado: ferramentas_matriz externa -->
+| Ferramenta | Godot | Unreal | Unity | Versão | Custo | Licença | Classe | Situação |
+|---|---|---|---|---|---|---|---|---|
+| Blender | arquivo | arquivo | arquivo | 5.1 ou mais novo (aqui: 5.3.1) | grátis | GPL (o que você faz nele é seu) | essencial | avaliada |
+| FMOD Studio | terceiros | sim | sim | 2.03 (a 2.04 chegou para a Unreal) | grátis com receita até US$ 200 mil por ano e orçamento até US$ 600 mil; acima, por jogo | contrato da Firelight; logotipo nos créditos | recomendada | avaliada |
+| Fab (com Megascans) | arquivo | sim | arquivo | — | há grátis e pago; confira cada item | Fab Standard (qualquer engine) ou só Unreal, conforme o item | recomendada | avaliada |
+| Mixamo | arquivo | arquivo | arquivo | serviço na internet | grátis com conta Adobe | livre no jogo; é proibido repassar o arquivo solto ou usar para treinar IA | recomendada | avaliada |
+| Substance 3D Painter | arquivo | arquivo | arquivo | 2026 | por volta de US$ 200 na Steam, ou assinatura | contrato da Adobe | opcional | avaliada |
+| Houdini | arquivo | sim | sim | — | Indie por volta de US$ 300 por ano, com receita até US$ 100 mil; Apprentice grátis não serve para vender | contrato da SideFX | opcional | avaliada |
+| QGIS | arquivo | — | — | 3.34 ou mais novo | grátis | GPL | opcional | avaliada |
+| OpenStreetMap | — | — | — | — | grátis | ODbL (crédito, e a base derivada tem de ser publicada) | opcional | avaliada |
+| Gaea | arquivo | arquivo | arquivo | 2.3 | Indie US$ 99, com receita até US$ 100 mil; a grátis não serve para vender | contrato da QuadSpinner | opcional | avaliada |
+| Cesium | — | sim | sim | — | plugin grátis; os mapas vêm do ion, grátis para avaliar e US$ 149 por mês comercial | Apache-2.0 no plugin | experimental | avaliada |
+<!-- fim -->
+
+### Integrações com o Claude Code
+
+<!-- gerado: ferramentas_matriz mcp -->
+| Ferramenta | Godot | Unreal | Unity | Versão | Custo | Licença | Classe | Situação |
+|---|---|---|---|---|---|---|---|---|
+| Plugin da Unity para o Claude Code | — | — | sim | oficial, 0.1.12 beta | plugin grátis; o MCP do editor pede assinatura da Unity | Unity Companion | recomendada | avaliada |
+| Blender MCP (Blender Lab) | — | — | — | oficial; pede Blender 5.1 ou mais novo | grátis | a confirmar na página do projeto | opcional | avaliada |
+| MCP para Godot | terceiros | — | — | não há oficial, só da comunidade | grátis | varia (MIT no mais usado) | opcional | avaliada |
+| Unreal MCP | — | sim | — | oficial, da 5.8 (experimental) | incluído | a da Unreal | experimental | avaliada |
+| MCP para Houdini, Substance, Cesium, QGIS e FMOD | — | — | — | só da comunidade, ou nenhum | — | varia | experimental | avaliada |
+<!-- fim -->
+
+## 3. O que cada uma dá e o que limita
+
+### Comuns às três versões
+
+<!-- gerado: ferramentas_proveito base -->
+| Ferramenta | O que dá ao UCS | O que limita | O que já foi provado |
+|---|---|---|---|
+| Godot | É a base jogável: regra, missão e mapa nascem e são provados aqui. | Os arquivos dela não abrem na Unreal nem na Unity: o que atravessa é dado, imagem, som e modelo. | Bateria de testes inteira, com o binário oficial. |
+| glTF 2.0 e o validador da Khronos | Um formato de modelo que as três engines leem; o validador acha o erro antes da engine. | Sombreador próprio não vai junto: vão a forma, a cor e o nome do material. | Validador instalado e aberto; o Godot já grava veículo e pessoa em glTF. Falta o pipeline. |
+| FFmpeg | Converte cada som para o formato da engine e mede volume e pico. | É ferramenta de produção: não vai dentro do jogo. | Instalado aqui. Falta o conversor do pipeline. |
+| Git LFS | Guarda .blend, texturas grandes e WAV sem inchar o repositório. | Passou da cota, o GitHub cobra por GiB ou bloqueia. Hoje não há arquivo que precise dele. | Instalado aqui. Faltam as regras de que arquivos ele guarda. |
+<!-- fim -->
+
+### Godot
+
+<!-- gerado: ferramentas_proveito godot -->
+| Ferramenta | O que dá ao UCS | O que limita | O que já foi provado |
+|---|---|---|---|
+| Terrain3D | Terreno enorme pintado à mão: útil para ensaiar a serra e a floresta. | O relevo do jogo já é exato e testado; trocá-lo mexeria no mapa inteiro. Fechou sozinha com Vulkan por programa: prove numa placa de verdade. | Laboratório: relevo de 1024 m importado sem erro de altura e com colisão exata. |
+| LimboAI | Árvores de comportamento e estados com editor: ensaia aqui o que vai virar Behavior Tree na Unreal. | Gente e trânsito do jogo já têm lógica própria e testada. Não entra no jogo sem motivo. | Laboratório: 300 agentes por 0,25 ms por quadro. |
+| Phantom Camera | Parente da Cinemachine: bom para ensaiar enquadramentos antes de levar para a Unity. | A câmera do jogo já faz ombro, mira, carro, moto e cinemática. | Laboratório: segue o alvo e troca de câmera por prioridade. |
+| Dialogue Manager | Escrever falas em texto corrido, com condições. | Usa o mesmo nome (`DialogueManager`) do nosso: não pode ser ligado no jogo. E o nosso JSON já serve às três engines. | Laboratório: compila e percorre uma conversa com condição. |
+| FMOD GDExtension | Permitiria ouvir o projeto do FMOD já no protótipo. | Feito para a Godot 4.5, com 243 MB. Trocar o som do jogo por ele não traz nada hoje. | Laboratório: abre na 4.8, lê 4 bancos e toca o motor variando o giro. |
+| Sky3D | Céu com sol, lua e estrelas pronto. | Traz uma classe `TimeOfDay`, nome que o jogo já usa: com ele na pasta, nada mais compila. O jogo já tem céu, clima e relógio. | Laboratório: sol e noite certos nos dois renderizadores; na cópia do jogo, quebrou a compilação. |
+<!-- fim -->
+
+### Unreal Engine
+
+<!-- gerado: ferramentas_proveito unreal -->
+| Ferramenta | O que dá ao UCS | O que limita | O que já foi provado |
+|---|---|---|---|
+| Unreal Engine | Versão de PC: mundo aberto, luz e personagens no nível mais alto disponível. | Precisa de Windows com placa de vídeo dedicada e bastante disco. A 5.8 é a última grande da linha 5. | Só avaliada: não há editor aqui, e o projeto-modelo vem depois do pipeline. |
+| Nanite | Malha detalhada sem fazer níveis de detalhe à mão. | Não serve para vidro. As malhas de hoje são leves: o ganho vem com a arte nova. | Só avaliado. |
+| Lumen | Luz indireta que muda com a hora: combina com o relógio de 24 h e as luzes da sirene. | Pesado em placa simples: os perfis Baixo e Médio usam a versão reduzida ou desligam. | Só avaliado. |
+| PCG Framework | Faz na Unreal o papel do gerador da cidade: põe postes, árvores e lixo a partir dos nossos dados. | Não lê o gerador da Godot: recebe a lista de pontos e lotes exportada. | Só avaliado. |
+| World Partition | Carrega o mapa por pedaços, como o nosso carregador de células de 128 m. | Pede um mapa novo já criado assim; converter depois dá trabalho. | Só avaliado. |
+| Chaos Vehicles | Física de carro de fábrica; recebe massa, motor e marchas do nosso registro de números. | Não faz moto que inclina. Se não bater com os números do jogo, o plano B é levar o nosso cálculo. | Só avaliado. |
+| Sequencer | Edita e grava as cinemáticas com câmera, corte e fala. | As nossas estão em JSON: um script precisa montar as sequências. | Só avaliado. |
+| MetaHuman | Rosto realista para as personagens da história. | Pesado: só para quem fala de perto. Leia a licença antes de levar para a Unity. | Só avaliado: precisa do editor. |
+| Motion Matching | Ventura anda, corre e para com peso de gente. | Depende de um banco grande de animações; as da Godot são calculadas e não servem de banco. | Só avaliado: precisa do editor. |
+| Behavior Trees e State Tree | Árvore para suspeito e aliado em confronto; State Tree para a rotina, que já é uma lista de estados. | São duas ferramentas: escolha uma por tipo de gente e não misture. | Só avaliado; o LimboAI permite ensaiar a árvore na Godot. |
+| FMOD para Unreal | Toca na Unreal o mesmo projeto de som da Unity. | Até haver projeto de som, o MetaSounds da Unreal resolve de graça. | Só avaliado: precisa do editor. |
+| Gameplay Ability System | Habilidades, efeitos e tempo de recarga prontos, bons para jogo em rede. | O UCS é de um jogador e as regras já estão em dados: hoje seria uma camada a mais. Dele, só as etiquetas (Gameplay Tags). | Só avaliado. Volta à mesa se a carreira ganhar habilidades ativas. |
+<!-- fim -->
+
+### Unity
+
+<!-- gerado: ferramentas_proveito unity -->
+| Ferramenta | O que dá ao UCS | O que limita | O que já foi provado |
+|---|---|---|---|
+| Unity | Versão de celular: ferramenta madura para Android, com dois anos de suporte. | A Unity 7 sai em 2027: comece e termine o jogo na 6.7. | Só avaliada: não há editor aqui, e o projeto-modelo vem depois do pipeline. |
+| Universal Render Pipeline | É o caminho de imagem feito para celular. | Luz e sombra são simples perto da Unreal: a cor do material e a luz da cena fazem o trabalho. | Só avaliada. |
+| Shader Graph | Refaz pintura, vidro, água e fachada sem escrever código de placa. | Cada variação custa memória no celular: poucos sombreadores, com nome fixo. | Só avaliado. |
+| Cinemachine | Câmera de ombro, de carro e de cinemática sem escrever colisão nem tremor. | A nossa câmera tem regras próprias (mira, moto que inclina): copie os números, não o código. | Só avaliada. |
+| Input System | Toque, controle e teclado na mesma lista de ações, como na Godot. | Os botões de toque da Godot não atravessam: refaça a tela com as mesmas ações. | Só avaliado. |
+| Addressables | Carrega e solta cada pedaço do mapa: é o que mantém a memória do celular sob controle. | Tem de entrar no primeiro dia: trocar depois obriga a refazer as referências. | Só avaliada. |
+| Object Pooling | Reaproveita gente, carro e efeito em vez de criar e apagar: sem engasgo de memória. | É um hábito, não um pacote: vale para tudo que aparece e some. | A Godot já trabalha assim com multidão e trânsito. |
+| Unity glTFast | Abre na Unity os mesmos .glb do pipeline. | Não monta sozinho níveis de detalhe nem colisão: o nosso importador faz isso pelo nome das peças. | Só avaliado. |
+| AI Navigation | Malha de caminhos para perseguição a pé e confronto. | Pedestre e trânsito já andam por linhas e faixas próprias, que vão como dado: não precisam dela. | Só avaliado. |
+| FMOD para Unity | Toca na Unity o mesmo projeto de som da Unreal. | Liga na memória do celular: use bancos por bairro. | Só avaliado: precisa do editor. |
+| Entities (ECS) | Milhares de objetos iguais por quadro. | Muda o jeito de escrever o jogo inteiro. O perfil de celular tem dezenas de pessoas e carros, não milhares. | Sem necessidade comprovada. Só entra se, com reaproveitamento e Jobs, multidão e trânsito passarem de 4 ms no aparelho. |
+<!-- fim -->
+
+### Programas e serviços
+
+<!-- gerado: ferramentas_proveito externa -->
+| Ferramenta | O que dá ao UCS | O que limita | O que já foi provado |
+|---|---|---|---|
+| Blender | O centro do pipeline: abre a fonte, confere, faz níveis de detalhe e colisão e exporta para cada engine. | Sem janela aqui na nuvem: modelagem à mão é no seu computador. | Módulo oficial `bpy` 5.3.1 instalado e aberto; os exportadores de glTF e FBX estão nele. Falta o pipeline. |
+| FMOD Studio | Um projeto de som só para Unreal e Unity, com mistura feita por quem entende de som. | O jogo já tem som funcionando: só compensa com alguém cuidando disso. | Só avaliado: o programa não roda aqui. |
+| Fab (com Megascans) | Pedra, asfalto e vegetação escaneados, de qualidade para a Unreal. | Item marcado só para Unreal não pode ir para a Unity. Não publique o arquivo-fonte. | Só avaliado: precisa da sua conta. |
+| Mixamo | Animações de gente em FBX, prontas para a versão de celular. | O arquivo não pode ficar em repositório público. Sem animação policial: complemente à mão. | Só avaliado: precisa da sua conta. |
+| Substance 3D Painter | Pintura de textura realista em cima do modelo. | Pago. Material Maker (grátis) ou o próprio Blender cobrem o começo. | Só avaliado. |
+| Houdini | Construção e destruição procedurais de alto nível. | Curva longa, e o jogo já tem gerador de cidade próprio. | Só avaliado; entraria no pipeline por glTF, FBX ou mapa de altura. |
+| QGIS | Ver, medir e planejar o mapa do jogo em camadas, com régua de verdade. | Planeja, não gera: a mudança volta à mão para o JSON do mapa. | Só avaliado. |
+| OpenStreetMap | Entender como uma rua, um morro ou um porto do Rio se organiza. | Só como referência: a cidade é fictícia, e dado copiado traria obrigação de licença para o mapa. | Só avaliado. A conferência recusa recurso com licença ODbL no jogo. |
+| Gaea | Montanha e erosão bonitas para o horizonte. | Só Windows. Vale para o fundo do mapa, não para a rua. | Só avaliado. |
+| Cesium | O planeta real dentro da engine. | O UCS é uma cidade fictícia e tem de rodar sem internet: não há uso no jogo. | Só avaliado, e sem uso previsto. |
+<!-- fim -->
+
+### Claude Code
+
+<!-- gerado: ferramentas_proveito mcp -->
+| Ferramenta | O que dá ao UCS | O que limita | O que já foi provado |
+|---|---|---|---|
+| Plugin da Unity para o Claude Code | 38 guias da própria Unity e o comando `unity`, que abre, testa e monta o projeto. | Instale só no projeto da Unity: em toda conversa ele manda ler os guias dela. | Plugin lido por inteiro; não instalado neste projeto. |
+| Blender MCP (Blender Lab) | O Claude mexe na cena aberta no Blender. | Roda código no seu Blender: use numa cópia do arquivo. O pipeline não depende dele. | Só avaliado: aqui o Claude já usa o Blender por script, que é mais repetível. |
+| MCP para Godot | Abrir cena e rodar o projeto pelo Claude. | Tudo que eles fazem o `ucs` já faz, com fila, testes e registro. | Sem necessidade: não instalado. |
+| Unreal MCP | O Claude cria e muda coisas no editor aberto. | Só com o editor aberto na mesma máquina do Claude, e sem senha: não exponha a porta. | Só avaliado: nenhum editor aqui para responder. |
+| MCP para Houdini, Substance, Cesium, QGIS e FMOD | Nenhum que justifique o risco. | Não achei oficial para nenhum dos cinco, e nada para QGIS e FMOD Studio. São feitos por terceiros e rodam código na sua máquina. | Não instalados. O caminho aqui é por arquivo. |
+<!-- fim -->
+
+## 4. A classificação
+
+<!-- gerado: ferramentas_classes -->
+| Classe | Quer dizer | Quais |
+|---|---|---|
+| **essencial** (19) | sem ela a versão não existe, ou o conteúdo não chega às três engines | Godot, glTF 2.0 e o validador da Khronos, FFmpeg, Unreal Engine, Nanite, Lumen, PCG Framework, World Partition, Chaos Vehicles, Sequencer, Unity, Universal Render Pipeline, Shader Graph, Cinemachine, Input System, Addressables, Object Pooling, Unity glTFast, Blender |
+| **recomendada** (11) | vale o custo quando a versão dela começar | Git LFS, MetaHuman, Motion Matching, Behavior Trees e State Tree, FMOD para Unreal, AI Navigation, FMOD para Unity, FMOD Studio, Fab (com Megascans), Mixamo, Plugin da Unity para o Claude Code |
+| **opcional** (12) | boa, mas o UCS vive sem ela; entra com um motivo escrito | Terrain3D, LimboAI, Phantom Camera, Dialogue Manager, Gameplay Ability System, Substance 3D Painter, Houdini, QGIS, OpenStreetMap, Gaea, Blender MCP (Blender Lab), MCP para Godot |
+| **experimental** (6) | instável, sem uso comprovado ou em conflito com o que existe: só fora do jogo | FMOD GDExtension, Sky3D, Entities (ECS), Cesium, Unreal MCP, MCP para Houdini, Substance, Cesium, QGIS e FMOD |
+<!-- fim -->
+
+**Para começar, o custo é zero.** Todas as essenciais são grátis no tamanho atual do projeto. Dinheiro só entra com
+receita (Unreal, Unity, FMOD) ou por escolha (Substance, Houdini, Gaea).
+
+### Qual usar para cada trabalho
+
+<!-- gerado: ferramentas_assuntos -->
+| Assunto | O que é | Comece por |
+|---|---|---|
+| `animacao` | andar, correr, gesto, captura de movimento | Blender, Motion Matching, Mixamo |
+| `automacao` | o Claude mexendo num editor | Plugin da Unity para o Claude Code, Blender MCP (Blender Lab), MCP para Godot |
+| `camera` | enquadramento e movimento de câmera | Cinemachine, Phantom Camera |
+| `celular` | a versão de Android | Unity, Plugin da Unity para o Claude Code |
+| `cidade` | prédios, ruas e mobiliário em quantidade | Nanite, Lumen, PCG Framework, Houdini |
+| `cinematica` | cenas gravadas | Sequencer, Cinemachine, Phantom Camera |
+| `comandos` | teclado, controle e toque | Input System |
+| `conferencia` | achar erro num recurso antes da engine | glTF 2.0 e o validador da Khronos |
+| `conversao` | levar um recurso de um formato para outro | glTF 2.0 e o validador da Khronos, FFmpeg, Unity glTFast, Blender |
+| `desempenho` | quadros por segundo e custo de cada coisa | Nanite, World Partition, Universal Render Pipeline, Addressables, Object Pooling |
+| `dialogo` | falas e escolhas | Dialogue Manager |
+| `efeito` | fumaça, faísca, destruição | Houdini |
+| `ia` | comportamento de pessoas | Behavior Trees e State Tree, AI Navigation, LimboAI |
+| `interface` | telas e botões | Input System |
+| `jogabilidade` | regras e mecânicas | Godot, Gameplay Ability System |
+| `luz` | sol, noite, clima e lâmpadas | Lumen, Universal Render Pipeline |
+| `mapa` | bairros, relevo e carregamento por pedaços | Godot, World Partition, Addressables, Terrain3D, QGIS, OpenStreetMap |
+| `material` | como a superfície reage à luz | Shader Graph, Substance 3D Painter |
+| `memoria` | caber no aparelho | Addressables, Object Pooling |
+| `missao` | história e objetivos | Godot, Dialogue Manager |
+| `modelo` | malha 3D | glTF 2.0 e o validador da Khronos, Nanite, Unity glTFast, Blender, Fab (com Megascans), Blender MCP (Blender Lab) |
+| `organizacao` | guardar arquivos grandes | Git LFS |
+| `pc` | a versão de Windows | Unreal Engine |
+| `personagem` | gente: corpo, rosto e roupa | Blender, MetaHuman, Mixamo |
+| `prototipo` | provar uma ideia depressa | Godot |
+| `som` | efeitos, música, voz e mistura | FFmpeg, FMOD para Unreal, FMOD para Unity, FMOD Studio |
+| `terreno` | relevo | Terrain3D, Houdini, Gaea |
+| `textura` | imagens que cobrem o modelo | Fab (com Megascans), Substance 3D Painter |
+| `vegetacao` | árvores, mato e jardim | PCG Framework, Fab (com Megascans) |
+| `veiculo` | carros, motos e ônibus | Chaos Vehicles, Blender |
+<!-- fim -->
+
+## 5. Regras de adoção
+
+1. **Um motivo escrito.** Ferramenta nova entra em `tools.json` com o que dá, o que limita e a fonte, antes de ser
+   instalada.
+2. **Prova fora do jogo.** Plugin da Godot se testa num projeto separado. Na Unreal e na Unity, num projeto vazio.
+3. **Uma de cada vez.** Instalar, testar, anotar o resultado. Só depois a próxima.
+4. **Nada que já funciona sai** sem justificativa técnica e sem autorização de quem dirige o projeto.
+5. **Versão fixa.** O registro diz qual versão foi provada. Atualizar é repetir a prova.
+6. **Licença antes do arquivo.** Vale a regra do [inventário de recursos](ASSET_DATABASE.md#2-regras-de-entrada).
+7. **Conta e pagamento são de quem dirige o projeto.** Nenhum agente cria conta, aceita contrato nem compra.
+
+## 6. O Claude Code e os editores
+
+MCP é o que deixa o Claude mexer num programa aberto. Só três fabricantes do nosso caminho têm um oficial: Epic, Unity e
+Blender. Os três exigem o editor aberto **na mesma máquina** em que o Claude roda; na nuvem não há editor, e por isso
+nenhum foi testado aqui.
+
+```bash
+python3 tools/studio/ucs.py ferramentas --mcp
+```
+
+mostra o que está ligado ao Claude Code nesta pasta e o que responde na sua máquina.
+
+- **Unreal (oficial, experimental, da 5.8).** No editor: *Edit > Plugins*, ligue *Unreal MCP* e *All Toolsets*; no
+  console, `ModelContextProtocol.StartServer`; em *Editor Preferences > Agentic Workflows*, *Generate Client Config*
+  escreve o `.mcp.json`. Ele não pede senha: não exponha a porta para fora da máquina.
+- **Unity (oficial, beta).** É um plugin do Claude Code com os guias da Unity e o comando `unity`. Instale **só na pasta
+  do projeto da Unity**: ele manda ler os guias dela em toda conversa. A própria Unity recomenda o comando no lugar do
+  MCP.
+- **Blender (oficial, do Blender Lab).** Bom para modelar conversando, com o arquivo aberto numa cópia. Para converter
+  em lote, o caminho é por script, que se repete igual.
+- **Godot, Houdini, Substance, Cesium, QGIS e FMOD Studio:** não achei MCP oficial. Os da comunidade rodam código de
+  terceiros na sua máquina e ficam de fora.
+
+## 7. De onde vem cada informação
+
+Preço, versão e licença foram lidos em 26/12/2026 nas páginas listadas na ficha de cada ferramenta (`ucs ferramentas
+<id>`). Os sites da Epic, da Unity, da Firelight e do Blender não abrem nesta máquina de nuvem: o que é deles veio de
+busca, e o preço se confere na página antes de comprar. Refaça esta conferência ao começar cada versão.

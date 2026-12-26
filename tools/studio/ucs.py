@@ -14,6 +14,9 @@ Conferir
   areas [--agente X] [--desde R]  o que mudou está na área de quem mudou?
   testes [--desde R] [--todas]    as etapas da bateria ligadas ao que mudou (--rodar: roda essas etapas)
   portao [--desde R]              os sete critérios de qualidade sobre o que mudou (--rapido, --completo)
+Ferramentas de fora
+  ferramentas [id] [--mcp]        o que há nesta máquina, para que serve, quanto custa e o que já foi provado
+              [--para <assunto>]  qual usar para um trabalho (--engine godot|unreal|unity)
 Autorizar (Diretor ou conversa principal)
   autorizar <agente> <arquivo> --motivo "..." [--horas 8]        revogar [agente] [arquivo]
 Godot (no máximo três jogos ao mesmo tempo; registros e fotos em build/estudio/)
@@ -39,6 +42,7 @@ import base  # noqa: E402
 import codigo  # noqa: E402
 import conferencia  # noqa: E402
 import conteudo  # noqa: E402
+import ferramentas  # noqa: E402
 import portao  # noqa: E402
 import registro  # noqa: E402
 
@@ -310,6 +314,58 @@ def passar_portao(o):
     return 1 if portao.imprimir(portao.avaliar(mudados, modo), mudados, modo) else 0
 
 
+# --- Ferramentas de fora ---
+def mostrar_ferramentas(o):
+    if o.id:
+        return _mostrar_ferramenta(ferramentas.ferramenta(o.id))
+    if o.para:
+        servem = ferramentas.para(o.para, o.engine)
+        base.titulo(f"Para `{o.para}`: {ferramentas.ASSUNTOS[o.para]}")
+        base.tabela([(f["id"], f["classe"], f["situacao"], str(ferramentas.achar(f)), f["ganho"]) for f in servem] or [("nenhuma no registro", "")])
+        print(f"\n  Antes de escolher: {USO} ferramentas <id>")
+        return 0
+    if o.mcp:
+        return _mostrar_mcps()
+    todas = ferramentas.todas().values()
+    achadas = [(f, ferramentas.achar(f)) for f in todas if f["grupo"] != "mcp" and not f.get("parte_de")]
+    contas = [f"{sum(f['classe'] == c for f in todas)} {c[:-1] + 'is' if c.endswith('l') else c + 's'}" for c in ferramentas.CLASSES]
+    print(f"{len(todas)} ferramentas no registro: " + ", ".join(contas))
+    base.titulo("Nesta máquina")
+    base.tabela([(f["id"], f["classe"], a.versao, a.onde) for f, a in achadas if a.estado == "sim"] or [("nada", "")])
+    base.titulo("Faltam aqui")
+    base.tabela([(f["id"], f["classe"], f["ganho"]) for f, a in achadas if a.estado == "não"] or [("nada", "")])
+    base.titulo("Não se procura: serviço, arquivo ou plugin de um projeto")
+    print("  " + ", ".join(f["id"] for f, a in achadas if not a.estado))
+    print(f"\n  {USO} ferramentas <id> · ferramentas --para <assunto> · ferramentas --mcp")
+    return 0
+
+
+def _mostrar_ferramenta(f):
+    base.titulo(f"{f['nome']} — {f['classe']}, {f['situacao']}")
+    onde = ", ".join(f"{ferramentas.ENGINES[e]}: {ferramentas.USOS[u]}" for e, u in f["engines"].items()) or "nenhuma: serve só ao planejamento"
+    base.tabela([("Nesta máquina", str(ferramentas.achar(f))), ("Engines", onde), ("Versão", f["versao"]), ("Custo", f["custo"]),
+                 ("Licença", f["licenca"]), ("Dá ao UCS", f["ganho"]), ("Limite", f["limite"]), ("Provado", f["prova"]),
+                 ("Precisa de", ", ".join(f.get("depende", []) + ([f["parte_de"]] if "parte_de" in f else [])) or "nada"),
+                 ("Serve para", ", ".join(f["serve_para"]))])
+    print("  Fontes:")
+    for endereco in f["fontes"]:
+        print("    " + endereco)
+    return 0
+
+
+def _mostrar_mcps():
+    """Configurado é uma coisa, respondendo é outra: mostra as duas, sem ligar nada."""
+    base.titulo("Ligados ao Claude Code nesta pasta")
+    ligados = ferramentas.servidores_mcp()
+    if ligados is None:
+        print("  o programa `claude` não está no PATH: dentro de uma sessão, use /mcp")
+    else:
+        print("\n".join("  " + l for l in ligados) or "  nenhum")
+    base.titulo("Os do registro")
+    base.tabela([(f["id"], f["classe"], str(ferramentas.achar(f)), f["prova"]) for f in ferramentas.todas().values() if f["grupo"] == "mcp"])
+    return 0
+
+
 # --- Autorizar ---
 def autorizar(o):
     if o.agente not in areas.atuais().agentes:
@@ -401,6 +457,7 @@ def main(argumentos=None):
     novo("areas", conferir_areas, agente={"default": ""}, desde=desde)
     novo("testes", testes, desde=desde, todas=ligado, rodar=ligado)
     novo("portao", passar_portao, ("arquivos", muitos), desde=desde, rapido=ligado, completo=ligado)
+    novo("ferramentas", mostrar_ferramentas, ("id", {"nargs": "?", "default": ""}), para={"default": ""}, engine={"default": ""}, mcp=ligado)
     novo("autorizar", autorizar, ("agente", {}), ("arquivo", {}), motivo={"required": True}, horas={"type": float, "default": areas.PRAZO},
          por={"default": ""})
     novo("revogar", revogar, ("agente", {"nargs": "?"}), ("arquivo", {"nargs": "?"}))

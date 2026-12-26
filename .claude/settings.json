@@ -9,7 +9,9 @@
       "Bash(python3 tools/studio/ucs.py dono *)",
       "Bash(python3 tools/studio/ucs.py impacto *)",
       "Bash(python3 tools/studio/ucs.py conferir *)",
-      "Bash(python3 tools/studio/ucs.py conferir)"
+      "Bash(python3 tools/studio/ucs.py conferir)",
+      "Bash(python3 tools/studio/ucs.py ferramentas *)",
+      "Bash(python3 tools/studio/ucs.py ferramentas)"
     ],
     "ask": [
       "Bash(git push *main*)",

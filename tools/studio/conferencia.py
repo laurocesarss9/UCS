@@ -11,6 +11,7 @@ import areas
 import base
 import codigo
 import conteudo
+import ferramentas
 import registro
 
 SKILLS = ("game-architect", "level-designer", "gameplay-programmer", "npc-ai", "mission-designer", "environment-artist",
@@ -18,7 +19,7 @@ SKILLS = ("game-architect", "level-designer", "gameplay-programmer", "npc-ai", "
 SECOES_DA_SKILL = ("Descrição da especialidade", "Quando usar", "Procedimentos de trabalho", "Padrões de qualidade",
                    "Ferramentas recomendadas", "Limitações", "Critérios de conclusão")
 DOCUMENTOS = ("GDD.md", "TECHNICAL_DESIGN.md", "WORLD_BIBLE.md", "STORY_BIBLE.md", "MAP_DESIGN.md", "GAMEPLAY_SYSTEMS.md",
-              "ASSET_DATABASE.md", "DEVELOPMENT_ROADMAP.md", "CROSS_PLATFORM.md", "TESTING_GUIDE.md")
+              "ASSET_DATABASE.md", "DEVELOPMENT_ROADMAP.md", "CROSS_PLATFORM.md", "TESTING_GUIDE.md", "TOOLS_ECOSYSTEM.md")
 MAX_LINHAS_SCRIPT = 1200
 MAX_LINHAS_CLAUDE = 200
 MAX_LINHAS_SKILL = 500
@@ -478,6 +479,7 @@ TODAS = {
     "ids": ("IDs do conteúdo", ids),
     "numeros": ("Números de jogabilidade", numeros),
     "recursos": ("Recursos e arquivos de dados", recursos),
+    "ferramentas": ("Registro de ferramentas", ferramentas.conferir),
     "planejamento": ("GDD e roadmap", planejamento),
     "documentos": ("Links, caminhos e trechos gerados", documentos),
     "codigo": ("Estrutura do código", estrutura),

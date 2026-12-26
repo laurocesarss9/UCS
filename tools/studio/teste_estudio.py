@@ -17,6 +17,7 @@ import base  # noqa: E402
 import codigo  # noqa: E402
 import conferencia  # noqa: E402
 import conteudo  # noqa: E402
+import ferramentas  # noqa: E402
 import godot  # noqa: E402
 import guarda  # noqa: E402
 import registro  # noqa: E402
@@ -156,6 +157,29 @@ class Conferencia(unittest.TestCase):
     def test_codigo(self):
         self.assertIn("src/vehicles/motorcycle.gd", codigo.indice())
         self.assertEqual(codigo.indice()["src/vehicles/motorcycle.gd"].classe, "Motorcycle")
+
+
+class Ferramentas(unittest.TestCase):
+    def test_recomenda_na_ordem(self):
+        classes = [list(ferramentas.CLASSES).index(f["classe"]) for f in ferramentas.para("som")]
+        self.assertEqual(classes, sorted(classes))
+        self.assertEqual([f["id"] for f in ferramentas.para("som", "unity") if f["id"] == "fmod_unreal"], [])
+        with self.assertRaises(base.Aviso):
+            ferramentas.para("assunto_que_nao_existe")
+
+    def test_procurar(self):
+        python = {"nome": "Python", "detectar": {"comandos": [sys.executable], "versao": "--version"}}
+        self.assertEqual(ferramentas.achar(python).estado, "sim")
+        self.assertRegex(ferramentas.achar(python).versao, r"^3\.\d+")
+        self.assertEqual(ferramentas.achar({"nome": "x", "detectar": {"comandos": ["programa-que-nao-existe"]}}).estado, "não")
+        self.assertEqual(ferramentas.achar({"nome": "x"}).estado, "")      # serviço: não há o que procurar
+        parte = ferramentas.achar(ferramentas.ferramenta("nanite"))
+        self.assertEqual(parte.estado, ferramentas.achar(ferramentas.ferramenta("unreal")).estado)
+
+    def test_nome_parecido(self):
+        with self.assertRaises(base.Aviso) as erro:
+            ferramentas.ferramenta("nanit")
+        self.assertIn("nanite", str(erro.exception))
 
 
 class Jogo(unittest.TestCase):

@@ -408,6 +408,18 @@ def trecho(tipo, argumentos):
         a = areas.atuais()
         return _tabela_md(("Agente", "Skill", "Responsabilidade"),
                           [(f"`{n}`", f"`{d['skill']}`" if d["skill"] else "—", d["papel"]) for n, d in a.agentes.items()])
+    if tipo.startswith("ferramentas_"):
+        import ferramentas
+        if tipo == "ferramentas_matriz":
+            return _tabela_md(("Ferramenta", *ferramentas.ENGINES.values(), "Versão", "Custo", "Licença", "Classe", "Situação"),
+                              ferramentas.linhas_da_matriz(argumentos[0]))
+        if tipo == "ferramentas_proveito":
+            return _tabela_md(("Ferramenta", "O que dá ao UCS", "O que limita", "O que já foi provado"),
+                              ferramentas.linhas_de_proveito(argumentos[0]))
+        if tipo == "ferramentas_classes":
+            return _tabela_md(("Classe", "Quer dizer", "Quais"), ferramentas.linhas_das_classes())
+        if tipo == "ferramentas_assuntos":
+            return _tabela_md(("Assunto", "O que é", "Comece por"), ferramentas.linhas_dos_assuntos())
     raise base.Aviso(f"trecho gerado desconhecido: {tipo}")
 
 
