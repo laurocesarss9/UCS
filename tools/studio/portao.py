@@ -18,6 +18,10 @@ CRITERIOS = (
 CODIGO, DESEMPENHO, ESTABILIDADE, COMPATIBILIDADE, VISUAL, JOGADOR, INTEGRACAO = range(7)
 SINAIS = {"ok": "[ok]   ", "falha": "[FALHA]", "olhar": "[olhar]", "falta": "[falta]"}
 
+# Por qual critério responde cada assunto de `ucs.py conferir`.
+CRITERIO_DA_CONFERENCIA = {
+    "codigo": CODIGO, "ids": COMPATIBILIDADE, "recursos": COMPATIBILIDADE, "numeros": COMPATIBILIDADE, "ferramentas": INTEGRACAO,
+    "sistemas": INTEGRACAO, "equipe": INTEGRACAO, "planejamento": INTEGRACAO, "documentos": INTEGRACAO}
 # Etapas que respondem por um critério próprio; as outras são de estabilidade.
 ETAPAS_DE_CRITERIO = {
     COMPATIBILIDADE: r"salvar|bot_salvo_antigo", VISUAL: r"telas|personagens|rostos", JOGADOR: r"bot_.*",
@@ -72,17 +76,15 @@ def avaliar(arquivos, modo="normal"):
                and not x.startswith("tools/studio/")]
 
     # o que se confere sem abrir o jogo
-    por_criterio = {"codigo": CODIGO, "ids": COMPATIBILIDADE, "recursos": COMPATIBILIDADE, "numeros": COMPATIBILIDADE,
-                    "sistemas": INTEGRACAO, "equipe": INTEGRACAO, "planejamento": INTEGRACAO, "documentos": INTEGRACAO}
     for nome, achados in conferencia.rodar().items():
         erros = [x for x in achados if x[0] == "erro"]
-        titulo = conferencia.TODAS[nome][0]
+        titulo, criterio = conferencia.TODAS[nome][0], CRITERIO_DA_CONFERENCIA[nome]
         if erros:
-            fora += [(por_criterio[nome], "falha", f"{titulo}: {onde}: {m}") for _, onde, m in erros[:6]]
+            fora += [(criterio, "falha", f"{titulo}: {onde}: {m}") for _, onde, m in erros[:6]]
             if len(erros) > 6:
-                fora.append((por_criterio[nome], "falha", f"{titulo}: mais {len(erros) - 6} (veja `ucs.py conferir {nome}`)"))
+                fora.append((criterio, "falha", f"{titulo}: mais {len(erros) - 6} (veja `ucs.py conferir {nome}`)"))
         else:
-            fora.append((por_criterio[nome], "ok", titulo))
+            fora.append((criterio, "ok", titulo))
     if do_jogo:
         certo, linhas = godot.compilar()
         fora.append((CODIGO, "ok" if certo else "falha", "compila: " + ("; ".join(linhas[-3:]) if linhas else "sem resposta")))

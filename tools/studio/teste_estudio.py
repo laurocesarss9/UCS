@@ -20,6 +20,7 @@ import conteudo  # noqa: E402
 import ferramentas  # noqa: E402
 import godot  # noqa: E402
 import guarda  # noqa: E402
+import portao  # noqa: E402
 import registro  # noqa: E402
 
 RAIZ = str(base.RAIZ)
@@ -153,6 +154,9 @@ class Conferencia(unittest.TestCase):
         dados = conferencia.frente('---\nname: x\ndescription: "um: dois"\nskills:\n  - a\n  - b\n---\ntexto')
         self.assertEqual(dados, {"name": "x", "description": "um: dois", "skills": ["a", "b"]})
         self.assertIsNone(conferencia.frente("name: x"))
+
+    def test_portao_conhece_todas(self):
+        self.assertEqual(set(portao.CRITERIO_DA_CONFERENCIA), set(conferencia.TODAS))
 
     def test_codigo(self):
         self.assertIn("src/vehicles/motorcycle.gd", codigo.indice())
