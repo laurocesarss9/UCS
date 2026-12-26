@@ -131,6 +131,12 @@ O **UCS Director** (`ucs-director`) planeja, distribui e confere. Peça "Diretor
 `claude --agent ucs-director`. Cada especialista tem uma área e uma Skill; mexer na área de outro é recusado pela trava
 (`tools/studio/guarda.py`) até alguém autorizar. A conversa principal não tem trava.
 
+**Conversa principal e Diretor.** "Diretor, ..." é com o agente `ucs-director`, não com você: abra-o e passe a mensagem
+inteira, mesmo que a resposta pareça fácil. Pergunta de rumo, plano e conferência também são dele. No computador, ele
+mesmo abre os especialistas. Nas sessões na nuvem é normal um agente não abrir outro: ele devolve ordens de serviço.
+Abra cada especialista com o texto exato da ordem, na sequência e com a cópia própria que ela pedir, e leve os
+relatórios de volta a ele (`SendMessage`) antes de dar algo por pronto. Repasse a resposta dele inteira, sem resumir.
+
 <!-- gerado: agentes -->
 | Agente | Skill | Responsabilidade |
 |---|---|---|
@@ -158,6 +164,8 @@ O **UCS Director** (`ucs-director`) planeja, distribui e confere. Peça "Diretor
 - Sem agente, use a Skill direto: `/level-designer`, `/npc-ai` e as outras, conforme o assunto. Aprendeu algo que a
   Skill não dizia? Corrija-a no mesmo trabalho.
 - Dois agentes escrevendo código ao mesmo tempo: cada um na própria cópia (`isolation: worktree`), juntados um por vez.
+- Consulta vai sozinha na chamada: `ucs situacao`, `tarefa`, `buscar`, `sistema`, `dono`, `impacto` e `conferir` passam
+  sem pedir permissão; em laço ou emendadas (`; echo $?`), pedem. A última linha já diz se passou.
 - No máximo três jogos abertos ao mesmo tempo. Os comandos `ucs` controlam a vaga; abrir o Godot à mão fura a fila.
 
 ## Git

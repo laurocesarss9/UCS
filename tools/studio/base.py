@@ -147,6 +147,8 @@ def alterados(base=None):
     """O que mudou desde `base` (um commit ou ramo) até agora, com o que ainda não foi gravado."""
     if base is None:
         base = "HEAD"
+    elif subprocess.run(["git", "-C", str(RAIZ), "rev-parse", "-q", "--verify", base + "^{commit}"], capture_output=True).returncode:
+        raise Aviso(f"não conheço o ramo ou commit `{base}` nesta cópia. Veja `git branch -a` e `git log --oneline`.")
     nomes = git("diff", "--name-only", "-z", base, "--").split("\0")
     nomes += git("ls-files", "-o", "--exclude-standard", "-z").split("\0")
     return sorted({n for n in nomes if n})

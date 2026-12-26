@@ -43,6 +43,24 @@ python3 tools/studio/ucs.py situacao
 
 mostra o painel do projeto. `ucs.py --help` lista o resto.
 
+## A equipe
+
+Quem planeja é o Diretor; quem executa são os especialistas, cada um com a sua Skill. O modo de trabalho está no
+[CLAUDE.md](../CLAUDE.md). Uma Skill se chama pelo nome, com o pedido em seguida, e também entra sozinha quando o
+assunto é o dela.
+
+| Preciso de | Peça assim | Agente |
+|---|---|---|
+| saber o que falta, escolher a próxima tarefa, repartir, conferir | "Diretor, qual é a próxima tarefa?" | `ucs-director` |
+| encaixar um sistema novo, guardar algo na partida, preparar para Unreal e Unity | `/game-architect onde a economia entra?` | `ucs-architect` |
+| bairro, praça, rua, loja, lugar de uma missão | `/level-designer uma praça com feira no Porto Novo` | `ucs-level` |
+| mecânica, comando, tela, veículo que se dirige | `/gameplay-programmer a moto demora a frear na chuva` | `ucs-gameplay` |
+| pedestre, motorista, ônibus, parceiro, suspeito | `/npc-ai o ônibus não sai do ponto` | `ucs-npc` |
+| missão, diálogo, escolha, prova | `/mission-designer uma missão curta com a Dona Marlene` | `ucs-missions` |
+| prédio, personagem, roupa, carro, luz, som | `/environment-artist a fachada da padaria está chapada` | `ucs-art` |
+| engasgo, demora, medir antes e depois | `/optimization o jogo engasga na praça cheia` | `ucs-performance` |
+| defeito, teste, conferir se está pronto | `/qa-testing a moto some depois de carregar o jogo` | `ucs-qa` |
+
 ## Regras para escrever aqui
 
 1. Português do Brasil, direto, com o porquê das decisões. Linha de até 120 colunas.

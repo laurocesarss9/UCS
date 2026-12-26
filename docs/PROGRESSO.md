@@ -13,9 +13,9 @@ estabelecimentos.* O trabalho está no ramo `fase-4`, e o jogo se identifica com
 | F4.4 Porto Novo: o segundo pedaço do mapa, com túnel, elevado, cais, armazéns, hospital e base | **pronta** |
 | F4.5 Capítulo 1, parte 2: o desmanche do Galego | **pronta** |
 | F4.6a Motos: Ventura pilota, a rua ganha motociclistas, quem cai é socorrido | **pronta** |
-| F4.6b Garagem e escolha de veículos | a seguir |
-| F4.6c Economia e estabelecimentos | não iniciada |
-| F4.6d Atividades secundárias | não iniciada |
+| F4.6b Garagem e escolha de veículos | a seguir ([plano](../Documentation/DEVELOPMENT_ROADMAP.md#f46b--garagem-e-escolha-de-veículo)) |
+| F4.6c Economia e estabelecimentos | espera uma decisão |
+| F4.6d Atividades secundárias | espera uma decisão |
 | F4.7 Fechamento: medição, builds e versão 0.4.0 | não iniciada |
 
 ### F4.1 Viatura dirigível
@@ -676,8 +676,12 @@ Tudo roda com `tests/run_all.sh` (cerca de 3 minutos, sem janela).
 
 ## Próximos passos (Fase 4 — Mundo aberto)
 
-1. **Garagem com escolha de veículo, economia e atividades secundárias** (F4.6b, c e d).
-2. **Fechar a versão 0.4.0** (F4.7).
-3. **Medir desempenho em hardware real** (PC médio e um Android intermediário) com o painel F3 e ajustar os
+A ordem, o que cada tarefa pede e o que ainda depende de decisão ficam no
+[roteiro de desenvolvimento](../Documentation/DEVELOPMENT_ROADMAP.md). Em resumo:
+
+1. **Garagem com escolha de veículo** (F4.6b), que pode começar.
+2. **Economia e atividades secundárias** (F4.6c e d), que esperam a aprovação do desenho.
+3. **Fechar a versão 0.4.0** (F4.7).
+4. **Medir desempenho em hardware real** (PC médio e um Android intermediário) com o painel F3 e ajustar os
    perfis de qualidade, agora também com trânsito.
-4. **Gerar e testar o APK Android** e ajustar os controles de toque em aparelho.
+5. **Gerar e testar o APK Android** e ajustar os controles de toque em aparelho.

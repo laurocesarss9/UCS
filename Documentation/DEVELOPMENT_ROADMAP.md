@@ -79,12 +79,22 @@ finais.
 
 | Parte | Quem | Arquivos novos ou tocados | Pode ir em paralelo |
 |---|---|---|---|
-| 1. Dados da frota e estado salvo | ucs-architect | `data/vehicles/`, `src/core/game_state.gd`, `tests/save_test.gd` | não: vem primeiro |
+| 0. Uma partida da 0.4.0-dev guardada, para provar que ela continua abrindo | ucs-qa | `tests/saves/`, `tests/save_test.gd` | não: antes de mexer no salvamento |
+| 1. Dados da frota e estado salvo | ucs-gameplay, com ucs-architect no estado salvo | `data/vehicles/garagem.json` (novo), `src/core/game_state.gd`, `tests/save_test.gd` | não: vem logo depois |
 | 2. Descaracterizada e picape com adesivo | ucs-art | `src/vehicles/body/`, `tools/vehicles/gen_liveries.py` | sim, com 3 e 4 |
 | 3. Quadro de chaves e vaga de saída nas duas bases | ucs-level | `data/world/` e a planta das bases | sim, com 2 e 4 |
 | 4. Tela da garagem | ucs-gameplay | `src/ui/menus/` | sim, com 2 e 3 |
-| 5. Pegar as chaves, começo do plantão, reação de quem não reconhece | ucs-gameplay, com ucs-npc | `src/gameplay/`, `src/vehicles/`, `src/police/` | não: junta tudo |
+| 5. Pegar as chaves, começo do plantão, reação de quem não reconhece | ucs-gameplay, com ucs-npc | `src/gameplay/game_session.gd`, `src/vehicles/`, `src/police/` | não: junta tudo |
 | 6. Teste próprio, telas, fotos e documentação | ucs-qa | `tests/garage_test.gd` (novo), `tests/ui_test.gd` | no fim |
+
+**Cuidados, já conferidos no código:**
+
+- A viatura do plantão (`viatura_plantao`) é a mesma da missão "Dois Pesos", que a põe, tranca e espera em lugares
+  certos. A garagem não a troca enquanto uma missão a usa.
+- "Reconhecer a polícia" está em vários lugares: no assalto, por exemplo, quem está armado corre de qualquer carro que
+  Ventura dirija perto demais. A descaracterizada pede uma pergunta só, respondida num lugar só.
+- O plantão livre traz de volta apenas a carreira: a escolha do veículo mora em `GameState`, com ela.
+- O aviso do começo do plantão diz "A viatura está no meio-fio": passa a dizer o veículo certo.
 
 **Pronto quando:**
 
@@ -169,6 +179,7 @@ texto do jogo mora no código.
 | Quando | Decisão | Recomendação |
 |---|---|---|
 | já | levar este ambiente de trabalho para a `main` | sim: sessões novas começam por lá e só então enxergam as Skills e os agentes |
+| antes de F4.6b, parte 1 | patente que libera cada veículo novo | descaracterizada no Cabo (400 XP), picape no 3º Sargento (1.000 XP): um chamado bem resolvido dá de 20 a 40 |
 | antes de F4.6c | desenho da economia | o de GAMEPLAY_SYSTEMS, sem melhorias de bairro na primeira volta |
 | antes de CP-01 | repositórios separados para Unreal e Unity | sim |
 | antes de F5.2 | esqueleto dos Capítulos 2 a 4 | discutir o final de Aguiar e o destino de Caio antes de escrever |

@@ -376,25 +376,41 @@ fotos cujo nome começa assim (esta também vale para o robô com `--capturas`).
 ## Estrutura
 
 ```
+CLAUDE.md              regras e modo de trabalho para o desenvolvimento assistido por IA
+.claude/               a equipe de IA: Skills, agentes e permissões
 project.godot          configuração do projeto (autoloads, renderização, física, entrada)
 export_presets.cfg     exportação para Windows, Linux e Android
 assets/                fontes (Barlow, OFL) e áudio gerado
 data/                  conteúdo em JSON: mapa, missões, diálogos, cinemáticas, polícia, personagens, itens
-docs/                  análise técnica, arquitetura, mapa, história e progresso
+Documentation/         o jogo em dez documentos: GDD, mecânicas, mundo, história, mapa, roteiro, testes e outros
+docs/                  referência da versão Godot: análise técnica, arquitetura, mapa, história e progresso
 scenes/                cena principal
 shaders/               céu, água, terreno, fachadas, vegetação, personagens, veículos, luzes
 src/                   código (GDScript), organizado por sistema
 tests/                 validação de dados e bateria de testes
-tools/                 ferramentas de geração, diagnóstico e captura
+tools/                 ferramentas de geração, diagnóstico e captura; `studio/` cuida do processo
 ```
 
 ## Documentação
 
+- [`Documentation/`](Documentation/README.md): o jogo que se quer, as regras, o plano e como se prova que está certo.
+  Vale para as três versões (Godot, Unreal e Unity)
 - [`docs/00_ANALISE_TECNICA.md`](docs/00_ANALISE_TECNICA.md): escolha da engine, arquitetura planejada, mapa, PC × celular, riscos
 - [`docs/01_ARQUITETURA.md`](docs/01_ARQUITETURA.md): como o código está organizado e como criar conteúdo
 - [`docs/02_MAPA_RIO.md`](docs/02_MAPA_RIO.md): o Rio fictício do jogo, bairros, marcos e diretrizes de representação
 - [`docs/03_HISTORIA.md`](docs/03_HISTORIA.md): premissa, personagens, o Prólogo, o Capítulo 1 e os capítulos planejados
 - [`docs/PROGRESSO.md`](docs/PROGRESSO.md): o que está pronto, o que falta e os próximos passos
+
+## Desenvolver com a equipe de IA
+
+O repositório traz, para o [Claude Code](https://claude.com/claude-code), um diretor de desenvolvimento, oito
+especialistas com uma Skill cada um e ferramentas que conferem o trabalho. Abra o projeto e peça: "Diretor, qual é a
+próxima tarefa?". Quem faz o quê está em [Documentation](Documentation/README.md#a-equipe), e o painel do projeto sai
+com:
+
+```bash
+python3 tools/studio/ucs.py situacao
+```
 
 ## Créditos e licenças
 
