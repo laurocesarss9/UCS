@@ -14,6 +14,7 @@ class Output:
 	var category: String
 	var dir: String
 	var manifest: Dictionary = {}           # id → ficha do que saiu
+	var looks: Array = []                   # a paleta da exportação que se está completando (só com --ids)
 	var sheets: ResourceMaterials.Sheets
 
 
@@ -114,6 +115,7 @@ func _export(category: String) -> void:
 func _export_map(palette: ResourcePalette) -> void:
 	var map := MapSource.new(CityLayout.load_from_file(World.MAP_PATH), cards("objetos_urbanos") + cards("vegetacao") + cards("construcoes"))
 	var out := _open(MapSource.CATEGORY)
+	palette.resume(out.looks)
 	var names := {ResourceModel.COLLISION: ResourceMaterials.collision()}
 	map.each_cell(palette, _wanted, func(m: ResourceModel) -> void:
 		for p in m.pieces:
@@ -139,7 +141,8 @@ func _open(category: String) -> Output:
 	DirAccess.make_dir_recursive_absolute(out.dir)
 	var path := out.dir.path_join("manifesto.json")
 	var old: Variant = Util.load_json(path) if FileAccess.file_exists(path) else null
-	if old is Dictionary and not _wanted.is_empty():
+	if old is Dictionary and not _wanted.is_empty() and old.paleta is Array:
+		out.looks = old.paleta
 		for r: Dictionary in old.recursos:
 			out.manifest[r.id] = r
 	out.sheets = ResourceMaterials.Sheets.new(out.dir.path_join("texturas"))
@@ -176,7 +179,7 @@ func _put(out: Output, m: ResourceModel, shared: Dictionary) -> void:
 func _close(out: Output, palette: ResourcePalette) -> void:
 	var ids := out.manifest.keys()
 	ids.sort()
-	_save(out.dir.path_join("manifesto.json"), {"categoria": out.category, "paleta": palette.size(),
+	_save(out.dir.path_join("manifesto.json"), {"categoria": out.category, "paleta": palette.listed(),
 		"recursos": ids.map(func(i: String) -> Dictionary: return out.manifest[i])})
 	_save(out.dir.path_join("materiais.json"), {"categoria": out.category, "materiais": out.sheets.list})
 

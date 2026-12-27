@@ -61,6 +61,14 @@ class Glb:
                 total += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6.0
         return total
 
+    def coordenadas(self, material):
+        """As coordenadas de textura, sem repetição, de tudo o que usa um material."""
+        achadas = set()
+        for p in (p for m in self.j["meshes"] for p in m["primitives"]):
+            if self.j["materials"][p["material"]]["name"] == material:
+                achadas |= set(self.valores(p["attributes"]["TEXCOORD_0"]))
+        return achadas
+
     def trilha(self, osso, qual):
         """(primeiro, último) valor da trilha de um osso no primeiro movimento."""
         a = self.j["animations"][0]
@@ -71,10 +79,20 @@ class Glb:
         return None
 
 
+def _pontos(arquivo):
+    return subprocess.run([pacote._ffmpeg(), "-v", "error", "-i", str(arquivo), "-f", "rawvideo", "-pix_fmt", "rgba", "-"], capture_output=True, check=True).stdout
+
+
 def pixel(arquivo):
     """Os canais (r, g, b, a) do primeiro ponto de uma imagem."""
-    r = subprocess.run([pacote._ffmpeg(), "-v", "error", "-i", str(arquivo), "-f", "rawvideo", "-pix_fmt", "rgba", "-"], capture_output=True, check=True)
-    return tuple(r.stdout[:4])
+    return tuple(_pontos(arquivo)[:4])
+
+
+def cores(imagem, coordenadas):
+    """A cor de uma imagem quadrada em cada coordenada de textura."""
+    pontos = _pontos(imagem)
+    lado = math.isqrt(len(pontos) // 4)
+    return {(u, v): tuple(pontos[(int(v * lado) * lado + int(u * lado)) * 4:][:3]) for u, v in coordenadas}
 
 
 class DeFora(unittest.TestCase):
@@ -233,6 +251,15 @@ class Mapa(unittest.TestCase):
                     self.assertIn(ident, lugares)
                 conhecidos = {f["id"] for f in recursos.fichas().values()}
                 self.assertEqual(set(m["colocacoes"]) - conhecidos, set())
+
+    def test_refazer_uma_celula_guarda_a_cor_das_outras(self):
+        """Cada célula aponta para quadradinhos da paleta do mapa inteiro, que é uma imagem só."""
+        pasta = recursos.pasta("base")
+        paleta, lugares = pasta / "mapa/texturas/mapa_cor.png", Glb(pasta / "mapa/base_1_m2.glb").coordenadas("cenario_opaco")
+        antes = cores(paleta, lugares)
+        self.assertGreater(len(set(antes.values())), 5)
+        esteira._exportar(pasta, ["mapa"], ["detalhe_m3_m3"])
+        self.assertEqual(cores(paleta, lugares), antes)
 
     def _imagem(self, metros, faixa=None, bits=16):
         lado = math.isqrt(len(metros))

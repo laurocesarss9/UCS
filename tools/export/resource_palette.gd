@@ -19,8 +19,15 @@ func _init(family: String, per_side: int = SIDE) -> void:
 	side = per_side
 
 
-func size() -> int:
-	return _looks.size()
+## O que está em cada posição: [cor, aspereza, metal], com os dois últimos de 0 a 255.
+func listed() -> Array:
+	return _looks.map(func(l: Array) -> Array: return [(l[0] as Color).to_html(false), roundi(l[1] * 255.0), roundi(l[2] * 255.0)])
+
+
+## Começa de onde outra exportação parou (`listed`): o que ela gravou continua apontando para a cor certa.
+func resume(looks: Array) -> void:
+	for l: Array in looks:
+		uv_of(Color.html(l[0]), float(l[1]) / 255.0, float(l[2]) / 255.0)
 
 
 ## Coordenada do quadradinho desta cor (o alfa não conta) com este acabamento.
