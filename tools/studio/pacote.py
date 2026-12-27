@@ -240,14 +240,21 @@ def _caixa(engine, medidas, frente):
     return {"min": [round(min(a, b), 3) for a, b in zip(*cantos)], "max": [round(max(a, b), 3) for a, b in zip(*cantos)]}
 
 
-def _letreiros(engine, lista):
-    """O texto não vai na malha: a engine escreve. Posição e direção para onde ele olha, nos eixos dela."""
+def _letreiros(engine, lista, receita):
+    """O texto não vai na malha: a engine escreve. Posição e direção para onde ele olha, nos eixos dela.
+
+    `campo` diz qual texto do mapa entra ali: a placa de rua tem duas ruas, e cada colocação traz as suas. Sem ele, o texto
+    é sempre o mesmo.
+    """
+    campos = {v.upper(): k for k, v in receita.items() if isinstance(v, str) and k not in ("de", "type")}
     fora = []
     for l in lista:
         x, y, z = l["pos"]
         giro = math.radians(l["giro"])
         olha = recursos.na_engine(engine, (-math.sin(giro), 0.0, -math.cos(giro)))
-        fora.append({**{k: v for k, v in l.items() if k not in ("pos", "giro")}, "pos": [round(c, 3) for c in recursos.na_engine(engine, (-x, y, -z))],
+        campo = campos.get(l["texto"].upper())
+        fora.append({**{k: v for k, v in l.items() if k not in ("pos", "giro")}, **({"campo": campo} if campo else {}),
+                     "pos": [round(c, 3) for c in recursos.na_engine(engine, (-x, y, -z))],
                      "olha": [round(c / METRO.get(engine, 1.0), 4) + 0.0 for c in olha]})
     return fora
 
@@ -271,7 +278,7 @@ def montar(engine):
                 "materiais": {n: quem.get((categoria, ident, n), quem.get((categoria, "", n), n)) for n in nomes},
                 "niveis": len(medidas["triangulos"]), "triangulos": list(medidas["triangulos"].values()), "colisao": medidas["colisao"],
                 **{k: medidas[k] for k in ("cores", "raio_da_roda", "escala", "segundos", "quadros", "velocidade") if k in medidas},
-                **({"letreiros": _letreiros(engine, medidas["letreiros"])} if medidas.get("letreiros") else {})})
+                **({"letreiros": _letreiros(engine, medidas["letreiros"], ficha.get("receita", {}))} if medidas.get("letreiros") else {})})
         medida = medidas["malha_de_colisao"] if t["preparo"] == "so_colisao" else medidas
         lista[-1]["arquivos"].append({"arquivo": saida.relative_to(recursos.pasta(engine)).as_posix(), "preparo": t["preparo"],
                                       **({} if t.get("animacoes") else {"caixa": _caixa(engine_, medida, t.get("frente", ""))})})

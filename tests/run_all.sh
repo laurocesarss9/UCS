@@ -62,7 +62,8 @@
 #   6. no plantão, o bot assume a viatura, atravessa a cidade, para um carro furtado e entrega quem dirigia na delegacia;
 #      depois vai de moto da base até a orla
 #   7. a esteira de recursos: peças do jogo e arquivos de fora viram as versões das três engines e são conferidos por
-#      outro leitor. Só onde ela está instalada (ucs instalar-pipeline); onde não está, a etapa diz PULADO
+#      outro leitor, e os scripts do projeto da Unreal os leem sem o editor. Só onde ela está instalada
+#      (ucs instalar-pipeline); onde não está, a etapa diz PULADO
 #
 # Uso: tests/run_all.sh
 #   JOBS=3                    quantos testes ao mesmo tempo (padrão: núcleos menos um, até 4; JOBS=1, um por vez)

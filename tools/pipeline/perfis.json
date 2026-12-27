@@ -4,7 +4,8 @@
     "calibracao": "peca", "objetos_urbanos": "peca", "vegetacao": "peca", "construcoes": "peca", "interiores": "peca",
     "veiculos": "veiculo", "personagens": "pessoa", "animacoes": "movimento", "mapa": "celula"
   },
-  "relevo": {"minimo": -32.0, "maximo": 224.0, "unreal": {"lado": 2017}, "unity": {"lado": 513, "por_lado": 4}},
+  "relevo": {"minimo": -32.0, "maximo": 224.0, "unreal": {"lado": 2017}, "unity": {"lado": 513, "por_lado": 4},
+    "cores": {"areia": "#CEBFA2", "mata": "#556F3F", "comunidade": "#9E866F", "rocha": "#8E8C86", "cidade": "#868481"}},
   "engines": {
     "godot": {
       "malhas": {

@@ -3,7 +3,8 @@
 
 Com arquivos feitos na hora (exemplos.py): o que serve chega certo na medida, no nome e no lado da face; o que não serve é
 recusado dizendo por quê; o movimento de outro esqueleto gira o que tinha de girar. Com o que é do jogo: uma peça de cada tipo
-sai para as três engines e volta com as medidas que a biblioteca guarda. Textura e som: conta canal por canal e emenda.
+sai para as três engines e volta com as medidas que a biblioteca guarda. Textura e som: conta canal por canal e emenda. No
+fim, os scripts que o projeto da outra engine recebe leem o pacote que saiu, num editor de mentira.
 
 Precisa do ambiente da esteira (`ucs instalar-pipeline`). Sem ele não prova nada, e diz.
 """
@@ -28,6 +29,7 @@ import base  # noqa: E402
 import esteira  # noqa: E402
 import mapa  # noqa: E402
 import pacote  # noqa: E402
+import projetos  # noqa: E402
 import recursos  # noqa: E402
 
 AMOSTRA = ["calibracao", "viatura", "moto", "ventura", "manequim", "andar", "sobrado", "banca_jornal", "coqueiro", "padaria"]
@@ -284,6 +286,18 @@ class Mapa(unittest.TestCase):
         for imagem, motivo in (((espelhado,), "espelhado de norte a sul"), ((antes, (0.0, 200.0)), "a altura vai de"), ((antes, None, 8), "16 bits")):
             with self.subTest(motivo), self.assertRaisesRegex(base.Aviso, motivo):
                 mapa.costurar(self._imagem(*imagem))
+
+
+class Projetos(unittest.TestCase):
+    def test_os_scripts_de_cada_engine_leem_o_pacote(self):
+        for engine in projetos.ENGINES:
+            with self.subTest(engine):
+                tem = {r["id"] for r in json.loads((recursos.pasta(engine) / "pacote.json").read_text(encoding="utf-8"))["recursos"]}
+                m = json.loads((recursos.pasta(engine) / "mapa.json").read_text(encoding="utf-8"))
+                if set(m["colocacoes"]) | {c["id"] for c in m["celulas"]} <= tem:
+                    self.assertEqual(projetos.ensaiar(engine), 0)
+                else:
+                    self.skipTest("o pacote daqui é só a amostra: rode ucs recursos-exportar e ucs recursos-mapa")
 
 
 class TexturaESom(unittest.TestCase):

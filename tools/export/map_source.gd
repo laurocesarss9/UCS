@@ -39,7 +39,10 @@ func _init(map: CityLayout, cards: Array[Dictionary]) -> void:
 				different[it.type] = int(different.get(it.type, 0)) + 1
 				continue
 			_kept[list][i] = true
-			_put(id, it.pos, it.yaw, float(it.get("scale", 1.0)), _some(it, TEXTS))
+			var more := _some(it, TEXTS)
+			if more.has("id"):
+				more.id = _full_name(it)
+			_put(id, it.pos, it.yaw, float(it.get("scale", 1.0)), more)
 	for car: Dictionary in layout.cars:
 		var more := _some(car, ["id"]).merged({"cor": "#" + (car.color as Color).to_html(false)})
 		if car.get("hidden", false):
@@ -52,6 +55,15 @@ func _put(id: String, pos: Vector3, yaw: float, size: float, more: Dictionary) -
 	if absf(size - 1.0) > 0.001:
 		at["escala"] = snappedf(size, 0.001)
 	(placed.get_or_add(id, []) as Array).append(at.merged(more))
+
+
+## O nome por que a missão chama a peça, "<lugar>:<peça>" (layout.anchors): só "portaria" serviria para o hospital e para o
+## ferro-velho.
+func _full_name(it: Dictionary) -> String:
+	for key: String in layout.anchors:
+		if key.ends_with(":%s" % it.id) and layout.anchors[key] is Transform3D and (layout.anchors[key] as Transform3D).origin.is_equal_approx(it.pos):
+			return key
+	return it.id
 
 
 static func _some(it: Dictionary, keep: Array) -> Dictionary:

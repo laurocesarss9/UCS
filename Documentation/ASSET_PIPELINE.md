@@ -136,6 +136,10 @@ Niagara; a Unity, em URP e Shuriken.
   `detalhe_<x>_<z>` só entra perto do jogador. Na Unreal, a grade da World Partition; na Unity, uma cena por célula.
 - **O que se repete não está na célula.** Poste, árvore, banca e carro estacionado vêm da biblioteca, uma malha só para
   todos os lugares. Peça de medida própria vai na malha da célula.
+- **Nome de peça** (`id`) é o que a missão usa, com o lugar na frente: `desmanche:balanca`. Não se repete no mapa.
+- **`inicio`** é onde o jogador começa, e **`cenas`**, as câmeras do teste de desempenho: as mesmas nas três versões.
+- **Placa e letreiro** não vão na malha: `letreiros` diz onde escrever, o tamanho e a cor. Com `campo`, o texto é o que a
+  colocação traz ali (a placa de esquina tem `name_x` e `name_z`).
 - **Posição, escala e tamanho do terreno** estão em `mapa.json`, já nos eixos e na unidade da engine. O giro também: nas
   duas ele cresce para a direita, visto de cima.
 - **`"escondido": true`** é carro da história: só aparece quando a missão pede.
@@ -268,7 +272,8 @@ Blender, fotografada do mesmo ponto que o jogo e igual a ele; as camadas e o rel
 volta; relevo de fora costurado, e recusado quando espelhado, girado ou fora da faixa.
 
 **Ainda não foi aberto na Unreal nem na Unity**: nenhuma das duas roda nesta máquina. Os arquivos seguem a documentação
-de cada uma, e a peça de calibração existe para mostrar logo se algo está diferente do escrito. Arquivos de verdade do
+de cada uma, e a peça de calibração existe para mostrar logo se algo está diferente do escrito. O importador da Unreal
+leu o pacote inteiro num editor simulado (`ucs projeto-ensaiar`), que imita a engine mas não é ela. Arquivos de verdade do
 Substance, do Mixamo, da Fab, do Houdini e da Gaea também não passaram, e o FMOD Studio não foi aberto: o teste usa
 arquivos feitos como os deles.
 
@@ -283,5 +288,6 @@ arquivos feitos como os deles.
 | acrescentar um campo ao índice | `tools/studio/pacote.py` |
 | mudar o que sai do mapa, ou o que é peça e o que é célula | `tools/export/map_source.gd`, `map_layers.gd`, `relief_source.gd` |
 | mudar o terreno de uma engine, a costura ou o `mapa.json` | `tools/studio/mapa.py` |
+| mudar como a Unreal importa ou monta | `engines/unreal/Content/Python/`, e `ucs projeto-ensaiar unreal` |
 
 Mudou qualquer um deles: `ucs recursos-testar`.

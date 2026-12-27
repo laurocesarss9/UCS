@@ -6,6 +6,21 @@ apague.
 | Pasta | O que é |
 |---|---|
 | `godot/` | o laboratório: um teste de uso para cada plugin da Godot avaliado, sempre num projeto separado do jogo |
+| `unreal/` | o projeto de partida da versão de PC: configuração, importador e montador da cidade ([guia](unreal/README.md)) |
+
+## Projeto da Unreal
+
+```bash
+python3 tools/studio/ucs.py projeto unreal D:/UCS_PC
+```
+
+cria o projeto naquela pasta, fora daqui, e leva o pacote de recursos. De novo, atualiza só os scripts e o pacote.
+
+```bash
+python3 tools/studio/ucs.py projeto-ensaiar unreal
+```
+
+roda os scripts com o pacote de verdade num editor simulado (`unreal/ensaio/`). Rode depois de mudar um deles.
 
 ## Laboratório da Godot
 

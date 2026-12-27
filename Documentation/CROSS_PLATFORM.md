@@ -153,10 +153,13 @@ entra até acertar.
 | Missões e diálogos | um leitor do mesmo formato, em C++; cenas em Sequencer a partir das posições dos dados |
 | Regras policiais | C++, uma máquina de estados por sistema, com os nomes de estado da especificação |
 
+**Por onde começar:** `ucs projeto unreal <pasta>` cria o projeto a partir de `engines/unreal/`, com a configuração, o
+importador e o montador da cidade. Falta o que é jogo: jogador, missões, trânsito, polícia.
+
 **Convenções:** `UCS` como prefixo dos módulos; uma pasta por sistema, com o nome do sistema em
 [systems.json](registry/systems.json); valores sempre lidos dos dados.
 
-**A confirmar quando o projeto for criado**, com a peça de calibração e um veículo: a orientação na chegada, a colisão
+**A confirmar na primeira vez que ele abrir**, com a peça de calibração e um veículo: a orientação na chegada, a colisão
 `UCX_` que vem dentro do glTF e o encaixe do terreno com a cidade.
 
 ## 7. A versão para celular: Unity

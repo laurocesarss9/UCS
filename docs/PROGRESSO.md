@@ -171,6 +171,9 @@ da Godot, e nada disto vai no pacote do jogo.
   e FMOD, cada um num projeto separado que `ucs laboratorio` baixa, confere e testa com conteúdo do UCS. O relevo do
   jogo abre no Terrain3D com a altura certa. Numa cópia do jogo, cinco não atrapalham a compilação; o Sky3D a quebra, e
   o Dialogue Manager não pode ser ligado, porque usa um nome nosso.
+- **Projeto de partida da Unreal** ([engines/unreal](../engines/unreal/README.md)): `ucs projeto` cria o projeto e leva o
+  pacote; lá, um script importa e confere cada recurso e outro monta a cidade no lugar, com placas, câmeras e tudo o que
+  a missão chama pelo nome. Ensaiado por inteiro num editor simulado; falta abrir na Unreal de verdade.
 - **Achados no caminho**, corrigidos no jogo: um poste do guarda-corpo do mirante nascia numa posição inválida e não
   aparecia; o painel F3 mostrava 0 MB de memória em toda versão exportada; no celular, o jogo pedia um tipo de ampliação
   de imagem que aquele renderizador não tem.

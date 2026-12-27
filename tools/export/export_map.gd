@@ -38,7 +38,26 @@ func _placements(layout: CityLayout, dir: String) -> bool:
 	for id: String in map.placed:
 		total += (map.placed[id] as Array).size()
 	print("[mapa] %d peças de %d recursos no lugar; medida ou cor própria: %s" % [total, map.placed.size(), map.different])
-	return _save(dir.path_join("colocacoes.json"), {"recursos": map.placed, "proprios": map.different})
+	return _save(dir.path_join("colocacoes.json"), {"recursos": map.placed, "proprios": map.different}.merged(_points(layout)))
+
+
+## Onde o jogo começa e por onde passa a câmera do teste de desempenho (data/performance/cenas.json), já na altura certa:
+## as três engines saem do mesmo lugar e medem o mesmo caminho.
+func _points(layout: CityLayout) -> Dictionary:
+	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Benchmark.PLAN))
+	var shots: Array = []
+	for s: Dictionary in plan.cenas:
+		var from := Util.vec2(s.camera[0])
+		var to := Util.vec2(s.camera[1])
+		var steps := maxi(1, ceili(from.distance_to(to) / 5.0))
+		var way: Array = []
+		for i in steps + 1:
+			var at := from.lerp(to, float(i) / steps)
+			way.append([snappedf(at.x, 0.001), snappedf(layout.surface_height(at.x, at.y) + float(s.altura), 0.001), snappedf(at.y, 0.001)])
+		shots.append({"id": s.id, "nome": s.nome, "hora": s.hora, "clima": s.clima, "segundos": s.segundos, "camera": way, "olhar": s.olhar})
+	var start := layout.player_spawn
+	return {"inicio": {"pos": [start.x, snappedf(start.y, 0.001), start.z], "giro": snappedf(rad_to_deg(layout.player_spawn_yaw), 0.01)},
+		"cenas": {"aquecer_s": plan.aquecer_s, "campo_de_visao": plan.campo_de_visao, "lista": shots}}
 
 
 func _relief(layout: CityLayout, dir: String) -> bool:

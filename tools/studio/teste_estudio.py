@@ -30,6 +30,7 @@ import laboratorio  # noqa: E402
 import mapa  # noqa: E402
 import pacote  # noqa: E402
 import portao  # noqa: E402
+import projetos  # noqa: E402
 import recursos  # noqa: E402
 import registro  # noqa: E402
 
@@ -239,6 +240,78 @@ class Laboratorio(unittest.TestCase):
             self.assertIn(trecho, ditos)
 
 
+class Projetos(unittest.TestCase):
+    """O projeto da outra engine é de quem trabalha nele: criar, atualizar e recusar sem estragar nada."""
+
+    def setUp(self):
+        guardada = tempfile.TemporaryDirectory()
+        self.addCleanup(guardada.cleanup)
+        self.pasta = Path(guardada.name)
+        self.pacote, self.alvo = self.pasta / "pacote", self.pasta / "jogo"
+        self.por("pacote/pacote.json", "{}")
+        self.por("pacote/mapa.json", "{}")
+        self.por("pacote/audio/passo.wav", "som")
+
+    def por(self, caminho, texto):
+        alvo = self.pasta / caminho
+        alvo.parent.mkdir(parents=True, exist_ok=True)
+        alvo.write_text(texto, encoding="utf-8")
+        return alvo
+
+    def levar(self, engine="unreal"):
+        return "\n".join(projetos.levar(engine, self.alvo, self.pacote))
+
+    def test_cria_e_so_leva_o_que_mudou(self):
+        for engine, script in (("unreal", "Content/Python/ucs_pacote.py"),):
+            self.alvo = self.pasta / engine
+            self.assertIn("pacote: 3 arquivo(s) levado(s), 0", self.levar(engine))
+            self.assertTrue(any(self.alvo.glob(projetos.engine(engine)["marca"])))
+            self.assertTrue((self.alvo / script).is_file() and (self.alvo / "Recursos/audio/passo.wav").is_file())
+            self.assertFalse((self.alvo / "ensaio").exists())      # o editor de mentira não vai para o projeto
+            de_novo = self.levar(engine)
+            self.assertIn("pacote: 0 arquivo(s) levado(s), 3", de_novo)
+            self.assertNotIn("criados", de_novo)
+
+    def test_atualizar_nao_toca_no_que_e_da_pessoa(self):
+        self.levar()
+        dela = [self.por("jogo/Config/DefaultEngine.ini", "[minha]"), self.por("jogo/Content/Mapas/L_Teste.umap", "mapa")]
+        nosso, sobra = self.por("jogo/Content/Python/ucs_mapa.py", "velho"), self.por("jogo/Recursos/audio/antigo.wav", "x")
+        self.por("pacote/audio/passo.wav", "som novo")
+        dito = self.levar()
+        self.assertEqual([d.read_text(encoding="utf-8") for d in dela], ["[minha]", "mapa"])
+        self.assertNotEqual(nosso.read_text(encoding="utf-8"), "velho")
+        self.assertEqual((self.alvo / "Recursos/audio/passo.wav").read_text(encoding="utf-8"), "som novo")
+        self.assertTrue(sobra.is_file())
+        for trecho in ("mantidos como estão: Config/DefaultEngine.ini", "refeitos: Content/Python/ucs_mapa.py", "1 arquivo(s) levado(s)", "1 arquivo(s) em Recursos/ não são mais"):
+            self.assertIn(trecho, dito)
+
+    def test_projeto_com_outro_nome_continua_um_so(self):
+        self.por("jogo/MeuJogo.uproject", "{}")
+        self.assertIn("mantidos como estão: UCS.uproject", self.levar())
+        self.assertEqual([p.name for p in self.alvo.glob("*.uproject")], ["MeuJogo.uproject"])
+
+    def test_recusa_antes_de_escrever(self):
+        self.por("jogo/.git/HEAD", "x")      # repositório recém-criado pode
+        self.assertIn("projeto novo", self.levar())
+        fotos = self.por("fotos/ferias.jpg", "x")
+        for alvo, motivo in ((fotos.parent, "tem outras coisas"), (fotos, "é um arquivo"), (base.RAIZ, "fora da pasta do jogo"), (base.RAIZ / "data", "fora da pasta do jogo")):
+            with self.assertRaisesRegex(base.Aviso, motivo):
+                projetos.levar("unreal", alvo, self.pacote)
+        self.assertEqual([p.name for p in fotos.parent.iterdir()], ["ferias.jpg"])
+        with self.assertRaisesRegex(base.Aviso, "falta o pacote da Unreal"):
+            projetos.levar("unreal", self.pasta / "novo", self.pasta / "vazia")
+        self.assertFalse((self.pasta / "novo").exists())
+
+    def test_conferencia(self):
+        self.assertEqual(projetos.conferir(), [])
+        self.assertIn("duas vezes", projetos._defeito("a.ini", "[x]\nr.Lumen=1\n[y]\nr.Lumen=1\n+Lista=1\n+Lista=2\nr.Lumen=0"))
+        self.assertEqual(projetos._defeito("a.ini", "[x]\nr.Lumen=1\n; r.Lumen=0\n[y]\nr.Lumen=1\n+Lista=1\n+Lista=2"), "")
+        self.assertIn("linha 2", projetos._defeito("a.json", '{"a": 1\n"b": 2}'))
+        self.assertIn("linha 1", projetos._defeito("a.py", "def f(:"))
+        with mock.patch.dict(ferramentas.todas()["unreal"], versao="6.0"):
+            self.assertIn("o modelo pede a versão 5.8 e o registro diz 6.0", projetos.conferir()[0][2])
+
+
 class Biblioteca(unittest.TestCase):
     """As fichas, sem Blender nem Godot. A esteira inteira se prova em tools/pipeline/teste_esteira.py."""
 
@@ -370,6 +443,40 @@ class Mapa(unittest.TestCase):
             for engine, frente in (("unity", (math.sin(unity), 0.0, math.cos(unity))), ("unreal", (100.0 * math.cos(unreal), 100.0 * math.sin(unreal), 0.0))):
                 for veio, certo in zip(frente, recursos.na_engine(engine, devia)):
                     self.assertAlmostEqual(veio, certo, places=3, msg=f"{engine}, giro {giro}")
+
+    def test_inicio_e_cameras_saem_nos_eixos_da_engine(self):
+        """O início e as câmeras do teste de desempenho têm de cair no mesmo lugar nas três versões."""
+        cena = {"id": "praca", "nome": "Praça", "camera": [[-245, 5, -200], [0, 0, 0]], "olhar": [[0, 1, 0], [1, 2, 3]]}
+        do_jogo = {"recursos": {"banco": [{"pos": [1, 2, 3], "giro": 90.0, "id": "largo:banco"}]}, "inicio": {"pos": [-245, 0, -200], "giro": 90.0},
+                   "cenas": {"aquecer_s": 7, "campo_de_visao": 72, "lista": [cena]}}
+        with tempfile.TemporaryDirectory() as pasta, mock.patch.object(recursos, "pasta", return_value=Path(pasta)), \
+                mock.patch.object(mapa, "_arquivo", side_effect=lambda nome: Path(pasta) / nome):
+            (Path(pasta) / "colocacoes.json").write_text(json.dumps(do_jogo), encoding="utf-8")
+            for engine, lugar, camera in (("unreal", [20000.0, -24500.0, 0.0], [20000.0, -24500.0, 500.0]), ("unity", [-245.0, 0.0, 200.0], [-245.0, 5.0, 200.0])):
+                (Path(pasta) / "mapa.json").unlink(missing_ok=True)
+                mapa._montar(engine, None, ["colocacoes"])
+                m = json.loads((Path(pasta) / "mapa.json").read_text(encoding="utf-8"))
+                self.assertEqual(m["inicio"], {"pos": lugar, "giro": -90.0})
+                self.assertEqual(m["cenas"]["lista"][0]["camera"][0], camera)
+                self.assertEqual((m["cenas"]["aquecer_s"], m["cenas"]["lista"][0]["nome"]), (7, "Praça"))
+            do_jogo["recursos"]["mesa"] = do_jogo["recursos"]["banco"]
+            (Path(pasta) / "colocacoes.json").write_text(json.dumps(do_jogo), encoding="utf-8")
+            with self.assertRaisesRegex(base.Aviso, "mesmo nome: largo:banco"):
+                mapa._montar("unity", None, ["colocacoes"])
+
+    def test_placa_diz_que_texto_vai_nela(self):
+        """A placa de esquina tem um texto de cada lado: sem o campo, as duas ruas sairiam com o mesmo nome."""
+        lista = [{"texto": "RUA A", "largura": 1, "altura": 0.2, "cor": "ffffff", "pos": [0, 2, 0.1], "giro": 0.0},
+                 {"texto": "PARE", "largura": 1, "altura": 0.2, "cor": "ffffff", "pos": [0, 2, 0], "giro": 90.0}]
+        rua, pare = pacote._letreiros("unreal", lista, {"de": "peca", "name_x": "Rua A", "name_z": "Rua B"})
+        self.assertEqual((rua["campo"], rua["pos"]), ("name_x", [10.0, 0.0, 200.0]))
+        self.assertNotIn("campo", pare)
+        self.assertEqual(rua["olha"], [1.0, 0.0, 0.0])      # a frente do jogo é a frente da Unreal
+
+    def test_cor_de_cada_chao(self):
+        self.assertEqual([n for n, _ in mapa._cores()], [*mapa.CAMADAS, "cidade"])
+        for _, cor in mapa._cores():
+            self.assertRegex(cor, "^#[0-9A-F]{6}$")
 
     def test_imagem_de_16_bits(self):
         with tempfile.TemporaryDirectory() as pasta:

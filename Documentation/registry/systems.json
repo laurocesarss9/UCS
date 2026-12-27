@@ -1035,9 +1035,11 @@
 			"estado": "planejado",
 			"responsavel": "ucs-architect",
 			"resumo": "A versão de PC, em repositório próprio, com o mesmo conteúdo.",
-			"documentos": ["Documentation/CROSS_PLATFORM.md#6-a-versão-para-pc-unreal-engine"],
+			"dados": ["engines/unreal/**"],
+			"conferir": "ucs projeto-ensaiar unreal.",
+			"documentos": ["Documentation/CROSS_PLATFORM.md#6-a-versão-para-pc-unreal-engine", "engines/unreal/README.md"],
 			"depende": ["entrega.conteudo"],
-			"falta": "Tudo: o projeto ainda não foi criado."
+			"falta": "O projeto de partida existe, com importador e montador da cidade, e nunca foi aberto no editor. Falta o jogo inteiro."
 		},
 		{
 			"id": "entrega.unity",

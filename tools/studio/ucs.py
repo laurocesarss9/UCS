@@ -30,6 +30,9 @@ Recursos (library/ é o catálogo; os arquivos de cada engine saem em build/recu
                 [--blend=X,Z]     um .blend da cidade em volta do ponto, com tudo no lugar (--raio 90)
   recursos-fmod                   os sons em WAV e a tabela dos eventos que se criam no FMOD Studio
   recursos-testar                 a esteira inteira com arquivos de exemplo, os que servem e os que têm de ser recusados
+Unreal e Unity (o modelo de cada projeto mora em engines/)
+  projeto <unreal> <pasta>        cria o projeto e leva o pacote para ele; de novo, atualiza só os scripts e o pacote
+  projeto-ensaiar [engine]        os scripts do modelo com o pacote de verdade, sem precisar do editor
 Autorizar (Diretor ou conversa principal)
   autorizar <agente> <arquivo> --motivo "..." [--horas 8]        revogar [agente] [arquivo]
 Godot (no máximo três jogos ao mesmo tempo; registros e fotos em build/estudio/)
@@ -61,6 +64,7 @@ import conteudo  # noqa: E402
 import ferramentas  # noqa: E402
 import laboratorio  # noqa: E402
 import portao  # noqa: E402
+import projetos  # noqa: E402
 import recursos  # noqa: E402
 import registro  # noqa: E402
 
@@ -503,6 +507,23 @@ def testar_esteira(_):
     return subprocess.run([sys.executable, str(base.RAIZ / "tools/pipeline/teste_esteira.py")], cwd=base.RAIZ).returncode
 
 
+# --- Unreal e Unity ---
+def levar_projeto(o):
+    linhas = projetos.levar(o.engine, o.pasta)
+    print("\n".join(linhas))
+    print(f"Agora abra {projetos.engine(o.engine)['abrir']}. O passo a passo é o README.md de lá.")
+    return 0
+
+
+def ensaiar_projeto(o):
+    falhas = 0
+    for nome in [o.engine] if o.engine else projetos.ENGINES:
+        base.titulo(f"{ferramentas.ENGINES[nome]}: os scripts do modelo, sem o editor")
+        sys.stdout.flush()
+        falhas += projetos.ensaiar(nome) != 0
+    return 1 if falhas else 0
+
+
 # --- Autorizar ---
 def autorizar(o):
     if o.agente not in areas.atuais().agentes:
@@ -629,6 +650,8 @@ def main(argumentos=None):
          blend={"default": ""}, raio={"type": float, "default": 90.0})
     novo("recursos-fmod", exportar_fmod)
     novo("recursos-testar", testar_esteira)
+    novo("projeto", levar_projeto, ("engine", {}), ("pasta", {}))
+    novo("projeto-ensaiar", ensaiar_projeto, ("engine", {"nargs": "?", "default": ""}))
     novo("autorizar", autorizar, ("agente", {}), ("arquivo", {}), motivo={"required": True}, horas={"type": float, "default": areas.PRAZO},
          por={"default": ""})
     novo("revogar", revogar, ("agente", {"nargs": "?"}), ("arquivo", {"nargs": "?"}))

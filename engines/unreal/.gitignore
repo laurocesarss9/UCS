@@ -1,0 +1,13 @@
+# O que a Unreal refaz sozinha
+/Binaries/
+/Build/
+/DerivedDataCache/
+/Intermediate/
+/Saved/
+/.vs/
+/.idea/
+*.sln
+*.VC.db
+__pycache__/
+# O pacote da base se refaz com `ucs projeto unreal <esta pasta>`
+/Recursos/

@@ -97,6 +97,12 @@ def _para_desenhar(inteiros, cobertura):
         _arquivo(f"{nome}.png.aux.xml").write_text(f"<PAMDataset><SRS>EPSG:3857</SRS>{medida if nome == 'relevo' else ''}</PAMDataset>\n", encoding="ascii")
 
 
+def _cores():
+    """A cor média de cada camada do chão, na ordem dos canais, para a engine ter um material de partida."""
+    cores = recursos.perfis()["relevo"]["cores"]
+    return [(nome, cores[nome]) for nome in (*CAMADAS, "cidade")]
+
+
 # --- Unreal ---
 def _para_unreal(inteiros, cobertura, pasta):
     """Uma imagem de lado que o Landscape aceita, virada para os eixos da Unreal: coluna = X (norte), linha = Y (leste)."""
@@ -117,7 +123,7 @@ def _para_unreal(inteiros, cobertura, pasta):
     return {"arquivo": f"{MAPA}/relevo.png", "lado": lado, "quads_por_secao": QUADS, "secoes_por_componente": SECOES,
             "componentes": (lado - 1) // (QUADS * SECOES), "escala": [100.0 * passo, 100.0 * passo, round(alcance * 100.0 * 128.0 / 65535.0, 6)],
             "local": [canto[0], canto[1], round((menor + 32768.0 / 65535.0 * alcance) * 100.0, 3)],
-            "camadas": [{"nome": nome, "arquivo": f"{MAPA}/camada_{nome}.png"} for nome in canais]}
+            "camadas": [{"nome": nome, "arquivo": f"{MAPA}/camada_{nome}.png", "cor": cor} for nome, cor in _cores()]}
 
 
 # --- Unity ---
@@ -139,7 +145,8 @@ def _para_unity(inteiros, cobertura, pasta):
             gravar_png(pasta / f"cobertura_{i}_{j}.png", lado - 1, [cobertura[a:a + (lado - 1) * 4] for a in de_cima], canais=4)
             canto = recursos.na_engine("unity", (d["origem"][0] + oeste * passo, menor, d["origem"][1] + sul * passo))
             ladrilhos.append({"coluna": i, "linha": j, "arquivo": f"{MAPA}/relevo_{i}_{j}.raw", "cobertura": f"{MAPA}/cobertura_{i}_{j}.png", "local": canto})
-    return {"lado": lado, "tamanho": [(lado - 1) * passo, maior - menor, (lado - 1) * passo], "camadas": [*CAMADAS, "cidade"], "ladrilhos": ladrilhos}
+    return {"lado": lado, "tamanho": [(lado - 1) * passo, maior - menor, (lado - 1) * passo],
+            "camadas": [{"nome": nome, "cor": cor} for nome, cor in _cores()], "ladrilhos": ladrilhos}
 
 
 # --- Conferir ---
@@ -259,6 +266,12 @@ def no_lugar(engine, peca):
     return {**peca, "pos": [round(c, 3) for c in recursos.na_engine(engine, peca["pos"])], "giro": round(-peca["giro"], 2) + 0.0}
 
 
+def nomes_repetidos(colocacoes):
+    """Missão e investigação acham a peça pelo nome: duas iguais, e uma delas nunca é achada."""
+    nomes = [p["id"] for lista in colocacoes.values() for p in lista if "id" in p]
+    return sorted({n for n in nomes if nomes.count(n) > 1})
+
+
 def _montar(engine, terreno, partes):
     """Escreve build/recursos/<engine>/mapa.json. O que não foi pedido desta vez continua como estava."""
     arquivo = recursos.pasta(engine) / "mapa.json"
@@ -269,8 +282,13 @@ def _montar(engine, terreno, partes):
         m["relevo"] = terreno
         m["agua"] = dados()["agua"] * pacote.METRO.get(engine, 1.0)
     if "colocacoes" in partes:
-        lista = json.loads(_arquivo("colocacoes.json").read_text(encoding="utf-8"))["recursos"]
-        m["colocacoes"] = {i: [no_lugar(engine, p) for p in lista[i]] for i in sorted(lista)}
+        d = json.loads(_arquivo("colocacoes.json").read_text(encoding="utf-8"))
+        if nomes_repetidos(d["recursos"]):
+            raise base.Aviso("duas peças do mapa com o mesmo nome: " + ", ".join(nomes_repetidos(d["recursos"])))
+        m["colocacoes"] = {i: [no_lugar(engine, p) for p in d["recursos"][i]] for i in sorted(d["recursos"])}
+        m["inicio"] = no_lugar(engine, d["inicio"])
+        m["cenas"] = {**d["cenas"], "lista": [{**c, **{k: [[round(v, 3) for v in recursos.na_engine(engine, p)] for p in c[k]] for k in ("camera", "olhar")}}
+                                              for c in d["cenas"]["lista"]]}
     if "celulas" in partes:
         m["celulas"] = [{"id": i, "camada": i.split("_")[0], "longe": r["longe"], "pos": recursos.na_engine(engine, r["centro"])}
                         for i, r in recursos.manifesto(MAPA).items()]

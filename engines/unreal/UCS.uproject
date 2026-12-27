@@ -1,0 +1,16 @@
+{
+	"FileVersion": 3,
+	"EngineAssociation": "5.8",
+	"Category": "",
+	"Description": "UCS: Rio Underworld, versão de PC. Projeto de partida, feito da base do jogo.",
+	"TargetPlatforms": ["Windows"],
+	"Plugins": [
+		{"Name": "PythonScriptPlugin", "Enabled": true},
+		{"Name": "EditorScriptingUtilities", "Enabled": true},
+		{"Name": "Interchange", "Enabled": true},
+		{"Name": "InterchangeEditor", "Enabled": true},
+		{"Name": "PCG", "Enabled": true},
+		{"Name": "WorldPartitionHLODUtilities", "Enabled": true},
+		{"Name": "ChaosVehiclesPlugin", "Enabled": true}
+	]
+}

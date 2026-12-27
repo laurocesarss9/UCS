@@ -17,8 +17,14 @@ from pathlib import Path
 import bpy
 from mathutils import Vector
 
-CORES_DO_CHAO = {"areia": (0.62, 0.52, 0.36), "mata": (0.09, 0.16, 0.05), "comunidade": (0.34, 0.24, 0.16), "rocha": (0.27, 0.26, 0.24)}
-CIDADE = (0.24, 0.23, 0.22)
+
+def linear(cor):
+    """`#RRGGBB`, em sRGB, nos números lineares do Blender."""
+    c = [int(cor[i:i + 2], 16) / 255.0 for i in (1, 3, 5)]
+    return tuple(v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in c)
+
+
+*CORES_DO_CHAO, CIDADE = [linear(c) for c in json.loads((Path(__file__).parent / "perfis.json").read_text(encoding="utf-8"))["relevo"]["cores"].values()]
 AGUA = (0.03, 0.10, 0.14)
 PINTURA = "veiculo_pintura"
 
@@ -137,7 +143,7 @@ def relevo(r, destino):
             pontos.append((x0 + i * passo, -(z0 + j * passo), altura[a]))
             pesos = [c / 255.0 for c in cobre[a * 4:a * 4 + 4]]
             resto = max(0.0, 1.0 - sum(pesos))
-            cores.extend([sum(p * c[k] for p, c in zip(pesos, CORES_DO_CHAO.values())) + resto * CIDADE[k] for k in range(3)] + [1.0])
+            cores.extend([sum(p * c[k] for p, c in zip(pesos, CORES_DO_CHAO)) + resto * CIDADE[k] for k in range(3)] + [1.0])
     faces = [(a, a + quantos, a + quantos + 1, a + 1) for j in range(j1 - j0) for a in range(j * quantos, j * quantos + quantos - 1)]
     malha = bpy.data.meshes.new("relevo")
     malha.from_pydata(pontos, [], faces)

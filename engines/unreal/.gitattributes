@@ -1,0 +1,5 @@
+# Arquivo da Unreal é binário e grande: vai para o Git LFS. Rode `git lfs install` antes do primeiro commit.
+*.uasset filter=lfs diff=lfs merge=lfs -text
+*.umap filter=lfs diff=lfs merge=lfs -text
+*.ini text
+*.py text
