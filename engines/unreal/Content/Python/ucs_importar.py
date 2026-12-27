@@ -539,6 +539,9 @@ def chao(livro, fora=None):
         mistura = Importador._no(m, unreal.MaterialExpressionLandscapeLayerBlend, layers=camadas)
         Importador._sai(mistura, "", P.MP_BASE_COLOR)
         Importador._sai(Importador._no(m, unreal.MaterialExpressionConstant, r=0.9), "", P.MP_ROUGHNESS)
+        # sem esta máscara, a ferramenta Visibility não abre buraco no terreno, e a boca do túnel fica tampada
+        m.set_editor_property("blend_mode", unreal.BlendMode.BLEND_MASKED)
+        Importador._sai(Importador._no(m, unreal.MaterialExpressionLandscapeVisibilityMask), "", P.MP_OPACITY_MASK)
     return Importador(livro, fora)._pai(f"{RAIZ}/materiais", "M_UCS_Chao", montar)
 
 

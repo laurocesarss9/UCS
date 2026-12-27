@@ -178,18 +178,20 @@ class Montagem:
         return i
 
     def peca(self, ident, c):
-        """Peça com nome próprio: o ID dela vai no nome do ator e numa marca, para missão, rotina e investigação."""
-        malha = self._malha(ident)
+        """Peça com nome próprio: o ID dela vai no nome do ator e numa marca, para missão, rotina e investigação. A que se vê de
+        longe não descarrega com a célula."""
+        malha, nome, longe = self._malha(ident), c.get("id", ident), bool(self.livro.recursos[ident].get("sempre_carregado"))
         if malha is None:
-            self.fora.erro(ident, f"`{c['id']}` está no mapa e não foi importado: py ucs_importar.py {ident}")
+            self.fora.erro(ident, f"`{nome}` está no mapa e não foi importado: py ucs_importar.py {ident}")
             return
-        a = self._ator(malha, c["id"], c["pos"], c["giro"], c.get("escala", 1.0), "Lugares", (MARCA, f"ucs:{c['id']}"))
+        marcas = (MARCA, f"ucs:{nome}") if "id" in c else (MARCA,)
+        a = self._ator(malha, nome, c["pos"], c["giro"], c.get("escala", 1.0), "Lugares" if "id" in c else "Longe", marcas, longe)
         if c.get("cor"):
             for lugar, material in enumerate(self._pintados(malha, c["cor"])):
                 a.static_mesh_component.set_material(lugar, material)
         vidro = self._malha(ident, pacote.VIDRO)
         if vidro is not None:
-            v = self._ator(vidro, f"{c['id']}_vidro", c["pos"], c["giro"], c.get("escala", 1.0), "Lugares")
+            v = self._ator(vidro, f"{nome}_vidro", c["pos"], c["giro"], c.get("escala", 1.0), "Lugares", longe=longe)
             junto = unreal.AttachmentRule.KEEP_WORLD
             v.attach_to_actor(a, "", junto, junto, junto, False)
         self.contas["atores"] += 1
@@ -260,7 +262,9 @@ def relevo(livro):
               f"  Number of Components     {r['componentes']} x {r['componentes']}   (resolução {r['lado']} x {r['lado']})",
               f"  Material         {RAIZ}/materiais/M_UCS_Chao",
               "  Camadas          " + "   ".join(f"{c['nome']} = {livro.pasta / c['arquivo']}" for c in r["camadas"]),
-              f"  Mar              plano na altura Z {livro.mapa['agua']:g}"]
+              f"  Mar              plano na altura Z {livro.mapa['agua']:g}",
+              "Depois, em Sculpt > Visibility, abra a boca do túnel, senão ninguém entra nele:"]
+    linhas += [f"  Boca {n}           X {de[0]:g} a {ate[0]:g}   Y {de[1]:g} a {ate[1]:g}" for n, (de, ate) in enumerate(r["bocas"], 1)]
     for l in linhas:
         unreal.log(f"[ucs] {l}")
     return linhas

@@ -76,8 +76,10 @@ A Unreal não cria Landscape por script. É uma vez só, à mão:
 3. Modo **Landscape > Manage > New**, *Import from File*: o arquivo, a posição, a escala, o tamanho da seção e o número
    de componentes são os que o script escreveu.
 4. Em *Layers*, crie uma camada *Weight-Blended* para cada nome e aponte a imagem dela.
+5. Em **Sculpt > Visibility**, pinte os quadrados que o script lista como `Boca`: é por ali que a via entra no morro. O
+   resto do paredão já vem na malha da célula. Sem isso, o Túnel da Pedra fica tampado nas duas pontas.
 
-Se o terreno encaixou, a rua não afunda nem flutua. Confira na orla e no alto do morro.
+Se o terreno encaixou, a rua não afunda nem flutua. Confira na orla, no alto do morro e atravessando o túnel.
 
 ## 5. A cidade
 
@@ -87,9 +89,10 @@ py ucs_mapa.py --perto=-252,-205 --raio=150
 
 monta um pedaço em volta de um ponto (x e z em metros, como na base). Sem os números, monta tudo.
 
-- O mapa nasce com **World Partition**. A camada `base` (rua, morro, prédio de longe) fica sempre carregada; o `detalhe`
-  entra perto do jogador. Em **World Settings > World Partition Setup > Runtime Settings**, use *Cell Size* 12800 (128
-  m, a célula da base) e comece com *Loading Range* 25600.
+- O mapa nasce com **World Partition**. A camada `base` (rua, morro, prédio de longe) e as peças do tamanho de um prédio
+  (guindaste, navio, armazém) ficam sempre carregadas; o `detalhe` entra perto do jogador. Em **World Settings > World
+  Partition Setup > Runtime Settings**, use *Cell Size* 12800 (128 m, a célula da base) e comece com *Loading Range*
+  25600.
 - O que se repete vira instância; o que tem nome vira ator, com a marca `ucs:<nome>`: é por ela que a missão acha a
   balança (`ucs:desmanche:balanca`) ou a viatura.
 - Montar de novo refaz só os atores com a marca `ucs_mapa`. O que você pôs, a luz e o terreno ficam.

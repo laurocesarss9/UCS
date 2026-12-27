@@ -615,9 +615,9 @@ class StaticMeshEditorSubsystem:
 
 
 # --- materiais ---
-MaterialProperty = _enum("MaterialProperty", "MP_BASE_COLOR MP_ROUGHNESS MP_METALLIC MP_AMBIENT_OCCLUSION MP_EMISSIVE_COLOR MP_NORMAL MP_OPACITY")
+MaterialProperty = _enum("MaterialProperty", "MP_BASE_COLOR MP_ROUGHNESS MP_METALLIC MP_AMBIENT_OCCLUSION MP_EMISSIVE_COLOR MP_NORMAL MP_OPACITY MP_OPACITY_MASK")
 MaterialSamplerType = _enum("MaterialSamplerType", "SAMPLERTYPE_COLOR SAMPLERTYPE_LINEAR_COLOR SAMPLERTYPE_NORMAL")
-BlendMode = _enum("BlendMode", "BLEND_OPAQUE BLEND_TRANSLUCENT")
+BlendMode = _enum("BlendMode", "BLEND_OPAQUE BLEND_MASKED BLEND_TRANSLUCENT")
 TranslucencyLightingMode = _enum("TranslucencyLightingMode", "TLM_VOLUMETRIC_NON_DIRECTIONAL TLM_SURFACE_PER_PIXEL_LIGHTING")
 LandscapeLayerBlendType = _enum("LandscapeLayerBlendType", "LB_WEIGHT_BLEND LB_ALPHA_BLEND")
 
@@ -704,6 +704,10 @@ class LayerBlendInput(StructBase):
 
 class MaterialExpressionLandscapeLayerBlend(MaterialExpression):
     EDITOR = {"layers": []}
+
+
+class MaterialExpressionLandscapeVisibilityMask(MaterialExpression):
+    pass
 
 
 class MaterialEditingLibrary:

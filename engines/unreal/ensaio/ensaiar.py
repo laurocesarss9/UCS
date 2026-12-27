@@ -183,19 +183,22 @@ class Ensaio:
         mapa = self.livro.mapa
         todas = [(i, c) for i, lista in mapa["colocacoes"].items() for c in lista]
         com_nome = [c for _, c in todas if "id" in c and not c.get("escondido")]
+        de_longe = [c for i, c in todas if self.ficha[i].get("sempre_carregado") and not c.get("escondido")]
         mundo = unreal.UnrealEditorSubsystem.aberto
-        print(f"cidade: {m.contas['celulas']} células, {m.contas['instancias']} repetidos em {len(mundo._instancias)} tipos, {m.contas['atores']} com nome, "
+        print(f"cidade: {m.contas['celulas']} células, {m.contas['instancias']} repetidos em {len(mundo._instancias)} tipos, {m.contas['atores']} com nome ou de longe, "
               f"{m.contas['textos']} letreiros")
         self.confere(not fora.erros, f"a montagem reclamou: {fora.erros[:3]}")
         self.confere(mundo._particionado, "o mapa não nasceu com World Partition")
         self.confere(m.contas["celulas"] == len(mapa["celulas"]), "falta célula")
-        self.confere(m.contas["atores"] == len(com_nome), "falta lugar com nome")
-        self.confere(m.contas["instancias"] == len([1 for _, c in todas if "id" not in c and not c.get("escondido")]), "falta peça repetida")
+        self.confere(m.contas["atores"] == len(com_nome) + len([c for c in de_longe if "id" not in c]), "falta lugar com nome, ou peça que se vê de longe")
+        self.confere(m.contas["atores"] + m.contas["instancias"] == len([1 for _, c in todas if not c.get("escondido")]), "falta peça repetida")
         corpos = {k: v for k, v in mundo._instancias.items() if pacote.VIDRO not in k}
         self.confere(sum(map(len, corpos.values())) == m.contas["instancias"], "instância que não corresponde a peça nenhuma")
         self.confere(all(any(f"ucs:{c['id']}" in a.tags for a in mundo._atores) for c in com_nome), "lugar com nome sem a marca dele")
         base = [a for a in mundo._atores if a._pasta == "UCS/Celulas/base"]
         self.confere(base and not any(a.get_editor_property("is_spatially_loaded") for a in base), "a camada de longe sumiria ao se afastar")
+        firmes = {tuple(round(v) for v in (a._lugar.x, a._lugar.y, a._lugar.z)) for a in mundo._atores if not a.get_editor_property("is_spatially_loaded")}
+        self.confere(de_longe and all(tuple(round(v) for v in c["pos"]) in firmes for c in de_longe), "guindaste ou navio sumiria ao se afastar")
         self.pinturas(mundo, todas)
         self.lugares(mundo, todas)
         self.placas(mundo)
@@ -221,7 +224,8 @@ class Ensaio:
         def de(v):
             return v.x, v.y, v.z
 
-        esperadas = Counter((i, marca(c["pos"], c["giro"], c.get("escala", 1.0))) for i, c in todas if "id" not in c and not c.get("escondido"))
+        esperadas = Counter((i, marca(c["pos"], c["giro"], c.get("escala", 1.0))) for i, c in todas
+                            if "id" not in c and not self.ficha[i].get("sempre_carregado") and not c.get("escondido"))
         achadas = Counter()
         for tipo, lista in mundo._instancias.items():
             t = unreal.disco[f"{pacote.RAIZ}/Mapas/Tipos/{tipo}"]
@@ -296,7 +300,10 @@ class Ensaio:
         linhas = ucs_mapa.principal(["relevo", onde])
         r = self.livro.mapa["relevo"]
         self.confere(any(f"{r['componentes']} x {r['componentes']}" in l for l in linhas), "os números do Landscape não saíram")
-        self.confere(f"{pacote.RAIZ}/materiais/M_UCS_Chao" in unreal.disco, "o material do chão não nasceu")
+        chao = unreal.disco.get(f"{pacote.RAIZ}/materiais/M_UCS_Chao")
+        self.confere(chao is not None, "o material do chão não nasceu")
+        self.confere(chao and chao.blend_mode == unreal.BlendMode.BLEND_MASKED and "MP_OPACITY_MASK" in chao._saidas, "o chão não tem como abrir a boca do túnel")
+        self.confere(len(r["bocas"]) == 2 and all(any(f"X {de[0]:g} a {ate[0]:g}" in l for l in linhas) for de, ate in r["bocas"]), "faltou dizer onde o túnel abre")
         self.confere(ucs_mapa.principal(["--perto=longe", onde]) is None and "--perto=x,z" in unreal.registro[-1][1], "ponto mal escrito passou sem aviso")
 
     @staticmethod

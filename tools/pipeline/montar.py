@@ -144,7 +144,10 @@ def relevo(r, destino):
             pesos = [c / 255.0 for c in cobre[a * 4:a * 4 + 4]]
             resto = max(0.0, 1.0 - sum(pesos))
             cores.extend([sum(p * c[k] for p, c in zip(pesos, CORES_DO_CHAO)) + resto * CIDADE[k] for k in range(3)] + [1.0])
-    faces = [(a, a + quantos, a + quantos + 1, a + 1) for j in range(j1 - j0) for a in range(j * quantos, j * quantos + quantos - 1)]
+    def aberto(a):                          # a boca do túnel: o meio do quadrado cai dentro dela
+        x, y = pontos[a][0] + passo / 2, pontos[a][1] - passo / 2
+        return any(b["min"][0] < x < b["max"][0] and b["min"][1] < -y < b["max"][1] for b in r["bocas"])
+    faces = [(a, a + quantos, a + quantos + 1, a + 1) for j in range(j1 - j0) for a in range(j * quantos, j * quantos + quantos - 1) if not aberto(a)]
     malha = bpy.data.meshes.new("relevo")
     malha.from_pydata(pontos, [], faces)
     malha.shade_smooth()

@@ -190,15 +190,18 @@ def falta_importar():
     if not cache.is_file():
         return "ainda não foi importado aqui"
     conhecidas = cache.read_text(encoding="utf-8")
+    fechadas = tuple(c[:-len(".gdignore")] for c in base.arquivos() if c.endswith("/.gdignore"))      # o Godot não entra nelas
     for c in base.arquivos():
-        if c.endswith((".gd", ".gdshader")) and not c.startswith("Documentation/"):
+        if c.startswith(fechadas):
+            continue
+        if c.endswith((".gd", ".gdshader")):
             if not (base.RAIZ / (c + ".uid")).is_file():
                 return f"{c} é novo"
             if c.endswith(".gd"):
                 achado = re.search(r"^class_name (\w+)", base.ler(c), re.M)
                 if achado and f'"path": "res://{c}"' not in conhecidas:
                     return f"a classe {achado.group(1)} é nova ou mudou de lugar"
-        elif c.endswith(IMPORTADOS) and not c.startswith(("docs/", "Documentation/", "tools/")):
+        elif c.endswith(IMPORTADOS) and not c.startswith("tools/"):
             importado = base.RAIZ / (c + ".import")
             if not importado.is_file() or (base.RAIZ / c).stat().st_mtime > cache.stat().st_mtime:
                 return f"{c} é novo ou mudou"

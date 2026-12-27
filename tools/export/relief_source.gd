@@ -91,6 +91,17 @@ static func _hold(rows: Array[Row], at: Vector2, radius: float) -> void:
 			rows[j].fixed[i] = 255
 
 
+## Onde um túnel entra no morro, a grade sobe da pista ao alto num passo só, e esse degrau fecharia a boca. São os
+## quadrados que cada engine tem de deixar abertos; o que fica por cima da boca sai na malha da célula (MapSource).
+static func mouths(layout: CityLayout) -> Array:
+	var out: Array = []
+	for c in layout.terrain.cuts():
+		if not (c.mouth as Array).is_empty():
+			var inside := float(c.z) + int(c.face) * STEP
+			out.append({"min": [c.mouth[0], minf(c.z, inside)], "max": [c.mouth[1], maxf(c.z, inside)]})
+	return out
+
+
 ## Pontos fora da grade, com a altura exata, para conferir o que cada engine recebe.
 static func control(layout: CityLayout) -> Array:
 	var out: Array = []

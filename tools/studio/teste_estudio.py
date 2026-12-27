@@ -447,7 +447,7 @@ class Mapa(unittest.TestCase):
     def test_inicio_e_cameras_saem_nos_eixos_da_engine(self):
         """O início e as câmeras do teste de desempenho têm de cair no mesmo lugar nas três versões."""
         cena = {"id": "praca", "nome": "Praça", "camera": [[-245, 5, -200], [0, 0, 0]], "olhar": [[0, 1, 0], [1, 2, 3]]}
-        do_jogo = {"recursos": {"banco": [{"pos": [1, 2, 3], "giro": 90.0, "id": "largo:banco"}]}, "inicio": {"pos": [-245, 0, -200], "giro": 90.0},
+        do_jogo = {"recursos": {"banco": [{"pos": [1, 2, 3], "giro": 90.0, "id": "largo:banco"}]}, "inicio": {"pos": [-245, 0, -200], "giro": 90.0}, "perfis": [],
                    "cenas": {"aquecer_s": 7, "campo_de_visao": 72, "lista": [cena]}}
         with tempfile.TemporaryDirectory() as pasta, mock.patch.object(recursos, "pasta", return_value=Path(pasta)), \
                 mock.patch.object(mapa, "_arquivo", side_effect=lambda nome: Path(pasta) / nome):
@@ -527,6 +527,20 @@ class Mapa(unittest.TestCase):
         self.assertEqual(ler({"type": "Point", "coordinates": graus}), [{"pos": [-245.0, -200.0]}])
         with self.assertRaisesRegex(base.Aviso, "longe do mapa"):
             ler({"type": "Point", "coordinates": [-43.2, -22.9]})      # o Rio de verdade não é este mapa
+
+
+class Importar(unittest.TestCase):
+    def test_so_o_que_o_godot_enxerga_pede_importacao(self):
+        """Pasta com .gdignore não é do jogo: os scripts dela nunca ganham .uid, e pediriam importação para sempre."""
+        with tempfile.TemporaryDirectory() as pasta, mock.patch.object(base, "RAIZ", Path(pasta)):
+            for nome in (".godot/global_script_class_cache.cfg", "engines/.gdignore", "engines/godot/teste.gd", "engines/fora.png"):
+                (Path(pasta) / nome).parent.mkdir(parents=True, exist_ok=True)
+                (Path(pasta) / nome).touch()
+            with mock.patch.object(base, "arquivos", return_value=("engines/.gdignore", "engines/fora.png", "engines/godot/teste.gd")):
+                self.assertEqual(godot.falta_importar(), "")
+            (Path(pasta) / "novo.gd").touch()
+            with mock.patch.object(base, "arquivos", return_value=("engines/.gdignore", "engines/godot/teste.gd", "novo.gd")):
+                self.assertEqual(godot.falta_importar(), "novo.gd é novo")
 
 
 class Jogo(unittest.TestCase):

@@ -430,7 +430,8 @@ def _na_base(f, t, feito):
              "triangulos": {str(n): sum(p["triangulos"] for p in visiveis if _nivel(p["nome"]) == n) for n in niveis},
              "colisao": len(d["pecas"]) - len(visiveis), "min": d["min"], "max": d["max"], "arquivo": f"{f['categoria']}/{f['id']}.glb"}
     if t["preparo"] == "movimento_de_fora":
-        linha.update(segundos=round(feito["quadros"] / 30, 3), quadros=feito["quadros"], velocidade=f["receita"].get("velocidade", 0.0))
+        linha.update(segundos=round(feito["quadros"] / 30, 3), quadros=feito["quadros"], velocidade=f["receita"].get("velocidade", 0.0),
+                     ciclo=bool(f["receita"].get("ciclo", False)))
     texturas = Path(t["texturas"]) if t.get("texturas") else None
     for m in d["materiais"]:
         junto = {tipo: f"{m['nome']}_{tipo}.png" for tipo in pacote.TIPOS_DE_MAPA if texturas and (texturas / f"{m['nome']}_{tipo}.png").is_file()}

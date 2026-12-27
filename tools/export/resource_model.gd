@@ -147,9 +147,9 @@ func add_hull(points: PackedVector3Array) -> void:
 ## Formas de colisão do cenário, como o CellBatcher as descreve.
 func add_shapes(shapes: Array) -> void:
 	for d: Array in shapes:
-		if d[0] == "faces":
+		if d[0] in ["faces", "malha"]:
 			var s := _collision_piece("_malha")
-			var f: PackedVector3Array = d[1]
+			var f := triangles_of(d)
 			for t in range(0, f.size(), 3):
 				_push_flat(s, f[t], f[t + 1], f[t + 2])
 		else:
@@ -170,10 +170,17 @@ static func _corners(d: Array) -> PackedVector3Array:
 	return out
 
 
-## Uma forma de colisão em triângulos soltos.
+## Uma forma de colisão em triângulos soltos. As faces avulsas saem com os dois lados: no Godot uma parede segura pela
+## frente e por trás, e a física da Unity (PhysX) só enxerga o triângulo pela frente. "malha" é o que já passou por aqui.
 static func triangles_of(d: Array) -> PackedVector3Array:
-	if d[0] == "faces":
+	if d[0] == "malha":
 		return d[1]
+	if d[0] == "faces":
+		var f: PackedVector3Array = d[1]
+		var both := f.duplicate()
+		for t in range(0, f.size(), 3):
+			both.append_array([f[t], f[t + 2], f[t + 1]])
+		return both
 	var points := _corners(d)
 	var out := PackedVector3Array()
 	for t in hull_triangles(points):

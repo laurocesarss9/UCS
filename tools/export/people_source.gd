@@ -43,7 +43,8 @@ static func build(card: Dictionary, category: String, parent: Node) -> ResourceM
 	if String(recipe.de) == "movimento":
 		_body(out, _mannequin(), 0)
 		out.clip = _sample(recipe, parent)
-		out.extra = {"segundos": snappedf(out.clip.seconds, 0.001), "quadros": out.clip.frames, "velocidade": snappedf(out.clip.speed, 0.001)}
+		out.extra = {"segundos": snappedf(out.clip.seconds, 0.001), "quadros": out.clip.frames, "velocidade": snappedf(out.clip.speed, 0.001),
+			"ciclo": recipe.get("arms", "") != "reload"}       # recarregar acontece uma vez; o resto emenda e repete
 		return out
 	var look := _look(card.id, recipe)
 	_body(out, look, 0)

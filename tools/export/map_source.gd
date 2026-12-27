@@ -14,6 +14,7 @@ const TEXTS := ["name", "name_x", "name_z", "label", "title", "text", "number", 
 const IGNORED := ["type", "pos", "yaw", "scale", "seed", "sit", "head", "head2", "raised", "group", "junction", "stop", "lines", "line", "level", "lift"]
 ## Diferença de medida que ninguém nota (m): os braços de semáforo de 3,8 e 3,9 são o mesmo.
 const CLOSE := {"arm": 0.11}
+const ROCK := Color("#8E8C86")          # a `rocha` de tools/pipeline/perfis.json, com que as engines pintam o relevo
 
 var layout: CityLayout
 var placed: Dictionary = {}             # recurso → [{pos, giro, escala, cor, id, escondido, textos}]
@@ -114,7 +115,11 @@ func each_cell(palette: ResourcePalette, wanted: Dictionary, done: Callable) -> 
 	CoastBuilder.build(layout, whole)
 	LandmarkBuilder.build(layout, whole, loose)
 	YardBuilder.build(layout, whole)
+	var everything := layout.pieces
+	layout.pieces = _left(everything)   # a peça que virou posição já traz a silhueta dela
 	PlanBuilder.build(layout, whole)
+	layout.pieces = everything
+	_close_over_mouths(whole)
 	loose.free()                        # morros do horizonte: cada engine faz os seus (ver ASSET_PIPELINE.md)
 	layout.signs.append_array(whole.signs)
 	var near := DetailIndex.build(layout)
@@ -141,6 +146,14 @@ func each_cell(palette: ResourcePalette, wanted: Dictionary, done: Callable) -> 
 				done.call(model)
 
 
+func _left(pieces: Array[Dictionary]) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for i in pieces.size():
+		if not _kept.pieces.has(i):
+			out.append(pieces[i])
+	return out
+
+
 static func centre(k: Vector2i) -> Vector3:
 	return Vector3(k.x + 0.5, 0.0, k.y + 0.5) * CellBatcher.CELL
 
@@ -159,12 +172,35 @@ static func _base_of(whole: CellBatcher, k: Vector2i) -> Dictionary:
 	return b.extract()
 
 
+## O paredão por cima da boca de cada túnel e o passo de morro atrás dele: no relevo das engines esses quadrados ficam
+## abertos (ReliefSource.mouths), e é aqui que eles se fecham, acima da boca.
+func _close_over_mouths(b: CellBatcher) -> void:
+	var t := layout.terrain
+	for c in t.cuts():
+		if (c.mouth as Array).is_empty():
+			continue
+		var inside := float(c.z) + int(c.face) * ReliefSource.STEP
+		var x := float(c.mouth[0])
+		while x < float(c.mouth[1]) - 0.01:
+			var row: Array[Vector3] = []        # de cada lado da coluna: em cima da boca, na beira do morro, um passo adentro
+			for at: float in [x, x + ReliefSource.STEP]:
+				var edge := maxf(float(c.mouth[2]), t.height_no_carve(at, c.z, c.pad))
+				row.append_array([Vector3(at, c.mouth[2], c.z), Vector3(at, edge, c.z), Vector3(at, t.height(at, inside), inside)])
+			for k in 2:
+				var out := (row[k + 3] - row[k]).cross(row[k + 1] - row[k]).normalized()
+				if out.dot(Vector3(0.0, 1.0, -int(c.face))) < 0.0:
+					out = -out
+				b.mb("prop", row[k]).add_quad(row[k], row[k + 3], row[k + 4], row[k + 1], out, ROCK, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO)
+				b.quad_faces(row[k], row[k + 3], row[k + 4], row[k + 1])
+			x += ReliefSource.STEP
+
+
 ## Centenas de formas soltas viram uma malha de colisão por célula: cenário que não se mexe custa menos assim.
 static func _one_shape(shapes: Array) -> Array:
 	var all := PackedVector3Array()
 	for d: Array in shapes:
 		all.append_array(ResourceModel.triangles_of(d))
-	return [] if all.is_empty() else [["faces", all, Transform3D.IDENTITY]]
+	return [] if all.is_empty() else [["malha", all, Transform3D.IDENTITY]]
 
 
 func _detail_of(items: Dictionary) -> Dictionary:

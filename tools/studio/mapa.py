@@ -103,6 +103,16 @@ def _cores():
     return [(nome, cores[nome]) for nome in (*CAMADAS, "cidade")]
 
 
+def _bocas(engine):
+    """Os quadrados do relevo que ficam abertos para o túnel passar, nos dois eixos do chão da engine: [de, até]."""
+    chao = {"unreal": (0, 1), "unity": (0, 2)}[engine]
+    fora = []
+    for b in dados()["bocas"]:
+        cantos = [recursos.na_engine(engine, (x, 0.0, z)) for x, z in (b["min"], b["max"])]
+        fora.append([[round(f(c[k] for c in cantos), 3) + 0.0 for k in chao] for f in (min, max)])
+    return fora
+
+
 # --- Unreal ---
 def _para_unreal(inteiros, cobertura, pasta):
     """Uma imagem de lado que o Landscape aceita, virada para os eixos da Unreal: coluna = X (norte), linha = Y (leste)."""
@@ -123,7 +133,7 @@ def _para_unreal(inteiros, cobertura, pasta):
     return {"arquivo": f"{MAPA}/relevo.png", "lado": lado, "quads_por_secao": QUADS, "secoes_por_componente": SECOES,
             "componentes": (lado - 1) // (QUADS * SECOES), "escala": [100.0 * passo, 100.0 * passo, round(alcance * 100.0 * 128.0 / 65535.0, 6)],
             "local": [canto[0], canto[1], round((menor + 32768.0 / 65535.0 * alcance) * 100.0, 3)],
-            "camadas": [{"nome": nome, "arquivo": f"{MAPA}/camada_{nome}.png", "cor": cor} for nome, cor in _cores()]}
+            "camadas": [{"nome": nome, "arquivo": f"{MAPA}/camada_{nome}.png", "cor": cor} for nome, cor in _cores()], "bocas": _bocas("unreal")}
 
 
 # --- Unity ---
@@ -146,7 +156,7 @@ def _para_unity(inteiros, cobertura, pasta):
             canto = recursos.na_engine("unity", (d["origem"][0] + oeste * passo, menor, d["origem"][1] + sul * passo))
             ladrilhos.append({"coluna": i, "linha": j, "arquivo": f"{MAPA}/relevo_{i}_{j}.raw", "cobertura": f"{MAPA}/cobertura_{i}_{j}.png", "local": canto})
     return {"lado": lado, "tamanho": [(lado - 1) * passo, maior - menor, (lado - 1) * passo],
-            "camadas": [{"nome": nome, "cor": cor} for nome, cor in _cores()], "ladrilhos": ladrilhos}
+            "camadas": [{"nome": nome, "cor": cor} for nome, cor in _cores()], "ladrilhos": ladrilhos, "bocas": _bocas("unity")}
 
 
 # --- Conferir ---
@@ -287,6 +297,7 @@ def _montar(engine, terreno, partes):
             raise base.Aviso("duas peças do mapa com o mesmo nome: " + ", ".join(nomes_repetidos(d["recursos"])))
         m["colocacoes"] = {i: [no_lugar(engine, p) for p in d["recursos"][i]] for i in sorted(d["recursos"])}
         m["inicio"] = no_lugar(engine, d["inicio"])
+        m["perfis"] = d["perfis"]
         m["cenas"] = {**d["cenas"], "lista": [{**c, **{k: [[round(v, 3) for v in recursos.na_engine(engine, p)] for p in c[k]] for k in ("camera", "olhar")}}
                                               for c in d["cenas"]["lista"]]}
     if "celulas" in partes:
@@ -377,7 +388,7 @@ def montar_no_blender(x, z, raio=90.0, foto=None):
     if faltam:
         raise base.Aviso("faltam na base: " + ", ".join(faltam) + f". Rode `ucs recursos-exportar {' '.join(faltam)} --base`")
     destino = recursos.pasta("blend") / f"mapa_{round(x)}_{round(z)}.blend"
-    pedido = {"relevo": {**{k: d[k] for k in ("lado", "passo", "origem", "agua")}, "alturas": str(_arquivo("alturas.f32")),
+    pedido = {"relevo": {**{k: d[k] for k in ("lado", "passo", "origem", "agua", "bocas")}, "alturas": str(_arquivo("alturas.f32")),
                          "cobertura": str(_arquivo("cobertura.rgba")), "recorte": recorte},
               "mapa": str(recursos.pasta("base", MAPA)), "texturas": str(raiz / "texturas"), "celulas": celulas, "pecas": pecas}
     if foto:

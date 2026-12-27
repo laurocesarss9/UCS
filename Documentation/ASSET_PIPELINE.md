@@ -85,7 +85,7 @@ Valem para todos, na base:
 - **Esqueleto do jogo**, com 30 ossos (17 do corpo e 13 do rosto), em **pose T**, no máximo 4 ossos por vértice.
   `tools/pipeline/ossos.json` diz o nome de cada osso no manequim da Unreal, no avatar Humanoid da Unity e no Mixamo.
 - **Um movimento por arquivo**, 30 quadros por segundo, no lugar: quem anda é o jogo. A velocidade em que o pé não
-  escorrega está na ficha (`velocidade`, em m/s).
+  escorrega está na ficha (`velocidade`, em m/s), e `ciclo` diz se o fim emenda com o começo.
 - Unreal: `SK_<id>.fbx` e `A_<id>.fbx`, com um osso `root` no chão, frente em +y como o manequim da Epic. Unity:
   `<id>.fbx`, com o avatar tirado de `manequim`. Godot: `<id>.glb`.
 - O corpo que acompanha os movimentos é o `manequim`. Unity e Unreal recebem o movimento sem malha.
@@ -136,14 +136,22 @@ Niagara; a Unity, em URP e Shuriken.
   `detalhe_<x>_<z>` só entra perto do jogador. Na Unreal, a grade da World Partition; na Unity, uma cena por célula.
 - **O que se repete não está na célula.** Poste, árvore, banca e carro estacionado vêm da biblioteca, uma malha só para
   todos os lugares. Peça de medida própria vai na malha da célula.
+- **`sempre_carregado`** marca a peça do tamanho de um prédio (guindaste, navio, armazém): fica com a camada `base`, e
+  não some quando o detalhe em volta dela descarrega.
+- **`bocas`** são os quadrados do relevo em que o chão sobe da pista ao alto do morro num passo só, nas duas bocas do
+  Túnel da Pedra. A engine deixa esses quadrados abertos; a malha da célula fecha o morro por cima deles.
 - **Nome de peça** (`id`) é o que a missão usa, com o lugar na frente: `desmanche:balanca`. Não se repete no mapa.
 - **`inicio`** é onde o jogador começa, e **`cenas`**, as câmeras do teste de desempenho: as mesmas nas três versões.
+- **`perfis`** são os quatro ajustes de qualidade da base (`src/core/quality_profiles.gd`) em números que servem fora
+  dela: escala, sombra, até onde o detalhe carrega, gente e carros.
 - **Placa e letreiro** não vão na malha: `letreiros` diz onde escrever, o tamanho e a cor. Com `campo`, o texto é o que a
   colocação traz ali (a placa de esquina tem `name_x` e `name_z`).
 - **Posição, escala e tamanho do terreno** estão em `mapa.json`, já nos eixos e na unidade da engine. O giro também: nas
   duas ele cresce para a direita, visto de cima.
 - **`"escondido": true`** é carro da história: só aparece quando a missão pede.
 - **`SMC_` é colisão, não se vê.** Na Unreal, entra no campo *Complex Collision Mesh* da malha `SM_` da mesma célula.
+- **Colisão solta vale dos dois lados.** Na física da Unity, triângulo visto por trás não segura ninguém: por isso cada
+  face sai duas vezes, uma virada para cada lado, como a base já faz com `backface_collision`.
 - Os números da grade (lado do Landscape, ladrilhos, faixa de altura) ficam em `tools/pipeline/perfis.json`, `relevo`.
   Morro mais alto que a faixa é recusado, com a medida que faltou.
 

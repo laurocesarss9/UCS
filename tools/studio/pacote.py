@@ -277,7 +277,7 @@ def montar(engine):
                 "id": ident, "nome": ficha.get("nome", ident), "categoria": categoria, "tipo": regras["tipos"][categoria], "arquivos": [],
                 "materiais": {n: quem.get((categoria, ident, n), quem.get((categoria, "", n), n)) for n in nomes},
                 "niveis": len(medidas["triangulos"]), "triangulos": list(medidas["triangulos"].values()), "colisao": medidas["colisao"],
-                **{k: medidas[k] for k in ("cores", "raio_da_roda", "escala", "segundos", "quadros", "velocidade") if k in medidas},
+                **{k: medidas[k] for k in ("cores", "raio_da_roda", "escala", "segundos", "quadros", "velocidade", "ciclo", "sempre_carregado") if k in medidas},
                 **({"letreiros": _letreiros(engine, medidas["letreiros"], ficha.get("receita", {}))} if medidas.get("letreiros") else {})})
         medida = medidas["malha_de_colisao"] if t["preparo"] == "so_colisao" else medidas
         lista[-1]["arquivos"].append({"arquivo": saida.relative_to(recursos.pasta(engine)).as_posix(), "preparo": t["preparo"],

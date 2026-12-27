@@ -96,6 +96,8 @@ static func build(card: Dictionary, category: String, palette: ResourcePalette, 
 			_level(out, palette, 0, func(b: CellBatcher) -> void: PieceBuilder.near(b, it))
 			var whole := out.pieces.is_empty()
 			_level(out, palette, 0 if whole else 1, func(b: CellBatcher) -> void: PieceBuilder.far(b, it))
+			if whole:
+				out.extra["sempre_carregado"] = true    # guindaste, navio, armazém: do tamanho de um prédio, e sempre à vista
 		_:
 			_level(out, palette, 0, func(b: CellBatcher) -> void: _place(b, recipe))
 	return out
@@ -186,7 +188,7 @@ static func add_built(out: ResourceModel, palette: ResourcePalette, lod: int, go
 
 
 static func _shape_at(d: Array, xf: Transform3D) -> Array:
-	return [d[0], xf * (d[1] as PackedVector3Array), d[2]] if d[0] == "faces" else [d[0], d[1], xf * (d[2] as Transform3D)]
+	return [d[0], xf * (d[1] as PackedVector3Array), d[2]] if d[0] in ["faces", "malha"] else [d[0], d[1], xf * (d[2] as Transform3D)]
 
 
 # ------------------------------------------------------------------ salas

@@ -41,8 +41,8 @@ func _placements(layout: CityLayout, dir: String) -> bool:
 	return _save(dir.path_join("colocacoes.json"), {"recursos": map.placed, "proprios": map.different}.merged(_points(layout)))
 
 
-## Onde o jogo começa e por onde passa a câmera do teste de desempenho (data/performance/cenas.json), já na altura certa:
-## as três engines saem do mesmo lugar e medem o mesmo caminho.
+## Onde o jogo começa, por onde passa a câmera do teste de desempenho (data/performance/cenas.json), já na altura certa, e os
+## perfis de qualidade: as três engines saem do mesmo lugar, medem o mesmo caminho e têm os mesmos quatro ajustes.
 func _points(layout: CityLayout) -> Dictionary:
 	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Benchmark.PLAN))
 	var shots: Array = []
@@ -57,7 +57,19 @@ func _points(layout: CityLayout) -> Dictionary:
 		shots.append({"id": s.id, "nome": s.nome, "hora": s.hora, "clima": s.clima, "segundos": s.segundos, "camera": way, "olhar": s.olhar})
 	var start := layout.player_spawn
 	return {"inicio": {"pos": [start.x, snappedf(start.y, 0.001), start.z], "giro": snappedf(rad_to_deg(layout.player_spawn_yaw), 0.01)},
-		"cenas": {"aquecer_s": plan.aquecer_s, "campo_de_visao": plan.campo_de_visao, "lista": shots}}
+		"cenas": {"aquecer_s": plan.aquecer_s, "campo_de_visao": plan.campo_de_visao, "lista": shots},
+		"perfis": QualityProfiles.ORDER.map(_profile)}
+
+
+## O que um perfil quer dizer fora do Godot. Distâncias em metros, também na Unreal; `detalhe` multiplica a distância em que um
+## modelo troca de nível (Fleet), e `carregar_m` é até onde o detalhe da rua fica montado (World e CellStreamer).
+static func _profile(id: String) -> Dictionary:
+	var q: Dictionary = QualityProfiles.PROFILES[id]
+	var reach := maxf(CellStreamer.BASE_RADIUS * clampf(q.detail_distance / 200.0, 0.3, 1.5), CellStreamer.MIN_RADIUS) + CellStreamer.MARGIN
+	return {"id": id, "nome": QualityProfiles.LABELS[id], "quadros": q.fps_cap, "escala": q.render_scale, "msaa": q.msaa,
+		"sombra_px": q.shadow_size, "sombra_m": q.shadow_distance, "cascatas": q.shadow_splits,
+		"carregar_m": snappedf(reach, 0.1), "soltar_m": snappedf(reach + CellStreamer.UNLOAD_EXTRA, 0.1),
+		"detalhe": clampf(q.detail_distance / 160.0, 0.5, 1.4), "gente": q.npc_density, "carros": q.cars}
 
 
 func _relief(layout: CityLayout, dir: String) -> bool:
@@ -74,7 +86,7 @@ func _relief(layout: CityLayout, dir: String) -> bool:
 	var o := ReliefSource.origin()
 	print("[mapa] relevo de %d × %d em %.1f s" % [ReliefSource.SIDE, ReliefSource.SIDE, (Time.get_ticks_msec() - t0) / 1000.0])
 	return _save(dir.path_join("relevo.json"), {"lado": ReliefSource.SIDE, "passo": ReliefSource.STEP, "origem": [o.x, o.y], "agua": layout.water_level,
-		"camadas": ["areia", "mata", "comunidade", "rocha"], "pontos": ReliefSource.control(layout)}) and ok
+		"camadas": ["areia", "mata", "comunidade", "rocha"], "bocas": ReliefSource.mouths(layout), "pontos": ReliefSource.control(layout)}) and ok
 
 
 func _save(path: String, data: Dictionary) -> bool:

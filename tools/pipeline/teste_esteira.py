@@ -63,6 +63,27 @@ class Glb:
                 total += (a[0] * (b[1] * c[2] - b[2] * c[1]) - a[1] * (b[0] * c[2] - b[2] * c[0]) + a[2] * (b[0] * c[1] - b[1] * c[0])) / 6.0
         return total
 
+    def raio(self, de, para, colisao):
+        """[(distância, bateu de frente)] de cada triângulo que a reta fura, só nas malhas de colisão ou só nas que se veem."""
+        fora = []
+        for malha in self.j["meshes"]:
+            if ("_col_" in malha["name"]) != colisao:
+                continue
+            for p in malha["primitives"]:
+                pontos, indices = self.valores(p["attributes"]["POSITION"]), [i[0] for i in self.valores(p["indices"])]
+                for t in range(0, len(indices), 3):
+                    a, b, c = (pontos[i] for i in indices[t:t + 3])
+                    e1, e2, s = _menos(b, a), _menos(c, a), _menos(de, a)
+                    h = _cruz(para, e2)
+                    det = _ponto(e1, h)
+                    if abs(det) < 1e-9:
+                        continue
+                    q = _cruz(s, e1)
+                    u, v, d = _ponto(s, h) / det, _ponto(para, q) / det, _ponto(e2, q) / det
+                    if u >= 0.0 and v >= 0.0 and u + v <= 1.0 and d > 0.0:
+                        fora.append((d, det > 0.0))
+        return sorted(fora)
+
     def coordenadas(self, material):
         """As coordenadas de textura, sem repetição, de tudo o que usa um material."""
         achadas = set()
@@ -79,6 +100,18 @@ class Glb:
                 v = self.valores(a["samplers"][c["sampler"]]["output"])
                 return v[0], v[-1]
         return None
+
+
+def _menos(a, b):
+    return [p - q for p, q in zip(a, b)]
+
+
+def _cruz(a, b):
+    return [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
+
+
+def _ponto(a, b):
+    return sum(p * q for p, q in zip(a, b))
 
 
 def _pontos(arquivo):
@@ -219,9 +252,12 @@ class DoJogo(unittest.TestCase):
 
 
 class Mapa(unittest.TestCase):
-    """A cidade montada. A célula do morro tem o mirante, onde um poste já saiu com posição inválida; as outras duas, malhas de
-    vários materiais do jogo no mesmo material de fora, que já saíram com os vértices trocados."""
-    CELULAS = ["base_1_m2", "detalhe_2_m1", "detalhe_m3_m3"]
+    """A cidade montada. A célula do morro tem o mirante, onde um poste já saiu com posição inválida; as duas de detalhe, malhas
+    de vários materiais do jogo no mesmo material de fora, que já saíram com os vértices trocados; a quarta, uma boca do túnel; e
+    a última, o armazém que é peça repetida e já saiu também na malha."""
+    TUNEL = "base_3_m2"
+    ARMAZEM = "base_7_m4"
+    CELULAS = ["base_1_m2", "detalhe_2_m1", "detalhe_m3_m3", TUNEL, ARMAZEM]
 
     @classmethod
     def setUpClass(cls):
@@ -253,6 +289,55 @@ class Mapa(unittest.TestCase):
                     self.assertIn(ident, lugares)
                 conhecidos = {f["id"] for f in recursos.fichas().values()}
                 self.assertEqual(set(m["colocacoes"]) - conhecidos, set())
+
+    def test_a_boca_do_tunel_abre(self):
+        """O relevo sobe da pista ao alto do morro num passo só: é esse que cada engine deixa aberto, e nada mais."""
+        bocas = self._do_jogo()["bocas"]
+        self.assertEqual(len(bocas), 2)
+        for engine, canto, passo in (("unreal", lambda r: r["local"][:2], 100.0), ("unity", lambda r: r["ladrilhos"][0]["local"][::2], 1.0)):
+            relevo = json.loads((recursos.pasta(engine) / "mapa.json").read_text(encoding="utf-8"))["relevo"]
+            for boca, aberta in zip(bocas, relevo["bocas"]):
+                with self.subTest(engine, boca=boca):
+                    x, z0, z1 = (boca["min"][0] + boca["max"][0]) / 2, boca["min"][1], boca["max"][1]
+                    antes, a, b, depois = mapa.alturas_na_engine(engine, relevo, [(x, z) for z in (z0 - 1.0, z0, z1, z1 + 1.0)])
+                    self.assertGreater(abs(b - a), 5.0)
+                    self.assertLess(max(abs(a - antes), abs(depois - b)), 2.0)
+                    meio = recursos.na_engine(engine, (x, 0.0, (z0 + z1) / 2))
+                    meio = meio[:2] if engine == "unreal" else meio[::2]
+                    for k in (0, 1):
+                        self.assertAlmostEqual((aberta[0][k] + aberta[1][k]) / 2, meio[k], places=2)
+                        for ponta in aberta:           # um quadrado inteiro da grade, ou a engine abriria o vizinho
+                            self.assertAlmostEqual((ponta[k] - canto(relevo)[k]) / passo % 1.0, 0.0, places=4)
+
+    def test_por_cima_da_boca_ha_morro(self):
+        """O que o relevo deixa aberto se fecha com a malha da célula, para os olhos e para os pés; e a parede do túnel segura dos
+        dois lados: na física da Unity, triângulo visto por trás não existe."""
+        raiz, centro = recursos.pasta("base"), recursos.manifesto("mapa")[self.TUNEL]["centro"]
+        celula = Glb(raiz / f"mapa/{self.TUNEL}.glb")
+
+        def no_arquivo(x, y, z):               # a frente do glTF é +z, a do jogo é −z
+            return [centro[0] - x, y - centro[1], centro[2] - z]
+        boca = next(b for b in self._do_jogo()["bocas"] if abs(b["max"][1] - centro[2]) < 64.0)
+        for x in (boca["min"][0] + 0.5, (boca["min"][0] + boca["max"][0]) / 2 + 0.3, boca["max"][0] - 0.5):
+            for colisao in (False, True):
+                alto = celula.raio(no_arquivo(x, 200.0, (boca["min"][1] + boca["max"][1]) / 2), [0.0, -1.0, 0.0], colisao)
+                self.assertTrue(any(de_frente for d, de_frente in alto if d < alto[0][0] + 0.01), f"boca aberta por cima em x = {x} ({colisao=})")
+                self.assertGreater(200.0 - alto[0][0], 7.0)
+        x, z = (boca["min"][0] + boca["max"][0]) / 2, boca["min"][1] - 30.0
+        for lado in (1.0, -1.0):
+            achados = celula.raio(no_arquivo(x, 2.5, z), [lado, 0.0, 0.0], True)
+            self.assertTrue(any(de_frente for d, de_frente in achados if d < 9.0), f"parede do túnel aberta para {lado:+.0f}")
+
+    def test_peca_repetida_nao_esta_na_malha_da_celula(self):
+        """O que virou posição sai uma vez só: na malha também, seria desenhado em dobro."""
+        raiz, centro = recursos.pasta("base"), recursos.manifesto("mapa")[self.ARMAZEM]["centro"]
+        (lugar,) = json.loads(self.arquivo("colocacoes.json").read_text(encoding="utf-8"))["recursos"]["armazem"]
+        x, y, z = lugar["pos"]
+        celula = Glb(raiz / f"mapa/{self.ARMAZEM}.glb").raio([centro[0] - x + 0.3, y + 50.0, centro[2] - z + 0.3], [0.0, -1.0, 0.0], False)
+        self.assertTrue(celula and celula[0][0] > 49.0, "o armazém também está na malha da célula")
+
+    def _do_jogo(self):
+        return json.loads(self.arquivo("relevo.json").read_text(encoding="utf-8"))
 
     def test_refazer_uma_celula_guarda_a_cor_das_outras(self):
         """Cada célula aponta para quadradinhos da paleta do mapa inteiro, que é uma imagem só."""

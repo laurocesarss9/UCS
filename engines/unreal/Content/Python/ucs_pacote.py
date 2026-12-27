@@ -131,7 +131,8 @@ class Pacote:
         """O mapa separado no que se desenha junto e no que precisa ser um ator.
 
         Devolve {"instancias": {(id, cor): [(pos, giro, escala)]}, "atores": [(id, colocação)], "textos": [...],
-        "escondidos": [...]}. Peça com nome próprio (`id`) é ator, para a missão achar; carro da história fica escondido.
+        "escondidos": [...]}. Peça com nome próprio (`id`) é ator, para a missão achar, e a que se vê de longe (guindaste, navio)
+        também, para não sumir com a célula; carro da história fica escondido.
         """
         fora = {"instancias": {}, "atores": [], "textos": [], "escondidos": []}
         for ident, lista in self.mapa["colocacoes"].items():
@@ -141,7 +142,7 @@ class Pacote:
                 if c.get("escondido"):
                     fora["escondidos"].append((ident, c))
                     continue
-                if "id" in c:
+                if "id" in c or self.recursos[ident].get("sempre_carregado"):
                     fora["atores"].append((ident, c))
                 else:
                     fora["instancias"].setdefault((ident, c.get("cor", "")), []).append((c["pos"], c["giro"], c.get("escala", 1.0)))
