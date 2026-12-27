@@ -53,26 +53,33 @@ def executavel():
 
 
 # --- A vez de cada um ---
+EMPRESTADA = "UCS_VAGA_EMPRESTADA"      # a bateria já segura as vagas: a etapa que abre jogo por aqui usa só a que é dela
+
+
 class Vagas:
-    """Segura `quantas` das vagas de jogo desta máquina. Quem está esperando segura a fila, para dois não se travarem."""
+    """Segura `quantas` das vagas de jogo desta máquina. Quem está esperando segura a fila, para dois não se travarem.
+
+    Dentro da bateria, a etapa que abre jogos por aqui já está na vaga dela: abre um de cada vez, sem entrar na fila de fora."""
 
     def __init__(self, quantas=1):
-        self.quantas = min(quantas, VAGAS)
+        self.dona = os.environ.get(EMPRESTADA, "")
+        self.total = 1 if self.dona else VAGAS
+        self.quantas = min(quantas, self.total)
         self.presas = []
 
     def __enter__(self):
-        pasta = Path(tempfile.gettempdir()) / "ucs-vagas"
+        pasta = Path(tempfile.gettempdir()) / ("ucs-vagas" + (f"-{self.dona}" if self.dona else ""))
         pasta.mkdir(exist_ok=True)
         fila = self._trancar(pasta / "fila", esperar=True)
         avisou, desde = False, time.monotonic()
         while len(self.presas) < self.quantas:
-            for i in range(VAGAS):
+            for i in range(self.total):
                 vaga = self._trancar(pasta / f"vaga{i}", esperar=False)
                 if vaga:
                     self.presas.append(vaga)
                     break
             else:
-                if not avisou and time.monotonic() - desde > 2:
+                if not avisou and not self.dona and time.monotonic() - desde > 2:
                     print(f"(esperando a vez: já há {VAGAS} jogos abertos nesta máquina)", flush=True)
                     avisou = True
                 time.sleep(0.3)
@@ -276,13 +283,14 @@ def bateria(filtro=None, nome="bateria"):
         roteiro.write_text("\n".join(linhas), encoding="utf-8")
         quantas = min(VAGAS, max(1, len(escolhidas)))
     pasta = base.saida("registros", nome)
-    ambiente = {**os.environ, "JOBS": str(quantas), "LOG_DIR": str(pasta), "GODOT": executavel()}
+    ambiente = {**os.environ, "JOBS": str(quantas), "LOG_DIR": str(pasta), "GODOT": executavel(), EMPRESTADA: str(os.getpid())}
     try:
         with Vagas(quantas):
             return subprocess.run([bash, str(roteiro)], cwd=base.RAIZ, env=ambiente, stdin=subprocess.DEVNULL).returncode, pasta
     finally:
         if filtro is not None:
             roteiro.unlink(missing_ok=True)
+        shutil.rmtree(Path(tempfile.gettempdir()) / f"ucs-vagas-{os.getpid()}", ignore_errors=True)
 
 
 def robo(argumentos, limite=1200):

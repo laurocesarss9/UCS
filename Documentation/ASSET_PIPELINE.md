@@ -1,9 +1,9 @@
 # Esteira de recursos: de onde vem, como sai para cada engine
 
 Um recurso nasce uma vez e vira três versões, uma para cada engine, sem ninguém repetir trabalho. Este documento é o
-padrão de importação e exportação de modelos, animações, texturas e áudio, e diz como cada ferramenta de fora entra no
-caminho. O catálogo do que existe é a [biblioteca](../library/README.md); regras de licença, orçamento e nome de arquivo
-estão no [Inventário de recursos](ASSET_DATABASE.md).
+padrão de importação e exportação de modelos, animações, texturas, terreno e áudio, e diz como cada ferramenta de fora
+entra no caminho. O catálogo do que existe é a [biblioteca](../library/README.md); regras de licença, orçamento e nome
+de arquivo estão no [Inventário de recursos](ASSET_DATABASE.md).
 
 `ucs` quer dizer `python3 tools/studio/ucs.py`, rodado da raiz do projeto.
 
@@ -22,7 +22,8 @@ arquivo de fora → tools/pipeline ───────┘
 3. **Conferência.** Outro programa abre cada arquivo e refaz a conta: medidas, triângulos, nomes, materiais, ossos e,
    nos movimentos, a posição de cada junta. Os glTF passam também pelo validador da Khronos.
 4. **Índice.** `pacote.json` diz à engine o que há na pasta: que material cada peça usa, a caixa que ela deve ter, os
-   níveis de detalhe, as cores da frota, o texto dos letreiros, os sons em ciclo.
+   níveis de detalhe, as cores da frota, o texto dos letreiros, os sons em ciclo. `mapa.json` diz onde cada coisa fica
+   na cidade.
 
 Tudo que sai fica em `build/recursos/`, fora do Git, e se refaz com um comando. **A fonte é a ficha, o código e o
 arquivo-fonte; nunca edite um arquivo gerado.**
@@ -37,7 +38,7 @@ Põe em `build/pipeline/` o Blender como módulo do Python (cerca de 1 GB) e o v
 nem para o jogo. O módulo pede o Python 3.13; com outra versão, instale o [Blender](https://www.blender.org) e, se ele
 não estiver no PATH, aponte a variável `BLENDER` para o programa. O FFmpeg precisa estar instalado.
 
-`ucs recursos-testar` prova a esteira inteira nesta máquina, em cerca de um minuto.
+`ucs recursos-testar` prova a esteira inteira nesta máquina, em cerca de um minuto e meio.
 
 ## 3. Os comandos
 
@@ -49,6 +50,10 @@ não estiver no PATH, aponte a variável `BLENDER` para o programa. O FFmpeg pre
 | abrir no Blender o que já existe | `ucs recursos-blend banca_jornal` |
 | pôr na biblioteca um arquivo de fora | `ucs recursos-novo <categoria> <id> --arquivo … --fonte … --licenca …` |
 | ver as versões lado a lado | `ucs foto resource build/recursos/unity/veiculos frente34` |
+| a cidade montada: relevo, células, lugar de cada peça e camadas | `ucs recursos-mapa` · `ucs recursos-mapa relevo` |
+| um pedaço da cidade no Blender | `ucs recursos-mapa --blend=-245,-200 --raio 60` |
+| trazer do QGIS o que foi desenhado | `ucs recursos-mapa --ler desenho.geojson` |
+| os sons para o FMOD Studio | `ucs recursos-fmod` |
 
 A primeira coisa que se importa numa engine é a peça de calibração (`ucs recursos-exportar calibracao`): cubo de 1 m com
 seta azul para a frente, verde para cima e vermelha para a direita. Se ela sair torta, nada mais entra até acertar.
@@ -116,6 +121,32 @@ Vão como **dados**, não como arquivo da engine: cor, aspereza, metal, transpar
 material, e os números de cada efeito (quantidade, vida, cor, tamanho, velocidade). A Unreal monta em material e
 Niagara; a Unity, em URP e Shuriken.
 
+### 4.6 Terreno e cidade montada
+
+`ucs recursos-mapa` leva o mapa de `data/world` em quatro partes. Cada uma também sai sozinha, pelo nome:
+
+| Parte | O que é | Unreal | Unity |
+|---|---|---|---|
+| `relevo` | uma altura por metro e o que cobre o chão | um Landscape: `relevo.png`, de 16 bits, e uma `camada_<nome>.png` por cobertura | ladrilhos de Terrain: `relevo_<coluna>_<linha>.raw`, de 16 bits, com `cobertura_<coluna>_<linha>.png` |
+| `celulas` | o que só existe num lugar: ruas, calçadas, prédios, casas do morro, marcos | `SM_<célula>.glb`, e a colisão em `SMC_<célula>.glb` | `<célula>.fbx`, com a colisão dentro |
+| `colocacoes` | onde vai cada peça da biblioteca, com giro, escala, cor e textos | lista por ID em `mapa.json` | igual |
+| `camadas` | ruas, faixas, quadras, lotes, lugares, árvores: o desenho do mapa | não vai para a engine | não vai para a engine |
+
+- **Célula** é o mesmo quadrado que o jogo usa para carregar. `base_<x>_<z>` se vê de longe e fica sempre; o
+  `detalhe_<x>_<z>` só entra perto do jogador. Na Unreal, a grade da World Partition; na Unity, uma cena por célula.
+- **O que se repete não está na célula.** Poste, árvore, banca e carro estacionado vêm da biblioteca, uma malha só para
+  todos os lugares. Peça de medida própria vai na malha da célula.
+- **Posição, escala e tamanho do terreno** estão em `mapa.json`, já nos eixos e na unidade da engine. O giro também: nas
+  duas ele cresce para a direita, visto de cima.
+- **`"escondido": true`** é carro da história: só aparece quando a missão pede.
+- **`SMC_` é colisão, não se vê.** Na Unreal, entra no campo *Complex Collision Mesh* da malha `SM_` da mesma célula.
+- Os números da grade (lado do Landscape, ladrilhos, faixa de altura) ficam em `tools/pipeline/perfis.json`, `relevo`.
+  Morro mais alto que a faixa é recusado, com a medida que faltou.
+
+O relevo é lido de volta com a conta de cada engine e comparado com a altura exata do jogo em alguns milhares de pontos.
+Passa quando 95% ficam a menos de 5 cm; o que sobra é degrau e meio-fio, que uma grade de metro em metro arredonda e a
+malha da célula cobre.
+
 ## 5. O que vem de fora
 
 Todo arquivo de fora entra pela mesma porta: **licença primeiro** ([regras](ASSET_DATABASE.md#2-regras-de-entrada)),
@@ -136,6 +167,10 @@ com a frente para −Y, salve em `library/<categoria>/fontes/<id>.blend` e troqu
 mostra. O ID continua o mesmo: quem usa o recurso não percebe.
 
 Para um recurso novo: metros, frente para −Y, nomes da seção 4.1, um material por superfície, UV em tudo.
+
+Para ver um pedaço da cidade: `ucs recursos-mapa --blend=X,Z`, com x e z do jogo. O `.blend` traz relevo, células e
+peças no lugar, em coleções separadas, com x para o leste e y para o norte. Serve para estudar luz, volume e câmera; o
+que se muda nele não volta para o jogo.
 
 ### Substance 3D Painter
 
@@ -163,6 +198,60 @@ Prefira o formato FBX ou glTF, que serve às três. Confira no item se a licenç
 Exporte FBX ou glTF com os nomes da seção 4.1. Ferramenta procedural (HDA) roda dentro da Unreal e da Unity pelo Houdini
 Engine e fica no repositório da versão que a usa: o que entra na biblioteca é o resultado.
 
+### Gaea, Houdini e outros programas de relevo
+
+Servem para o morro e o horizonte das versões finais. O relevo da base continua sendo o que o jogo calcula.
+
+1. `ucs recursos-mapa relevo` e abra `build/recursos/base/mapa/relevo.png`: uma amostra por metro, norte em cima, preto
+   no `minimo` e branco no `maximo` de `perfis.json`. `fixo.png` mostra em branco o chão que a cidade usa.
+2. Trabalhe fora do branco e exporte do mesmo tamanho e na mesma faixa de altura, em PNG ou TIFF de 16 bits, `.raw` ou
+   `.r16`.
+3. Guarde em `library/texturas/fontes/`, com o arquivo do programa ao lado, e faça a ficha `relevo_do_mapa`:
+
+   ```bash
+   python3 tools/studio/ucs.py recursos-novo texturas relevo_do_mapa --nome "Relevo do mapa" \
+     --descricao "Morros e horizonte." --origem autoral --licenca projeto \
+     --fonte library/texturas/fontes/relevo_do_mapa.png --arquivo library/texturas/fontes/relevo_do_mapa.png
+   ```
+
+4. `ucs recursos-mapa relevo` de novo. A esteira usa o seu relevo onde ele é livre, mantém o chão da cidade e faz uma
+   transição em volta. Relevo espelhado, girado, em 8 bits ou em outra faixa de altura é recusado, com o motivo.
+
+Gaea na edição *Community* não permite uso comercial: para o jogo, é a *Indie* ou superior.
+
+### QGIS
+
+Para ver, medir e planejar o mapa com régua. A cidade é inventada: ela fica em volta do ponto (0, 0) de **EPSG:3857**,
+no mar, onde um metro na tela vale um metro.
+
+1. `ucs recursos-mapa relevo camadas`. Arraste para o QGIS os arquivos de `build/recursos/base/mapa/camadas/` e o
+   `relevo.png`, que abre no lugar e em metros. Projeto em EPSG:3857.
+2. Desenhe numa camada nova: ponto para um lugar, linha para uma rua, polígono para uma quadra. Exporte em GeoJSON.
+3. `ucs recursos-mapa --ler desenho.geojson` mostra o desenho em coordenadas do jogo, com os campos que `data/world`
+   usa: `pos`, `plan` e `rect`. Quem escreve no JSON é a pessoa ou o `ucs-level`, com os testes do mapa.
+
+### OpenStreetMap
+
+Só para olhar: largura de rua, tamanho de quadra, como um morro encontra a orla. **Não copie traçado nem dado.** A
+licença (ODbL) pode obrigar a publicar a malha feita deles, e a cidade do UCS é inventada. A conferência da biblioteca
+recusa ficha com essa licença.
+
+### Cesium
+
+Traz o planeta real para dentro da engine, pela internet. Não há uso para ele numa cidade fictícia que roda sem conexão:
+fica só avaliado. Relevo e foto de satélite dele têm licença própria e não se extraem para o jogo.
+
+### FMOD Studio
+
+A base usa o som da Godot e continua assim. O FMOD entra, se entrar, nas versões finais, com um projeto só para as duas:
+
+1. `ucs recursos-fmod` grava em `build/recursos/fmod/` os sons em WAV, separados por uso, e `eventos.csv`.
+2. No FMOD Studio, um projeto em `library/audio/fontes/fmod/`; arraste a pasta `audio/` para a lista de áudio.
+3. Um evento por linha da planilha, com **o nome da coluna `evento`**: é por ele que o jogo chama. `barramento` é o
+   grupo da mesa de som; `repete` pede uma região de repetição; `posicionado`, o espacializador 3D.
+4. Ponha cada evento num banco: o que não está em banco nenhum não vai para o jogo. Depois, *Build*.
+5. Na Unreal e na Unity, o plugin do FMOD lê a pasta dos bancos. Som novo nasce na biblioteca, e a planilha se refaz.
+
 ### MetaHuman
 
 É da Unreal e fica nela. Serve para o elenco na versão de PC; o ID do personagem é o mesmo, e a altura vem do campo
@@ -174,9 +263,14 @@ Provado aqui, com o leitor da Godot e o validador da Khronos: medidas, eixos, no
 quadro, canais das texturas e emenda dos sons, nas três versões de toda a biblioteca; peça de artista em `.blend` e
 `.fbx`; ida e volta de uma peça e de uma pessoa pelo Blender; movimento de um esqueleto com nomes do Mixamo.
 
+Do mapa: todas as células, com medida e colisão; o relevo, lido de volta com a conta de cada engine; a cidade montada no
+Blender, fotografada do mesmo ponto que o jogo e igual a ele; as camadas e o relevo abertos no QGIS 3.34, com desenho de
+volta; relevo de fora costurado, e recusado quando espelhado, girado ou fora da faixa.
+
 **Ainda não foi aberto na Unreal nem na Unity**: nenhuma das duas roda nesta máquina. Os arquivos seguem a documentação
 de cada uma, e a peça de calibração existe para mostrar logo se algo está diferente do escrito. Arquivos de verdade do
-Substance, do Mixamo, da Fab e do Houdini também não passaram: o teste usa arquivos feitos como os deles.
+Substance, do Mixamo, da Fab, do Houdini e da Gaea também não passaram, e o FMOD Studio não foi aberto: o teste usa
+arquivos feitos como os deles.
 
 ## 7. Onde mexer
 
@@ -187,5 +281,7 @@ Substance, do Mixamo, da Fab e do Houdini também não passaram: o teste usa arq
 | exportar uma coisa nova que o jogo constrói | `tools/export/`, a receita correspondente e a ficha |
 | mudar o que a conferência exige | `tools/export/check_resources.gd` |
 | acrescentar um campo ao índice | `tools/studio/pacote.py` |
+| mudar o que sai do mapa, ou o que é peça e o que é célula | `tools/export/map_source.gd`, `map_layers.gd`, `relief_source.gd` |
+| mudar o terreno de uma engine, a costura ou o `mapa.json` | `tools/studio/mapa.py` |
 
 Mudou qualquer um deles: `ucs recursos-testar`.

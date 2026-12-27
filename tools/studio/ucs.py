@@ -23,6 +23,10 @@ Recursos (library/ é o catálogo; os arquivos de cada engine saem em build/recu
   recursos-exportar [id...]       gera e confere as versões (--categorias veiculos, --engines unity, --base só o glTF)
   recursos-blend <id>             um .blend do recurso, com texturas, para melhorar no Blender
   recursos-novo <categoria> <id>  ficha de um arquivo (--arquivo, --nome, --descricao, --origem, --fonte, --licenca, --credito)
+  recursos-mapa [parte...]        a cidade montada: relevo, colocacoes, camadas e celulas (--engines unity, --ids base_0_0)
+                [--ler <arquivo>] pontos, linhas e áreas desenhados no QGIS, em coordenadas do jogo
+                [--blend=X,Z]     um .blend da cidade em volta do ponto, com tudo no lugar (--raio 90)
+  recursos-fmod                   os sons em WAV e a tabela dos eventos que se criam no FMOD Studio
   recursos-testar                 a esteira inteira com arquivos de exemplo, os que servem e os que têm de ser recusados
 Autorizar (Diretor ou conversa principal)
   autorizar <agente> <arquivo> --motivo "..." [--horas 8]        revogar [agente] [arquivo]
@@ -423,6 +427,30 @@ def abrir_no_blender(o):
     return 0
 
 
+def exportar_mapa(o):
+    import json
+    import mapa
+    if o.ler:
+        lidos = mapa.ler_desenho(o.ler)
+        print("[\n" + ",\n".join("  " + json.dumps(d, ensure_ascii=False) for d in lidos) + "\n]")
+        return 0
+    if o.blend:
+        try:
+            x, z = map(float, o.blend.split(","))
+        except ValueError:
+            raise base.Aviso("diga o ponto em metros do jogo, assim: --blend=-245,-200") from None
+        print(f"pronto: {mapa.montar_no_blender(x, z, o.raio).relative_to(base.RAIZ)}")
+        return 0
+    return 1 if mapa.exportar(o.engines, o.partes, o.ids) else 0
+
+
+def exportar_fmod(_):
+    import pacote
+    pasta = pacote.para_fmod()
+    print(f"pronto: {pasta.relative_to(base.RAIZ)}/eventos.csv, com um evento por som, e os WAV em audio/, separados por barramento")
+    return 0
+
+
 def nova_ficha(o):
     faltam = recursos.nova_ficha(o.categoria, o.id, **{c: getattr(o, c) for c in CAMPOS_DA_FICHA})
     print(f"ficha criada em {recursos.BIBLIOTECA}/{o.categoria}/catalogo.json")
@@ -540,6 +568,9 @@ def main(argumentos=None):
     novo("recursos-blend", abrir_no_blender, ("id", {}))
     novo("recursos-novo", nova_ficha, ("categoria", {}), ("id", {}),
          **{c: {"default": ""} for c in CAMPOS_DA_FICHA})
+    novo("recursos-mapa", exportar_mapa, ("partes", muitos), engines={"nargs": "+", "default": []}, ids={"nargs": "+", "default": []}, ler={"default": ""},
+         blend={"default": ""}, raio={"type": float, "default": 90.0})
+    novo("recursos-fmod", exportar_fmod)
     novo("recursos-testar", testar_esteira)
     novo("autorizar", autorizar, ("agente", {}), ("arquivo", {}), motivo={"required": True}, horas={"type": float, "default": areas.PRAZO},
          por={"default": ""})

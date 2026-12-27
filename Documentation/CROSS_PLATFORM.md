@@ -79,10 +79,12 @@ O ID é a única coisa que as três versões têm em comum em tempo de execuçã
 
 ## 4. O pacote de conteúdo
 
-*Planejado: tarefa CP-01, à espera de aprovação. Hoje o conteúdo está em `data/` e `assets/`, e nada o empacota.*
+Metade já existe: modelos, movimentos, texturas, sons, terreno e a cidade montada saem pela
+[esteira de recursos](ASSET_PIPELINE.md), uma pasta por engine em `build/recursos/`, com `pacote.json` e `mapa.json`. O
+que falta é juntar a isso os dados de história, polícia e mundo, com versão e somas.
 
-Um arquivo `ucs_conteudo_<versão>.zip`, gerado por um comando a partir de um commit, com tudo o que as outras versões
-leem:
+*Planejado: tarefa CP-01, à espera de aprovação.* Um arquivo `ucs_conteudo_<versão>.zip`, gerado por um comando a partir
+de um commit, com tudo o que as outras versões leem:
 
 ```
 manifesto.json          versão do conteúdo, commit, eixos, lista de arquivos com soma SHA-256
@@ -92,9 +94,8 @@ historia/               missões, diálogos, cenas, provas, personagens, capítu
 policia/                abordagem, chamados, trânsito, custódia, confronto, operações
 mundo/                  regiões, ruas, lugares, ônibus, sons do lugar, trânsito por hora
 veiculos/               mecânica e medidas
-modelos/                glTF: calibração, veículos, personagens, células do mapa (CP-02)
-audio/                  OGG, e vozes quando houver
-imagens/                PNG: adesivos, placas, letreiros
+recursos/unreal/        o que a esteira gera para a Unreal: malhas, texturas, sons, terreno, pacote.json, mapa.json
+recursos/unity/         o mesmo, para a Unity
 ```
 
 **Versão do conteúdo** (`maior.menor.correção`): a maior muda quando alguém que lê o pacote antigo quebraria (campo que
@@ -104,9 +105,9 @@ declara com qual versão de conteúdo foi feita e recusa abrir uma `maior` difer
 **O pacote só vale se:** sai idêntico duas vezes do mesmo commit; todo ID citado existe; e um leitor independente, sem
 Godot, abre e confere posições e números.
 
-**O que já foi provado:** o Godot 4.8 deste projeto grava um veículo e um personagem com esqueleto de 30 ossos e pesos
-em glTF 2.0. Os **materiais não vão**: os sombreadores são da base. Vão a cor por vértice, os canais de textura e o nome
-do material, e cada engine monta o seu.
+**Sombreador não vai.** Vão a cor, os números e as texturas de cada material, com o nome dele, e cada engine monta o
+seu. O que já foi provado, e o que ainda não, está na [seção 6 da
+esteira](ASSET_PIPELINE.md#6-o-que-já-foi-provado-e-o-que-não).
 
 ## 5. Eixos, unidades e ângulos
 
@@ -128,13 +129,13 @@ graus, 0 para o norte e positivo para a esquerda (90 é oeste).
 
 - Unity: `(−245, 0, 200)`. Unreal: `(20000, −24500, 0)`.
 
-**Modelos em glTF.** A especificação manda +y para cima, frente em +z, metros. Os modelos daqui olham para −z, então o
-exportador os gira **180° em torno do eixo vertical** antes de gravar. Com isso o importador da Unity (glTFast, que
-troca o sinal do x) entrega o modelo já olhando para +z. Na Unreal, confira com a peça abaixo e corrija o giro na
-importação.
+**Modelos.** Os daqui olham para −z; a especificação do glTF manda +z. A esteira faz essa volta uma vez, na base, e
+depois entrega a cada engine o arquivo já virado para a frente dela: na Unreal, +x; na Unity, +z, com o eixo resolvido
+dentro da malha. Ninguém gira nada na importação.
 
-**Peça de calibração** (CP-02): um cubo de 1 m com uma seta para a frente, uma para cima e uma para a direita, cada uma
-de uma cor. É a primeira coisa que se importa em cada engine. Se ela sair torta, nada mais entra até acertar.
+**Peça de calibração** (`ucs recursos-exportar calibracao`): um cubo de 1 m com uma seta para a frente, uma para cima e
+uma para a direita, cada uma de uma cor. É a primeira coisa que se importa em cada engine. Se ela sair torta, nada mais
+entra até acertar.
 
 ## 6. A versão para PC: Unreal Engine
 
@@ -155,8 +156,8 @@ de uma cor. É a primeira coisa que se importa em cada engine. Se ela sair torta
 **Convenções:** `UCS` como prefixo dos módulos; uma pasta por sistema, com o nome do sistema em
 [systems.json](registry/systems.json); valores sempre lidos dos dados.
 
-**A confirmar quando o projeto for criado**, na documentação da versão adotada: formatos de som aceitos na importação
-(se OGG não servir, o pacote leva WAV), importador de glTF e orientação de saída.
+**A confirmar quando o projeto for criado**, com a peça de calibração e um veículo: a orientação na chegada, a colisão
+`UCX_` que vem dentro do glTF e o encaixe do terreno com a cidade.
 
 ## 7. A versão para celular: Unity
 

@@ -337,7 +337,7 @@ todos eles estão. `python3 tools/studio/ucs.py conferir planejamento` reprova s
 | ARQ-02 | Sem script gigante, código duplicado ou dependência à toa | `qa.estudio` | pronto | — |
 | ARQ-03 | Sistemas reutilizáveis de personagem, veículo, missão, IA, mapa e interface | `nucleo.eventos`, `historia.missoes`, `ui.base` | pronto | — |
 | ARQ-04 | Versões controladas, com teste automático | `qa.bateria`, `qa.robos` | pronto | — |
-| ARQ-05 | Conteúdo em dados, que qualquer engine lê | `entrega.conteudo` | parcial | Já está em JSON; falta o pacote com versão, modelos 3D e conferência do outro lado. |
+| ARQ-05 | Conteúdo em dados, que qualquer engine lê | `entrega.conteudo` | parcial | Já está em JSON, e modelos, sons e mapa já saem para as duas; falta o pacote com versão e a conferência do outro lado. |
 | ARQ-06 | Partida salva atravessa versões | `nucleo.salvar` | pronto | — |
 | EXP-01 | Base para outras cidades, protagonistas e histórias | `mundo.mapa`, `historia.missoes` | parcial | Mapa, missões e personagens são dados; nunca foi provado com outra cidade ou protagonista. |
 

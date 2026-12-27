@@ -8,6 +8,7 @@ sai para as três engines e volta com as medidas que a biblioteca guarda. Textur
 Precisa do ambiente da esteira (`ucs instalar-pipeline`). Sem ele não prova nada, e diz.
 """
 
+import array
 import json
 import math
 import re
@@ -25,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "studio"))
 
 import base  # noqa: E402
 import esteira  # noqa: E402
+import mapa  # noqa: E402
 import pacote  # noqa: E402
 import recursos  # noqa: E402
 
@@ -194,6 +196,67 @@ class DoJogo(unittest.TestCase):
                 nomes = {t["nome"] for t in pacote_["texturas"]}
                 usadas = {t for m in pacote_["materiais"].values() for t in m["texturas"].values()}
                 self.assertEqual(usadas - nomes, set())
+
+
+class Mapa(unittest.TestCase):
+    """A cidade montada. A célula do morro tem o mirante, onde um poste já saiu com posição inválida; as outras duas, malhas de
+    vários materiais do jogo no mesmo material de fora, que já saíram com os vértices trocados."""
+    CELULAS = ["base_1_m2", "detalhe_2_m1", "detalhe_m3_m3"]
+
+    @classmethod
+    def setUpClass(cls):
+        cls.falhas = mapa.exportar(ids=cls.CELULAS)
+        cls.pasta = Path(tempfile.mkdtemp(prefix="ucs-relevo-"))
+        cls.arquivo = staticmethod(mapa._arquivo)
+
+    def setUp(self):
+        for nome in ("alturas.f32", "fixo.u8", "relevo.json"):
+            shutil.copy(self.arquivo(nome), self.pasta / nome)
+        mapa._arquivo = lambda nome: self.pasta / nome
+
+    def tearDown(self):
+        mapa._arquivo = self.arquivo
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.pasta, ignore_errors=True)
+
+    def test_sai_igual_ao_jogo(self):
+        """Relevo, malhas e colisão, lidos de volta com a conta de cada engine."""
+        self.assertEqual(self.falhas, 0)
+        for engine, celula in (("unreal", "mapa/SM_{}.glb"), ("unity", "mapa/{}.fbx")):
+            with self.subTest(engine):
+                m = json.loads((recursos.pasta(engine) / "mapa.json").read_text(encoding="utf-8"))
+                lugares = {c["id"]: c["pos"] for c in m["celulas"]}
+                for ident in self.CELULAS:
+                    self.assertTrue((recursos.pasta(engine) / celula.format(ident)).is_file(), ident)
+                    self.assertIn(ident, lugares)
+                conhecidos = {f["id"] for f in recursos.fichas().values()}
+                self.assertEqual(set(m["colocacoes"]) - conhecidos, set())
+
+    def _imagem(self, metros, faixa=None, bits=16):
+        lado = math.isqrt(len(metros))
+        menor, maior = faixa or mapa.faixa()
+        teto = (1 << bits) - 1
+        n = array.array("H" if bits == 16 else "B", [max(0, min(teto, round((h - menor) / (maior - menor) * teto))) for h in metros])
+        saida = self.pasta / "de_fora.png"
+        mapa.gravar_png(saida, lado, [mapa._bytes(n[j * lado:(j + 1) * lado], "big") if bits == 16 else n[j * lado:(j + 1) * lado].tobytes() for j in range(lado)], bits=bits)
+        return saida
+
+    def test_relevo_de_artista(self):
+        """Morro mais alto fora da cidade: entra lá, e o chão que a cidade usa não se mexe."""
+        antes, fixo = mapa.alturas(), self.arquivo("fixo.u8").read_bytes()
+        mapa.costurar(self._imagem([h if f else h + 5.0 for h, f in zip(antes, fixo)]))
+        depois = mapa.alturas()
+        self.assertEqual(max(abs(a - b) for a, b, f in zip(antes, depois, fixo) if f), 0.0)
+        self.assertAlmostEqual(max(b - a for a, b in zip(antes, depois)), 5.0, places=2)
+
+    def test_relevo_que_nao_encaixa(self):
+        antes, lado = mapa.alturas(), mapa.dados()["lado"]
+        espelhado = array.array("f", b"".join(antes[j * lado:(j + 1) * lado].tobytes() for j in reversed(range(lado))))
+        for imagem, motivo in (((espelhado,), "espelhado de norte a sul"), ((antes, (0.0, 200.0)), "a altura vai de"), ((antes, None, 8), "16 bits")):
+            with self.subTest(motivo), self.assertRaisesRegex(base.Aviso, motivo):
+                mapa.costurar(self._imagem(*imagem))
 
 
 class TexturaESom(unittest.TestCase):

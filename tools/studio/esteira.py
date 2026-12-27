@@ -20,7 +20,7 @@ import godot
 
 CONVERSOR = "tools/pipeline/converter.py"
 PEDIDO = "pedido.json"
-PROCESSOS = 3
+PROCESSOS = 1 if os.environ.get(godot.EMPRESTADA) else 3      # dentro da bateria, uma etapa ocupa o lugar de um jogo só
 CENARIO = ("objetos_urbanos", "vegetacao", "construcoes", "interiores")
 VERSAO_DO_PYTHON = (3, 13)      # o módulo bpy só existe para uma versão do Python de cada vez
 
@@ -86,7 +86,7 @@ def _chamar(comando, cwd=None, limite=1800):
 
 # --- Dividir o trabalho ---
 def _em_paralelo(tarefas):
-    """Roda até três ao mesmo tempo. Cada tarefa abre um programa: as linhas do Python só esperam."""
+    """Roda até PROCESSOS ao mesmo tempo. Cada tarefa abre um programa: as linhas do Python só esperam."""
     with ThreadPoolExecutor(PROCESSOS) as grupo:
         return list(grupo.map(lambda t: t(), tarefas))
 
@@ -125,7 +125,7 @@ def _exportar(pasta, categorias, ids, desenho=False):
 
 # --- 2. Da base para cada engine ---
 def converter(trabalhos):
-    """Passa os trabalhos pelo Blender, em até três processos. Devolve um resultado por trabalho, na mesma ordem, com `erro` se
+    """Passa os trabalhos pelo Blender, em até PROCESSOS de cada vez. Devolve um resultado por trabalho, na mesma ordem, com `erro` se
     falhou."""
     if not trabalhos:
         return []
@@ -135,13 +135,19 @@ def converter(trabalhos):
     return [por_saida[t["saida"]] for t in trabalhos]
 
 
-def _converter(comando, trabalhos):
+def rodar_no_blender(roteiro, pedido, comando=None):
+    """Roda um roteiro de tools/pipeline com o pedido em JSON. Devolve o processo, já terminado."""
+    comando = comando or blender()
     with tempfile.TemporaryDirectory(prefix="ucs-esteira-") as pasta:
-        pedido = Path(pasta) / PEDIDO
-        pedido.write_text(json.dumps({"trabalhos": trabalhos}, ensure_ascii=False), encoding="utf-8")
+        arquivo = Path(pasta) / PEDIDO
+        arquivo.write_text(json.dumps(pedido, ensure_ascii=False), encoding="utf-8")
         separador = ["--"] if "-b" in comando else []
-        r = subprocess.run([*comando, str(base.RAIZ / CONVERSOR), *separador, str(pedido)], capture_output=True, text=True, cwd=pasta,
-                           stdin=subprocess.DEVNULL, timeout=1800, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+        return subprocess.run([*comando, str(base.RAIZ / roteiro), *separador, str(arquivo)], capture_output=True, text=True, cwd=pasta,
+                              stdin=subprocess.DEVNULL, timeout=1800, env={**os.environ, "PYTHONDONTWRITEBYTECODE": "1"})
+
+
+def _converter(comando, trabalhos):
+    r = rodar_no_blender(CONVERSOR, {"trabalhos": trabalhos}, comando)
     feitos = {d["saida"]: d for d in (json.loads(l[1:]) for l in r.stdout.split("\n") if l.startswith("@{"))}
     calou = (r.stderr or r.stdout).strip()[-400:]
     return [feitos.get(t["saida"], {"id": t["id"], "saida": t["saida"], "erro": f"o Blender parou antes ({r.returncode}): {calou}"})

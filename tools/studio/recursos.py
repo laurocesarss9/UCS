@@ -45,6 +45,10 @@ RECEITAS = {      # `de` → campos que a receita precisa ter
 FONTES_3D = (".blend", ".glb", ".gltf", ".fbx")
 PRIVADO = "library/privado/"      # fora do Git: arquivo cuja licença não deixa ir para o repositório
 CALIBRACAO = "calibracao"      # não é ficha: é a peça que se importa primeiro em cada engine
+MAPA = "mapa"      # também não: são as células da cidade (mapa.py), e quem as descreve é data/world
+RELEVO = "relevo_do_mapa"      # em texturas: o relevo refeito por artista, se houver um. Quem o usa é mapa.py
+PONTEIRO = b"version https://git-lfs"      # como começa o arquivo do Git LFS que ainda não foi baixado
+NA_BASE = (*CATEGORIAS, CALIBRACAO, MAPA)
 
 
 # --- As fichas ---
@@ -90,7 +94,7 @@ def _guardar_medidas(categorias, ids):
     """Leva para a biblioteca o que a base recém-exportada mede: é o que deixa a conferência trabalhar sem abrir o jogo."""
     todas = {k: v for k, v in medidas().items() if k in fichas()}
     for c in categorias:
-        for i, r in manifesto(c).items() if c in perfis()["tipos"] and c != CALIBRACAO else ():
+        for i, r in manifesto(c).items() if c in perfis()["tipos"] and c in CATEGORIAS else ():
             if (not ids or i in ids) and f"{c}/{i}" in fichas():
                 m = {"tamanho": [round(b - a, 2) for a, b in zip(r["min"], r["max"])], "triangulos": [r["triangulos"][n] for n in sorted(r["triangulos"])],
                      "colisao": r["colisao"], "usa": _usa(r)}
@@ -200,7 +204,7 @@ def _da_receita(f):
     for campo in RECEITAS[receita["de"]]:
         if campo not in receita:
             yield f"a receita de `{receita['de']}` precisa de `{campo}`"
-    if receita.get("arquivo") and f["origem"] != "externo" and not (base.RAIZ / receita["arquivo"]).is_file():
+    if receita.get("arquivo") and not receita["arquivo"].startswith(PRIVADO) and not (base.RAIZ / receita["arquivo"]).is_file():
         yield f"o arquivo `{receita['arquivo']}` não existe"
 
 
@@ -319,7 +323,9 @@ def trabalhos(categorias, ids, engines):
                 ficha = fichas().get(f"{categoria}/{ident}", {})
                 if ficha and engine not in ficha["engines"]:
                     continue
-                for modo in regras["engines"][engine]["malhas"][tipo]:
+                for modo in regras["engines"][engine]["malhas"].get(tipo, ()):
+                    if modo["preparo"] == "so_colisao" and "malha_de_colisao" not in medidas:
+                        continue
                     t = {k: v for k, v in modo.items() if k != "arquivo"}
                     t.update(id=ident, entrada=str(raiz / "base" / medidas["arquivo"]), credito=ficha.get("credito", "UCS: Rio Underworld"),
                              saida=str(raiz / engine / categoria / modo["arquivo"].format(id=ident)))
@@ -341,16 +347,26 @@ def _separar(categorias, ids):
     return [c for c in categorias if c in do_jogo and (c in perfis()["tipos"] or c == "texturas")], de_fora
 
 
+def arquivo_da_ficha(f):
+    """O arquivo-fonte de uma ficha, se ele estiver mesmo nesta máquina."""
+    arquivo = base.RAIZ / f["receita"]["arquivo"]
+    if not arquivo.is_file():
+        raise base.Aviso(f"{f['categoria']}/{f['id']}: {f['receita']['arquivo']} não está nesta máquina")
+    with open(arquivo, "rb") as aberto:
+        if aberto.read(len(PONTEIRO)) == PONTEIRO:
+            raise base.Aviso(f"{f['categoria']}/{f['id']}: {f['receita']['arquivo']} ainda está no Git LFS. Rode `git lfs pull`")
+    return arquivo
+
+
 def _adotar(lista):
     """Leva cada arquivo de fora para a base, com manifesto e materiais. Devolve as falhas."""
     falhas, trabalhos_ = [], []
     raiz = pasta("base")
     for f in lista:
-        arquivo = base.RAIZ / f["receita"]["arquivo"]
-        if not arquivo.is_file():
-            falhas.append(f"{f['categoria']}/{f['id']}: {f['receita']['arquivo']} não está nesta máquina")
-        else:
-            trabalhos_.append((f, trabalho_de_fora(f, arquivo, raiz)))
+        try:
+            trabalhos_.append((f, trabalho_de_fora(f, arquivo_da_ficha(f), raiz)))
+        except base.Aviso as erro:
+            falhas.append(str(erro))
     if any(t["preparo"] == "movimento_de_fora" and not Path(t["manequim"]).is_file() for _, t in trabalhos_):
         esteira.exportar_base(raiz, ["personagens"], ["manequim"])
     for (f, t), feito in zip(trabalhos_, esteira.converter([t for _, t in trabalhos_])):
@@ -436,6 +452,10 @@ def _juntar(arquivo, chave, novos, quem, vazio):
 
 def _para_conferir(engine, medidas, t, feito):
     """O que o arquivo gravado tem de ter, pelos números da base, e não pelos de quem gravou."""
+    if t["preparo"] == "so_colisao":
+        colisao = medidas["malha_de_colisao"]
+        return {"arquivo": t["saida"], "engine": engine, **_no_jogo(colisao), "malhas": feito["malhas"], "triangulos": colisao["triangulos"],
+                "materiais": ["colisao"]}
     niveis = t.get("niveis", [0] if t["preparo"] in ("unido", "esqueleto_rigido") else None)
     contas = [n for i, n in medidas["triangulos"].items() if niveis is None or int(i) in niveis]
     pecas = [] if t.get("sem_malha") else [p for p in medidas["pecas"] if niveis is None or _nivel(p["nome"]) in niveis]
@@ -454,6 +474,8 @@ def exportar(categorias=(), ids=(), engines=(), so_base=False):
         if e not in ferramentas.ENGINES:
             raise base.Aviso(f"não há engine `{e}`. Use " + ", ".join(ferramentas.ENGINES))
     ids = set(ids)
+    if RELEVO in ids:
+        raise base.Aviso("o relevo sai com a cidade em volta: `ucs recursos-mapa relevo`")
     escolhidas = _das_categorias(categorias, ids)
     tempo = esteira.cronometro()
     do_godot, de_fora = _separar(escolhidas, ids)
@@ -466,10 +488,18 @@ def exportar(categorias=(), ids=(), engines=(), so_base=False):
     _guardar_medidas(escolhidas, ids)
     if so_base:
         return _mostrar_falhas(falhas)
-    lista = trabalhos(escolhidas, ids, engines)
+    falhas += versoes(escolhidas, ids, engines, tempo)
+    for engine in engines:
+        print(f"{engine}: {pacote.montar(engine)} ({tempo()})", flush=True)
+    return _mostrar_falhas(falhas)
+
+
+def versoes(categorias, ids, engines, tempo):
+    """Da base para cada engine, com a conferência de quem não gravou. Devolve as falhas."""
+    lista = trabalhos(categorias, ids, engines)
     feitos = esteira.converter([t for _, _, t in lista])
-    paradas = [f"{_curto(f['saida'])}: {f['erro']}" for f in feitos if "erro" in f]
-    falhas += paradas
+    falhas = [f"{_curto(f['saida'])}: {f['erro']}" for f in feitos if "erro" in f]
+    paradas = list(falhas)
     print(f"{len(feitos) - len(paradas)} modelo(s) gravado(s) para {', '.join(engines)} ({tempo()})", flush=True)
     certos = [(e, m, t, f) for (e, m, t), f in zip(lista, feitos) if "erro" not in f]
     erros = esteira.conferir_medidas([_para_conferir(*c) for c in certos])
@@ -482,9 +512,7 @@ def exportar(categorias=(), ids=(), engines=(), so_base=False):
         ruins = [v for v in vistos if v["erros"]]
         falhas += [f"{_curto(v['arquivo'])}: {v['mensagens'][0]['codigo']} {v['mensagens'][0]['texto']}" for v in ruins]
         print(f"validador da Khronos: {len(vistos) - len(ruins)} certos, {len(ruins)} com erro ({tempo()})", flush=True)
-    for engine in engines:
-        print(f"{engine}: {pacote.montar(engine)} ({tempo()})", flush=True)
-    return _mostrar_falhas(falhas)
+    return falhas
 
 
 def _mostrar_falhas(falhas):

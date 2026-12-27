@@ -14,6 +14,7 @@ estabelecimentos.* O trabalho está no ramo `fase-4`, e o jogo se identifica com
 | F4.5 Capítulo 1, parte 2: o desmanche do Galego | **pronta** |
 | F4.6a Motos: Ventura pilota, a rua ganha motociclistas, quem cai é socorrido | **pronta** |
 | Estúdio com IA: documentação central, registro, Skills, agentes e o UCS Director | **pronto** |
+| Ecossistema de ferramentas: matriz, biblioteca de recursos e esteira para as três engines | em andamento ([plano](../Documentation/DEVELOPMENT_ROADMAP.md#ia-02--ecossistema-de-ferramentas)) |
 | F4.6b Garagem e escolha de veículos | a seguir ([plano](../Documentation/DEVELOPMENT_ROADMAP.md#f46b--garagem-e-escolha-de-veículo)) |
 | F4.6c Economia e estabelecimentos | espera uma decisão |
 | F4.6d Atividades secundárias | espera uma decisão |
@@ -146,6 +147,23 @@ Não é uma funcionalidade do jogo: é o jeito de desenvolvê-lo daqui para a fr
   mudança pode quebrar, rodar o teste certo e passar pelos sete critérios de qualidade. Usa só o Python.
 - **Três versões**: o que atravessa para Unreal e Unity são dados, IDs, números, textos, sons e modelos. Código, não. O
   pacote de conteúdo e o guia de migração estão no roteiro (CP-01 e CP-02).
+
+### Ecossistema de ferramentas
+
+Também não é do jogo: é o que leva o UCS para a Unreal, a Unity e os programas de arte. Nenhum plugin entrou no projeto
+da Godot, e nada disto vai no pacote do jogo.
+
+- **Matriz** ([TOOLS_ECOSYSTEM](../Documentation/TOOLS_ECOSYSTEM.md)): 48 ferramentas com versão, custo, licença, ganho e
+  limite, em quatro classes. `ucs ferramentas` diz o que há na máquina e qual usar para cada trabalho.
+- **Biblioteca** ([library/](../library/README.md)): uma ficha para cada coisa que o jogo mostra ou toca, com origem,
+  licença, dependências e engines. Licença que não permite o uso é reprovada pela conferência.
+- **Esteira** ([ASSET_PIPELINE](../Documentation/ASSET_PIPELINE.md)): modelos, movimentos, texturas e sons saem para
+  cada engine com um comando, e outro programa confere medida, eixo, osso e colisão. Arquivo de artista entra pela mesma
+  porta.
+- **Terreno e cidade montada**: o relevo vira Landscape e Terrain, cada quadrado do mapa vira uma malha com colisão, e
+  uma lista diz onde vai cada poste, árvore e carro. O mapa também abre no QGIS e, por pedaços, no Blender.
+- **Achado no caminho**: um poste do guarda-corpo do mirante nascia numa posição inválida e não aparecia. Corrigido no
+  jogo.
 
 ### Desempenho
 

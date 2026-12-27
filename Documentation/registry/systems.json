@@ -955,7 +955,7 @@
 			"nome": "Biblioteca de recursos e esteira para as três engines",
 			"estado": "parcial",
 			"responsavel": "ucs-art",
-			"resumo": "Uma ficha por recurso, com origem e licença, e a exportação de modelos, movimentos, texturas e sons na forma que cada engine quer, conferida por outro leitor.",
+			"resumo": "Uma ficha por recurso, com origem e licença, e a exportação de modelos, movimentos, texturas, sons, terreno e cidade montada na forma que cada engine quer, conferida por outro leitor.",
 			"dados": ["library/**", "tools/export/*", "tools/pipeline/*", "tools/resource_shots.*"],
 			"testes": ["esteira"],
 			"conferir": "ucs conferir biblioteca e ucs recursos-testar.",
@@ -1015,7 +1015,7 @@
 				"Documentation/DEVELOPMENT_ROADMAP.md#cp-01--exportador-do-pacote-de-conteúdo"
 			],
 			"depende": ["mundo.mapa", "entrega.recursos"],
-			"falta": "Modelos, texturas e sons já saem (entrega.recursos). Falta empacotar os dados de história, polícia e mundo, com versão e somas."
+			"falta": "Modelos, texturas, sons, terreno e cidade montada já saem (entrega.recursos). Falta empacotar os dados de história, polícia e mundo, com versão e somas."
 		},
 		{
 			"id": "entrega.unreal",

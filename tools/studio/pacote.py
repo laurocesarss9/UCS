@@ -4,6 +4,7 @@ O pacote.json é o que o importador de engines/<engine> lê para montar materiai
 sons sem ninguém abrir janela. Tudo nele vem da base e das fichas: número de engine nenhuma é escrito à mão aqui.
 """
 
+import csv
 import json
 import math
 import re
@@ -59,6 +60,16 @@ def lado(png):
     return struct.unpack(">II", cabeca[16:24])
 
 
+def imagem(arquivo):
+    """(largura, altura, formato dos pontos) de qualquer imagem, pelo ffprobe."""
+    r = subprocess.run([shutil.which("ffprobe") or "ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height,pix_fmt",
+                        "-of", "json", str(arquivo)], capture_output=True, text=True, timeout=60)
+    s = (json.loads(r.stdout or "{}").get("streams") or [{}])[0]
+    if "width" not in s:
+        raise base.Aviso(f"{arquivo} não é uma imagem que o FFmpeg entenda")
+    return s["width"], s["height"], s["pix_fmt"]
+
+
 def nome_na_engine(nome, regra):
     """`tijolo_acabamento` → `T_tijolo_acabamento` na Unreal e `tijolo_metal_liso` na Unity, que quer outra ordem de canais."""
     if tipo_do_mapa(nome) == "acabamento" and regra["acabamento"] == "metal_e_liso":
@@ -97,7 +108,7 @@ def _fontes_de_textura():
     for ident, s in recursos.manifesto("texturas").items():
         for mapa in s["mapas"]:
             fora[f"{ident}_{mapa}"] = (raiz / "texturas" / f"{ident}_{mapa}.png", s)
-    for categoria in [*recursos.CATEGORIAS, recursos.CALIBRACAO]:
+    for categoria in recursos.NA_BASE:
         for png in sorted((raiz / categoria / "texturas").glob("*.png")):
             fora[png.stem] = (png, None)
     return fora
@@ -127,7 +138,7 @@ def materiais(mapas):
     carro. Cada diferente ganha uma instância; os iguais dividem a mesma.
     """
     todos, quem = {}, {}
-    for categoria in [*recursos.CATEGORIAS, recursos.CALIBRACAO]:
+    for categoria in recursos.NA_BASE:
         arquivo = recursos.pasta("base") / categoria / "materiais.json"
         for m in json.loads(arquivo.read_text(encoding="utf-8"))["materiais"] if arquivo.is_file() else ():
             d = {k: v for k, v in m.items() if k not in ("recurso", "texturas")}
@@ -202,6 +213,25 @@ def sons(engine):
     return esteira._em_paralelo([lambda f=f: um(f) for f in fichas])
 
 
+def para_fmod():
+    """Os sons em WAV, por uso, e a tabela do que criar no FMOD Studio: um evento por som, com o ID do som no nome. É por ele
+    que o jogo chama, em qualquer engine. Devolve a pasta."""
+    destino, linhas = recursos.pasta("fmod"), []
+    for s in sons("unity"):
+        saida = destino / "audio" / s["uso"] / Path(s["arquivo"]).name
+        entrada = recursos.pasta("unity") / s["arquivo"]
+        if not _em_dia(saida, entrada):
+            saida.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(entrada, saida)
+        linhas.append([f"event:/{s['uso']}/{s['id']}", saida.relative_to(destino).as_posix(), s["uso"], "sim" if s["ciclo"] else "não",
+                       "sim" if s["uso"] == "mundo" else "não", "" if s["volume"] is None else s["volume"], s["pico"], s["nome"]])
+    with open(destino / "eventos.csv", "w", encoding="utf-8-sig", newline="") as f:      # a marca faz a planilha ler os acentos
+        escreve = csv.writer(f, delimiter=";", lineterminator="\n")
+        escreve.writerow(["evento", "arquivo", "barramento", "repete", "posicionado", "volume_lufs", "pico_db", "nome"])
+        escreve.writerows(sorted(linhas))
+    return destino
+
+
 # --- O índice ---
 def _caixa(engine, medidas, frente):
     """A caixa que o importador deve encontrar depois de abrir a peça, nos eixos e na unidade da engine."""
@@ -242,8 +272,9 @@ def montar(engine):
                 "niveis": len(medidas["triangulos"]), "triangulos": list(medidas["triangulos"].values()), "colisao": medidas["colisao"],
                 **{k: medidas[k] for k in ("cores", "raio_da_roda", "escala", "segundos", "quadros", "velocidade") if k in medidas},
                 **({"letreiros": _letreiros(engine, medidas["letreiros"])} if medidas.get("letreiros") else {})})
+        medida = medidas["malha_de_colisao"] if t["preparo"] == "so_colisao" else medidas
         lista[-1]["arquivos"].append({"arquivo": saida.relative_to(recursos.pasta(engine)).as_posix(), "preparo": t["preparo"],
-                                      **({} if t.get("animacoes") else {"caixa": _caixa(engine_, medidas, t.get("frente", ""))})})
+                                      **({} if t.get("animacoes") else {"caixa": _caixa(engine_, medida, t.get("frente", ""))})})
     audio = sons(engine)
     efeitos = [{"id": f["id"], "nome": f["nome"], "descricao": f["descricao"], **{k: v for k, v in f["receita"].items() if k != "de"}}
                for f in recursos.fichas().values() if f["categoria"] == "efeitos_visuais" and engine in f["engines"]]

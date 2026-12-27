@@ -65,6 +65,7 @@ var materials: Dictionary = {}          # nome → Material, os que este recurso
 var extra: Dictionary = {}              # o que mais vai para o manifesto (letreiros, cores, ossos)
 var skeleton := false                   # gente: as malhas ficam presas ao esqueleto do jogo (PeopleSource)
 var clip: Dictionary = {}               # movimento amostrado (PeopleSource)
+var broken := 0                         # triângulos com posição inválida (NaN): defeito de quem construiu, a exportação falha
 
 
 func _init(resource_id: String, resource_category: String) -> void:
@@ -89,10 +90,16 @@ func add(to: Piece, arrays: Array, sorter: Sorter, xf: Transform3D = Transform3D
 	if arrays[Mesh.ARRAY_COLOR] != null and sorter.has_method("color_at"):
 		colors = arrays[Mesh.ARRAY_COLOR]
 	var skinned: bool = arrays[Mesh.ARRAY_BONES] != null
+	for s: Surface in to.surfaces.values():     # os números de vértice valem só dentro desta malha
+		s.seen = {}
+		s.faces = {}
 	for t in range(0, idx.size(), 3):
 		var tri := Vector3i(idx[t], idx[t + 1], idx[t + 2])
 		var a := v[tri.x]
 		var face := (v[tri.z] - a).cross(v[tri.y] - a)
+		if not face.is_finite():
+			broken += 1
+			continue
 		if face.length_squared() < 1e-14 or not sorter.sort(arrays, tri):
 			continue
 		var s := to.surface(sorter.material)
@@ -140,24 +147,38 @@ func add_hull(points: PackedVector3Array) -> void:
 ## Formas de colisão do cenário, como o CellBatcher as descreve.
 func add_shapes(shapes: Array) -> void:
 	for d: Array in shapes:
-		match String(d[0]):
-			"box":
-				var half: Vector3 = d[1] * 0.5
-				var corners := PackedVector3Array()
-				for k in 8:
-					corners.append(d[2] * Vector3(half.x if k & 1 else -half.x, half.y if k & 2 else -half.y, half.z if k & 4 else -half.z))
-				add_hull(corners)
-			"cyl":
-				var ring := PackedVector3Array()
-				for k in 10:
-					for side: float in [-0.5, 0.5]:
-						ring.append(d[2] * Vector3(cos(TAU * k / 10.0) * d[1].x, side * d[1].y, sin(TAU * k / 10.0) * d[1].x))
-				add_hull(ring)
-			"faces":
-				var s := _collision_piece("_malha")
-				var f: PackedVector3Array = d[1]
-				for t in range(0, f.size(), 3):
-					_push_flat(s, f[t], f[t + 1], f[t + 2])
+		if d[0] == "faces":
+			var s := _collision_piece("_malha")
+			var f: PackedVector3Array = d[1]
+			for t in range(0, f.size(), 3):
+				_push_flat(s, f[t], f[t + 1], f[t + 2])
+		else:
+			add_hull(_corners(d))
+
+
+## Os cantos de uma caixa ou de um cilindro (de dez lados).
+static func _corners(d: Array) -> PackedVector3Array:
+	var out := PackedVector3Array()
+	if d[0] == "box":
+		var half: Vector3 = d[1] * 0.5
+		for k in 8:
+			out.append(d[2] * Vector3(half.x if k & 1 else -half.x, half.y if k & 2 else -half.y, half.z if k & 4 else -half.z))
+	else:
+		for k in 10:
+			for side: float in [-0.5, 0.5]:
+				out.append(d[2] * Vector3(cos(TAU * k / 10.0) * d[1].x, side * d[1].y, sin(TAU * k / 10.0) * d[1].x))
+	return out
+
+
+## Uma forma de colisão em triângulos soltos.
+static func triangles_of(d: Array) -> PackedVector3Array:
+	if d[0] == "faces":
+		return d[1]
+	var points := _corners(d)
+	var out := PackedVector3Array()
+	for t in hull_triangles(points):
+		out.append_array([points[t.x], points[t.y], points[t.z]])
+	return out
 
 
 ## A peça é de colisão? Pelo fim do nome, nunca por "_col" no meio: `poste_colonial_LOD0` é um poste.
@@ -321,11 +342,14 @@ func summary() -> Dictionary:
 	var box := AABB()
 	var first := true
 	var hulls := 0
+	var concave := {}
 	for p in pieces:
 		if p.surfaces.is_empty():
 			continue
 		if p.surfaces.has(COLLISION):
 			hulls += 1
+			if "_col_malha_" in p.name:
+				concave = _concave(p, concave)
 			continue
 		var level := p.name.get_slice("_LOD", 1) if "_LOD" in p.name else "0"
 		lods[level] = int(lods.get(level, 0)) + p.triangles()
@@ -342,8 +366,20 @@ func summary() -> Dictionary:
 		parts.append({"nome": p.name, "triangulos": p.triangles(), "vertices": vertices, "materiais": names})
 	var out := {"id": id, "categoria": category, "pecas": parts, "triangulos": lods, "colisao": hulls,
 		"min": _short(box.position), "max": _short(box.end)}
+	if not concave.is_empty():
+		out["malha_de_colisao"] = {"triangulos": concave.count, "min": _short(concave.box.position), "max": _short(concave.box.end)}
 	out.merge(extra)
 	return out
+
+
+static func _concave(p: Piece, sum: Dictionary) -> Dictionary:
+	var box: AABB = sum.get("box", AABB())
+	var count: int = sum.get("count", 0)
+	for s: Surface in p.surfaces.values():
+		for q in s.verts:
+			box = AABB(q, Vector3.ZERO) if count == 0 and box == AABB() else box.expand(q)
+		count += s.indices.size() / 3
+	return {"box": box, "count": count}
 
 
 static func _short(v: Vector3) -> Array:

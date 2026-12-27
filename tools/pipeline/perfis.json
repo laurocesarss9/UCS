@@ -2,8 +2,9 @@
   "sobre": "Como cada engine recebe cada tipo de recurso. Quem lê é tools/studio/recursos.py; o porquê de cada valor está em Documentation/ASSET_PIPELINE.md.",
   "tipos": {
     "calibracao": "peca", "objetos_urbanos": "peca", "vegetacao": "peca", "construcoes": "peca", "interiores": "peca",
-    "veiculos": "veiculo", "personagens": "pessoa", "animacoes": "movimento"
+    "veiculos": "veiculo", "personagens": "pessoa", "animacoes": "movimento", "mapa": "celula"
   },
+  "relevo": {"minimo": -32.0, "maximo": 224.0, "unreal": {"lado": 2017}, "unity": {"lado": 513, "por_lado": 4}},
   "engines": {
     "godot": {
       "malhas": {
@@ -23,7 +24,11 @@
           {"arquivo": "SK_{id}.fbx", "preparo": "esqueleto_rigido", "giro": 90, "escala": 100.0, "prefixo": "SK_"}
         ],
         "pessoa": [{"arquivo": "SK_{id}.fbx", "preparo": "pessoa", "escala": 100.0, "prefixo": "SK_", "niveis": [0], "nome_do_nivel": false, "osso_raiz": "root", "frente": "y"}],
-        "movimento": [{"arquivo": "A_{id}.fbx", "preparo": "pessoa", "escala": 100.0, "sem_malha": true, "osso_raiz": "root", "animacoes": true, "frente": "y"}]
+        "movimento": [{"arquivo": "A_{id}.fbx", "preparo": "pessoa", "escala": 100.0, "sem_malha": true, "osso_raiz": "root", "animacoes": true, "frente": "y"}],
+        "celula": [
+          {"arquivo": "SM_{id}.glb", "preparo": "unido", "giro": 90, "prefixo": "SM_", "sem_imagens": true},
+          {"arquivo": "SMC_{id}.glb", "preparo": "so_colisao", "giro": 90, "prefixo": "SMC_", "sem_imagens": true}
+        ]
       },
       "texturas": {"maximo": 2048, "acabamento": "orm", "normal": "verde_para_baixo", "prefixo": "T_"},
       "audio": {"formato": "wav", "taxa": 48000, "bits": 16}
@@ -33,7 +38,8 @@
         "peca": [{"arquivo": "{id}.fbx", "preparo": "pecas", "eixo_na_malha": true, "colisao": "{malha}_col_{n}", "colisao_malha": "{malha}_col_malha_{n}"}],
         "veiculo": [{"arquivo": "{id}.fbx", "preparo": "pecas", "eixo_na_malha": true, "colisao": "{malha}_col_{n}", "colisao_malha": "{malha}_col_malha_{n}"}],
         "pessoa": [{"arquivo": "{id}.fbx", "preparo": "pessoa"}],
-        "movimento": [{"arquivo": "{id}.fbx", "preparo": "pessoa", "sem_malha": true, "animacoes": true}]
+        "movimento": [{"arquivo": "{id}.fbx", "preparo": "pessoa", "sem_malha": true, "animacoes": true}],
+        "celula": [{"arquivo": "{id}.fbx", "preparo": "pecas", "eixo_na_malha": true, "colisao_malha": "{malha}_col_malha_{n}"}]
       },
       "texturas": {"maximo": 1024, "acabamento": "metal_e_liso", "normal": "verde_para_cima", "prefixo": ""},
       "audio": {"formato": "wav", "taxa": 48000, "bits": 16}

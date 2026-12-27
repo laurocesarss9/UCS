@@ -192,6 +192,19 @@ def unido(t):
     apagar(o for o in bpy.data.objects if o.type == "EMPTY")
 
 
+def so_colisao(t):
+    """A malha de colisão sozinha, com nome de peça comum: a Unreal a usa no lugar da visível (Complex Collision Mesh)."""
+    nome = t.get("prefixo", "") + t["id"]
+    apagar(o for o in malhas() if not e_colisao(o))
+    if not malhas():
+        raise Recusado("não tem colisão")
+    girar_tudo(t.get("giro", 0), t.get("escala", 1.0))
+    for o in malhas():
+        assentar(o)
+    juntar(malhas(), nome)
+    apagar(o for o in bpy.data.objects if o.type == "EMPTY")
+
+
 def esqueleto_rigido(t):
     """Um osso para cada peça que se mexe e uma malha só: é como a Chaos Vehicles quer um carro."""
     nome = t.get("prefixo", "") + t["id"]
@@ -474,7 +487,7 @@ def _conferir_repouso(de_fora, pares):
                            "Baixe de novo com o corpo (no Mixamo, With Skin) ou salve no quadro da pose T")
 
 
-PREPAROS = {"pecas": em_pecas, "unido": unido, "esqueleto_rigido": esqueleto_rigido, "pessoa": pessoa, "adotar": adotar,
+PREPAROS = {"pecas": em_pecas, "unido": unido, "so_colisao": so_colisao, "esqueleto_rigido": esqueleto_rigido, "pessoa": pessoa, "adotar": adotar,
             "adotar_pessoa": adotar_pessoa, "movimento_de_fora": movimento_de_fora, "para_editar": lambda t: None}
 DE_FORA = ("adotar", "adotar_pessoa", "movimento_de_fora")
 

@@ -46,6 +46,7 @@ class SurfaceSorter:
 	extends ResourceModel.Sorter
 	var walls := true
 	var used: Dictionary = {}               # nome da superfície → verdadeiro
+	var from := Vector3.ZERO                # de onde se conta o ladrilho: no mapa, a emenda entre células não aparece
 	var _tint := Color.WHITE
 
 	func sort(a: Array, t: Vector3i) -> bool:
@@ -61,7 +62,7 @@ class SurfaceSorter:
 			if height < 0.0 and not SurfaceTable.LYING.has(kind):
 				_tint = _tint.lerp(Color(0.5, 0.49, 0.46), 0.6)
 			for k in 3:
-				var q := v[t[k]]
+				var q := v[t[k]] + from
 				uv[k] = Vector2(q.x / s[1], q.z / s[2]) if SurfaceTable.LYING.has(kind) \
 					else Vector2(at[t[k]].x / s[1], 1.0 - (at[t[k]].y - float(s[3])) / s[2])
 		else:
@@ -71,7 +72,7 @@ class SurfaceSorter:
 			if not SurfaceTable.TINTED_FLOORS.has(kind):
 				_tint = Color.WHITE
 			for k in 3:
-				uv[k] = Vector2(v[t[k]].x / s[1], v[t[k]].z / s[2])
+				uv[k] = Vector2((v[t[k]].x + from.x) / s[1], (v[t[k]].z + from.z) / s[2])
 		material = s[0]
 		used[material] = true
 		uv2 = [more[t.x], more[t.y], more[t.z]]
@@ -135,7 +136,12 @@ static func _level(out: ResourceModel, palette: ResourcePalette, lod: int, make:
 	var b := CellBatcher.new()
 	b.single = true
 	make.call(b)
-	var got := b.extract()
+	add_built(out, palette, lod, b.extract(), xf, inside)
+
+
+## O que um CellBatcher extraiu, repartido pelos materiais do pipeline. `xf` leva do lugar no mapa ao da peça; com `inside`,
+## só entra o que couber na caixa.
+static func add_built(out: ResourceModel, palette: ResourcePalette, lod: int, got: Dictionary, xf: Transform3D = Transform3D.IDENTITY, inside: AABB = AABB()) -> void:
 	if got.meshes.is_empty():
 		return
 	var piece := out.piece("%s_LOD%d" % [out.id, lod])
@@ -148,10 +154,11 @@ static func _level(out: ResourceModel, palette: ResourcePalette, lod: int, make:
 		if kind == "facade" or kind == "ground":
 			sorter = SurfaceSorter.new()
 			(sorter as SurfaceSorter).walls = kind == "facade"
+			(sorter as SurfaceSorter).from = Vector3.ZERO if inside.has_volume() else -xf.origin
 		for arrays: Array in got.meshes[mat]:
-			var a := arrays
+			var a := arrays if xf.is_equal_approx(Transform3D.IDENTITY) else moved(arrays, xf)
 			if inside.has_volume():
-				a = _kept(moved(a, xf), inside)
+				a = _kept(a, inside)
 			if kind == "facade":
 				a = _cut_rows(a)
 			out.add(piece, a, sorter)
@@ -170,12 +177,16 @@ static func _level(out: ResourceModel, palette: ResourcePalette, lod: int, make:
 		var shapes: Array = []
 		for d: Array in got.shapes:
 			if not inside.has_volume():
-				shapes.append(d)
+				shapes.append(_shape_at(d, xf))
 			elif d[0] == "box" and inside.has_point(xf * (d[2] as Transform3D).origin) and maxf(d[1].x, d[1].z) < inside.size[inside.size.max_axis_index()] * 0.98:
 				shapes.append([d[0], d[1], xf * (d[2] as Transform3D)])
 			elif d[0] == "cyl" and inside.has_point(xf * (d[2] as Transform3D).origin):
 				shapes.append([d[0], d[1], xf * (d[2] as Transform3D)])
 		out.add_shapes(shapes)
+
+
+static func _shape_at(d: Array, xf: Transform3D) -> Array:
+	return [d[0], xf * (d[1] as PackedVector3Array), d[2]] if d[0] == "faces" else [d[0], d[1], xf * (d[2] as Transform3D)]
 
 
 # ------------------------------------------------------------------ salas

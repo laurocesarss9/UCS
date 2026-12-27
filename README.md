@@ -380,6 +380,7 @@ CLAUDE.md              regras e modo de trabalho para o desenvolvimento assistid
 .claude/               a equipe de IA: Skills, agentes e permissões
 project.godot          configuração do projeto (autoloads, renderização, física, entrada)
 export_presets.cfg     exportação para Windows, Linux e Android
+library/               a ficha de cada recurso do jogo: origem, licença, medidas e engines em que pode entrar
 assets/                fontes (Barlow, OFL) e áudio gerado
 data/                  conteúdo em JSON: mapa, missões, diálogos, cinemáticas, polícia, personagens, itens
 Documentation/         o jogo em documentos: GDD, mecânicas, mundo, história, mapa, roteiro, testes, ferramentas e outros
@@ -388,7 +389,8 @@ scenes/                cena principal
 shaders/               céu, água, terreno, fachadas, vegetação, personagens, veículos, luzes
 src/                   código (GDScript), organizado por sistema
 tests/                 validação de dados e bateria de testes
-tools/                 ferramentas de geração, diagnóstico e captura; `studio/` cuida do processo
+tools/                 ferramentas de geração, diagnóstico e captura; `studio/` cuida do processo; `export/` e
+                       `pipeline/` levam modelos, sons e mapa para a Unreal e a Unity
 ```
 
 ## Documentação

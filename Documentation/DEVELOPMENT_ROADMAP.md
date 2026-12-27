@@ -49,10 +49,10 @@ finais.
 | F4.6c | Economia | aguarda decisão | F4.6b | jogo.economia, nucleo.carreira | ECO-01, ECO-02, MAP-08, POL-09 | ucs-gameplay |
 | F4.6d | Atividades secundárias | aguarda decisão | F4.6c | jogo.atividades | ATV-01, HIS-05 | ucs-gameplay |
 | F4.7 | Fechar a 0.4.0 | a fazer | F4.6b, F4.6c, F4.6d | qa.bateria, entrega.windows, entrega.android | — | ucs-qa |
-| CP-01 | Exportador do pacote de conteúdo | aguarda decisão | F4.7 | entrega.conteudo | ARQ-05, PLA-12, PLA-13 | ucs-architect |
-| CP-02 | Modelos e mapa em glTF | aguarda decisão | CP-01 | entrega.conteudo | ARQ-05 | ucs-art |
-| UE-01 | Unreal: projeto, leitura do pacote e um quarteirão andável | aguarda decisão | CP-02 | entrega.unreal | PLA-12 | ucs-architect |
-| UN-01 | Unity: projeto, leitura do pacote e um quarteirão andável no celular | aguarda decisão | CP-02 | entrega.unity | PLA-13 | ucs-architect |
+| CP-02 | Modelos e mapa em arquivo de intercâmbio | feito | — | entrega.recursos | — | ucs-art |
+| CP-01 | Exportador do pacote de conteúdo | aguarda decisão | F4.7, CP-02 | entrega.conteudo | ARQ-05, PLA-12, PLA-13 | ucs-architect |
+| UE-01 | Unreal: projeto, leitura do pacote e um quarteirão andável | aguarda decisão | CP-01 | entrega.unreal | PLA-12 | ucs-architect |
+| UN-01 | Unity: projeto, leitura do pacote e um quarteirão andável no celular | aguarda decisão | CP-01 | entrega.unity | PLA-13 | ucs-architect |
 | F5.1 | Zona Oeste no mapa | aguarda decisão | F4.7 | mundo.regioes | MAP-06, MAP-08 | ucs-level |
 | F5.2 | Capítulo 2: A Firma | aguarda decisão | F5.1 | historia.campanha | HIS-01, HIS-15 | ucs-missions |
 | F5.3 | Segunda comunidade, na beira da baía | aguarda decisão | F5.2 | mundo.regioes | MAP-09 | ucs-level |
@@ -159,16 +159,11 @@ se joga com teclado, controle e toque, se larga no meio e tem teste.
 
 ### CP-01 — Exportador do pacote de conteúdo
 
-Aprovar a [estratégia](CROSS_PLATFORM.md#4-o-pacote-de-conteúdo) e decidir se a Unreal e a Unity ficam em repositórios
-próprios (recomendação: sim). **Pronto quando:** um comando gera o pacote com versão e somas; ele sai igual duas vezes;
-e um leitor independente, sem Godot, confere IDs, posições e números.
-
-### CP-02 — Modelos e mapa em glTF
-
-Exportar o que hoje nasce no código. Peça por peça já sai: veículos, personagens, prédios e mobiliário passam pela
-[esteira de recursos](ASSET_PIPELINE.md), feita na IA-02, com a peça de calibração. **Falta o mapa montado**: ruas,
-prédios no lugar e mobiliário por célula. **Pronto quando:** a peça de calibração e um quarteirão abrem com medida e
-orientação certas num leitor de glTF que não seja o Godot.
+Modelos, sons, terreno e cidade montada já saem pela [esteira de recursos](ASSET_PIPELINE.md) (CP-02, feita na IA-02).
+Falta juntar os dados de história, polícia e mundo. Aprovar a [estratégia](CROSS_PLATFORM.md#4-o-pacote-de-conteúdo) e
+decidir se a Unreal e a Unity ficam em repositórios próprios (recomendação: sim). **Pronto quando:** um comando gera o
+pacote com versão e somas; ele sai igual duas vezes; e um leitor independente, sem Godot, confere IDs, posições e
+números.
 
 ### UE-01 e UN-01 — O primeiro quarteirão nas versões finais
 

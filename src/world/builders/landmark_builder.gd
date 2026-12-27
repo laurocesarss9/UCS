@@ -242,7 +242,7 @@ static func _mirante(layout: CityLayout, batcher: CellBatcher, cfg: Dictionary) 
 		var e1: Vector3 = e[1]
 		m.add_tube(e0 + Vector3(0, 1.05, 0), e1 + Vector3(0, 1.05, 0), 0.035, 0.035, 6, rail)
 		m.add_tube(e0 + Vector3(0, 0.55, 0), e1 + Vector3(0, 0.55, 0), 0.02, 0.02, 4, rail)
-		var n := int(e0.distance_to(e1) / 1.5)
+		var n := maxi(1, int(e0.distance_to(e1) / 1.5))
 		for k in n + 1:
 			var q := e0.lerp(e1, float(k) / n)
 			m.add_cylinder(q, 0.03, 0.03, 1.05, 5, rail)

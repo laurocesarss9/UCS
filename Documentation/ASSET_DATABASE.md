@@ -38,7 +38,7 @@ A biblioteca, por categoria:
 | Construções | `construcoes` | 10 | 10 codigo | 10 final | 10 a 2686 |
 | Interiores | `interiores` | 6 | 6 codigo | 6 final | 308 a 3864 |
 | Vegetação | `vegetacao` | 6 | 6 codigo | 6 final | 128 a 452 |
-| Objetos urbanos | `objetos_urbanos` | 91 | 91 codigo | 91 final | 12 a 6792 |
+| Objetos urbanos | `objetos_urbanos` | 95 | 95 codigo | 95 final | 12 a 6792 |
 | Efeitos visuais | `efeitos_visuais` | 12 | 12 codigo | 12 final | — |
 | Áudio | `audio` | 76 | 76 autoral | 71 final, 5 provisorio | — |
 <!-- fim -->
@@ -108,7 +108,6 @@ O sistema está pronto e **nenhuma fala foi gravada**. Cada fala tem um ID únic
 |---|---|---|
 | 397 falas gravadas | requisito FIN-03 | [VOZ-01](DEVELOPMENT_ROADMAP.md#6-tarefas-adiadas) |
 | Trilha de mais fôlego, com temas por bairro | requisito FIN-03 | VOZ-01 |
-| O mapa montado em arquivo de intercâmbio (as peças já saem, uma por uma) | Unreal e Unity | [CP-02](DEVELOPMENT_ROADMAP.md#cp-02--modelos-e-mapa-em-gltf) |
 | Arte final de personagem, veículo e cidade | requisito FIN-02 | UE-02 e UN-02 |
 | Ícone final e imagens de loja | publicar | ainda sem tarefa: entra quando houver data de lançamento |
 

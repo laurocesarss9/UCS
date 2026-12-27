@@ -1,13 +1,17 @@
 #!/usr/bin/env python3
 """Testes das próprias ferramentas do estúdio, sem Godot: python3 tools/studio/teste_estudio.py"""
 
+import array
 import json
+import math
 import os
 import subprocess
 import sys
 import tempfile
 import unittest
+import zlib
 from pathlib import Path
+from unittest import mock
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -20,6 +24,7 @@ import conteudo  # noqa: E402
 import ferramentas  # noqa: E402
 import godot  # noqa: E402
 import guarda  # noqa: E402
+import mapa  # noqa: E402
 import pacote  # noqa: E402
 import portao  # noqa: E402
 import recursos  # noqa: E402
@@ -211,6 +216,7 @@ class Biblioteca(unittest.TestCase):
         self.assertIn("falta a `receita`", self.reclama())
         self.assertIn("precisa de `type`", self.reclama(receita={"de": "objeto"}))
         self.assertIn("não existe", self.reclama(receita={"de": "sorte"}))
+        self.assertIn("não existe", self.reclama(receita={"de": "arquivo", "arquivo": "library/objetos_urbanos/fontes/sumiu.blend"}))
 
     def test_eixos_do_documento(self):
         """O exemplo de CROSS_PLATFORM.md, seção 5: o pátio da Base."""
@@ -232,6 +238,71 @@ class Biblioteca(unittest.TestCase):
         self.assertIn("scale=1024:512", pacote.filtros("cor", 2048, 1024, regras["unity"])[0])
 
 
+class Mapa(unittest.TestCase):
+    """As contas do mapa, sem abrir o jogo. O relevo e as células de verdade se provam em tools/pipeline/teste_esteira.py."""
+
+    def test_para_onde_a_peca_olha(self):
+        """O giro de cada engine leva a frente dela para onde a do jogo aponta (jogo: 0 norte, 90 oeste)."""
+        for giro in (0.0, 90.0, 180.0, -90.0, 37.5):
+            t = math.radians(giro)
+            devia = (-math.sin(t), 0.0, -math.cos(t))
+            unity = math.radians(mapa.no_lugar("unity", {"pos": [0, 0, 0], "giro": giro})["giro"])
+            unreal = math.radians(mapa.no_lugar("unreal", {"pos": [0, 0, 0], "giro": giro})["giro"])
+            for engine, frente in (("unity", (math.sin(unity), 0.0, math.cos(unity))), ("unreal", (100.0 * math.cos(unreal), 100.0 * math.sin(unreal), 0.0))):
+                for veio, certo in zip(frente, recursos.na_engine(engine, devia)):
+                    self.assertAlmostEqual(veio, certo, places=3, msg=f"{engine}, giro {giro}")
+
+    def test_imagem_de_16_bits(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            arquivo = Path(pasta) / "grade.png"
+            numeros = array.array("H", [0, 1, 256, 65535])
+            mapa.gravar_png(arquivo, 2, [mapa._bytes(numeros[:2], "big"), mapa._bytes(numeros[2:], "big")], bits=16)
+            dados = arquivo.read_bytes()
+            self.assertEqual(pacote.lado(arquivo), (2, 2))
+            i = dados.index(b"IDAT")
+            corpo = zlib.decompress(dados[i + 4:i + 4 + int.from_bytes(dados[i - 4:i], "big")])
+            self.assertEqual(corpo, b"\0\0\0\0\1" + b"\0\1\0\xff\xff")
+
+    def test_altura_que_nao_cabe(self):
+        menor, maior = mapa.faixa()
+        self.assertEqual(list(mapa.em_inteiros([menor, maior])), [0, 65535])
+        with self.assertRaisesRegex(base.Aviso, "não cabe"):
+            mapa.em_inteiros([0.0, maior + 1.0])
+
+    def test_relevo_de_artista_precisa_de_ficha(self):
+        def com(ficha):
+            livro = {f"texturas/{recursos.RELEVO}": {"id": recursos.RELEVO, "categoria": "texturas", "estado": "provisorio", **ficha}} if ficha else {}
+            with mock.patch.object(recursos, "fichas", return_value=livro):
+                return mapa.refeito()
+        self.assertIsNone(com(None))
+        self.assertIsNone(com({"estado": "planejado"}))
+        self.assertEqual(com({"receita": {"de": "arquivo", "arquivo": "README.md"}}), base.RAIZ / "README.md")
+        with self.assertRaisesRegex(base.Aviso, "não está nesta máquina"):
+            com({"receita": {"de": "arquivo", "arquivo": "library/texturas/fontes/sumiu.png"}})
+        with tempfile.NamedTemporaryFile(suffix=".png") as ponteiro:
+            ponteiro.write(b"version https://git-lfs.github.com/spec/v1\noid sha256:0\nsize 1\n")
+            ponteiro.flush()
+            with self.assertRaisesRegex(base.Aviso, "git lfs pull"):
+                com({"receita": {"de": "arquivo", "arquivo": ponteiro.name}})
+
+    def test_desenho_do_qgis(self):
+        metros = {"type": "name", "properties": {"name": "urn:ogc:def:crs:EPSG::3857"}}
+
+        def ler(geometria, crs=None, **dado):
+            with tempfile.TemporaryDirectory() as pasta:
+                arquivo = Path(pasta) / "desenho.geojson"
+                arquivo.write_text(json.dumps({"type": "FeatureCollection", **({"crs": crs} if crs else {}),
+                                               "features": [{"type": "Feature", "properties": dado, "geometry": geometria}]}), encoding="utf-8")
+                return mapa.ler_desenho(arquivo)
+        self.assertEqual(ler({"type": "Point", "coordinates": [-245, 200]}, metros, id="a", nada=None), [{"id": "a", "pos": [-245.0, -200.0]}])
+        self.assertEqual(ler({"type": "MultiLineString", "coordinates": [[[0, 10], [5, 10]]]}, metros), [{"plan": [[0.0, -10.0], [5.0, -10.0]]}])
+        self.assertEqual(ler({"type": "Polygon", "coordinates": [[[0, 0], [8, 0], [8, 6], [0, 6], [0, 0]]]}, metros), [{"rect": [0.0, -6.0, 8.0, 0.0]}])
+        graus = math.degrees(-245 / mapa.RAIO_DA_TERRA), math.degrees(2 * math.atan(math.exp(200 / mapa.RAIO_DA_TERRA)) - math.pi / 2)
+        self.assertEqual(ler({"type": "Point", "coordinates": graus}), [{"pos": [-245.0, -200.0]}])
+        with self.assertRaisesRegex(base.Aviso, "longe do mapa"):
+            ler({"type": "Point", "coordinates": [-43.2, -22.9]})      # o Rio de verdade não é este mapa
+
+
 class Jogo(unittest.TestCase):
     """O comando que chegaria ao Godot, sem abrir o jogo."""
 
@@ -248,6 +319,17 @@ class Jogo(unittest.TestCase):
             os.environ.pop("DISPLAY", None)
         else:
             os.environ["DISPLAY"] = tela
+
+    def test_vaga_emprestada(self):
+        """Etapa da bateria que abre jogos: com as vagas todas presas, ela segue na dela em vez de esperar para sempre."""
+        with tempfile.TemporaryDirectory() as pasta, mock.patch.object(godot.tempfile, "gettempdir", return_value=pasta), \
+                mock.patch.dict(os.environ):
+            os.environ.pop(godot.EMPRESTADA, None)      # este teste também roda dentro da bateria
+            with godot.Vagas(godot.VAGAS) as todas:
+                self.assertEqual(len(todas.presas), godot.VAGAS)
+                os.environ[godot.EMPRESTADA] = "7"
+                with godot.Vagas(3) as dela:
+                    self.assertEqual(len(dela.presas), 1)
 
     def test_robo_so_desenha_para_fotografar(self):
         godot.robo(["--missao=m01_boa_mare"])

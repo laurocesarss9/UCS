@@ -8,6 +8,15 @@ extends Node
 
 const LIBRARY := "res://library"
 
+
+## O que se vai gravando de uma categoria.
+class Output:
+	var category: String
+	var dir: String
+	var manifest: Dictionary = {}           # id → ficha do que saiu
+	var sheets: ResourceMaterials.Sheets
+
+
 var _folder := ""
 var _wanted: Dictionary = {}            # ids pedidos; vazio: todos
 var _failures := 0
@@ -50,6 +59,9 @@ static func cards(category: String) -> Array[Dictionary]:
 
 
 func _export(category: String) -> void:
+	if category == MapSource.CATEGORY:
+		_export_map(ResourcePalette.new(category, MapSource.PALETTE_SIDE))
+		return
 	var palette := ResourcePalette.new(category)
 	var models: Array[ResourceModel] = []
 	var shared: Dictionary = {}
@@ -86,51 +98,87 @@ func _export(category: String) -> void:
 				if m.extra.has("superficies"):
 					m.extra.superficies = (m.extra.superficies as Dictionary).keys()
 	shared[ResourceModel.COLLISION] = ResourceMaterials.collision()
-	_write(category, models, shared, palette)
-
-
-func _write(category: String, models: Array[ResourceModel], shared: Dictionary, palette: ResourcePalette) -> void:
-	var dir := _folder.path_join(category)
-	DirAccess.make_dir_recursive_absolute(dir)
-	var manifest: Dictionary = {}
-	var old: Variant = Util.load_json(dir.path_join("manifesto.json")) if FileAccess.file_exists(dir.path_join("manifesto.json")) else null
-	if old is Dictionary and not _wanted.is_empty():
-		for r: Dictionary in old.recursos:
-			manifest[r.id] = r
-	var sheets := ResourceMaterials.Sheets.new(dir.path_join("texturas"))
+	var out := _open(category)
 	for name: String in shared:
-		sheets.add(shared[name])
+		out.sheets.add(shared[name])
 	for m in models:
 		for name: String in m.materials:
-			sheets.add(m.materials[name], m.id)
-		if not _wanted.is_empty() and not _wanted.has(m.id):
-			continue
-		var root := m.scene(shared)
-		var path := dir.path_join(m.id + ".glb")
-		var doc := GLTFDocument.new()
-		var state := GLTFState.new()
-		state.copyright = "UCS: Rio Underworld"
-		var err := doc.append_from_scene(root, state)
-		if err == OK:
-			err = doc.write_to_filesystem(state, path)
-		root.free()
-		if err != OK:
-			push_error("%s: %s" % [path, error_string(err)])
-			_failures += 1
-			continue
-		var card := m.summary()
-		if card.pecas.is_empty():
-			push_error("%s/%s saiu sem nenhuma peça" % [category, m.id])
-			_failures += 1
-			continue
-		card["arquivo"] = "%s/%s.glb" % [category, m.id]
-		manifest[m.id] = card
-		print("[recursos] %s/%s: %s triângulos" % [category, m.id, card.triangulos])
-	var ids := manifest.keys()
+			out.sheets.add(m.materials[name], m.id)
+		if _wanted.is_empty() or _wanted.has(m.id):
+			_put(out, m, shared)
+	_close(out, palette)
+
+
+## As células do mapa, uma por vez, com os materiais só pelo nome: as texturas de chão e parede dentro de cada uma somariam
+## gigabytes.
+func _export_map(palette: ResourcePalette) -> void:
+	var map := MapSource.new(CityLayout.load_from_file(World.MAP_PATH), cards("objetos_urbanos") + cards("vegetacao") + cards("construcoes"))
+	var out := _open(MapSource.CATEGORY)
+	var names := {ResourceModel.COLLISION: ResourceMaterials.collision()}
+	map.each_cell(palette, _wanted, func(m: ResourceModel) -> void:
+		for p in m.pieces:
+			for name: String in p.surfaces:
+				if not names.has(name):
+					names[name] = ResourceMaterials.plain(name, Color.WHITE, 0.86, 0.0)
+		_put(out, m, names))
+	for r: Dictionary in out.manifest.values():     # as células que já estavam prontas também usam materiais
+		for p: Dictionary in r.pecas:
+			for name: String in p.materiais:
+				names[name] = names.get(name)
+	var shared := ScenerySource.shared_materials(palette)
+	for name: String in names:
+		if name != ResourceModel.COLLISION:
+			out.sheets.add(shared[name] if shared.has(name) else ScenerySource.surface_material(name, _folder.path_join("texturas")))
+	_close(out, palette)
+
+
+func _open(category: String) -> Output:
+	var out := Output.new()
+	out.category = category
+	out.dir = _folder.path_join(category)
+	DirAccess.make_dir_recursive_absolute(out.dir)
+	var path := out.dir.path_join("manifesto.json")
+	var old: Variant = Util.load_json(path) if FileAccess.file_exists(path) else null
+	if old is Dictionary and not _wanted.is_empty():
+		for r: Dictionary in old.recursos:
+			out.manifest[r.id] = r
+	out.sheets = ResourceMaterials.Sheets.new(out.dir.path_join("texturas"))
+	return out
+
+
+func _put(out: Output, m: ResourceModel, shared: Dictionary) -> void:
+	var root := m.scene(shared)
+	var path := out.dir.path_join(m.id + ".glb")
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	state.copyright = "UCS: Rio Underworld"
+	var err := doc.append_from_scene(root, state)
+	if err == OK:
+		err = doc.write_to_filesystem(state, path)
+	root.free()
+	if err != OK:
+		push_error("%s: %s" % [path, error_string(err)])
+		_failures += 1
+		return
+	var card := m.summary()
+	if card.pecas.is_empty():
+		push_error("%s/%s saiu sem nenhuma peça" % [out.category, m.id])
+		_failures += 1
+		return
+	if m.broken > 0:
+		push_error("%s/%s tem %d triângulos com posição inválida" % [out.category, m.id, m.broken])
+		_failures += 1
+	card["arquivo"] = "%s/%s.glb" % [out.category, m.id]
+	out.manifest[m.id] = card
+	print("[recursos] %s/%s: %s triângulos" % [out.category, m.id, card.triangulos])
+
+
+func _close(out: Output, palette: ResourcePalette) -> void:
+	var ids := out.manifest.keys()
 	ids.sort()
-	_save(dir.path_join("manifesto.json"), {"categoria": category, "paleta": palette.size(),
-		"recursos": ids.map(func(i: String) -> Dictionary: return manifest[i])})
-	_save(dir.path_join("materiais.json"), {"categoria": category, "materiais": sheets.list})
+	_save(out.dir.path_join("manifesto.json"), {"categoria": out.category, "paleta": palette.size(),
+		"recursos": ids.map(func(i: String) -> Dictionary: return out.manifest[i])})
+	_save(out.dir.path_join("materiais.json"), {"categoria": out.category, "materiais": out.sheets.list})
 
 
 ## Pinta as superfícies que se repetem e copia as artes desenhadas (adesivos, placas, letreiros).
