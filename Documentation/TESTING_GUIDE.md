@@ -133,7 +133,51 @@ por quadro, sem desenho: este ambiente não tem placa de vídeo. Nada mais pode 
 - Piorou mais que isso? Ou se conserta, ou se justifica em `docs/PROGRESSO.md` com o que se ganhou.
 - Comportamento dos veículos: `ucs medir vehicle` contra o [catálogo](GAMEPLAY_SYSTEMS.md#catálogo), com 10% de
   tolerância.
-- **O desenho nunca foi medido** numa placa de vídeo de verdade nem num celular (tarefas AP-01 e AP-02).
+- **O desenho nunca foi medido** numa placa de vídeo de verdade nem num celular (tarefas AP-01 e AP-02). É para isso o
+  teste a seguir.
+
+### O teste de desempenho, em qualquer aparelho
+
+O próprio jogo mede. A câmera faz sempre a mesma volta, por sete lugares escolhidos pelo que pesam
+(`data/performance/cenas.json`), com a rua viva em volta, e sai um relatório.
+
+| De onde | Como |
+|---|---|
+| no jogo, em qualquer aparelho | no menu principal, **Configurações → Vídeo → Teste de desempenho**. Leva uns dois minutos. No fim, **Copiar relatório** leva tudo para a área de transferência |
+| versão exportada, sem menu | `UCS_RioUnderworld.exe -- --avaliar` grava o relatório em `desempenho/`, na pasta de dados do jogo, e fecha. `--avaliar=<pasta>` escolhe outra |
+| aqui, como se fosse um aparelho | `ucs avaliar --aparelho android_minimo`: abre com o perfil, a tela e o renderizador da [classe](CROSS_PLATFORM.md#11-perfis-e-classes-de-aparelho). `--cenas orla feira` faz só essas |
+| entender um relatório | `ucs desempenho <arquivo>`: lugar por lugar, contra a meta da classe, quem segura e por onde começar. Dois arquivos: o que mudou entre eles |
+
+| O que se quer saber | No relatório |
+|---|---|
+| quadros por segundo | `fps`, `fps_piores_1` (o 1% mais lento), `quadro_ms`, `acima_de_34_ms` e `acima_de_50_ms` |
+| processador | `jogo_ms` (scripts e física), `desenho_ms` (preparo do desenho) e `nucleos` (quantos trabalharam, em média; Linux e Android) |
+| placa de vídeo | `placa_ms`; 0 quando o aparelho não informa |
+| memória | `memoria_mb`, do sistema; `video_mb`, da engine |
+| carregamento | `abrir_s` (do começo até a cidade pronta) e `montar_ms` (chegar de uma vez a um lugar) |
+| gente e carros | `gente` (completa), `figurantes`, `carros` |
+| tamanho da cena | `objetos`, `desenhos`, `triangulos`, `celulas` |
+
+- **O relatório não identifica ninguém:** diz o aparelho e a engine, nunca nome, pasta ou número de série.
+- **Sem placa de vídeo só valem as contagens.** O relatório sabe disso (`por_software`) e a conferência ignora o resto.
+- **O que anda na rua é sorteado:** compare médias, não quadros.
+- No celular, comece pelo botão do menu. Trocar de aplicativo no meio encerra o teste.
+
+**As contagens de hoje**, no lugar mais pesado de cada classe (`ucs avaliar`, sem placa de vídeo):
+
+| Classe (perfil) | Desenhos | Triângulos | Memória de vídeo | Gente | Carros | Acima do teto |
+|---|---|---|---|---|---|---|
+| Android mínimo (baixo) | 369, na avenida | 678 mil, na feira | 272 MB | 68 | 21 | triângulos, em 5 dos 7 lugares |
+| Android recomendado (médio) | 418, na avenida | 1,50 milhão, na feira | 339 MB | 140 | 37 | triângulos, em 2 |
+| Android forte (alto) | 553, na avenida | 4,36 milhões, na feira | 390 MB | 261 | 59 | triângulos, em 4 |
+| PC mínimo (médio) | 422, na avenida | 1,44 milhão, na feira | 385 MB | 140 | 37 | — |
+| PC recomendado (alto) | 743, na avenida | 4,34 milhões, na feira | 484 MB | 261 | 59 | — |
+| PC forte (ultra) | 888, na avenida | 5,29 milhões, na feira | 649 MB | 344 | 82 | — |
+
+O PC não tem teto de desenhos nem de triângulos: lá, o tempo de cada quadro decide. No celular, o excesso vem do chão,
+dos carros parados e das barracas ([de onde vêm os
+triângulos](../.claude/skills/optimization/references/onde-vai-o-tempo.md#de-onde-vêm-os-triângulos-no-celular)); fica para
+a versão Unity resolver.
 
 ## 7. Os sete critérios de qualidade
 

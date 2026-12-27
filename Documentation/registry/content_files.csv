@@ -24,6 +24,8 @@ data/police/transito.json,jogo.encostar,"Conversa com quem é parado no trânsit
 data/police/vigias.json,historia.vigia,"Vigia: relógio, falas e fatos na hora de cada um",converter,Posições no mapa
 data/vehicles/modelos.json,jogo.frota,"Onze modelos: nome, massa, motor, marchas, aderência e a forma da carroceria",parcial,"`mechanics` vale nas três; `form`, `trim` e `cabin` geram a malha no Godot"
 data/vehicles/placas.json,jogo.frota,"Textos das placas fictícias, na ordem em que estão na imagem",total,
+data/performance/cenas.json,qa.avaliacao,"A volta do teste de desempenho: lugar, hora, clima, câmera e duração de cada cena",converter,Posições no mapa; a mesma volta nas três engines
+data/performance/aparelhos.json,qa.avaliacao,"Classes de aparelho Android e PC: perfil inicial, tela, quadros, memória e tamanho de cena esperados",total,Proposta de partida: nenhuma medida em aparelho
 data/world/rio_fase1.json,mundo.mapa,"Zona Sul, Centro Velho, Arcos e morro: limites, relevo, ruas, bairros, lugares",converter,O gerador do Godot monta quadras e prédios a partir daqui
 data/world/porto_novo.json,mundo.mapa,"Porto Novo: baía, morros, ruas, túnel, elevado e lugares",converter,O gerador do Godot monta quadras e prédios a partir daqui
 data/world/base_carcara.json,mundo.mapa,Pátio da base do Grupamento Carcará,converter,Plano de quadra

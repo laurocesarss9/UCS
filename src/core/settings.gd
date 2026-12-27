@@ -144,7 +144,8 @@ func _apply_viewport() -> void:
 	get_tree().root.content_scale_factor = clampf(float(values.get("game/ui_scale", 1.0)), 0.75, 1.5)
 	var compat := QualityProfiles.is_compatibility_renderer()
 	vp.scaling_3d_scale = float(profile["render_scale"])
-	if compat or float(profile["render_scale"]) >= 0.999:
+	# FSR só existe no Forward+: com o renderizador do celular a engine avisa e usa o bilinear
+	if RenderingServer.get_current_rendering_method() != "forward_plus" or float(profile["render_scale"]) >= 0.999:
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_BILINEAR
 	else:
 		vp.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR

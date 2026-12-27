@@ -124,6 +124,8 @@ Todo arquivo de `data/`, com o sistema que o lê e o quanto dele serve às outra
 | `data/police/vigias.json` | Vigia: relógio, falas e fatos na hora de cada um | converter | Posições no mapa |
 | `data/vehicles/modelos.json` | Onze modelos: nome, massa, motor, marchas, aderência e a forma da carroceria | parcial | `mechanics` vale nas três; `form`, `trim` e `cabin` geram a malha no Godot |
 | `data/vehicles/placas.json` | Textos das placas fictícias, na ordem em que estão na imagem | total |  |
+| `data/performance/cenas.json` | A volta do teste de desempenho: lugar, hora, clima, câmera e duração de cada cena | converter | Posições no mapa; a mesma volta nas três engines |
+| `data/performance/aparelhos.json` | Classes de aparelho Android e PC: perfil inicial, tela, quadros, memória e tamanho de cena esperados | total | Proposta de partida: nenhuma medida em aparelho |
 | `data/world/rio_fase1.json` | Zona Sul, Centro Velho, Arcos e morro: limites, relevo, ruas, bairros, lugares | converter | O gerador do Godot monta quadras e prédios a partir daqui |
 | `data/world/porto_novo.json` | Porto Novo: baía, morros, ruas, túnel, elevado e lugares | converter | O gerador do Godot monta quadras e prédios a partir daqui |
 | `data/world/base_carcara.json` | Pátio da base do Grupamento Carcará | converter | Plano de quadra |
@@ -238,6 +240,9 @@ Uma decisão só muda com motivo novo, escrito aqui. Mudança de estrutura preci
 | D-10 | Ninguém morre em cena; carro não explode | decisão de conteúdo, cobrada por teste | F3 |
 | D-11 | Unreal e Unity recebem um pacote de conteúdo com versão, e cada uma tem o próprio código | as engines têm linguagens, física e eixos diferentes ([regras](CROSS_PLATFORM.md)) | F4 |
 | D-12 | Um agente por área, com trava de arquivo por especialista | dois agentes não mexem no mesmo arquivo sem combinar ([áreas](registry/areas.json)) | F4 |
+| D-13 | Nenhum plugin no projeto da Godot; os avaliados se provam à parte | dois deles têm nome igual ao de classe nossa, um impede o jogo de compilar, e o jogo já faz o que eles fazem ([avaliação](TOOLS_ECOSYSTEM.md)) | F4 |
+| D-14 | Modelos, texturas, sons e cidade saem do jogo para arquivo, com ficha e versão por engine | o mesmo recurso serve às três, com origem e licença conhecidas ([esteira](ASSET_PIPELINE.md)) | F4 |
+| D-15 | O jogo mede o próprio desempenho, na mesma volta em qualquer engine | sem placa de vídeo no desenvolvimento, quem tem o aparelho mede com um botão; e o número compara ([classes](CROSS_PLATFORM.md#11-perfis-e-classes-de-aparelho)) | F4 |
 
 ## 10. Dívida conhecida
 
@@ -253,6 +258,7 @@ sem um motivo do roadmap.
 | A pose de quem anda é uma função de 300 linhas | `src/characters/humanoid_rig.gd` | difícil de ler; sai junto com a animação final, nas outras engines |
 | Câmera, hora do dia e materiais sem teste próprio | — | cobertos por foto e pelos robôs |
 | Troca de renderizador exige reiniciar | `src/core/settings.gd` | aviso na tela |
+| Triângulos demais para um celular fraco: chão sem nível de detalhe, carros parados ao longe, barracas inteiras | [de onde vêm](../.claude/skills/optimization/references/onde-vai-o-tempo.md) | cinco dos sete lugares do teste passam do teto da classe Android mínimo; resolve-se na versão Unity |
 
 ## 11. Ferramentas de geração
 

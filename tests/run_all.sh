@@ -17,6 +17,7 @@
 #      personagens  gerador de personagens (malhas válidas, rosto no lugar, orçamento, cache)
 #      rostos       rostos vivos (boca, piscada, olhar, expressões, leitura labial das falas)
 #      telas        menus, HUD e botões de toque em cada formato de tela: nada cortado nem sobreposto
+#      avaliacao    o teste de desempenho que o jogo traz: as contas do relatório, do menu à volta e ao resultado
 #      evidencias   anotar, ligar, exame em cada formato de tela, caderno por todos os controles
 #      veiculos_*   malha das ruas, entrar e descer, gente de todo tamanho debaixo do teto, robô ao volante, batida,
 #                   estacionados, salvamento;
@@ -188,6 +189,7 @@ LIMITE=60 teste sair         exit
 teste lojas                  shops
 teste evidencias             evidence
 teste telas                  ui
+teste avaliacao              benchmark
 robo  bot_algemado_direta    --desfecho=algemado --carona=nao --conceicao=nao --abordagem=direta --analise=nao
 robo  bot_liberado           --desfecho=liberado --carona=sim --conceicao=nao
 robo  bot_salvo_antigo       --salvo=res://tests/saves/0.1.0.json#04

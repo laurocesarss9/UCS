@@ -10,9 +10,11 @@ extends Node
 ##   --continuar      carrega o salvamento automático
 ##   --pular-intro    pula a cinemática de abertura
 ##   --qualidade=Q    baixo | medio | alto | ultra, só desta vez (não muda as configurações salvas)
+##   --avaliar        faz o teste de desempenho (Benchmark), grava o relatório e sai; --avaliar=/pasta escolhe onde.
+##                    --cenas=orla,feira: só essas; --segundos=N: outra duração para cada uma
 ##   --bot            roda o teste de jogabilidade automatizado (ver src/debug/playthrough_bot.gd)
 
-enum State { LOADING, MENU, PLAYING, PAUSED }
+enum State { LOADING, MENU, PLAYING, PAUSED, TESTING }
 
 const SHIFT := "plantao"         # "missão" de _start() que abre o plantão livre
 
@@ -21,6 +23,8 @@ var world: World
 var ui: UIRoot
 var session: GameSession
 var _args: PackedStringArray
+var _loaded_s := 0.0             # do começo do programa até a cidade pronta
+var _benchmark: Benchmark
 var _mouse_visible := true
 var _transition := false
 
@@ -54,13 +58,18 @@ func _ready() -> void:
 	session.mission_summary.connect(_on_mission_summary)
 	ui.overlay.set_black(true)
 	ui.loading.visible = false
+	_loaded_s = Time.get_ticks_msec() / 1000.0
 	if _args.has("--bot"):
 		var bot: Node = load("res://src/debug/playthrough_bot.gd").new()
 		bot.name = "Bot"
 		add_child(bot)
 		bot.call("run", self)
 		return
-	if _args.has("--continuar") and SaveSystem.has_save():
+	if _args.has("--avaliar") or _arg("avaliar") != "":
+		_enter_menu()
+		await _evaluate(_arg("avaliar"))
+		get_tree().quit()
+	elif _args.has("--continuar") and SaveSystem.has_save():
 		_start(true)
 	elif _args.has("--novo-jogo"):
 		_start(false)
@@ -156,6 +165,33 @@ func _quit_to_menu() -> void:
 	_transition = false
 
 
+# ------------------------------------------------------------------ teste de desempenho
+## Do menu principal: a volta, o relatório gravado (em `folder` ou na pasta do jogo) e o resultado na tela.
+func _evaluate(folder: String = "") -> void:
+	if state != State.MENU or _transition:
+		return
+	state = State.TESTING
+	ui.clear_menus()
+	ui.benchmark.start()
+	ui.push(ui.benchmark)
+	ui.overlay.set_black(false)
+	AudioManager.stop_music(1.0)
+	_benchmark = Benchmark.new()
+	_benchmark.arrived.connect(ui.benchmark.at)
+	add_child(_benchmark)
+	var report := await _benchmark.run(session, _loaded_s, _arg("cenas").split(",", false), _arg("segundos").to_float())
+	_benchmark.queue_free()
+	_benchmark = null
+	_enter_menu()
+	if report.is_empty():
+		return
+	var reading := Benchmark.advice(report)
+	var path := Benchmark.save(report, folder) if folder != "" else Benchmark.save(report)
+	print("[avaliar] %s\n[avaliar] relatório: %s" % ["\n[avaliar] ".join(reading), path])
+	ui.benchmark.show_report(report, reading, path)
+	ui.push(ui.benchmark)
+
+
 func _on_ui_action(action_name: String, data: Variant) -> void:
 	match action_name:
 		"new_game":
@@ -170,6 +206,11 @@ func _on_ui_action(action_name: String, data: Variant) -> void:
 			_resume()
 		"quit_to_menu":
 			_quit_to_menu()
+		"benchmark":
+			_evaluate()
+		"benchmark_stop":
+			if _benchmark != null:
+				_benchmark.stop()
 		"quit_game":
 			get_tree().quit()
 
@@ -240,3 +281,5 @@ func _notification(what: int) -> void:
 			# Celular: o sistema pode encerrar o app em segundo plano.
 			if state == State.PLAYING or state == State.PAUSED:
 				SaveSystem.save_game()
+			elif state == State.TESTING:
+				_on_ui_action("benchmark_stop", null)      # com o jogo fora da tela, a medida não vale

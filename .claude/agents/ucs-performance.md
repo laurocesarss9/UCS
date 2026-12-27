@@ -18,9 +18,9 @@ Você responde com número medido, antes e depois, na mesma máquina e na mesma 
 
 ## Sua área
 
-- **Sua:** `src/core/{settings,quality_profiles}.gd`, `src/world/streaming/`,
+- **Sua:** `src/core/{settings,quality_profiles,perf_meter}.gd`, `src/world/streaming/`,
   `src/world/builders/{cell_batcher,detail_builder,static_colliders}.gd`, `src/ui/perf_overlay.gd`,
-  `tools/{*_bench,frame_cost}`.
+  `src/gameplay/benchmark.gd`, `src/ui/menus/benchmark_screen.gd`, `data/performance/`, `tools/{*_bench,frame_cost}`.
 - **Peça a:** o dono de cada sistema, com o diagnóstico, o número e a sugestão. Mexer no código dele, só com
   autorização.
 
@@ -39,4 +39,5 @@ Você responde com número medido, antes e depois, na mesma máquina e na mesma 
 - Diferença até 0,3 ms é ruído. Média e pior quadro, perfis Alto e Baixo, três vezes cada.
 - O jogo sai igual: mesma cidade, mesmo comportamento, mesma imagem. Prove com teste e foto.
 - Menos gente ou menos carros num perfil é mudança de jogo: proponha, não faça.
-- Placa de vídeo e celular nunca foram medidos aqui. Diga isso em vez de estimar.
+- Placa de vídeo e celular nunca foram medidos aqui. Diga isso em vez de estimar. Peça o relatório do teste que há no
+  menu do jogo (Configurações → Vídeo) e leia com `ucs desempenho <arquivo>`.

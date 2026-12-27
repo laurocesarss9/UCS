@@ -25,6 +25,7 @@ var credits: CreditsScreen
 var mission_log: MissionLog
 var map_screen: MapScreen
 var summary: MissionSummary
+var benchmark: BenchmarkScreen
 var confirm_dialog: ConfirmDialog
 
 var _stack: Array[MenuScreen] = []
@@ -63,6 +64,7 @@ func _ready() -> void:
 	mission_log = _screen(MissionLog.new(), "Caderno")
 	map_screen = _screen(MapScreen.new(), "Mapa")
 	summary = _screen(MissionSummary.new(), "Resumo")
+	benchmark = _screen(BenchmarkScreen.new(), "TesteDeDesempenho")
 	confirm_dialog = _screen(ConfirmDialog.new(), "Confirmacao")
 	perf = PerfOverlay.new()
 	perf.name = "Desempenho"
@@ -147,6 +149,11 @@ func top() -> MenuScreen:
 
 func has_menu() -> bool:
 	return not _stack.is_empty()
+
+
+## No menu principal ou numa tela aberta a partir dele: não há partida em andamento.
+func at_main_menu() -> bool:
+	return not _stack.is_empty() and _stack[0] == main_menu
 
 
 func confirm(title: String, text: String, on_yes: Callable) -> void:

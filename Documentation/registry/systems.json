@@ -941,6 +941,18 @@
 			"documentos": ["Documentation/TESTING_GUIDE.md#6-medir-desempenho"]
 		},
 		{
+			"id": "qa.avaliacao",
+			"nome": "Teste de desempenho no aparelho",
+			"estado": "pronto",
+			"responsavel": "ucs-performance",
+			"resumo": "Uma volta por sete lugares do mapa, no menu ou por comando, que grava quadros, processador, placa, memória, carregamento e tamanho da cena; e a conferência contra a meta da classe do aparelho.",
+			"codigo": ["src/gameplay/benchmark.gd", "src/core/perf_meter.gd", "src/ui/menus/benchmark_screen.gd"],
+			"dados": ["data/performance/cenas.json", "data/performance/aparelhos.json", "tools/studio/desempenho.py"],
+			"testes": ["avaliacao", "telas"],
+			"conferir": "`ucs avaliar --aparelho android_minimo` e `ucs desempenho`.",
+			"documentos": ["Documentation/TESTING_GUIDE.md#o-teste-de-desempenho-em-qualquer-aparelho", "Documentation/CROSS_PLATFORM.md#11-perfis-e-classes-de-aparelho"]
+		},
+		{
 			"id": "qa.estudio",
 			"nome": "Estúdio com IA",
 			"estado": "pronto",

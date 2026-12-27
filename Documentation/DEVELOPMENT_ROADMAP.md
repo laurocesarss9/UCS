@@ -79,14 +79,14 @@ finais.
 - **Documento:** [TOOLS_ECOSYSTEM](TOOLS_ECOSYSTEM.md).
 - **Não muda:** o jogo. Nada disto entra no pacote, e nenhum plugin é ligado no projeto da Godot.
 
-| Parte | O que entrega |
-|---|---|
-| 1. Matriz | ferramentas avaliadas, com custo, licença, vantagem, limite e classe |
-| 2. Pipeline e biblioteca | modelos, animações, texturas, sons e relevo saem do jogo para arquivo, com ficha e versão por engine |
-| 3. Desempenho | relatório gravado pelo próprio jogo e metas por classe de PC e de Android |
-| 4. Laboratório da Godot | os seis plugins avaliados, cada um num projeto separado que se refaz por comando |
-| 5. Unreal e Unity | projetos-modelo com o que foi escolhido, prontos para abrir numa máquina com o editor |
-| 6. Skill `game-tools-integrator` | como reconhecer, escolher, ligar e testar uma ferramenta |
+| Parte | O que entrega | Estado |
+|---|---|---|
+| 1. Matriz | ferramentas avaliadas, com custo, licença, vantagem, limite e classe | feita |
+| 2. Pipeline e biblioteca | modelos, animações, texturas, sons, relevo e cidade montada saem do jogo para arquivo, com ficha e versão por engine | feita |
+| 3. Desempenho | teste que o próprio jogo faz, relatório e metas por classe de PC e de Android | feita; falta medir em aparelho (AP-01, AP-02) |
+| 4. Laboratório da Godot | os seis plugins avaliados, cada um num projeto separado que se refaz por comando | por fazer |
+| 5. Unreal e Unity | projetos-modelo com o que foi escolhido, prontos para abrir numa máquina com o editor | por fazer |
+| 6. Skill `game-tools-integrator` | como reconhecer, escolher, ligar e testar uma ferramenta | por fazer |
 
 **Pronto quando:** cada ferramenta essencial que roda aqui foi testada com um recurso do UCS, o que não roda está
 marcado assim, a documentação diz como usar cada uma, e a bateria inteira continua passando.
@@ -188,8 +188,8 @@ texto do jogo mora no código.
 
 | ID | Espera o quê | O que fazer enquanto isso |
 |---|---|---|
-| AP-01 | um PC com Windows 10 ou 11 e placa de vídeo | a prévia mais nova já pode ser aberta; anotar perfil, quadros por segundo e problemas |
-| AP-02 | Android SDK, chave de assinatura e um aparelho | manter o perfil Baixo dentro do orçamento e as seis telas em dia |
+| AP-01 | um PC com Windows 10 ou 11 e placa de vídeo | abrir a prévia mais nova e fazer o [teste de desempenho](TESTING_GUIDE.md#o-teste-de-desempenho-em-qualquer-aparelho); mandar o relatório e os problemas vistos |
+| AP-02 | Android SDK, chave de assinatura e um aparelho | manter o perfil Baixo dentro do orçamento e as seis telas em dia; no aparelho, o mesmo teste de desempenho |
 | VOZ-01 | roteiro fechado e elenco | não mudar ID de fala; ver [Vozes](ASSET_DATABASE.md#5-vozes) |
 | UE-02, UN-02 | o primeiro quarteirão aprovado em cada engine | manter especificação e IDs em dia |
 | FR-01 | campanha principal completa | não escrever nome de cidade nem de protagonista no código |

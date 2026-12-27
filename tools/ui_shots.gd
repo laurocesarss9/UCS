@@ -5,6 +5,7 @@ extends "res://tools/shot_stage.gd"
 ## Sem tamanho nenhum, faz 16:9, celular (20:9) e 4:3. "toque" mostra os botões de toque; "escala" é a da interface.
 
 const SIZES := ["1600x900", "2400x1080", "1200x900"]
+const BenchmarkTest := preload("res://tests/benchmark_test.gd")
 
 
 func _ready() -> void:
@@ -39,6 +40,12 @@ func _ready() -> void:
 		await _screen(s + "_06_capitulos", ui.chapters)
 		await _screen(s + "_07_creditos", ui.credits)
 		await _screen(s + "_08_menu", ui.main_menu)
+		ui.benchmark.start()
+		ui.benchmark.at(2, 7, "Subida do morro")
+		await _screen(s + "_09_teste", ui.benchmark)
+		var report := BenchmarkTest.sample()
+		ui.benchmark.show_report(report, Benchmark.advice(report), "")
+		await _screen(s + "_10_resultado", ui.benchmark)
 	get_tree().quit(0)
 
 

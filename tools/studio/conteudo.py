@@ -408,6 +408,10 @@ def trecho(tipo, argumentos):
         a = areas.atuais()
         return _tabela_md(("Agente", "Skill", "Responsabilidade"),
                           [(f"`{n}`", f"`{d['skill']}`" if d["skill"] else "—", d["papel"]) for n, d in a.agentes.items()])
+    if tipo == "aparelhos":
+        import desempenho
+        return _tabela_md(("Classe", "Referência", "Perfil", "Tela", "Quadros por segundo", "Memória do jogo", "Memória de vídeo",
+                           "Desenhos por quadro", "Triângulos por quadro", "Abrir"), desempenho.linhas_das_classes())
     if tipo == "biblioteca":
         import recursos
         return _tabela_md(("Categoria", "Pasta", "Recursos", "Origem", "Estado", "Triângulos (nível completo)"), recursos.linhas_das_categorias())

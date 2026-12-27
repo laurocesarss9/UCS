@@ -345,7 +345,7 @@ todos eles estão. `python3 tools/studio/ucs.py conferir planejamento` reprova s
 
 | ID | Requisito | Sistemas | Estado | Falta |
 |---|---|---|---|---|
-| FIN-01 | Desempenho medido e ajustado em aparelhos de verdade | `entrega.windows`, `entrega.android` | planejado | Nunca houve placa de vídeo nem celular nas medições. |
+| FIN-01 | Desempenho medido e ajustado em aparelhos de verdade | `qa.avaliacao`, `entrega.windows`, `entrega.android` | planejado | O teste que mede já está no menu do jogo; falta rodá-lo num PC com placa de vídeo e num celular. |
 | FIN-02 | Arte final: modelos, texturas e animações | `entrega.unreal`, `entrega.unity` | planejado | A arte da base é gerada por código; a final nasce nas versões Unreal e Unity. |
 | FIN-03 | Vozes gravadas e trilha final | `historia.dublagem` | planejado | 397 falas com chave de voz, nenhuma gravada. |
 | FIN-04 | Acessibilidade e outros idiomas | `ui.menus`, `ui.base` | parcial | Faltam trocar os comandos, modo para daltonismo e textos em outros idiomas. |

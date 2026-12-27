@@ -50,8 +50,9 @@ dos modelos. O que atravessa e o que fica: [As três versões](CROSS_PLATFORM.md
    um pipeline, a Unreal e a Unity começariam do zero.
 2. **Sombreador não atravessa.** O que é cor calculada na Godot vira textura ou material novo em cada engine.
 3. **Dois nomes em conflito** com plugins da Godot: `TimeOfDay` e `DialogueManager`. Plugin se prova fora do jogo.
-4. **Desempenho se vê, mas não se guarda.** O painel da tecla F3 mostra os números do instante; não há relatório para
-   comparar aparelhos nem metas escritas.
+4. **Desempenho se vê, mas não se guarda.** O painel da tecla F3 mostra os números do instante; não havia relatório para
+   comparar aparelhos nem metas escritas. Resolvido com o
+   [teste de desempenho](TESTING_GUIDE.md#o-teste-de-desempenho-em-qualquer-aparelho).
 5. **Nenhuma medida em placa de vídeo, Windows ou celular de verdade.** Toda conta de quadros feita aqui é de
    processador.
 

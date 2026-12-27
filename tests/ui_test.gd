@@ -4,6 +4,8 @@ extends "res://tests/game_test.gd"
 ##
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/ui_test.tscn [-- _buttons _panels ...]
 
+const BenchmarkTest := preload("res://tests/benchmark_test.gd")
+
 const CASES := ["_behind_menus", "_buttons", "_panels", "_cutout", "_touches", "_wheel", "_menus", "_board", "_ways_out", "_map", "_mark"]
 ## Em unidades da interface: monitor, 4:3, celular comprido, e os três com a escala no máximo (130%).
 const SIZES := [Vector2i(1920, 1080), Vector2i(1920, 1440), Vector2i(2400, 1080), Vector2i(1477, 831), Vector2i(1477, 1108), Vector2i(1846, 831)]
@@ -327,9 +329,10 @@ func _menus() -> void:
 	for ev: String in ["ev_gravacao", "ev_mochila", "ev_depoimento"]:
 		GameState.add_evidence(ev)
 	_fill_summary()
+	_fill_benchmark()
 	for s: Vector2i in SIZES:
 		await _resize(s)
-		for m: MenuScreen in [ui.main_menu, ui.pause_menu, ui.map_screen, ui.settings, ui.chapters, ui.credits, ui.mission_log, ui.summary, ui.confirm_dialog]:
+		for m: MenuScreen in [ui.main_menu, ui.pause_menu, ui.map_screen, ui.settings, ui.chapters, ui.credits, ui.mission_log, ui.summary, ui.benchmark, ui.confirm_dialog]:
 			ui.push(m)
 			await _frames(3)
 			var tabs := m.find_children("*", "TabContainer", true, false)
@@ -350,6 +353,13 @@ func _fill_summary() -> void:
 		"case": {"evidencias": 5, "evidencias_total": 5, "ligacoes": 5, "ligacoes_total": 5},
 		"reputation": {"comunidade": 12, "corporacao": -4, "imprensa": 2}, "next": "A parte 2 depende do Porto Novo.", "next_mission": "m01_boa_mare"})
 	ui.confirm_dialog.setup("Voltar ao menu principal?", "O progresso desde o último salvamento automático será perdido.", func() -> void: pass)
+
+
+## O resultado mais comprido do teste de desempenho: nome de placa grande, meta não alcançada, pasta funda.
+func _fill_benchmark() -> void:
+	var report := BenchmarkTest.sample(25.0, 20.0)
+	ui.benchmark.show_report(report, Benchmark.advice(report),
+		"C:/Users/Nome Comprido/AppData/Roaming/Godot/app_userdata/UCS Rio Underworld/desempenho/desempenho_alto_2026-01-01T00-00-00.json")
 
 
 ## O mural com o caso inteiro resolvido: em todo formato, nenhuma ficha sai cortada nem fica em cima de outra.
@@ -387,7 +397,8 @@ func _ways_out() -> void:
 	var watch := func(a: String, _d: Variant) -> void: asked.append(a)
 	ui.action.connect(watch)
 	_fill_summary()
-	for m: MenuScreen in [ui.pause_menu, ui.map_screen, ui.settings, ui.chapters, ui.credits, ui.mission_log, ui.summary, ui.confirm_dialog]:
+	_fill_benchmark()
+	for m: MenuScreen in [ui.pause_menu, ui.map_screen, ui.settings, ui.chapters, ui.credits, ui.mission_log, ui.summary, ui.benchmark, ui.confirm_dialog]:
 		for by_gesture: bool in [false, true]:
 			asked.clear()
 			ui.push(m)

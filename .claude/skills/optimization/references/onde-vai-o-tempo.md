@@ -29,6 +29,31 @@ Medido neste projeto, na máquina de 4 núcleos em que ele é feito. Serve para 
 Medição só vale com `--fixed-fps 60`, que o `ucs medir` já usa. Sem ele, o jogo corre atrás do relógio e o número é
 ruído. Os monitores de tempo da engine guardam só o pior quadro do último segundo: use `FrameCost`.
 
+## De onde vêm os triângulos no celular
+
+Contado no perfil Baixo, com o renderizador do celular, desligando uma camada por vez. O teto do aparelho mínimo é de 500
+mil por quadro, e cinco dos sete lugares do teste passam dele: a orla e a travessia, por pouco; a avenida, o morro e a
+feira, por um terço.
+
+| | Avenida na hora do pico | Feira do Elevado |
+|---|---|---|
+| total num quadro | 629 mil | 624 mil |
+| segunda passada, da sombra do sol | 13% | 29% |
+| **do que se vê**: chão, prédios e morros (camada base) | 69% | 19% |
+| carros estacionados, no nível mais simples | 14% | 31% |
+| peças da rua (camada de detalhe) | 5% | 28%, quase tudo barraca |
+| gente | 7% | 16% |
+| mar | 3% | 4% |
+
+- **O chão não tem nível de detalhe:** cada ladrilho tem uns 8 mil triângulos a qualquer distância, e a avenida mostra
+  pelo menos 17. O terreno da Unity e o da Unreal já resolvem isso sozinhos.
+- **Carro parado ao longe** custa de 500 a 670 triângulos cada, na cidade inteira: na versão de celular, vira cartão ou
+  some.
+- **Barraca de feira** só existe inteira: pede um nível simples.
+- **Gente não é o problema.** Cortar pedestre tiraria vida da rua e quase nada da conta.
+
+A base não muda por causa disto: o visual dela já está no padrão combinado. Serve de lista para as versões finais.
+
 ## Comparar duas versões
 
 Máquina muda de humor durante o dia. Só vale lado a lado, alternando:

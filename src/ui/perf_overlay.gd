@@ -1,7 +1,8 @@
 class_name PerfOverlay
 extends PanelContainer
-## Painel de desempenho (F3): FPS, tempo de quadro, chamadas de desenho, primitivas,
-## memória de vídeo, NPCs ativos, perfil de qualidade, renderizador e células do mapa carregadas.
+## Painel de desempenho (F3): FPS, tempo de quadro, processador e placa de vídeo, chamadas de desenho, primitivas,
+## memória, NPCs ativos, perfil de qualidade, renderizador e células do mapa carregadas. O relatório completo, com a mesma
+## volta sempre, é o do teste de desempenho (Benchmark).
 
 var crowd: Crowd
 var streamer: CellStreamer
@@ -9,6 +10,7 @@ var fleet: Fleet
 var traffic: Traffic
 var _label: Label
 var _accum := 0.0
+var _meter: PerfMeter                # só mede com o painel aberto
 
 
 func _ready() -> void:
@@ -23,6 +25,11 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_perf"):
 		visible = not visible
+		if visible:
+			_meter = PerfMeter.new()
+			add_child(_meter)
+		else:
+			_meter.queue_free()
 
 
 func _process(delta: float) -> void:
@@ -36,13 +43,14 @@ func _process(delta: float) -> void:
 	var draws := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME)
 	var prims := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME)
 	var objs := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME)
-	var vram := RenderingServer.get_rendering_info(RenderingServer.RENDERING_INFO_VIDEO_MEM_USED) / 1048576.0
-	var mem := OS.get_static_memory_usage() / 1048576.0
+	var mem := PerfMeter.memory_mb()
 	var lines := [
 		"FPS %d  (%.1f ms)" % [fps, 1000.0 / maxf(fps, 1.0)],
+		"Jogo %.1f ms · preparo do desenho %.1f ms · placa %s" % [_meter.logic_ms, _meter.draw_ms,
+			("%.1f ms" % _meter.gpu_ms) if _meter.gpu_ms > 0.0 else "não informa"],
 		"Draw calls %d · objetos %d" % [draws, objs],
 		"Primitivas %.0fk" % (prims / 1000.0),
-		"VRAM %.0f MB · RAM %.0f MB" % [vram, mem],
+		"VRAM %.0f MB · RAM %s" % [PerfMeter.video_mb(), ("%.0f MB" % mem) if mem > 0.0 else "não informada"],
 		"NPCs %d (%d com agenda) · figurantes %d · física %d Hz" % [
 			(crowd.active.size() + crowd.routine_count()) if crowd != null else 0,
 			crowd.routine_count() if crowd != null else 0,

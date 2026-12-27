@@ -16,7 +16,7 @@ está em [`00_ANALISE_TECNICA.md`](00_ANALISE_TECNICA.md).
 ## 1. Árvore da cena em execução
 
 ```
-Main (src/main.gd)            estados: CARREGANDO → MENU → JOGANDO ⇄ PAUSADO
+Main (src/main.gd)            estados: CARREGANDO → MENU → JOGANDO ⇄ PAUSADO; do MENU também sai TESTANDO
 ├── UI (UIRoot, CanvasLayer)   HUD · controles de toque · diálogo · menus · mapa · resumo ·
 │                              painel de desempenho · cinema/fade · tela de carregamento
 ├── Mundo (World)
@@ -823,7 +823,8 @@ vira **anotação** e duas anotações que se respondem viram **conclusão**. Tu
 - Durante cinemáticas e conversas (letterbox), o HUD some e ficam só legendas; o cartão de evidência
   espera a cena acabar.
 - Telas: menu principal, capítulos, configurações (vídeo, áudio, controles, jogo), pausa, mapa,
-  caderno de ocorrências, resumo da missão, créditos, confirmação, carregamento e painel de desempenho (F3).
+  caderno de ocorrências, resumo da missão, créditos, confirmação, carregamento, teste de desempenho e painel de
+  desempenho (F3).
 - **HUD de direção** (`DriveHud`): velocidade, giro, marcha, sirene, farol, estado do carro e a próxima conversão da
   rota; nas primeiras vezes, também os comandos. No toque, os botões de andar dão lugar aos pedais.
 - **HUD do trabalho policial**: quatro painéis que só leem o `PoliceDirector` e não decidem nada. `PoliceHud`
@@ -979,3 +980,8 @@ Ver as seções "Testes" e "Ferramentas" do [`README.md`](../README.md). Tudo ro
 - Medição de desempenho: `tools/build_world` (montagem do mapa), `tools/crowd_bench` (multidão),
   `tools/traffic_bench` (trânsito, patrulha e carros soltos) e `tools/police_bench` (abordagem, conversa, perseguição e
   tiroteio), com o tempo real de cada quadro (`FrameCost`). `tools/vehicle_bench` é a pista de provas de cada modelo.
+- Teste de desempenho no aparelho: `Benchmark` (`src/gameplay/benchmark.gd`) leva a câmera por
+  `data/performance/cenas.json` com a sessão no menu, sem partida: Ventura fica escondido e acompanha a câmera, porque é
+  em volta dele que a rua se enche. `PerfMeter` (`src/core/perf_meter.gd`) mede cada quadro e pergunta a memória ao
+  sistema, para ele e para o painel F3. `Main` abre pelo menu de configurações ou por `--avaliar`, e volta tudo ao lugar no
+  fim. A tela (`BenchmarkScreen`) só mostra; a conferência contra a meta de cada aparelho é do `ucs desempenho`.

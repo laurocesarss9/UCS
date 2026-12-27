@@ -202,6 +202,7 @@ Opções de linha de comando (depois de `--`):
 | `--plantao` | começa um plantão livre (patrulha, sem missão) |
 | `--pular-intro` | pula a cinemática de abertura |
 | `--qualidade=baixo` | usa este perfil só desta vez (`baixo`, `medio`, `alto` ou `ultra`) |
+| `--avaliar` | faz o teste de desempenho, grava o relatório e fecha; `--avaliar=<pasta>` escolhe onde, `--cenas=orla,feira` faz só essas |
 | `--bot` | joga um capítulo sozinho e confere tudo (teste automatizado, ver abaixo) |
 | `--bot --salvo=res://tests/saves/0.1.0.json#04` | o mesmo, continuando uma partida salva por uma versão anterior |
 
@@ -256,7 +257,7 @@ uma chave de assinatura configurados no editor; ainda não foi gerado nem testad
 | Zoom da câmera | roda do mouse | R3 | — |
 | Zoom do mapa e das provas | roda do mouse, + e − | gatilhos | movimento de pinça |
 | Fechar uma tela | Esc | B | botão VOLTAR ou gesto de voltar |
-| Painel de desempenho | F3 | — | — |
+| Painel de desempenho (o teste completo fica em Configurações → Vídeo) | F3 | — | — |
 | Esconder a interface | F1 | — | — |
 
 Ao volante (entrar e descer é o mesmo botão de interagir):
@@ -301,6 +302,7 @@ projeto e compila todos os scripts; depois:
 | `characters_test` | gerador de personagens: malha válida, orçamento de vértices, rosto no lugar, barba e cabelo |
 | `faces_test` | rostos vivos: leitura labial das falas, piscada, olhar, expressões e custo por quadro |
 | `ui_test` | menus, HUD e botões de toque em monitor, 4:3 e celular (com recorte de câmera): nada cortado, nada sobreposto |
+| `benchmark_test` | teste de desempenho: a volta inteira, parada no meio, a conta dos quadros e o que o relatório aconselha |
 | `evidence_test` | evidências: exame em cada formato de tela, anotar, ligar, caderno por todos os controles |
 | `police_test` | abordagem, revista, algema, custódia e viatura de apoio; a mesma pessoa em outro bairro e com outra aparência reage igual |
 | `support_test` | viatura de apoio e ambulância pelo trânsito: fila, sinal vermelho, rua sem saída, rua bloqueada, batida, pedido cancelado |

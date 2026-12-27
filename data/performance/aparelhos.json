@@ -1,0 +1,11 @@
+{
+	"_sobre": "Classes de aparelho: o perfil de qualidade com que cada uma começa e o que o teste de desempenho espera dela, nas três engines. folga = parte do quadro que processador e placa podem usar, cada um; memoria_mb e video_mb = o máximo que o jogo pode ocupar; desenhos e triangulos = o máximo num quadro, só no celular (no PC, a Unreal trabalha de outro jeito); abrir_s = do toque no ícone até o menu. Proposta de partida: nenhuma foi medida em aparelho de verdade.",
+	"classes": [
+		{"id": "android_minimo", "nome": "Android mínimo", "sistema": "android", "referencia": "4 GB de memória, placa da classe Adreno 610 ou Mali-G52, Android 10", "perfil": "baixo", "tela": [1600, 720], "quadros": 30, "folga": 0.65, "memoria_mb": 1000, "video_mb": 400, "desenhos": 500, "triangulos": 500000, "abrir_s": 40},
+		{"id": "android_recomendado", "nome": "Android recomendado", "sistema": "android", "referencia": "8 GB de memória, placa da classe Adreno 710 ou Mali-G610", "perfil": "medio", "tela": [2400, 1080], "quadros": 60, "folga": 0.65, "memoria_mb": 2000, "video_mb": 700, "desenhos": 700, "triangulos": 1000000, "abrir_s": 25},
+		{"id": "android_forte", "nome": "Android forte", "sistema": "android", "referencia": "12 GB de memória, placa da classe Adreno 740 ou Immortalis-G715", "perfil": "alto", "tela": [2400, 1080], "quadros": 60, "folga": 0.65, "memoria_mb": 3000, "video_mb": 1200, "desenhos": 1000, "triangulos": 2000000, "abrir_s": 15},
+		{"id": "pc_minimo", "nome": "PC mínimo", "sistema": "pc", "referencia": "6 núcleos, 16 GB de memória, placa de 6 GB da classe GTX 1660 ou RX 5500 XT", "perfil": "medio", "tela": [1920, 1080], "quadros": 60, "folga": 0.85, "memoria_mb": 8000, "video_mb": 5000, "abrir_s": 45},
+		{"id": "pc_recomendado", "nome": "PC recomendado", "sistema": "pc", "referencia": "8 núcleos, 16 GB de memória, placa de 8 GB ou mais da classe RTX 3060 ou RX 6600 XT", "perfil": "alto", "tela": [1920, 1080], "quadros": 60, "folga": 0.85, "memoria_mb": 10000, "video_mb": 7000, "abrir_s": 30},
+		{"id": "pc_forte", "nome": "PC forte", "sistema": "pc", "referencia": "8 núcleos, 32 GB de memória, placa de 12 GB ou mais da classe RTX 5070", "perfil": "ultra", "tela": [2560, 1440], "quadros": 60, "folga": 0.85, "memoria_mb": 14000, "video_mb": 10500, "abrir_s": 20}
+	]
+}

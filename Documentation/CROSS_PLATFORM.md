@@ -174,9 +174,9 @@ entra até acertar.
 | Interface | toque primeiro: os botões, rótulos e regras da base, já provados em seis telas |
 | Missões e diálogos | um leitor do mesmo formato, em C# |
 
-**Limites do celular**, para decidir desde o primeiro dia: 30 quadros por segundo no aparelho mínimo, 60 no recomendado;
-sem download obrigatório depois de instalar; sessão curta, com salvamento ao perder o foco; bateria e calor medidos em
-30 minutos de jogo. Modelo e memória do aparelho mínimo ainda serão escolhidos.
+**Limites do celular**, para decidir desde o primeiro dia: 30 quadros por segundo no aparelho mínimo, 60 no recomendado
+([classes de aparelho](#11-perfis-e-classes-de-aparelho)); sem download obrigatório depois de instalar; sessão curta, com
+salvamento ao perder o foco; bateria e calor medidos em 30 minutos de jogo.
 
 **iOS** (PLA-07) sai do mesmo projeto. Exige computador da Apple para gerar o pacote.
 
@@ -229,3 +229,45 @@ Como se confere que as três versões são o mesmo jogo. Vale para o que já foi
 | Campo que sai ou muda de sentido | justificar em [TECHNICAL_DESIGN](TECHNICAL_DESIGN.md#9-decisões-registradas); é mudança **maior** |
 | Mecânica nova | primeiro a especificação, depois o código; com critérios de "deu igual" |
 | Mudança só visual do Godot | nada: não atravessa |
+
+## 11. Perfis e classes de aparelho
+
+Os quatro **perfis** (baixo, médio, alto, ultra) dizem quanto o jogo mostra; ficam em `src/core/quality_profiles.gd`, com
+os valores no [Desenho técnico](TECHNICAL_DESIGN.md#7-tempo-real). As **classes** dizem com que perfil cada aparelho
+começa e o que se espera dele. Ficam em `data/performance/aparelhos.json` e valem nas três engines.
+
+<!-- gerado: aparelhos -->
+| Classe | Referência | Perfil | Tela | Quadros por segundo | Memória do jogo | Memória de vídeo | Desenhos por quadro | Triângulos por quadro | Abrir |
+|---|---|---|---|---|---|---|---|---|---|
+| Android mínimo (`android_minimo`) | 4 GB de memória, placa da classe Adreno 610 ou Mali-G52, Android 10 | baixo | 1600 × 720 | 30 | 1.000 MB | 400 MB | 500 | 500.000 | 40 s |
+| Android recomendado (`android_recomendado`) | 8 GB de memória, placa da classe Adreno 710 ou Mali-G610 | medio | 2400 × 1080 | 60 | 2.000 MB | 700 MB | 700 | 1.000.000 | 25 s |
+| Android forte (`android_forte`) | 12 GB de memória, placa da classe Adreno 740 ou Immortalis-G715 | alto | 2400 × 1080 | 60 | 3.000 MB | 1.200 MB | 1.000 | 2.000.000 | 15 s |
+| PC mínimo (`pc_minimo`) | 6 núcleos, 16 GB de memória, placa de 6 GB da classe GTX 1660 ou RX 5500 XT | medio | 1920 × 1080 | 60 | 8.000 MB | 5.000 MB | — | — | 45 s |
+| PC recomendado (`pc_recomendado`) | 8 núcleos, 16 GB de memória, placa de 8 GB ou mais da classe RTX 3060 ou RX 6600 XT | alto | 1920 × 1080 | 60 | 10.000 MB | 7.000 MB | — | — | 30 s |
+| PC forte (`pc_forte`) | 8 núcleos, 32 GB de memória, placa de 12 GB ou mais da classe RTX 5070 | ultra | 2560 × 1440 | 60 | 14.000 MB | 10.500 MB | — | — | 20 s |
+<!-- fim -->
+
+- **É um ponto de partida, não uma medida.** Nenhuma classe foi provada num aparelho de verdade (tarefas AP-01 e AP-02).
+  Quem mede um aparelho corrige a linha dele e anota onde mediu.
+- **Folga.** No celular, processador e placa podem usar 65% do quadro cada um; no PC, 85%. O resto é o que segura o calor
+  e os picos.
+- **Memória do jogo** é o que o sistema conta para o processo inteiro. Quanto maior, mais cedo o Android fecha o jogo
+  quando a pessoa troca de tela.
+- **Desenhos e triângulos** só têm teto no celular: na Unreal, o Nanite muda o sentido da conta.
+- **O perfil perde quantidade e alcance, nunca regra, missão ou informação.**
+
+**A mesma volta nas três.** O teste de desempenho passeia por sete lugares do mapa, descritos em
+`data/performance/cenas.json` com posição, hora e clima. As versões Unreal e Unity fazem a mesma volta e gravam os mesmos
+campos (`formato` 1): assim `ucs desempenho` confere e compara os relatórios de qualquer uma. O que há nele e como ler:
+[Guia de testes](TESTING_GUIDE.md#o-teste-de-desempenho-em-qualquer-aparelho).
+
+**De onde saíram as metas:**
+
+| Meta | Referência |
+|---|---|
+| quadros lentos | o Google considera lenta a sessão de jogo com mais de um quarto dos quadros acima de 50 ms ([Android vitals](https://developer.android.com/games/optimize/vitals/slow-session)) |
+| folga de 65% no celular | recomendação da Unity contra o calor ([guia](https://unity.com/how-to/best-practices-for-profiling-game-performance)) |
+| triângulos | a demonstração do Google fica estável a 30 quadros com 210 mil ([geometria](https://developer.android.com/games/optimize/geometry)); um projeto da Unity com a Arm usa 500 mil vértices como orçamento ([exemplo](https://unity.com/blog/games/tackling-profiling-for-mobile-games-with-unity-and-arm)) |
+| desenhos | a Epic fala em menos de 500 nos aparelhos fracos e 700 num tablet Galaxy Tab S6 ([celular na Unreal](https://dev.epicgames.com/documentation/en-us/unreal-engine/optimization-and-development-best-practices-for-mobile-projects-in-unreal-engine)) |
+| memória no Android | jogos costumam ocupar de um quarto a metade da memória do aparelho ([memória](https://developer.android.com/games/optimize/memory-allocation)) |
+| PC | placas e memória mais comuns na pesquisa da Steam do fim de 2026 |

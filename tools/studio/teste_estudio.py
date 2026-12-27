@@ -21,6 +21,7 @@ import base  # noqa: E402
 import codigo  # noqa: E402
 import conferencia  # noqa: E402
 import conteudo  # noqa: E402
+import desempenho  # noqa: E402
 import ferramentas  # noqa: E402
 import godot  # noqa: E402
 import guarda  # noqa: E402
@@ -236,6 +237,79 @@ class Biblioteca(unittest.TestCase):
         self.assertEqual(pacote.nome_na_engine("tijolo_acabamento", regras["unreal"]), "T_tijolo_acabamento")
         self.assertEqual(pacote.filtros("cor", 1024, 1024, regras["unity"]), [])
         self.assertIn("scale=1024:512", pacote.filtros("cor", 2048, 1024, regras["unity"])[0])
+
+
+def relatorio(ms=12.0, placa=8.0, jogo=3.0, perfil="alto", sistema="Windows", por_software=False, **trocas):
+    """Um relatório como o que o jogo grava, com duas cenas iguais."""
+    faixa = lambda v: {"media": v, "p95": v * 1.1, "pior": v * 2}      # noqa: E731
+    cena = {"quadros": 500, "segundos": 6.0, "fps": 1000 / ms, "fps_piores_1": 800 / ms, "quadro_ms": faixa(ms), "jogo_ms": faixa(jogo),
+            "desenho_ms": faixa(1.0), "placa_ms": faixa(placa), "acima_de_34_ms": 0.0, "acima_de_50_ms": 0.0,
+            **{c: {"media": 300, "maior": 400} for c in ("desenhos", "objetos", "triangulos", "gente", "figurantes", "carros", "celulas")}}
+    cenas = [{"id": i, "nome": i, "montar_ms": 50.0, "memoria_mb": 1500, "video_mb": 380, **cena, **trocas} for i in ("orla", "feira")]
+    return {"formato": 1, "quando": "", "jogo": "0", "engine": "x", "abrir_s": 9.0, "cenas": cenas, "total": cena,
+            "aparelho": {"sistema": sistema, "plataforma": sistema, "modelo": "", "processador": "p", "nucleos": 8, "memoria_mb": 16000, "placa": "g",
+                         "api": "", "por_software": por_software},
+            "ajuste": {"perfil": perfil, "renderizador": "forward_plus", "tela": [1920, 1080], "escala": 1.0, "hz": 60, "sem_vsync": True,
+                       "versao_exportada": True}}
+
+
+class Desempenho(unittest.TestCase):
+    def fora(self, r, alvo=""):
+        return {a.nome: a.mexer for a in desempenho.conferir(r, desempenho.classe(alvo) if alvo else desempenho.classe_do(r)) if not a.passou}
+
+    def test_classe_certa(self):
+        self.assertEqual(desempenho.classe_do(relatorio())["id"], "pc_recomendado")
+        self.assertEqual(desempenho.classe_do(relatorio(perfil="baixo"))["id"], "pc_minimo")
+        self.assertEqual(desempenho.classe_do(relatorio(perfil="medio", sistema="Android"))["id"], "android_recomendado")
+        self.assertEqual(desempenho.classe_do(relatorio(perfil="ultra", sistema="Android"))["id"], "android_minimo")
+
+    def test_dentro_da_meta(self):
+        self.assertEqual(self.fora(relatorio()), {})
+
+    def test_diz_quem_segura(self):
+        self.assertEqual(self.fora(relatorio(ms=25, placa=22)), {"quadros por segundo": "placa", "placa, em 95% dos quadros": "placa"})
+        self.assertEqual(self.fora(relatorio(ms=25, placa=5, jogo=20)), {"quadros por segundo": "jogo", "jogo, em 95% dos quadros": "jogo"})
+
+    def test_engasgo_so_conta_quando_a_media_passa(self):
+        self.assertEqual(self.fora(relatorio(fps_piores_1=12.0, acima_de_50_ms=0.02)),
+                         {"quadros por segundo nos 1% piores": "engasgo", "quadros de mais de 50 ms": "engasgo"})
+
+    def test_celular_tem_limite_de_contagem(self):
+        muito = {"desenhos": {"media": 400, "maior": 620}, "triangulos": {"media": 600000, "maior": 693201}}
+        r = relatorio(ms=30, placa=15, perfil="baixo", sistema="Android", memoria_mb=900, **muito)
+        self.assertEqual(self.fora(r), {"desenhos por quadro": "contagem", "triângulos por quadro": "contagem"})
+        self.assertEqual(self.fora(relatorio(**muito)), {})      # no PC, não
+
+    def test_sem_placa_so_as_contagens(self):
+        r = relatorio(ms=900, placa=700, por_software=True)
+        self.assertEqual({a.nome for a in desempenho.conferir(r, desempenho.classe("android_minimo"))},
+                         {"memória de vídeo", "desenhos por quadro", "triângulos por quadro"})
+
+    def test_le_relatorio_colado_e_recusa_o_resto(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            colado, outro = Path(pasta) / "colado.txt", Path(pasta) / "outro.json"
+            colado.write_text("Segue o relatório:\n```json\n" + json.dumps(relatorio(), indent=1) + "\n```\nvaleu", encoding="utf-8")
+            self.assertEqual(len(desempenho.ler(colado)["cenas"]), 2)
+            for ruim in ("", "[]", "{}", '{"formato": 99, "cenas": [1]}', "{quebrado"):
+                outro.write_text(ruim, encoding="utf-8")
+                with self.assertRaises(base.Aviso):
+                    desempenho.ler(outro)
+            with self.assertRaises(base.Aviso):
+                desempenho.ler(Path(pasta) / "nao_existe.json")
+
+    def test_compara(self):
+        with mock.patch("builtins.print"):
+            linhas = desempenho.comparar(relatorio(), relatorio(ms=10.0))
+        self.assertEqual([l[0] for l in linhas], ["cena", "orla", "feira"])
+        self.assertIn("(+20%)", linhas[1][1])
+
+    def test_numeros(self):
+        self.assertEqual([desempenho._br(n) for n in (1234567.8, 12.34, 60, 0.85, 0.7)], ["1.234.568", "12,3", "60", "0,85", "0,7"])
+
+    def test_pedidos_que_nao_existem(self):
+        for pedido in ({"aparelho": "xpto"}, {"aparelho": "pc_minimo", "cenas": ["xpto"]}, {"aparelho": "pc_minimo", "jogo": "/nao/existe"}):
+            with self.assertRaises(base.Aviso):
+                desempenho.avaliar(**pedido)
 
 
 class Mapa(unittest.TestCase):

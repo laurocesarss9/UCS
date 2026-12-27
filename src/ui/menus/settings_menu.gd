@@ -12,6 +12,7 @@ const TOUCH_KEYS: Array[String] = ["auto", "sempre", "nunca"]
 const DAY_VALUES: Array[float] = [12.0, 24.0, 48.0, 96.0]
 
 var _tabs: TabContainer
+var _test: Button
 var _rows: Dictionary = {}
 var _building := false
 
@@ -63,6 +64,9 @@ func _build_video(v: VBoxContainer) -> void:
 	_slider(v, "video/fov", "Campo de visão", 60.0, 95.0, 1.0, "%d°")
 	_option(v, "video/renderer", "Renderizador (exige reiniciar)", ["Automático", "Forward+ (PC)", "Mobile", "Compatibilidade"], RENDERER_KEYS)
 	v.add_child(_note("Sombras, oclusão de ambiente, reflexos e brilho mudam na hora. Distância de detalhe, vegetação e iluminação pública seguem o perfil ao reiniciar."))
+	_test = UITheme.button("FAZER O TESTE", func() -> void: ui.request("benchmark"), 440)
+	_row(v, "Teste de desempenho").add_child(_test)
+	v.add_child(_note("Uma volta de dois minutos pela cidade mede quadros, processador, placa de vídeo e memória neste aparelho, e compara com a meta do perfil. Só a partir do menu principal."))
 
 
 func _build_audio(v: VBoxContainer) -> void:
@@ -174,6 +178,7 @@ func _note(text: String) -> Label:
 
 func refresh() -> void:
 	_building = true
+	_test.disabled = not ui.at_main_menu()
 	for key: String in _rows:
 		var r: Dictionary = _rows[key]
 		var value: Variant = Settings.get_value(key)

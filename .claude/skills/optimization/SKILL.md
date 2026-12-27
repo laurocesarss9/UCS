@@ -25,6 +25,7 @@ Não se otimiza por palpite nem por gosto. Sem medição antes, não há mudanç
 - Engasgo, queda de quadros, carregamento longo, memória que cresce.
 - Antes e depois de mexer em trânsito, multidão, personagens, veículos, mapa ou sombreador.
 - Perfil de qualidade: o que cada um liga, e quanto custa.
+- Relatório de um aparelho que alguém mandou: o que ele diz e onde mexer.
 - Carregamento por células, malhas por célula, colisão estática, trabalho fora da linha principal.
 - Dizer se cabe: "mais dez carros", "mais uma rua", "um bairro novo".
 
@@ -36,7 +37,8 @@ Não use para: consertar comportamento (`npc-ai`), desenhar peça (`environment-
 1. **Diga a pergunta**: que cena, que perfil, que número está ruim (média ou pior quadro).
 2. **Meça como está**: `ucs medir traffic`, `crowd`, `police` ou `vehicle`, com `--perfil` quando for o caso. Compare
    com a [tabela de referência](../../../Documentation/TESTING_GUIDE.md#6-medir-desempenho). Diferença até 0,3 ms é
-   ruído.
+   ruído. Pergunta sobre um aparelho ou sobre o tamanho da cena: `ucs avaliar --aparelho <classe>`; relatório que veio
+   de fora: `ucs desempenho <arquivo>`.
 3. **Ache o culpado**: desligue uma coisa por vez (sem gente, sem carros, sem figurantes) até o número cair. Depois,
    relógio em volta do trecho. Como fazer: [references/onde-vai-o-tempo.md](references/onde-vai-o-tempo.md).
 4. **Escolha pela lista, nesta ordem**: não fazer; fazer menos vezes; fazer só perto; fazer fora do quadro; fatiar;
@@ -65,13 +67,17 @@ Não use para: consertar comportamento (`npc-ai`), desenhar peça (`environment-
 | multidão com lotações diferentes | `ucs medir crowd`, `ucs medir crowd --perfil baixo` |
 | abordagem, perseguição, tiroteio | `ucs medir police` |
 | carregamento por etapa e memória das malhas | `godot --headless --path . res://tools/build_world.tscn` |
-| dentro do jogo | F3: quadros, chamadas de desenho, memória, gente, carros, células |
+| dentro do jogo | F3: quadros, tempo do jogo, do desenho e da placa, memória, gente, carros, células |
+| um aparelho de verdade | Configurações → Vídeo → Teste de desempenho, copiar o relatório e `ucs desempenho <arquivo>` |
+| desenhos, triângulos e memória de vídeo | `ucs avaliar --aparelho android_minimo`: a volta inteira como naquela [classe](../../../Documentation/CROSS_PLATFORM.md#11-perfis-e-classes-de-aparelho) |
+| antes e depois de mexer na cena | `ucs desempenho <antes> <depois>` |
 | relógio numa sonda | `FrameCost.measure` (`tools/frame_cost.gd`) |
 
 ## Limitações
 
-- **Aqui não há placa de vídeo.** Desenho, sombra, resolução e memória de vídeo nunca foram medidos em aparelho real
-  (tarefas AP-01 e AP-02). Não estime: diga que falta medir.
+- **Aqui não há placa de vídeo.** O tempo de desenho, sombra e resolução nunca foi medido em aparelho real (tarefas
+  AP-01 e AP-02). Não estime: diga que falta medir. O que vale aqui são as contagens: desenhos, triângulos, gente.
+- As metas de cada classe são uma proposta. Só muda uma quem mediu o aparelho, e diz onde mediu.
 - As medidas valem para esta máquina. Entre máquinas, compare proporções.
 - Medir exige a máquina sozinha: `ucs medir` espera os outros jogos acabarem. Não abra nada durante.
 - Só mexe na própria área (perfis, células, malhas em lote, colisão, medições). No resto, entrega o diagnóstico a quem é

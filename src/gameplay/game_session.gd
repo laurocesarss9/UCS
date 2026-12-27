@@ -170,7 +170,7 @@ func play_chapter(mission_id: String) -> void:
 
 
 func _play(mission_id: String, from: Dictionary) -> void:
-	_prepare()
+	prepare()
 	SaveSystem.current_slot = SaveSystem.CAMPAIGN
 	GameState.from_dict(from.get("state", {}))
 	GameState.milestones = (from.get("milestones", {}) as Dictionary).duplicate(true)
@@ -214,7 +214,7 @@ func take_offer(mission_id: String) -> void:
 ## Plantão livre: patrulha sem missão, a pé ou de viatura. A carreira (patente, reputação e folha de serviço)
 ## continua de um plantão para o outro, separada da campanha.
 func new_shift() -> void:
-	_prepare()
+	prepare()
 	SaveSystem.current_slot = SaveSystem.SHIFT
 	GameState.reset()
 	var career := SaveSystem.read_save(SaveSystem.SHIFT)
@@ -243,7 +243,7 @@ func continue_game() -> bool:
 	var data := SaveSystem.read_save()
 	if data.is_empty():
 		return false
-	_prepare()
+	prepare()
 	SaveSystem.current_slot = SaveSystem.CAMPAIGN
 	MissionManager.reset()
 	entities.reset_to_layout(world.layout)
@@ -255,7 +255,8 @@ func continue_game() -> bool:
 	return true
 
 
-func _prepare() -> void:
+## Deixa a cidade como no começo de uma partida, sem nenhuma em andamento (também antes do teste de desempenho).
+func prepare() -> void:
 	DialogueManager.stop()
 	if cinematics.is_playing():
 		cinematics.skip()

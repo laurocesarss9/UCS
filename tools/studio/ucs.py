@@ -37,7 +37,10 @@ Godot (no máximo três jogos ao mesmo tempo; registros e fotos em build/estudio
   bateria                         a bateria inteira (cerca de meia hora em quatro núcleos)
   robo [--missao=... --plano=...] o robô joga
   foto <nome> [...]               fotos de conferência (--render gl_compatibility, --pasta P)
-  medir <nome> [--perfil baixo]   medição de desempenho, com a máquina só para ela
+  medir <nome> [--perfil baixo]   medição de um sistema (gente, trânsito, polícia, veículo), com a máquina só para ela
+  avaliar [--aparelho pc_minimo]  a volta inteira do teste de desempenho, como naquele aparelho (--cenas orla feira,
+                                  --segundos 8, --jogo <versão exportada>)
+  desempenho [arquivo] [outro]    o relatório contra a meta do aparelho, e onde mexer; dois arquivos: o que mudou
   instalar-godot                  baixa o Godot oficial da versão certa (Linux)
 """
 
@@ -490,6 +493,29 @@ def revogar(o):
     return 0
 
 
+# --- Desempenho ---
+def avaliar(o):
+    import desempenho
+    r, relatorio = desempenho.avaliar(o.aparelho, o.cenas, o.segundos, o.jogo)
+    saida = _fim(r, 12)
+    if relatorio is None:
+        return saida or 1
+    print(f"relatório: {relatorio.relative_to(base.RAIZ)}")
+    desempenho.mostrar(desempenho.ler(relatorio), desempenho.classe(o.aparelho))
+    return saida
+
+
+def entender_desempenho(o):
+    import desempenho
+    relatorios = [desempenho.ler(a) for a in o.arquivos or [desempenho.ultimo()]]
+    if len(relatorios) > 2:
+        raise base.Aviso("um relatório para conferir ou dois para comparar")
+    fora = desempenho.mostrar(relatorios[-1], desempenho.classe(o.aparelho) if o.aparelho else desempenho.classe_do(relatorios[-1]))
+    if len(relatorios) == 2:
+        desempenho.comparar(*relatorios)
+    return 1 if fora else 0
+
+
 # --- Godot ---
 def _fim(r, quantas=40):
     print("\n".join(r.linhas(quantas)))
@@ -584,6 +610,10 @@ def main(argumentos=None):
     novo("robo", jogo, limite={"type": int, "default": 1200}, compilar=ligado)
     novo("foto", jogo, ("nome", {}), limite=limite, compilar=ligado, pasta={"default": None}, render={"default": ""})
     novo("medir", jogo, ("nome", {}), limite={"type": int, "default": 900}, compilar=ligado, perfil={"default": ""})
+
+    novo("avaliar", avaliar, aparelho={"default": "pc_recomendado"}, cenas={"nargs": "+", "default": []}, segundos={"type": float, "default": 0.0},
+         jogo={"default": ""})
+    novo("desempenho", entender_desempenho, ("arquivos", muitos), aparelho={"default": ""})
 
     o, resto = p.parse_known_args(argumentos)
     if o.comando in ("teste", "robo", "foto", "medir"):

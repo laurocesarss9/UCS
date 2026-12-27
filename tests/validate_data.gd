@@ -72,6 +72,7 @@ func _ready() -> void:
 	_check_work_posts(world)
 	_check_call_places(world.layout)
 	_check_buses(world.layout)
+	_check_performance(world.layout)
 	for w in warnings:
 		print("  aviso: " + w)
 	for e in errors:
@@ -1513,6 +1514,31 @@ func _check_plans(layout: CityLayout) -> void:
 			for p: Array in it.points:
 				var n := layout.ped.nearest(y.to_world(float(p[0]), float(p[1])), 3.0)
 				_expect(n >= 0 and main.has(n), "%s: o caminho por %s não se liga às calçadas da cidade" % [where, p])
+
+
+## A volta do teste de desempenho e as metas de cada aparelho: lugares, horas, climas e perfis que existem.
+func _check_performance(layout: CityLayout) -> void:
+	var seen: Array[String] = []
+	for s: Dictionary in Util.load_json(Benchmark.PLAN).cenas:
+		var where := "teste de desempenho, cena '%s'" % s.id
+		_expect(not seen.has(s.id), "%s: repetida" % where)
+		seen.append(s.id)
+		_expect(float(s.hora) >= 0.0 and float(s.hora) < 24.0 and Weather.PRESETS.has(s.clima), "%s: hora ou clima que não existe" % where)
+		_expect(float(s.segundos) >= 3.0 and float(s.altura) > 0.5 and str(s.nome).length() <= 26, "%s: curta, no chão ou de nome comprido" % where)
+		for i in 2:
+			var at := Util.vec2(s.camera[i])
+			_expect(TerrainBuilder.EXTENT.has_point(at) and layout.lot_at(at.x, at.y).is_empty(), "%s: câmera fora do mapa ou dentro de um prédio" % where)
+			_expect(at.distance_to(Vector2(s.olhar[i][0], s.olhar[i][2])) > 5.0, "%s: não olha para lugar nenhum" % where)
+	_expect(seen.size() >= 5, "teste de desempenho com poucas cenas")
+	var last := {}          # a primeira classe de cada sistema é a mais modesta: é com ela que se compara quem não tem a sua
+	for c: Dictionary in Util.load_json(Benchmark.CLASSES).classes:
+		var where := "classe de aparelho '%s'" % c.id
+		_expect(c.sistema in ["android", "pc"] and QualityProfiles.PROFILES.has(c.perfil), "%s: sistema ou perfil que não existe" % where)
+		_expect(QualityProfiles.ORDER.find(c.perfil) > int(last.get(c.sistema, -1)), "%s: fora de ordem, ou outra com o mesmo perfil" % where)
+		last[c.sistema] = QualityProfiles.ORDER.find(c.perfil)
+		_expect(int(c.quadros) in [30, 60, 120] and float(c.folga) > 0.4 and float(c.folga) < 1.0, "%s: meta estranha" % where)
+		_expect(int(c.video_mb) < int(c.memoria_mb) and float(c.abrir_s) > 0.0 and int(c.tela[0]) > int(c.tela[1]), "%s: memória, abertura ou tela" % where)
+	_expect(last.size() == 2, "faltam as classes de celular ou de PC")
 
 
 ## Ofícios de quem trabalha na rua (Trades): roupa que existe, cores válidas, palavras para homem e mulher e falas curtas.

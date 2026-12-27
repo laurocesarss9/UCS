@@ -1,0 +1,14 @@
+{
+	"_sobre": "A volta do teste de desempenho: sete lugares que pesam por motivos diferentes, com hora e clima fixos, iguais nas três engines. camera = de onde sai e aonde chega, em x e z, a `altura` metros do chão; olhar = para onde aponta, no começo e no fim; segundos = quanto se mede.",
+	"aquecer_s": 7,
+	"campo_de_visao": 72,
+	"cenas": [
+		{"id": "orla", "nome": "Orla ao meio-dia", "pesa": "horizonte, mar, sombra do sol e gente no calçadão", "hora": 12, "clima": "limpo", "segundos": 8, "altura": 1.7, "camera": [[-150, 226], [-90, 226]], "olhar": [[-20, 3, 214], [40, 3, 214]]},
+		{"id": "avenida", "nome": "Avenida na hora do pico", "pesa": "trânsito, semáforos e a calçada cheia", "hora": 17.5, "clima": "limpo", "segundos": 8, "altura": 2.4, "camera": [[-292, -141], [-242, -141]], "olhar": [[-190, 2, -156], [-140, 2, -156]]},
+		{"id": "morro", "nome": "Subida do morro", "pesa": "muitas casas, escadaria e fios no mesmo quadro", "hora": 16, "clima": "nublado", "segundos": 8, "altura": 1.7, "camera": [[104, -76], [108, -98]], "olhar": [[112, 13, -120], [122, 26, -150]]},
+		{"id": "mirante", "nome": "Mirante", "pesa": "a cidade inteira de uma vez", "hora": 17, "clima": "limpo", "segundos": 8, "altura": 1.7, "camera": [[212, -234.8], [212, -234.8]], "olhar": [[110, 10, 150], [330, 10, 150]]},
+		{"id": "feira", "nome": "Feira do Elevado", "pesa": "barracas e muita gente perto da câmera", "hora": 10, "clima": "limpo", "segundos": 8, "altura": 1.7, "camera": [[715, -521], [755, -521]], "olhar": [[790, 1.5, -519], [830, 1.5, -519]]},
+		{"id": "porto", "nome": "Cais com chuva, à noite", "pesa": "chuva, chão molhado, postes e faróis", "hora": 21, "clima": "chuva", "segundos": 8, "altura": 1.7, "camera": [[920, -500], [920, -450]], "olhar": [[914, 4, -400], [914, 4, -350]]},
+		{"id": "travessia", "nome": "Travessia a 90 km/h", "pesa": "o mapa carregando à frente", "hora": 14, "clima": "limpo", "segundos": 18, "altura": 6, "camera": [[60, -540], [510, -540]], "olhar": [[160, 4, -540], [610, 4, -540]]}
+	]
+}
