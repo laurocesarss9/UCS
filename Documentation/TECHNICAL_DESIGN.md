@@ -240,7 +240,7 @@ Uma decisão só muda com motivo novo, escrito aqui. Mudança de estrutura preci
 | D-10 | Ninguém morre em cena; carro não explode | decisão de conteúdo, cobrada por teste | F3 |
 | D-11 | Unreal e Unity recebem um pacote de conteúdo com versão, e cada uma tem o próprio código | as engines têm linguagens, física e eixos diferentes ([regras](CROSS_PLATFORM.md)) | F4 |
 | D-12 | Um agente por área, com trava de arquivo por especialista | dois agentes não mexem no mesmo arquivo sem combinar ([áreas](registry/areas.json)) | F4 |
-| D-13 | Nenhum plugin no projeto da Godot; os avaliados se provam à parte | dois deles têm nome igual ao de classe nossa, um impede o jogo de compilar, e o jogo já faz o que eles fazem ([avaliação](TOOLS_ECOSYSTEM.md)) | F4 |
+| D-13 | Nenhum plugin no projeto da Godot; os avaliados se provam num laboratório, em projetos separados | dois deles têm nome igual ao de classe nossa, um impede o jogo de compilar, e o jogo já faz o que eles fazem ([laboratório](TOOLS_ECOSYSTEM.md#o-laboratório-da-godot)) | F4 |
 | D-14 | Modelos, texturas, sons e cidade saem do jogo para arquivo, com ficha e versão por engine | o mesmo recurso serve às três, com origem e licença conhecidas ([esteira](ASSET_PIPELINE.md)) | F4 |
 | D-15 | O jogo mede o próprio desempenho, na mesma volta em qualquer engine | sem placa de vídeo no desenvolvimento, quem tem o aparelho mede com um botão; e o número compara ([classes](CROSS_PLATFORM.md#11-perfis-e-classes-de-aparelho)) | F4 |
 

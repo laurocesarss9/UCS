@@ -9,6 +9,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 import zlib
 from pathlib import Path
 from unittest import mock
@@ -25,6 +26,7 @@ import desempenho  # noqa: E402
 import ferramentas  # noqa: E402
 import godot  # noqa: E402
 import guarda  # noqa: E402
+import laboratorio  # noqa: E402
 import mapa  # noqa: E402
 import pacote  # noqa: E402
 import portao  # noqa: E402
@@ -192,6 +194,49 @@ class Ferramentas(unittest.TestCase):
         with self.assertRaises(base.Aviso) as erro:
             ferramentas.ferramenta("nanit")
         self.assertIn("nanite", str(erro.exception))
+
+
+class Laboratorio(unittest.TestCase):
+    """O que o laboratório faz antes de abrir o Godot: conferir o que baixou e escrever o projeto."""
+
+    def _zip(self, pasta, **arquivos):
+        alvo = Path(pasta) / "plugin.zip"
+        with zipfile.ZipFile(alvo, "w") as z:
+            for nome, corpo in arquivos.items():
+                z.writestr("raiz/" + nome.replace("__", "/"), corpo)
+        return alvo
+
+    def test_so_grava_o_codigo_avaliado(self):
+        certo = laboratorio.resumo({"x.gd": b"a", "y.gd": b"b"})
+        self.assertEqual(certo, laboratorio.resumo({"y.gd": b"b", "x.gd": b"a"}))
+        parte = {"url": "https://exemplo", "de": "raiz/", "para": "addons/", "resumo": certo}
+        with tempfile.TemporaryDirectory() as pasta:
+            self.assertEqual(laboratorio.tirar(self._zip(pasta, **{"x.gd": "a", "y.gd": "b"}), parte), {"addons/x.gd": b"a", "addons/y.gd": b"b"})
+            with self.assertRaisesRegex(base.Aviso, "não é o mesmo código"):
+                laboratorio.tirar(self._zip(pasta, **{"x.gd": "a", "y.gd": "outra coisa"}), parte)
+            fuga = laboratorio.resumo({"../../fora.gd": b"a"})
+            with self.assertRaisesRegex(base.Aviso, "para fora da pasta"):
+                laboratorio.tirar(self._zip(pasta, **{"..__..__fora.gd": "a"}), {**parte, "resumo": fuga})
+
+    def test_projeto_liga_o_plugin(self):
+        texto = laboratorio.projeto("dialogue_manager")
+        self.assertIn('DialogueManager="*res://addons/dialogue_manager/dialogue_manager.gd"', texto)
+        self.assertIn('enabled=PackedStringArray("res://addons/dialogue_manager/plugin.cfg")', texto)
+        self.assertNotIn("[editor_plugins]", laboratorio.projeto("limboai"))      # o editor dele já vem na extensão
+        self.assertIn('General/banks_path="res://assets/Banks"', laboratorio.projeto("fmod_godot"))
+
+    def test_nome_que_o_jogo_ja_usa(self):
+        self.assertEqual(laboratorio.conflitos("sky3d", ["Sky3D", "TimeOfDay"]), ["TimeOfDay"])
+        self.assertEqual(laboratorio.conflitos("dialogue_manager", []), ["DialogueManager"])
+        self.assertEqual(laboratorio.conflitos("limboai", ["BTPlayer"]), [])
+
+    def test_conferencia(self):
+        self.assertEqual(laboratorio.conferir(), [])
+        torto = {**laboratorio.plugins()["sky3d"], "versao": "0.1", "no_jogo": "talvez", "baixar": [{"url": "http://x", "resumo": "1"}]}
+        with mock.patch.object(laboratorio, "plugins", return_value={"sky3d": torto, "inventado": torto}):
+            ditos = " | ".join(m for _, _, m in laboratorio.conferir())
+        for trecho in ("versão 0.1, mas o registro diz", "inventado: não é uma ferramenta", "no_jogo `talvez`", "endereço https", "falta engines/godot/inventado/teste.gd"):
+            self.assertIn(trecho, ditos)
 
 
 class Biblioteca(unittest.TestCase):

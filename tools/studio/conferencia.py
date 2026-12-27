@@ -12,6 +12,7 @@ import base
 import codigo
 import conteudo
 import ferramentas
+import laboratorio
 import recursos as biblioteca
 import registro
 
@@ -481,7 +482,7 @@ TODAS = {
     "ids": ("IDs do conteúdo", ids),
     "numeros": ("Números de jogabilidade", numeros),
     "recursos": ("Recursos e arquivos de dados", recursos),
-    "ferramentas": ("Registro de ferramentas", ferramentas.conferir),
+    "ferramentas": ("Registro de ferramentas", lambda: ferramentas.conferir() + laboratorio.conferir()),
     "biblioteca": ("Biblioteca de recursos", biblioteca.conferir),
     "planejamento": ("GDD e roadmap", planejamento),
     "documentos": ("Links, caminhos e trechos gerados", documentos),

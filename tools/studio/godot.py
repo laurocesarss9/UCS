@@ -30,7 +30,7 @@ VAGAS = max(1, int(os.environ.get("UCS_VAGAS", "3")))
 ERRO_DE_SCRIPT = re.compile(r"Parse Error|SHADER ERROR|SCRIPT ERROR|Failed to load script")
 RUIDO = re.compile(r"^\s*$|ALSA|audio_driver|resources still in use|ObjectDB instances|Dangling function|at: (clear|cleanup)\b|"
                    r"status < 0|set_use_vsync|viewport_set_screen_space_aa|Lavapipe|Vulkan \d|OpenGL API|Godot Engine v|"
-                   r"^\[(CityLayout|World)\]|^\[ *(\d+%|DONE) *\]")
+                   r"^\[(CityLayout|World|nomes)\]|^\[ *(\d+%|DONE) *\]")
 COR = re.compile(r"\x1b\[[0-9;]*m")
 FIM_DE_TESTE = re.compile(r"^\[[^\]\n]+\] [^\n]*?(\d+) verificações", re.M)
 IMPORTADOS = (".ogg", ".wav", ".png", ".svg", ".woff2", ".glb", ".gltf")

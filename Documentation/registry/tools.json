@@ -100,7 +100,7 @@
 			"licenca": "MIT na ligação; FMOD é da Firelight",
 			"ganho": "Permitiria ouvir o projeto do FMOD já no protótipo.",
 			"limite": "Feito para a Godot 4.5, com 243 MB. Trocar o som do jogo por ele não traz nada hoje.",
-			"prova": "Laboratório: abre na 4.8, lê 4 bancos e toca o motor variando o giro.",
+			"prova": "Laboratório: abre na 4.8, lê 4 bancos de exemplo e toca o motor variando o giro, sem placa de som.",
 			"serve_para": ["som"],
 			"fontes": ["https://github.com/utopia-rise/fmod-gdextension"],
 			"depende": ["fmod_studio", "godot"]
@@ -117,7 +117,7 @@
 			"licenca": "MIT",
 			"ganho": "Terreno enorme pintado à mão: útil para ensaiar a serra e a floresta.",
 			"limite": "O relevo do jogo já é exato e testado; trocá-lo mexeria no mapa inteiro. Fechou sozinha com Vulkan por programa: prove numa placa de verdade.",
-			"prova": "Laboratório: relevo de 1024 m importado sem erro de altura e com colisão exata.",
+			"prova": "Laboratório: o relevo do jogo, com 2 km de lado, entra em menos de um segundo, com a altura certa (95% dos pontos a menos de 3 cm) e chão firme.",
 			"serve_para": ["mapa", "terreno"],
 			"fontes": ["https://github.com/TokisanGames/Terrain3D"],
 			"depende": ["godot"]
@@ -134,7 +134,7 @@
 			"licenca": "MIT",
 			"ganho": "Árvores de comportamento e estados com editor: ensaia aqui o que vai virar Behavior Tree na Unreal.",
 			"limite": "Gente e trânsito do jogo já têm lógica própria e testada. Não entra no jogo sem motivo.",
-			"prova": "Laboratório: 300 agentes por 0,25 ms por quadro.",
+			"prova": "Laboratório: árvore e máquina de estados certas; 300 pessoas decidindo custam menos de 1 ms por quadro.",
 			"serve_para": ["ia"],
 			"fontes": ["https://github.com/limbonaut/limboai"],
 			"depende": ["godot"]
@@ -146,12 +146,12 @@
 			"classe": "opcional",
 			"situacao": "testada",
 			"engines": {"godot": "sim"},
-			"versao": "0.12.1",
+			"versao": "0.12.1.1",
 			"custo": "grátis",
 			"licenca": "MIT",
 			"ganho": "Parente da Cinemachine: bom para ensaiar enquadramentos antes de levar para a Unity.",
 			"limite": "A câmera do jogo já faz ombro, mira, carro, moto e cinemática.",
-			"prova": "Laboratório: segue o alvo e troca de câmera por prioridade.",
+			"prova": "Laboratório: segue o alvo, chega perto quando há parede atrás e troca de plano por prioridade.",
 			"serve_para": ["camera", "cinematica"],
 			"fontes": ["https://github.com/ramokz/phantom-camera"],
 			"depende": ["godot"]
@@ -168,7 +168,7 @@
 			"licenca": "MIT",
 			"ganho": "Escrever falas em texto corrido, com condições.",
 			"limite": "Usa o mesmo nome (`DialogueManager`) do nosso: não pode ser ligado no jogo. E o nosso JSON já serve às três engines.",
-			"prova": "Laboratório: compila e percorre uma conversa com condição.",
+			"prova": "Laboratório: conversa com escolha condicional, e o nosso ID de fala chega inteiro.",
 			"serve_para": ["dialogo", "missao"],
 			"fontes": ["https://github.com/nathanhoad/godot_dialogue_manager"],
 			"depende": ["godot"]
@@ -184,8 +184,8 @@
 			"custo": "grátis",
 			"licenca": "MIT",
 			"ganho": "Céu com sol, lua e estrelas pronto.",
-			"limite": "Traz uma classe `TimeOfDay`, nome que o jogo já usa: com ele na pasta, nada mais compila. O jogo já tem céu, clima e relógio.",
-			"prova": "Laboratório: sol e noite certos nos dois renderizadores; na cópia do jogo, quebrou a compilação.",
+			"limite": "Traz uma classe `TimeOfDay`, nome que o jogo já usa: na segunda vez que o projeto abre com ele, 18 scripts deixam de compilar. O jogo já tem céu, clima e relógio.",
+			"prova": "Laboratório: sol, fim de tarde e noite certos; numa cópia do jogo, quebra a compilação.",
 			"serve_para": ["luz"],
 			"fontes": ["https://github.com/TokisanGames/Sky3D"],
 			"depende": ["godot"]

@@ -23,6 +23,7 @@ Quem repete, desatualiza: cada assunto mora em um lugar, e os outros apontam par
 | exportar para outra engine, trazer do Blender, do Substance ou do Mixamo | [Esteira de recursos](ASSET_PIPELINE.md) |
 | levar algo para a Unreal ou a Unity | [As três versões](CROSS_PLATFORM.md) |
 | escolher um programa, um plugin ou um serviço | [Ecossistema de ferramentas](TOOLS_ECOSYSTEM.md) |
+| provar uma ideia com um plugin, fora do jogo | [Laboratório da Godot](TOOLS_ECOSYSTEM.md#o-laboratório-da-godot) |
 | testar e entregar | [Guia de testes](TESTING_GUIDE.md) |
 | saber o que já foi feito | [docs/PROGRESSO](../docs/PROGRESSO.md) |
 

@@ -18,6 +18,8 @@ Ferramentas de fora
   ferramentas [id] [--mcp]        o que há nesta máquina, para que serve, quanto custa e o que já foi provado
               [--para <assunto>]  qual usar para um trabalho (--engine godot|unreal|unity)
   instalar-pipeline               o Blender como módulo do Python e o validador de glTF, em build/pipeline/ (cerca de 1 GB)
+  laboratorio [id...|todos]       os plugins da Godot, cada um num projeto separado do jogo, com um teste de uso
+              [--foto|--no-jogo]  com desenho e fotos | também dentro de uma cópia do jogo: os scripts ainda compilam?
 Recursos (library/ é o catálogo; os arquivos de cada engine saem em build/recursos/)
   recursos [id]                   a biblioteca por categoria, ou a ficha de um recurso: origem, licença, medidas, arquivos
   recursos-exportar [id...]       gera e confere as versões (--categorias veiculos, --engines unity, --base só o glTF)
@@ -57,6 +59,7 @@ import codigo  # noqa: E402
 import conferencia  # noqa: E402
 import conteudo  # noqa: E402
 import ferramentas  # noqa: E402
+import laboratorio  # noqa: E402
 import portao  # noqa: E402
 import recursos  # noqa: E402
 import registro  # noqa: E402
@@ -364,6 +367,8 @@ def _mostrar_ferramenta(f):
                  ("Licença", f["licenca"]), ("Dá ao UCS", f["ganho"]), ("Limite", f["limite"]), ("Provado", f["prova"]),
                  ("Precisa de", ", ".join(f.get("depende", []) + ([f["parte_de"]] if "parte_de" in f else [])) or "nada"),
                  ("Serve para", ", ".join(f["serve_para"]))])
+    if f["id"] in laboratorio.plugins():
+        print(f"  Para repetir a prova: {USO} laboratorio {f['id']}")
     print("  Fontes:")
     for endereco in f["fontes"]:
         print("    " + endereco)
@@ -381,6 +386,31 @@ def _mostrar_mcps():
     base.titulo("Os do registro")
     base.tabela([(f["id"], f["classe"], str(ferramentas.achar(f)), f["prova"]) for f in ferramentas.todas().values() if f["grupo"] == "mcp"])
     return 0
+
+
+def testar_plugins(o):
+    if not o.ids:
+        base.titulo("Laboratório: plugins da Godot, cada um num projeto só dele")
+        base.tabela([(i, p["versao"], f"{sum(b['mb'] for b in p['baixar'])} MB", laboratorio.NO_JOGO[p["no_jogo"]], ferramentas.ferramenta(i)["prova"])
+                     for i, p in laboratorio.plugins().items()])
+        print(f"\n  {USO} laboratorio <id...> · laboratorio todos · --foto · --no-jogo")
+        return 0
+    falhas = 0
+    for i in laboratorio.plugins() if o.ids == ["todos"] else o.ids:
+        base.titulo(f"{ferramentas.ferramenta(i)['nome']} {laboratorio.plugin(i)['versao']}")
+        r, iguais = laboratorio.testar(i, o.foto)
+        falhas += _fim(r)
+        if iguais:
+            print("mesmo nome de classe ou de autoload que o jogo: " + ", ".join(iguais))
+        print(f"projeto: {laboratorio.PASTA}/{i}" + (f" · fotos em {laboratorio.PASTA}/{i}/{laboratorio.FOTOS}" if o.foto else ""))
+        if o.no_jogo:
+            estado, quantos, erros = laboratorio.no_jogo(i)
+            certo = estado == laboratorio.plugin(i)["no_jogo"]
+            falhas += not certo
+            print(f"numa cópia do jogo: {laboratorio.NO_JOGO[estado]}" + (f" ({quantos} scripts com erro)" if quantos else "")
+                  + ("" if certo else f"; {laboratorio.ARQUIVO} dizia o contrário"))
+            print("\n".join("  " + e for e in erros[:3]))
+    return 1 if falhas else 0
 
 
 # --- Recursos ---
@@ -589,6 +619,7 @@ def main(argumentos=None):
     novo("portao", passar_portao, ("arquivos", muitos), desde=desde, rapido=ligado, completo=ligado)
     novo("ferramentas", mostrar_ferramentas, ("id", {"nargs": "?", "default": ""}), para={"default": ""}, engine={"default": ""}, mcp=ligado)
     novo("instalar-pipeline", instalar_pipeline)
+    novo("laboratorio", testar_plugins, ("ids", muitos), foto=ligado, no_jogo=ligado)
     novo("recursos", mostrar_recursos, ("id", {"nargs": "?", "default": ""}))
     novo("recursos-exportar", exportar_recursos, ("ids", muitos), categorias={"nargs": "+", "default": []}, engines={"nargs": "+", "default": []}, base=ligado)
     novo("recursos-blend", abrir_no_blender, ("id", {}))

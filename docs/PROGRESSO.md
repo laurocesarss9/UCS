@@ -14,7 +14,7 @@ estabelecimentos.* O trabalho está no ramo `fase-4`, e o jogo se identifica com
 | F4.5 Capítulo 1, parte 2: o desmanche do Galego | **pronta** |
 | F4.6a Motos: Ventura pilota, a rua ganha motociclistas, quem cai é socorrido | **pronta** |
 | Estúdio com IA: documentação central, registro, Skills, agentes e o UCS Director | **pronto** |
-| Ecossistema de ferramentas: matriz, biblioteca de recursos, esteira para as três engines e teste de desempenho | em andamento ([plano](../Documentation/DEVELOPMENT_ROADMAP.md#ia-02--ecossistema-de-ferramentas)) |
+| Ecossistema de ferramentas: matriz, biblioteca de recursos, esteira para as três engines, teste de desempenho e laboratório de plugins | em andamento ([plano](../Documentation/DEVELOPMENT_ROADMAP.md#ia-02--ecossistema-de-ferramentas)) |
 | F4.6b Garagem e escolha de veículos | a seguir ([plano](../Documentation/DEVELOPMENT_ROADMAP.md#f46b--garagem-e-escolha-de-veículo)) |
 | F4.6c Economia e estabelecimentos | espera uma decisão |
 | F4.6d Atividades secundárias | espera uma decisão |
@@ -167,6 +167,10 @@ da Godot, e nada disto vai no pacote do jogo.
   classes de Android e três de PC, ainda sem medida em aparelho. Aqui, sem placa de vídeo, só as contagens valem: o PC
   fica dentro das metas; o Android mínimo passa do teto de triângulos em cinco dos sete lugares, por causa do chão, dos
   carros parados e das barracas, não da gente.
+- **Laboratório da Godot** ([engines/](../engines/README.md)): Terrain3D, LimboAI, Phantom Camera, Dialogue Manager, Sky3D
+  e FMOD, cada um num projeto separado que `ucs laboratorio` baixa, confere e testa com conteúdo do UCS. O relevo do
+  jogo abre no Terrain3D com a altura certa. Numa cópia do jogo, cinco não atrapalham a compilação; o Sky3D a quebra, e
+  o Dialogue Manager não pode ser ligado, porque usa um nome nosso.
 - **Achados no caminho**, corrigidos no jogo: um poste do guarda-corpo do mirante nascia numa posição inválida e não
   aparecia; o painel F3 mostrava 0 MB de memória em toda versão exportada; no celular, o jogo pedia um tipo de ampliação
   de imagem que aquele renderizador não tem.

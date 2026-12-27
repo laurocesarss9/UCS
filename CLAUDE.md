@@ -58,12 +58,13 @@ tests/           validate_data, *_test, saves de versões antigas, run_all.sh (a
 tools/           *_shots (fotos), *_bench (medição), mapa, geradores de som e arte; studio/ é o `ucs`; export/ e pipeline/
                  levam modelos, texturas e sons para as três engines (`ucs recursos-exportar`)
 library/         a ficha de cada recurso: origem, licença, medidas (`ucs recursos <id>`)
+engines/         o que é de uma engine só, fora do jogo: laboratório dos plugins da Godot (`ucs laboratorio`)
 Documentation/   o que o jogo é e como se trabalha: os documentos e registry/ (README.md é o índice)
 docs/            referência da versão Godot: 01_ARQUITETURA, mapa, roteiro e PROGRESSO
 .claude/         Skills, agentes e a trava de áreas
 ```
 
-`build/` é saída local, fora do Git. `Documentation/` e `docs/` têm `.gdignore`: não os apague.
+`build/` é saída local, fora do Git. `Documentation/`, `docs/`, `library/` e `engines/` têm `.gdignore`: não os apague.
 
 ## Arquitetura em cinco linhas
 

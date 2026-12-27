@@ -49,7 +49,8 @@ dos modelos. O que atravessa e o que fica: [As três versões](CROSS_PLATFORM.md
 1. **Não há modelo em arquivo.** Carro, gente, prédio e poste nascem no código, com o material escrito nos vértices. Sem
    um pipeline, a Unreal e a Unity começariam do zero.
 2. **Sombreador não atravessa.** O que é cor calculada na Godot vira textura ou material novo em cada engine.
-3. **Dois nomes em conflito** com plugins da Godot: `TimeOfDay` e `DialogueManager`. Plugin se prova fora do jogo.
+3. **Dois nomes em conflito** com plugins da Godot: `TimeOfDay` e `DialogueManager`. Plugin se prova fora do jogo, no
+   [laboratório](#o-laboratório-da-godot).
 4. **Desempenho se vê, mas não se guarda.** O painel da tecla F3 mostra os números do instante; não havia relatório para
    comparar aparelhos nem metas escritas. Resolvido com o
    [teste de desempenho](TESTING_GUIDE.md#o-teste-de-desempenho-em-qualquer-aparelho).
@@ -79,7 +80,7 @@ serve. As situações são *testada* (rodou aqui), *preparada* (tudo pronto dest
 |---|---|---|---|---|---|---|---|---|
 | Terrain3D | sim | — | — | 1.1.0 | grátis | MIT | opcional | testada |
 | LimboAI | sim | — | — | 1.9.0 | grátis | MIT | opcional | testada |
-| Phantom Camera | sim | — | — | 0.12.1 | grátis | MIT | opcional | testada |
+| Phantom Camera | sim | — | — | 0.12.1.1 | grátis | MIT | opcional | testada |
 | Dialogue Manager | sim | — | — | 4.3.0 | grátis | MIT | opcional | testada |
 | FMOD GDExtension | terceiros | — | — | 6.1.0-4.5.0 | a do FMOD Studio | MIT na ligação; FMOD é da Firelight | experimental | testada |
 | Sky3D | sim | — | — | 2.1.0 | grátis | MIT | experimental | testada |
@@ -169,12 +170,12 @@ serve. As situações são *testada* (rodou aqui), *preparada* (tudo pronto dest
 <!-- gerado: ferramentas_proveito godot -->
 | Ferramenta | O que dá ao UCS | O que limita | O que já foi provado |
 |---|---|---|---|
-| Terrain3D | Terreno enorme pintado à mão: útil para ensaiar a serra e a floresta. | O relevo do jogo já é exato e testado; trocá-lo mexeria no mapa inteiro. Fechou sozinha com Vulkan por programa: prove numa placa de verdade. | Laboratório: relevo de 1024 m importado sem erro de altura e com colisão exata. |
-| LimboAI | Árvores de comportamento e estados com editor: ensaia aqui o que vai virar Behavior Tree na Unreal. | Gente e trânsito do jogo já têm lógica própria e testada. Não entra no jogo sem motivo. | Laboratório: 300 agentes por 0,25 ms por quadro. |
-| Phantom Camera | Parente da Cinemachine: bom para ensaiar enquadramentos antes de levar para a Unity. | A câmera do jogo já faz ombro, mira, carro, moto e cinemática. | Laboratório: segue o alvo e troca de câmera por prioridade. |
-| Dialogue Manager | Escrever falas em texto corrido, com condições. | Usa o mesmo nome (`DialogueManager`) do nosso: não pode ser ligado no jogo. E o nosso JSON já serve às três engines. | Laboratório: compila e percorre uma conversa com condição. |
-| FMOD GDExtension | Permitiria ouvir o projeto do FMOD já no protótipo. | Feito para a Godot 4.5, com 243 MB. Trocar o som do jogo por ele não traz nada hoje. | Laboratório: abre na 4.8, lê 4 bancos e toca o motor variando o giro. |
-| Sky3D | Céu com sol, lua e estrelas pronto. | Traz uma classe `TimeOfDay`, nome que o jogo já usa: com ele na pasta, nada mais compila. O jogo já tem céu, clima e relógio. | Laboratório: sol e noite certos nos dois renderizadores; na cópia do jogo, quebrou a compilação. |
+| Terrain3D | Terreno enorme pintado à mão: útil para ensaiar a serra e a floresta. | O relevo do jogo já é exato e testado; trocá-lo mexeria no mapa inteiro. Fechou sozinha com Vulkan por programa: prove numa placa de verdade. | Laboratório: o relevo do jogo, com 2 km de lado, entra em menos de um segundo, com a altura certa (95% dos pontos a menos de 3 cm) e chão firme. |
+| LimboAI | Árvores de comportamento e estados com editor: ensaia aqui o que vai virar Behavior Tree na Unreal. | Gente e trânsito do jogo já têm lógica própria e testada. Não entra no jogo sem motivo. | Laboratório: árvore e máquina de estados certas; 300 pessoas decidindo custam menos de 1 ms por quadro. |
+| Phantom Camera | Parente da Cinemachine: bom para ensaiar enquadramentos antes de levar para a Unity. | A câmera do jogo já faz ombro, mira, carro, moto e cinemática. | Laboratório: segue o alvo, chega perto quando há parede atrás e troca de plano por prioridade. |
+| Dialogue Manager | Escrever falas em texto corrido, com condições. | Usa o mesmo nome (`DialogueManager`) do nosso: não pode ser ligado no jogo. E o nosso JSON já serve às três engines. | Laboratório: conversa com escolha condicional, e o nosso ID de fala chega inteiro. |
+| FMOD GDExtension | Permitiria ouvir o projeto do FMOD já no protótipo. | Feito para a Godot 4.5, com 243 MB. Trocar o som do jogo por ele não traz nada hoje. | Laboratório: abre na 4.8, lê 4 bancos de exemplo e toca o motor variando o giro, sem placa de som. |
+| Sky3D | Céu com sol, lua e estrelas pronto. | Traz uma classe `TimeOfDay`, nome que o jogo já usa: na segunda vez que o projeto abre com ele, 18 scripts deixam de compilar. O jogo já tem céu, clima e relógio. | Laboratório: sol, fim de tarde e noite certos; numa cópia do jogo, quebra a compilação. |
 <!-- fim -->
 
 ### Unreal Engine
@@ -298,12 +299,44 @@ receita (Unreal, Unity, FMOD) ou por escolha (Substance, Houdini, Gaea).
 
 1. **Um motivo escrito.** Ferramenta nova entra em `tools.json` com o que dá, o que limita e a fonte, antes de ser
    instalada.
-2. **Prova fora do jogo.** Plugin da Godot se testa num projeto separado. Na Unreal e na Unity, num projeto vazio.
+2. **Prova fora do jogo.** Plugin da Godot se testa no [laboratório](#o-laboratório-da-godot). Na Unreal e na Unity, num
+   projeto vazio.
 3. **Uma de cada vez.** Instalar, testar, anotar o resultado. Só depois a próxima.
 4. **Nada que já funciona sai** sem justificativa técnica e sem autorização de quem dirige o projeto.
 5. **Versão fixa.** O registro diz qual versão foi provada. Atualizar é repetir a prova.
 6. **Licença antes do arquivo.** Vale a regra do [inventário de recursos](ASSET_DATABASE.md#2-regras-de-entrada).
 7. **Conta e pagamento são de quem dirige o projeto.** Nenhum agente cria conta, aceita contrato nem compra.
+
+### O laboratório da Godot
+
+Aqui uma ideia se prova em horas, antes de virar trabalho na Unreal ou na Unity. Cada plugin avaliado tem um projeto só
+dele, que um comando refaz, fora do jogo:
+
+```bash
+python3 tools/studio/ucs.py laboratorio phantom_camera
+```
+
+baixa a versão avaliada, confere que é o mesmo código, monta o projeto em `build/laboratorio/phantom_camera` e roda o
+teste de uso. Sem nome, lista os seis; `todos` roda todos; `--foto` desenha e grava imagens; `--no-jogo` põe o plugin
+numa cópia provisória do jogo e diz se os scripts ainda compilam.
+
+| Plugin | Serve para ensaiar | Quem faz isso nas versões finais |
+|---|---|---|
+| Terrain3D | relevo pintado à mão, em cima do relevo do jogo, que já abre nele | Landscape da Unreal, Terrain da Unity |
+| LimboAI | árvore de comportamento e máquina de estados | Behavior Trees e State Tree na Unreal |
+| Phantom Camera | enquadramento, transição e câmera que não atravessa parede | Cinemachine na Unity, câmera e Sequencer na Unreal |
+| Dialogue Manager | ritmo de uma conversa escrita em texto corrido | nenhum: o que vale é o JSON de `data/dialogues/` |
+| Sky3D | cor do céu e da luz ao longo do dia | céu e Lumen na Unreal, URP na Unity |
+| FMOD GDExtension | ouvir bancos do FMOD Studio com parâmetro mudando ao vivo | FMOD para Unreal e para Unity |
+
+- **Experimentar:** abra a pasta do projeto no editor da Godot. O que você criar ali fica; só o plugin, o `teste.gd` e a
+  configuração são refeitos quando mudam aqui.
+- **Provar uma ideia:** escreva-a em `engines/godot/<id>/teste.gd`, com `_check(certo, "o que se esperava")`. O teste passa
+  a valer para todo mundo.
+- **Atualizar um plugin:** troque `versao`, `url` e `resumo` em `engines/godot/plugins.json` e a versão no registro. O
+  comando recusa código diferente do anotado e mostra a soma nova. Rode com `--no-jogo` antes de confiar.
+- **Levar para o jogo:** não se leva. O que deu certo vira especificação em
+  [GAMEPLAY_SYSTEMS](GAMEPLAY_SYSTEMS.md) ou tarefa no [roteiro](DEVELOPMENT_ROADMAP.md).
 
 ## 6. O Claude Code e os editores
 

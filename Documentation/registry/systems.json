@@ -892,7 +892,7 @@
 			"nome": "Bateria de testes",
 			"estado": "pronto",
 			"responsavel": "ucs-qa",
-			"resumo": "Oitenta e cinco etapas sem janela, cada uma num processo, e o validador dos dados.",
+			"resumo": "Uma etapa por assunto, sem janela, cada uma num processo, e o validador dos dados.",
 			"dados": ["tests/run_all.sh"],
 			"testes": ["importar", "compilar_scripts", "dados"],
 			"documentos": ["docs/01_ARQUITETURA.md#18-testes-e-ferramentas", "Documentation/TESTING_GUIDE.md#2-a-bateria"]
@@ -957,8 +957,8 @@
 			"nome": "Estúdio com IA",
 			"estado": "pronto",
 			"responsavel": "ucs-architect",
-			"resumo": "Documentos, registro, Skills, agentes, cadeado de áreas e o comando que confere tudo.",
-			"dados": ["Documentation/registry/*", ".claude/**", "tools/studio/*"],
+			"resumo": "Documentos, registro, Skills, agentes, cadeado de áreas, o laboratório dos plugins e o comando que confere tudo.",
+			"dados": ["Documentation/registry/*", ".claude/**", "tools/studio/*", "engines/godot/**"],
 			"conferir": "python3 tools/studio/teste_estudio.py e python3 tools/studio/ucs.py conferir.",
 			"documentos": ["CLAUDE.md", "Documentation/README.md"]
 		},

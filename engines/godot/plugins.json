@@ -1,0 +1,61 @@
+{
+	"_sobre": "O que `ucs laboratorio` baixa e como liga cada plugin, num projeto separado. A chave é o ID da ferramenta no registro. resumo = SHA-256 dos nomes e do conteúdo do que se usa do zip: garante que é o mesmo código avaliado. no_jogo = o que acontece com o plugin na pasta do jogo (compila ou quebra). desenho = o renderizador das fotos, quando o padrão não serve.",
+	"plugins": {
+		"terrain3d": {
+			"versao": "1.1.0",
+			"baixar": [
+				{"url": "https://github.com/TokisanGames/Terrain3D/releases/download/v1.1.0-stable/Terrain3D_v1.1.0-stable.zip", "mb": 46, "de": "addons/", "para": "addons/", "resumo": "3d5fd5f6f77358524c750e7d71e76d0fcea12d624c2f7994ee1aaa5a8212bb88"}
+			],
+			"editor": ["terrain_3d"],
+			"dados": ["alturas.f32", "relevo.json"],
+			"desenho": "gl_compatibility",
+			"no_jogo": "compila"
+		},
+		"limboai": {
+			"versao": "1.9.0",
+			"baixar": [
+				{"url": "https://github.com/limbonaut/limboai/releases/download/v1.9.0/limboai+v1.9.0.gdextension-4.8.zip", "mb": 22, "de": "addons/", "para": "addons/", "resumo": "2417378c65bc3940af40e0a28a3ab9c59bb364557019f7cba91d5fd8c2311dc6"}
+			],
+			"no_jogo": "compila"
+		},
+		"phantom_camera": {
+			"versao": "0.12.1.1",
+			"baixar": [
+				{"url": "https://github.com/ramokz/phantom-camera/archive/refs/tags/v0.12.1.1.zip", "mb": 1, "de": "phantom-camera-0.12.1.1/addons/", "para": "addons/", "resumo": "e78f8cd636577d8bb011032b86505556333218c759ee653b155c63efe6cf885d"}
+			],
+			"editor": ["phantom_camera"],
+			"autoload": {"PhantomCameraManager": "res://addons/phantom_camera/scripts/managers/phantom_camera_manager.gd"},
+			"no_jogo": "compila"
+		},
+		"dialogue_manager": {
+			"versao": "4.3.0",
+			"baixar": [
+				{"url": "https://github.com/nathanhoad/godot_dialogue_manager/archive/refs/tags/v4.3.0.zip", "mb": 1, "de": "godot_dialogue_manager-4.3.0/addons/", "para": "addons/", "resumo": "add96829f290006a68e732365185df025186c8d5d12c70082c70c2343b72e2bd"}
+			],
+			"editor": ["dialogue_manager"],
+			"autoload": {"DialogueManager": "res://addons/dialogue_manager/dialogue_manager.gd"},
+			"conflitos": ["DialogueManager"],
+			"no_jogo": "compila"
+		},
+		"sky3d": {
+			"versao": "2.1.0",
+			"baixar": [
+				{"url": "https://github.com/TokisanGames/Sky3D/archive/refs/tags/v2.1.0.zip", "mb": 12, "de": "Sky3D-2.1.0/addons/", "para": "addons/", "resumo": "b0e11426772fc6657cb36262bf857698e001a838b179ce17b0068f7d6cf8ebb3"}
+			],
+			"editor": ["sky_3d"],
+			"conflitos": ["TimeOfDay"],
+			"no_jogo": "quebra"
+		},
+		"fmod_godot": {
+			"versao": "6.1.0-4.5.0",
+			"baixar": [
+				{"url": "https://github.com/utopia-rise/fmod-gdextension/releases/download/6.1.0-4.5.0/addons.zip", "mb": 75, "de": "fmod/", "para": "addons/fmod/", "resumo": "767cd1b774eeba41cff530fdfad34165be3a58a193df2347f321fa4f3cbeb31e"},
+				{"url": "https://github.com/utopia-rise/fmod-gdextension/releases/download/6.1.0-4.5.0/demo.zip", "mb": 109, "de": "assets/Banks/", "para": "assets/Banks/", "resumo": "ea38683fe0fedf1d7e02da0f8e5f04fbfee08466c05e3d4e748ee3b1aea49b38"}
+			],
+			"editor": ["fmod"],
+			"autoload": {"FmodManager": "res://addons/fmod/FmodManager.gd"},
+			"ajustes": {"Fmod": {"General/banks_path": "\"res://assets/Banks\""}},
+			"no_jogo": "compila"
+		}
+	}
+}
