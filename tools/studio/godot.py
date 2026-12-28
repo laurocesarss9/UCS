@@ -300,7 +300,7 @@ def robo(argumentos, limite=1200):
     """O robô joga. Com --capturas=<pasta> o jogo precisa desenhar: sem janela, ele não fotografa."""
     fotos = [i for i, a in enumerate(argumentos) if a.startswith("--capturas=")]
     for i in fotos:
-        argumentos[i] = "--capturas=" + str(base.RAIZ / argumentos[i].split("=", 1)[1])
+        argumentos[i] = "--capturas=" + str(base.esconder(base.RAIZ / argumentos[i].split("=", 1)[1]))
     return rodar(_jogo("--fixed-fps", "60", "--path", ".", "--", "--bot", *argumentos, desenho=bool(fotos)), "robo", limite)
 
 
@@ -324,7 +324,7 @@ def foto(nome, argumentos, limite=600, pasta=None, renderizador=""):
     pasta = Path(pasta) if pasta else base.saida("fotos", nome)
     if not pasta.is_absolute():
         pasta = base.RAIZ / pasta
-    pasta.mkdir(parents=True, exist_ok=True)
+    base.esconder(pasta)
     if nome == "mapa":
         destino = str(pasta / f"mapa_{'_'.join(argumentos) or 'ruas'}.png")
     else:

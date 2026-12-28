@@ -184,7 +184,7 @@ da Godot, e nada disto vai no pacote do jogo.
   programa de verdade. Os plugins da Epic e da Unity foram instalados numa pasta vazia, pelo catálogo oficial.
 - **Achados no caminho**, corrigidos no jogo: um poste do guarda-corpo do mirante nascia numa posição inválida e não
   aparecia; o painel F3 mostrava 0 MB de memória em toda versão exportada; no celular, o jogo pedia um tipo de ampliação
-  de imagem que aquele renderizador não tem.
+  de imagem que aquele renderizador não tem; e as fotos que o robô deixava em `build/` iam junto no pacote.
 
 ### Desempenho
 
@@ -269,8 +269,8 @@ Pista de testes (`tools/vehicle_bench.tscn`), pé no fundo e freada em linha ret
 | Estúdio numa cópia nova do projeto: importar, compilar, portão de qualidade, fotos, medição, robô e a bateria, pelo `ucs` | sucesso em todos |
 | Diretor e especialistas em sessões de verdade do Claude Code: planejar, distribuir, executar, conferir, e a trava de áreas | sucesso, depois dos consertos abaixo |
 | Bot: Prólogo nos três desfechos, partida da 0.1.0 continuada, as duas partes do Capítulo 1 nos três planos de cada uma e plantão com a viatura e a moto | sucesso em 12 de 12, 0 erros de engine |
-| Prévia 5 exportada para Linux: Prólogo, as duas partes do Capítulo 1 e plantão com a viatura e a moto, jogados pelo bot | sucesso nos quatro; o plantão, também com a tela desenhada |
-| Prévia 5 exportada para Windows: Prólogo, a parte 2 do Capítulo 1 e plantão com a viatura e a moto, jogados pelo bot no Wine 9.0, sem janela | sucesso nos três; a cópia de teste recebeu o mesmo ajuste da 0.1.0 que contorna uma falha do Wine, o arquivo entregue é o original |
+| Prévia 6 exportada para Linux: Prólogo, as duas partes do Capítulo 1 e plantão com a viatura e a moto, jogados pelo bot, e o teste de desempenho com a tela desenhada | sucesso em todos |
+| Prévia 6 exportada para Windows: Prólogo, a parte 2 do Capítulo 1, plantão com a viatura e a moto e o teste de desempenho, no Wine 9.0, sem janela | sucesso em todos; a cópia de teste recebeu o mesmo ajuste da 0.1.0 que contorna uma falha do Wine, o arquivo entregue é o original |
 
 O jogo e a esteira rodam com `tests/run_all.sh`: 87 etapas em cerca de 30 minutos, sem janela. O robô também dirige: no
 `vehicle_test`, leva a viatura da base ao Centro Velho e de lá à orla com as ruas vazias. No plantão, faz uma ocorrência

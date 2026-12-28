@@ -659,9 +659,13 @@ class Jogo(unittest.TestCase):
     def test_robo_so_desenha_para_fotografar(self):
         godot.robo(["--missao=m01_boa_mare"])
         self.assertIn("--headless", self.comando[-1])
-        godot.robo(["--planos=sim", "--capturas=build/planos"])
-        self.assertNotIn("--headless", self.comando[-1])
-        self.assertIn("--capturas=" + os.path.join(RAIZ, "build", "planos"), self.comando[-1])
+        with tempfile.TemporaryDirectory() as raiz, mock.patch.object(base, "RAIZ", Path(raiz)):
+            godot.robo(["--planos=sim", "--capturas=build/planos"])
+            godot.robo(["--planos=sim", "--capturas=docs/fotos"])
+            self.assertTrue((Path(raiz) / "build/planos/.gdignore").is_file())      # as fotos não podem ir no pacote do jogo
+            self.assertFalse((Path(raiz) / "docs/fotos/.gdignore").exists())
+        self.assertNotIn("--headless", self.comando[-2])
+        self.assertIn("--capturas=" + os.path.join(raiz, "build", "planos"), self.comando[-2])
 
     def test_medir_com_perfil(self):
         godot.medir("crowd", [], "baixo")

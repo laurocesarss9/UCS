@@ -204,8 +204,8 @@ A base também se distribui, para testar e mostrar.
 | Windows 10 e 11 | gerado; aberto só no Wine | `godot --headless --path . --export-release "Windows Desktop" build/windows/UCS_RioUnderworld.exe` |
 | Android | predefinição pronta; **nenhum pacote gerado** | precisa de Android SDK, JDK e chave de assinatura |
 
-- **Nada de desenvolvimento entra no pacote:** `tools/` e `tests/` ficam fora pelo filtro; `docs/`, `Documentation/` e
-  `.claude/`, porque o Godot não os lê.
+- **Nada de desenvolvimento entra no pacote:** `tools/`, `tests/` e `build/` ficam fora pelo filtro; `docs/`,
+  `Documentation/`, `library/`, `engines/` e `.claude/`, porque o Godot não os lê.
 - **JSON entra pelo filtro `*.json`.** Um JSON novo fora de `data/` iria junto sem querer: só `data/` guarda dados do
   jogo.
 - **Versão** em um lugar só por plataforma: `project.godot` e `export_presets.cfg`. As duas mudam juntas.

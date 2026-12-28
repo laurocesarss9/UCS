@@ -71,12 +71,17 @@ def gravar(caminho, texto):
     return True
 
 
+def esconder(pasta):
+    """Cria uma pasta de resultados. Em `build/`, com `.gdignore`: sem ele, o Godot importa as imagens e as põe no pacote do jogo."""
+    pasta.mkdir(parents=True, exist_ok=True)
+    if pasta.is_relative_to(RAIZ / "build"):
+        (pasta / ".gdignore").touch()
+    return pasta
+
+
 def saida(*partes):
     """Uma pasta de resultados em build/estudio, criada na hora."""
-    alvo = RAIZ / SAIDA
-    alvo.mkdir(parents=True, exist_ok=True)
-    (alvo / ".gdignore").touch()
-    alvo = alvo.joinpath(*partes)
+    alvo = esconder(RAIZ / SAIDA).joinpath(*partes)
     alvo.mkdir(parents=True, exist_ok=True)
     return alvo
 
