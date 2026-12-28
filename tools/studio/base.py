@@ -6,8 +6,11 @@ Só biblioteca padrão do Python (3.9 ou mais novo): nada para instalar, em qual
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import time
+import unicodedata
 from functools import lru_cache
 from pathlib import Path
 
@@ -69,6 +72,50 @@ def gravar(caminho, texto):
     with open(alvo, "w", encoding="utf-8", newline="\n") as saida:
         saida.write(texto)
     return True
+
+
+def trancar(caminho, esperar=True):
+    """Tranca um arquivo só para este processo e o devolve aberto (fechar solta); None se está ocupado e não é para esperar."""
+    aberto = open(caminho, "a+")      # noqa: SIM115 (fica aberto enquanto a tranca é nossa)
+    try:
+        if os.name == "nt":
+            import msvcrt
+            aberto.seek(0)
+            msvcrt.locking(aberto.fileno(), msvcrt.LK_LOCK if esperar else msvcrt.LK_NBLCK, 1)
+        else:
+            import fcntl
+            fcntl.flock(aberto, fcntl.LOCK_EX | (0 if esperar else fcntl.LOCK_NB))
+        return aberto
+    except OSError:
+        aberto.close()
+        return None
+
+
+def trocar(caminho, texto):
+    """Troca o conteúdo de um arquivo com volta: guarda antes uma cópia em build/estudio/copias e nunca deixa o arquivo pela metade.
+
+    Devolve o caminho da cópia, ou "" se o arquivo ainda não existia."""
+    alvo, copia = RAIZ / caminho, ""
+    alvo.parent.mkdir(parents=True, exist_ok=True)
+    if alvo.exists():
+        guardada = saida("copias") / f"{time.strftime('%Y%m%d-%H%M%S')}-{time.time_ns() // 1000000 % 1000:03d}_{alvo.name}"
+        shutil.copy2(alvo, guardada)
+        copia = relativo(guardada)
+    provisorio = alvo.with_name(f".{alvo.name}.{os.getpid()}")      # na mesma pasta: a troca é de uma vez só
+    try:
+        with open(provisorio, "w", encoding="utf-8", newline="\n") as saida_:
+            saida_.write(texto)
+        if alvo.exists():
+            shutil.copymode(alvo, provisorio)
+        os.replace(provisorio, alvo)
+    finally:
+        provisorio.unlink(missing_ok=True)
+    return copia
+
+
+def simples(texto):
+    """Minúsculas e sem acento, para comparar o que alguém escreveu com o que está no projeto."""
+    return "".join(c for c in unicodedata.normalize("NFD", texto.lower()) if unicodedata.category(c) != "Mn")
 
 
 def esconder(pasta):

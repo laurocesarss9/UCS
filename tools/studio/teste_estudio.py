@@ -8,9 +8,13 @@ import io
 import json
 import math
 import os
+import queue
+import shutil
 import subprocess
 import sys
 import tempfile
+import threading
+import time
 import types
 import unittest
 import zipfile
@@ -26,11 +30,13 @@ import base  # noqa: E402
 import codigo  # noqa: E402
 import conferencia  # noqa: E402
 import conteudo  # noqa: E402
+import defeitos  # noqa: E402
 import desempenho  # noqa: E402
 import ferramentas  # noqa: E402
 import godot  # noqa: E402
 import guarda  # noqa: E402
 import laboratorio  # noqa: E402
+import lugares  # noqa: E402
 import mcps  # noqa: E402
 import mapa  # noqa: E402
 import pacote  # noqa: E402
@@ -38,6 +44,8 @@ import portao  # noqa: E402
 import projetos  # noqa: E402
 import recursos  # noqa: E402
 import registro  # noqa: E402
+import servicos  # noqa: E402
+import servidor  # noqa: E402
 
 RAIZ = str(base.RAIZ)
 
@@ -101,6 +109,41 @@ class Cadeado(unittest.TestCase):
             areas.autorizar("ucs-npc", "src/ui/hud.gd", "vencida", -1, raiz=pasta)
             self.assertFalse(areas.autorizado("ucs-npc", "src/ui/hud.gd", pasta))
             self.assertEqual(areas.revogar("ucs-npc", raiz=pasta), 1)
+
+    def test_servidor_mcp(self):
+        """Pela ferramenta ou por `ucs chamar`, quem escreve é o dono do arquivo; ler, qualquer um lê."""
+        no_porto = {"id": "a_b", "nome": "Lugar", "x": 750, "z": -341}
+        chamar = "python3 tools/studio/ucs.py chamar "
+        self.assertIn("porto_novo.json é da área de ucs-level", pedido("ucs-npc", "mcp__ucs__registrar_lugar", **no_porto))
+        self.assertIn("ucs-level", pedido("ucs-npc", "mcp__ucs__registrar_lugar", x="?"))
+        self.assertIn("ucs-level", pedido("ucs-npc", "Bash", command=chamar + 'registrar_lugar id=a_b nome="Um Lugar" x=750 z=-341'))
+        self.assertIn("ucs-level", pedido("ucs-npc", "Bash", command="echo '{}' | " + chamar + "registrar_lugar --json"))
+        for ferramenta, dados in (("mcp__ucs__registrar_lugar", no_porto), ("mcp__ucs__registrar_defeito", {"o_que": "x"}), ("mcp__ucs__testar", {})):
+            self.assertIsNone(pedido("ucs-level", ferramenta, **dados))
+            self.assertIsNone(pedido("", ferramenta, **dados))
+        for comando in ("chamar", chamar, chamar + "conferir_lugar id=a_b nome=Lugar x=750 z=-341", chamar + "inexistente x=1"):
+            self.assertIsNone(pedido("ucs-npc", "Bash", command=comando))
+
+    def test_acentos_como_no_windows(self):
+        """Lá, o que passa de um programa a outro não é UTF-8 por padrão: o pedido, a recusa e a resposta têm de chegar inteiros."""
+        def rodar(programa, *argumentos, entrada=b""):
+            return subprocess.run([sys.executable, str(Path(__file__).with_name(programa)), *argumentos], input=entrada, capture_output=True,
+                                  cwd=base.RAIZ, env={**os.environ, "PYTHONUTF8": "0", "PYTHONIOENCODING": "cp1252"}).stdout
+        pedido = {"agent_type": "ucs-npc", "tool_name": "Write", "tool_input": {"file_path": "docs/região→mapa.md"}, "cwd": str(base.RAIZ)}
+        recusa = json.loads(rodar("guarda.py", entrada=json.dumps(pedido, ensure_ascii=False).encode("utf-8")))
+        self.assertIn("docs/região→mapa.md", recusa["hookSpecificOutput"]["permissionDecisionReason"])
+        self.assertIn("só lê", rodar("ucs.py", "chamar").decode("utf-8"))
+
+    def test_servidor_mcp_nao_serve_a_worktree(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            copia = Path(pasta) / "copia"
+            (copia / base.AREAS).parent.mkdir(parents=True)
+            (copia / base.AREAS).write_text("{}", encoding="utf-8")
+            (copia / ".git").write_text("gitdir: x", encoding="utf-8")
+            (copia / "src").mkdir()
+            for agente in ("", "general-purpose", "ucs-level"):
+                self.assertIn("ucs.py chamar validar", pedido(agente, "mcp__ucs__validar", str(copia / "src")))
+            self.assertIsNone(pedido("", "mcp__ucs__validar", pasta))      # fora de um repositório não há cópia para confundir
 
     def test_como_o_claude_chama(self):
         def chamar(texto):
@@ -170,6 +213,16 @@ class Conferencia(unittest.TestCase):
         dados = conferencia.frente('---\nname: x\ndescription: "um: dois"\nskills:\n  - a\n  - b\n---\ntexto')
         self.assertEqual(dados, {"name": "x", "description": "um: dois", "skills": ["a", "b"]})
         self.assertIsNone(conferencia.frente("name: x"))
+
+    def test_ferramenta_que_escreve_e_vigiada(self):
+        certo = {"hooks": {"PreToolUse": [{"matcher": "^(Edit|mcp__ucs__.*)$", "hooks": [{"command": "guarda.py"}]}]},
+                 "permissions": {"allow": ["mcp__ucs__estado", "mcp__ucs__relatorio"]}}
+        self.assertEqual(conferencia._servidor_vigiado("x", certo), [])
+        solto = {"hooks": {"PreToolUse": [{"matcher": "Edit|Write", "hooks": [{"command": "guarda.py"}]}]}}
+        self.assertEqual(len(conferencia._servidor_vigiado("x", solto)), sum(f.muda is not None for f in servicos.TODAS.values()))
+        for regra in ("mcp__ucs", "mcp__ucs__*", "mcp__ucs__registrar_*", "mcp__ucs__registrar_lugar"):
+            livre = {**certo, "permissions": {"allow": [regra]}}
+            self.assertIn("libera sem perguntar", str(conferencia._servidor_vigiado("x", livre)), regra)
 
     def test_portao_conhece_todas(self):
         self.assertEqual(set(portao.CRITERIO_DA_CONFERENCIA), set(conferencia.TODAS))
@@ -268,6 +321,17 @@ class Mcps(unittest.TestCase):
             (Path(pasta) / ".mcp.json").write_text("{", encoding="utf-8")
             with self.assertRaisesRegex(base.Aviso, "não dá para ler"):
                 mcps.declarados(pasta)
+
+    def test_o_que_nao_vai_para_o_git(self):
+        for s, motivo in (({"command": "npx", "args": ["-y", "@a/b@latest"]}, "sem versão fixa"), ({"command": "npx", "args": ["-y", "b"]}, "sem versão fixa"),
+                          ({"command": "C:/node/npx.cmd", "args": ["b"]}, "sem versão fixa"), ({"command": "x", "args": ["--api-key", "abc"]}, "lista de processos"),
+                          ({"command": "x", "env": {"API_KEY": "abc"}}, "vai no Git"), ({"url": "https://a.b", "headers": {"Authorization": "Bearer abc"}}, "vai no Git"),
+                          ({"command": "x", "env": {"A_TOKEN": "${A:-abc}"}}, "vai no Git"), ({"url": "http://a.b/mcp"}, "não é https"),
+                          ({"url": "http://127.0.0.1.a.b/mcp"}, "não é https")):
+            self.assertIn(motivo, " ".join(mcps.problemas("s", s)), s)
+        for s in ({"command": "npx", "args": ["-y", "@a/b@1.2.3", "--headless"]}, {"command": "uvx", "args": ["b==0.4.1"]}, {"url": "http://127.0.0.1:8000/mcp"},
+                  {"url": "https://a.b/mcp", "headers": {"Authorization": "Bearer ${A_KEY}"}}, {"command": "x", "env": {"A_TOKEN": "${A_TOKEN:-}", "MODO": "1"}}):
+            self.assertEqual(list(mcps.problemas("s", s)), [], s)
 
 
 class Laboratorio(unittest.TestCase):
@@ -792,6 +856,301 @@ class Jogo(unittest.TestCase):
         for nome, perfil in (("crowd", "inexistente"), ("vehicle", "baixo"), ("inexistente", "")):
             with self.assertRaises(base.Aviso):
                 godot.medir(nome, [], perfil)
+
+
+class Lugares(unittest.TestCase):
+    """Procurar no mapa e pôr um lugar novo. O mapa de verdade só se lê: gravar é numa pasta de mentira."""
+
+    def test_bairro_e_agua_como_no_jogo(self):
+        """Conferido com CityLayout.district_at: o morro é redondo, e a região nova vale por cima da antiga."""
+        for ident, bairro in (("associacao", "sabia"), ("entrada_sabia", "princesa"), ("viatura_sabia", "princesa"), ("arcos", "centro"), ("posto5", "praia"),
+                              ("hospital_porto", "porto"), ("mirante_estiva", "porto")):
+            self.assertEqual(next(l["bairro"] for l in lugares.lugares() if l["id"] == ident), bairro, ident)
+        self.assertTrue(lugares.na_agua(0, 420))
+        self.assertFalse(lugares.na_agua(-150, -400))
+
+    def test_procurar(self):
+        todos = lugares.lugares()
+        self.assertEqual([l["id"] for l in lugares.procurar(todos, "PRACA rosario")], ["praca_rosario"])      # sem acento, sem maiúscula
+        self.assertEqual({l["bairro"] for l in lugares.procurar(todos, tipo="hospital")}, {"princesa", "porto"})
+        perto = lugares.procurar(todos, perto=(750, -500), raio=60)
+        self.assertEqual(perto[0]["id"], "feira_elevado")
+        self.assertEqual([l["distancia"] for l in perto], sorted(l["distancia"] for l in perto))
+
+    def test_o_que_nao_se_registra(self):
+        def erros(ident="padaria_nova", nome="Padaria Nova", x=-178, z=60, tipo="shop"):
+            return " ".join(lugares.conferir_novo(ident, nome, x, z, tipo)[0])
+        self.assertEqual(erros(), "")
+        for dados, motivo in (({"ident": "Padaria"}, "minúsculas"), ({"ident": "arcos"}, "permanente"), ({"ident": "npc_rosa"}, "permanente"),
+                              ({"ident": "viatura"}, "permanente"), ({"nome": "arcos"}, "já existe"), ({"nome": "a\nb"}, "numa linha só"),
+                              ({"tipo": "padaria"}, "não tem ícone"), ({"x": 5000}, "fora do mapa"), ({"z": float("nan")}, "fora do mapa")):
+            self.assertIn(motivo, erros(**dados), dados)
+        self.assertIn("a 0.8 m de", " ".join(lugares.conferir_novo("padaria_nova", "Padaria Nova", -178, 21, "shop")[1]))
+
+    def test_so_a_linha_nova_muda(self):
+        novo = lugares.ficha("padaria_nova", "Padaria [Nova], \"a\" boa", -178.004, 60.0, "shop")
+        self.assertEqual(novo["pos"], [-178, 60])
+        for arquivo in lugares.regioes():
+            antes = base.ler(arquivo)
+            depois = lugares.inserir(antes, novo)
+            a, d = antes.split("\n"), depois.split("\n")
+            onde = lugares.linha_de(depois, novo) - 1
+            self.assertEqual(d[:onde - 1] + [d[onde - 1].rstrip(",")] + d[onde + 1:], a, arquivo)
+        self.assertEqual(json.loads(lugares.inserir('{\n  "pois": [],\n  "b": 1\n}', novo)), {"pois": [novo], "b": 1})
+        with self.assertRaisesRegex(base.Aviso, "não achei a lista"):
+            lugares.inserir("{}", novo)
+
+    def test_registrar_guarda_como_estava(self):
+        with tempfile.TemporaryDirectory() as pasta:
+            for arquivo in (*lugares.regioes(), lugares.ICONES, base.IDS):
+                (Path(pasta) / arquivo).parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy2(base.RAIZ / arquivo, Path(pasta) / arquivo)
+            with mock.patch.object(base, "RAIZ", Path(pasta)):
+                antes = base.ler(lugares.MUNDO)
+                arquivo, linha, copia = lugares.registrar("padaria_nova", "Padaria Nova", -178, 60, "shop")
+                self.assertEqual((arquivo, base.ler(copia)), (lugares.MUNDO, antes))
+                self.assertIn('"padaria_nova"', base.ler(arquivo).split("\n")[linha - 1])
+                with self.assertRaisesRegex(base.Aviso, "já existe um lugar"):
+                    lugares.registrar("padaria_dois", "Padaria Nova", -170, 90, "shop")
+                self.assertEqual([p.name for p in (Path(pasta) / "data/world").iterdir() if p.name.startswith(".")], [])
+
+
+class Defeitos(unittest.TestCase):
+    """O registro de defeitos, numa pasta de mentira."""
+
+    NOVO = {"o_que": "O parceiro fica parado", "repetir": "entrar no carro\n2 de 10", "esperado": "ele entra", "gravidade": "atrapalha", "sistema": "jogo.parceiro"}
+
+    def setUp(self):
+        registro.sistemas()      # lido uma vez só, e do projeto de verdade
+        self.pasta = tempfile.TemporaryDirectory()
+        arquivo = Path(self.pasta.name) / defeitos.ARQUIVO
+        arquivo.parent.mkdir(parents=True)
+        arquivo.write_text(defeitos._texto({"_doc": ["x"], "defeitos": []}), encoding="utf-8")
+        troca = mock.patch.object(base, "RAIZ", Path(self.pasta.name))
+        troca.start()
+        self.addCleanup(self.pasta.cleanup)
+        self.addCleanup(troca.stop)
+
+    def test_do_registro_ao_conserto(self):
+        d, copia = defeitos.registrar(self.NOVO)
+        self.assertEqual((d["id"], d["estado"], d["repetir"]), ("BUG-001", "aberto", "entrar no carro 2 de 10"))
+        self.assertEqual(json.loads(base.ler(copia))["defeitos"], [])
+        pior, _ = defeitos.registrar({**self.NOVO, "o_que": "Trava ao salvar", "gravidade": "trava o jogo"})
+        self.assertEqual([x["id"] for x in defeitos.abertos()], [pior["id"], "BUG-001"])
+        with self.assertRaisesRegex(base.Aviso, "consertado sem `teste`"):
+            defeitos.registrar({"estado": "consertado"}, "BUG-001")
+        with self.assertRaisesRegex(base.Aviso, "descartado sem `causa`"):
+            defeitos.registrar({"estado": "descartado"}, "bug-001")
+        defeitos.registrar({"estado": "consertado", "teste": "partner _entra"}, "BUG-001")
+        self.assertEqual([x["id"] for x in defeitos.abertos()], ["BUG-002"])
+        self.assertIn("Teste: partner _entra", defeitos.ficha(defeitos.achar("BUG-001")))
+        self.assertEqual(defeitos.conferir(), [])
+
+    def test_recusas(self):
+        defeitos.registrar(self.NOVO)
+        antes = base.ler(defeitos.ARQUIVO)
+        for campos, motivo in ((self.NOVO, "já está registrado: BUG-001"), ({**self.NOVO, "o_que": "Outro", "sistema": "parceiro"}, "jogo.parceiro"),
+                               ({"o_que": "Só isto"}, "falta `repetir`"), ({**self.NOVO, "o_que": "x" * 401}, "401 letras")):
+            with self.assertRaisesRegex(base.Aviso, motivo):
+                defeitos.registrar(campos)
+        with self.assertRaisesRegex(base.Aviso, "não há defeito"):
+            defeitos.registrar({"causa": "x"}, "BUG-009")
+        self.assertEqual(base.ler(defeitos.ARQUIVO), antes)
+
+    def test_conferencia(self):
+        dados = {"_doc": ["x"], "defeitos": [{"id": "BUG-002", "estado": "aberto", "data": "2026-01-01", **self.NOVO, "repetir": "x", "desde": "ontem"},
+                                             {"id": "BUG-002", "estado": "sumiu", "data": "2026-01-01", **self.NOVO, "repetir": "x", "quem": "eu"}]}
+        base.gravar(defeitos.ARQUIVO, defeitos._texto(dados))
+        achados = str(defeitos.conferir())
+        for motivo in ("fora de ordem ou repetido", "estado `sumiu` não existe"):
+            self.assertIn(motivo, achados)
+        base.gravar(defeitos.ARQUIVO, json.dumps({**dados, "defeitos": dados["defeitos"][:1]}))
+        self.assertIn("fora do formato", str(defeitos.conferir()))
+
+
+class Servicos(unittest.TestCase):
+    """As ferramentas do servidor, chamadas daqui mesmo."""
+
+    def test_como_se_declaram(self):
+        for d in servicos.declaracoes():
+            self.assertRegex(d["name"], r"^[a-z_]{3,30}$")
+            self.assertLessEqual(len(json.dumps(d, ensure_ascii=False)), 1500, d["name"])      # cada letra daqui entra na conversa
+            self.assertFalse(d["inputSchema"]["additionalProperties"])
+            for campo, c in d["inputSchema"]["properties"].items():
+                self.assertTrue(c["description"], (d["name"], campo))
+        self.assertLessEqual(len(servidor.INSTRUCOES), 900)      # esta parte entra em toda conversa, com ou sem uso
+        escrevem = {n for n, f in servicos.TODAS.items() if not f.so_le}
+        self.assertEqual(escrevem, {"registrar_lugar", "registrar_defeito", "testar", "relatorio"})
+        self.assertEqual({n for n, f in servicos.TODAS.items() if f.muda}, {"registrar_lugar", "registrar_defeito"})
+
+    def test_pedido_errado_ensina(self):
+        def recusa(ferramenta, **dados):
+            with self.assertRaises(base.Aviso) as erro:
+                servicos.chamar(ferramenta, dados)
+            return str(erro.exception)
+        self.assertIn("Campos: texto, tipo, bairro", recusa("buscar_lugar", nome="x"))
+        self.assertIn("Use: porto, praia", recusa("buscar_lugar", bairro="copacabana"))
+        self.assertIn("`x` é um número", recusa("buscar_lugar", x="dez", z=1))
+        self.assertIn("`avisos` é true ou false", recusa("validar", avisos="sim"))
+        self.assertIn("falta `nome`", recusa("testar"))
+        self.assertIn("só letras", recusa("testar", nome="../x; ls"))
+        self.assertIn("Existem: estado", recusa("apagar"))
+        self.assertIn("mande `x` e `z`", recusa("buscar_lugar", x=1))
+
+    def test_campo_nao_vira_opcao(self):
+        """Texto com cara de opção, de comando ou de caminho de fora é só um texto que não existe: nada roda com ele."""
+        alvo = "zz_injecao.txt"
+        for ferramenta, campo in (("relatorio", "desde"), ("tarefas", "id"), ("recursos", "id"), ("dependencias", "alvo"),
+                                  ("defeitos", "id"), ("fases", "fase"), ("validar", "assuntos"), ("testar", "nome")):
+            for texto in (f"--output={alvo}", f"../{alvo}", f"$(touch {alvo})"):
+                dados = {campo: [texto] if campo == "assuntos" else texto, **({"tipo": "mudancas"} if ferramenta == "relatorio" else {})}
+                try:
+                    codigo = servicos.chamar(ferramenta, dados)[0]
+                except base.Aviso:
+                    codigo = 2
+                self.assertEqual(codigo, 2, (ferramenta, texto))
+        self.assertFalse((base.RAIZ / alvo).exists() or (base.RAIZ.parent / alvo).exists())
+
+    def test_do_terminal(self):
+        self.assertEqual(servicos.do_terminal("buscar_lugar", ["texto=a=b", "x=-1.5"]), {"texto": "a=b", "x": -1.5})
+        self.assertEqual(servicos.do_terminal("validar", ["assuntos=ids, numeros", "avisos=não"]), {"assuntos": ["ids", "numeros"], "avisos": False})
+        for ruim in ("texto", "x=dez"):
+            with self.assertRaises(base.Aviso):
+                servicos.do_terminal("buscar_lugar", [ruim])
+
+    def test_respostas(self):
+        codigo, texto = servicos.chamar("buscar_lugar", {"texto": "terminal do porto"})
+        self.assertEqual(codigo, 0)
+        self.assertIn("terminal_porto", texto)
+        self.assertEqual(servicos.chamar("tarefas", {"id": "F9"})[0], 2)
+        self.assertIn("não há tarefa `F9`", servicos.chamar("tarefas", {"id": "F9"})[1])      # o motivo, e não uma resposta vazia
+        self.assertIn("usa: ", servicos.chamar("dependencias", {"alvo": "jogo.parceiro"})[1])
+        self.assertEqual(servicos.chamar("validar", {"assuntos": ["ids"]})[0], 0)
+        self.assertIn("nada foi gravado", servicos.chamar("conferir_lugar", {"id": "padaria_nova", "nome": "Padaria Nova", "x": -178, "z": 60})[1])
+
+    def test_resposta_comprida_e_cortada(self):
+        longa = "\n".join(f"linha {i}" for i in range(2000))
+        curta = servicos.cortar(longa)
+        self.assertLess(len(curta), servicos.TAMANHO + 100)
+        self.assertRegex(curta.split("\n")[-1], r"^\[cortado: mais \d+ letras")
+        self.assertEqual(servicos.cortar("a"), "a")
+
+
+class ServidorMcp(unittest.TestCase):
+    """O protocolo, com o servidor de pé, como um cliente o vê."""
+
+    MODERNO = {servidor.META + "protocolVersion": "2026-07-28", servidor.META + "clientCapabilities": {}}
+    LENTA = """import sys, time
+sys.dont_write_bytecode = True
+sys.path.insert(0, {estudio!r})
+import servicos
+
+@servicos.ferramenta("Lenta", "Demora, e marca que mandaram parar.")
+def lenta():
+    try:
+        open({marca!r} + ".comecou", "w").close()
+        time.sleep(30)
+    except KeyboardInterrupt:
+        open({marca!r}, "w").close()
+        raise
+
+sys.exit(servicos.atender_servidor(sys.argv[2]))
+"""
+
+    def abrir(self):
+        """Um servidor ligado a dois canos: (escrever um pedido, esperar a próxima resposta, fechar a entrada)."""
+        ler_pedido, por_pedido = os.pipe()
+        ler_resposta, por_resposta = os.pipe()
+        respostas, entrada = queue.Queue(), os.fdopen(por_pedido, "wb", 0)
+
+        def servir():
+            with os.fdopen(ler_pedido, "rb") as pedidos, os.fdopen(por_resposta, "wb") as saida:
+                servidor.Servidor(pedidos, saida).atender()
+
+        def escutar():
+            with os.fdopen(ler_resposta, "rb") as linhas:
+                for linha in linhas:
+                    respostas.put(json.loads(linha))
+        servindo = [threading.Thread(target=f, daemon=True) for f in (servir, escutar)]
+        for s in servindo:
+            s.start()
+
+        def fechar():
+            entrada.close()
+            for s in servindo:
+                s.join(15)
+                self.assertFalse(s.is_alive())
+        self.addCleanup(fechar)
+
+        def mandar(metodo, ident=None, **params):
+            entrada.write(json.dumps({"jsonrpc": "2.0", **({"id": ident} if ident is not None else {}), "method": metodo, "params": params}).encode() + b"\n")
+            return respostas.get(timeout=30) if ident is not None and metodo != "tools/call" else None
+        return mandar, respostas, entrada, fechar
+
+    def test_as_duas_geracoes(self):
+        mandar, respostas, _, _ = self.abrir()
+        r = mandar("server/discover", 1, _meta=self.MODERNO)["result"]
+        self.assertEqual((r["resultType"], r["supportedVersions"], r["_meta"][servidor.META + "serverInfo"]["name"]), ("complete", ["2026-07-28"], "ucs"))
+        novas = mandar("tools/list", 2, _meta=self.MODERNO)["result"]
+        self.assertEqual((novas["resultType"], novas["cacheScope"]), ("complete", "private"))
+        r = mandar("initialize", 3, protocolVersion="2025-06-18", capabilities={}, clientInfo={"name": "t", "version": "0"})["result"]
+        self.assertEqual((r["protocolVersion"], r["capabilities"]), ("2025-06-18", {"tools": {}}))
+        mandar("notifications/initialized")
+        self.assertEqual(mandar("tools/list", 4)["result"], {"tools": novas["tools"]})
+        self.assertEqual(novas["tools"], servicos.declaracoes())
+        self.assertEqual(mandar("ping", 5)["result"], {})
+        self.assertEqual(mandar("initialize", 6, protocolVersion="1999-01-01")["result"]["protocolVersion"], "2025-11-25")
+        for ident, nome, dados, erro, trecho in ((7, "buscar_lugar", {"texto": "terminal"}, False, "terminal_porto"),
+                                                 (8, "buscar_lugar", {"bairro": "lapa"}, True, "não pode ser `lapa`"),
+                                                 (9, "defeitos", {"id": "BUG-999"}, True, "não há defeito")):
+            mandar("tools/call", ident, name=nome, arguments=dados)
+            r = respostas.get(timeout=30)
+            self.assertEqual((r["id"], r["result"]["isError"]), (ident, erro))
+            self.assertIn(trecho, r["result"]["content"][0]["text"])
+
+    def test_pedidos_que_nao_servem(self):
+        mandar, respostas, entrada, _ = self.abrir()
+        self.assertEqual(mandar("tools/list", 1)["error"]["code"], -32602)      # nem versão, nem `initialize` antes
+        r = mandar("server/discover", 2, _meta={**self.MODERNO, servidor.META + "protocolVersion": "1900-01-01"})["error"]
+        self.assertEqual((r["code"], r["data"]), (-32022, {"supported": ["2026-07-28"], "requested": "1900-01-01"}))
+        self.assertEqual(mandar("resources/list", 3, _meta=self.MODERNO)["error"]["code"], -32601)
+        mandar("tools/call", 4, name="apagar_tudo", arguments={}, _meta=self.MODERNO)
+        self.assertEqual(respostas.get(timeout=30)["error"]["code"], -32602)
+        for linha, codigo in ((b"nada\n", -32700), (b"[]\n", -32600), (b'{"id": true, "method": "x"}\n', -32600)):
+            entrada.write(linha)
+            r = respostas.get(timeout=30)
+            self.assertEqual((r["error"]["code"], "id" in r), (codigo, False))
+
+    def test_desistir_encerra_o_que_abriu(self):
+        """Cancelar e fechar a conversa param o processo da ferramenta, e de um pedido cancelado não vem resposta."""
+        with tempfile.TemporaryDirectory() as pasta:
+            falso, marca = Path(pasta) / "a/b/ucs.py", Path(pasta) / "parou"
+            falso.parent.mkdir(parents=True)
+            falso.write_text(self.LENTA.format(estudio=str(Path(servidor.UCS).parent), marca=str(marca)), encoding="utf-8")
+
+            def comecar(mandar):
+                mandar("initialize", 1, protocolVersion="2025-11-25")
+                mandar("tools/call", 2, name="lenta")
+                self.esperar(Path(str(marca) + ".comecou"))
+            with mock.patch.object(servidor, "UCS", falso):
+                mandar, respostas, _, _ = self.abrir()
+                comecar(mandar)
+                mandar("notifications/cancelled", requestId=2)
+                self.esperar(marca)
+                self.assertEqual(mandar("ping", 3)["id"], 3)
+                self.assertTrue(respostas.empty())
+                for feito in (marca, Path(str(marca) + ".comecou")):
+                    feito.unlink()
+                mandar, respostas, _, fechar = self.abrir()
+                comecar(mandar)
+                fechar()
+                self.assertTrue(marca.exists())
+
+    def esperar(self, arquivo):
+        limite = time.monotonic() + 20
+        while not arquivo.exists():
+            self.assertLess(time.monotonic(), limite, f"{arquivo.name} não apareceu")
+            time.sleep(0.02)
 
 
 if __name__ == "__main__":

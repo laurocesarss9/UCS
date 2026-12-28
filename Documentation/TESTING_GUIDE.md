@@ -208,7 +208,8 @@ vê sai marcado `[olhar]`, e quem entrega diz o que viu.
 
 ## 9. Encontrou um problema
 
-Registre assim, na conversa ou no commit que o conserta:
+Registre: peça ao Claude ou use `ucs.py chamar registrar_defeito`. Ele ganha um número, como `BUG-001`, e fica em
+[registry/bugs.json](registry/bugs.json) até o conserto, que cita o número no commit. O que escrever:
 
 ```
 O quê:        o carona atravessa a porta quando a viatura para em ladeira

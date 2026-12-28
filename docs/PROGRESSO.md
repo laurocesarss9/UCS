@@ -15,6 +15,7 @@ estabelecimentos.* O trabalho está no ramo `fase-4`, e o jogo se identifica com
 | F4.6a Motos: Ventura pilota, a rua ganha motociclistas, quem cai é socorrido | **pronta** |
 | Estúdio com IA: documentação central, registro, Skills, agentes e o UCS Director | **pronto** |
 | Ecossistema de ferramentas: matriz, biblioteca de recursos, esteira para as três engines, teste de desempenho, laboratório de plugins e projetos de partida da Unreal e da Unity | **pronto** |
+| Conectores MCP: o servidor que dá ao Claude Code as ferramentas do projeto, os que entram a pedido, segurança e registro de defeitos | **pronto** |
 | F4.6b Garagem e escolha de veículos | a seguir ([plano](../Documentation/DEVELOPMENT_ROADMAP.md#f46b--garagem-e-escolha-de-veículo)) |
 | F4.6c Economia e estabelecimentos | espera uma decisão |
 | F4.6d Atividades secundárias | espera uma decisão |
@@ -153,7 +154,7 @@ Não é uma funcionalidade do jogo: é o jeito de desenvolvê-lo daqui para a fr
 Também não é do jogo: é o que leva o UCS para a Unreal, a Unity e os programas de arte. Nenhum plugin entrou no projeto
 da Godot, e nada disto vai no pacote do jogo.
 
-- **Matriz** ([TOOLS_ECOSYSTEM](../Documentation/TOOLS_ECOSYSTEM.md)): 48 ferramentas com versão, custo, licença, ganho e
+- **Matriz** ([TOOLS_ECOSYSTEM](../Documentation/TOOLS_ECOSYSTEM.md)): 52 ferramentas com versão, custo, licença, ganho e
   limite, em quatro classes. `ucs ferramentas` diz o que há na máquina e qual usar para cada trabalho.
 - **Biblioteca** ([library/](../library/README.md)): uma ficha para cada coisa que o jogo mostra ou toca, com origem,
   licença, dependências e engines. Licença que não permite o uso é reprovada pela conferência.
@@ -190,6 +191,29 @@ da Godot, e nada disto vai no pacote do jogo.
   e a torre comercial, que têm o vidro à parte, não entrariam. O editor simulado aceitava os nomes antigos; agora ele é
   conferido com a referência oficial, e `ucs projeto-ensaiar unreal --documentacao <versão>` refaz a pergunta.
 - **Ambiente de nuvem UCS**: sessão nova que o escolher já começa com a Godot oficial, o Blender e o .NET instalados.
+
+### Conectores MCP
+
+É o que deixa o Claude Code usar as ferramentas do UCS direto da conversa. Nenhum arquivo do jogo mudou, e o servidor
+não traz dependência: usa só o Python que o estúdio já pede.
+
+- **Servidor do projeto** ([UCS_DEVELOPMENT_MCP](../Documentation/UCS_DEVELOPMENT_MCP.md)): 13 ferramentas para
+  consultar estado, fases, tarefas, mapa, recursos e dependências, pôr um lugar no mapa, registrar defeito, validar,
+  testar no jogo e gerar relatório. Lê os documentos e dados que já existiam, na hora, e serve também pelo terminal,
+  com `ucs chamar`.
+- **A pedido** ([MCP_INTEGRATIONS](../Documentation/MCP_INTEGRATIONS.md)): o navegador (Playwright) e a documentação
+  de bibliotecas (Context7), cada um num arquivo, ligados só na conversa que precisar.
+- **De fora, com motivo**: o do GitHub, porque `git` e `gh` já fazem tudo; os de Godot, QGIS, FMOD, Wwise e outros,
+  porque só há de terceiros, e o caminho por arquivo já funciona. Unreal, Unity e Blender estão preparados e esperam
+  um computador com o editor.
+- **Segurança** ([CONNECTOR_SECURITY](../Documentation/CONNECTOR_SECURITY.md)): nenhuma ferramenta apaga; pôr um lugar
+  no mapa pergunta sempre; a trava das áreas vale aqui também; antes de escrever, uma cópia. `ucs conferir` reprova
+  conector sem ficha, sem versão fixa, com senha no arquivo ou exposto na rede.
+- **Defeitos com número** ([registry/bugs.json](../Documentation/registry/bugs.json)): o que se acha fica registrado
+  com o modo de repetir, a gravidade, a causa e o teste que o segura. Está vazio: nenhum defeito foi inventado para
+  enchê-lo.
+- **Peso na conversa**: cerca de 520 tokens com o servidor ligado e sem uso. A descrição de cada ferramenta só entra
+  quando ela é usada, e a resposta vem curta.
 
 ### Desempenho
 
@@ -266,7 +290,10 @@ Pista de testes (`tools/vehicle_bench.tscn`), pé no fundo e freada em linha ret
 | Gerador de personagens (`characters_test`) | 2.193 verificações, 0 falhas |
 | Comércio, rotina, multidão e mapa por células (`shops_test`, `routine_test`, `crowd_test`, `streaming_test`) | 688 verificações, 0 falhas |
 | Fechar com trabalho em segundo plano (`exit_test`) | o programa encerra |
-| Ferramentas do estúdio (`tools/studio/teste_estudio.py`) | 69 testes, 0 falhas |
+| Ferramentas do estúdio e servidor MCP (`tools/studio/teste_estudio.py`) | 91 testes, 0 falhas |
+| Servidor MCP com o Claude Code de verdade e com o cliente oficial, nas duas gerações do protocolo | sucesso em todos |
+| Servidor MCP no Python de Windows, pelo Wine 9.0: responder, cancelar, fechar a conversa e matar o servidor com um programa aberto | sucesso em todos |
+| Playwright MCP com o Claude Code de verdade: abrir uma página, clicar e ler o resultado | sucesso |
 | Esteira de recursos, com arquivos de verdade (`tools/pipeline/teste_esteira.py`) | 17 testes, 0 falhas |
 | Plugins da Godot, cada um no seu projeto (`ucs laboratorio testar`) | 6 de 6 passam |
 | Projeto da Unreal num editor simulado (`ucs projeto-ensaiar unreal`) | 2.951 verificações, 0 falhas |
@@ -386,6 +413,10 @@ Com o estúdio (nos ensaios com o Claude Code):
 - A conversa principal respondia no lugar do Diretor, e parte dos pedidos ia direto ao código, sem abrir a Skill do
   assunto. O `CLAUDE.md` e as descrições agora dizem isso, e cada assunto abre a sua.
 - O robô com fotos rodava sem desenhar, e a medição da multidão ignorava o perfil pedido.
+- Os guias diziam que o Claude Code perdia a resposta de um conector depois de dois minutos. A documentação de hoje diz
+  outra coisa: a chamada vai para segundo plano, e o resultado chega depois. Corrigido no guia da Skill e no da Unreal.
+- No Windows, o texto que os comandos `ucs` passam a outro programa saía sem os acentos certos, e a trava das áreas lia
+  torto um caminho com acento. Achado ao rodar o servidor MCP num Python de Windows.
 - O Diretor achou cinco contradições no plano da garagem, já corrigidas, e uma falta: só o pátio da base do Carcará
   conserta e repõe munição. Se a base do Porto também deve fazer isso, está entre as decisões pendentes do roteiro.
 
@@ -398,6 +429,7 @@ Com o estúdio (nos ensaios com o Claude Code):
 - Uma vez em centenas de execuções aceleradas e sem janela, a engine fechou sozinha na sua própria mistura de áudio. Não
   se repetiu, e nunca aconteceu em velocidade normal.
 - Continua sem medição em placa de vídeo e em celular reais, sem APK gerado e sem teste em Windows de verdade.
+- Nenhum conector de editor (Unreal, Unity, Blender) foi usado com o programa aberto: falta um computador que os tenha.
 
 ## Versão 0.3.0 — Fase 3 (Gameplay policial): concluída
 

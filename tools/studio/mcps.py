@@ -2,6 +2,7 @@
 
 Quem sabe do estado é o próprio Claude Code (`claude mcp list`): aqui a resposta dele vira português, com o que fazer em
 seguida. As permissões saem dos arquivos de configuração dele. Só se lê: nada é ligado, aprovado nem mudado.
+No fim, a conferência dos arquivos que vão no Git: nenhuma senha escrita, versão fixa, nada exposto na rede.
 """
 
 import json
@@ -13,6 +14,7 @@ from fnmatch import fnmatchcase
 from pathlib import Path
 
 import base
+import ferramentas
 
 # (como o Claude Code escreve, o que quer dizer, o que fazer)
 ESTADOS = (
@@ -29,6 +31,9 @@ ESTADOS = (
     ("Not configured", "falta configurar", "claude mcp get {nome}"),
 )
 DECLARADO = ".mcp.json"
+A_PEDIDO = ".claude/mcp"              # um arquivo por conector que não fica ligado: entra com `claude --mcp-config <arquivo>`
+DO_PROJETO = "ucs"                    # o único que o `.mcp.json` da raiz liga em toda conversa
+SEGREDO = re.compile(r"key|token|secret|senha|password|authorization|credential", re.I)
 PORTEIRA = "call_tool"                # no servidor da Unreal, tudo o que não é olhar a lista passa por esta ferramenta
 ACOES = ("deny", "ask", "allow")      # a ordem em que o Claude Code decide: a primeira regra que casa vale
 MODOS = {
@@ -158,3 +163,91 @@ def _ler(arquivo):
     except (OSError, ValueError) as erro:
         raise base.Aviso(f"{arquivo}: não dá para ler ({erro})") from erro
     return lido if isinstance(lido, dict) else {}
+
+
+# --- Os arquivos que vão no Git ---
+def arquivos():
+    """Os que declaram servidores: o da raiz, os que se ligam a pedido e os dos projetos de partida das engines."""
+    return [a for a in base.arquivos() if a.rpartition("/")[2] == DECLARADO or (a.startswith(A_PEDIDO + "/") and a.endswith(".json"))]
+
+
+def problemas(nome, s):
+    """O que não pode ir para o Git na declaração de um servidor, em frases curtas."""
+    for campo in ("env", "headers"):
+        for chave, valor in s.get(campo, {}).items():
+            if SEGREDO.search(chave) and not re.fullmatch(r"(\w+ )?\$\{\w+(:-)?\}", str(valor)):
+                yield f"{nome}: `{chave}` está escrito no arquivo, que vai no Git: use `${{VARIAVEL}}`"
+    argumentos = [str(a) for a in s.get("args", ())]
+    for a in argumentos:
+        if a.startswith("-") and SEGREDO.search(a):
+            yield f"{nome}: `{a.partition('=')[0]}` nos argumentos aparece na lista de processos: passe por `env`, com `${{VARIAVEL}}`"
+    if Path(str(s.get("command", ""))).stem in ("npx", "bunx", "uvx", "pipx"):
+        pacote = next((a for a in argumentos if not a.startswith("-") and a != "run"), "")
+        if not re.search(r"\w(@|==)\d+\.\d+[\w.-]*$", pacote):
+            yield f"{nome}: `{pacote or 'pacote'}` sem versão fixa: baixaria código novo sem ninguém ter lido"
+    if "url" in s and not re.match(r"https://|http://(127\.0\.0\.1|localhost)(:\d+)?(/|$)", s["url"]):
+        yield f"{nome}: `{s['url']}` não é https nem desta máquina"
+
+
+def conferir():
+    """Para `ucs conferir ferramentas`: cada arquivo limpo, só o servidor do projeto na raiz, e cada conector com a sua ficha."""
+    fora = []
+    com_arquivo = {f["config"]: f for f in ferramentas.todas().values() if f.get("config")}
+    for caminho in arquivos():
+        servidores = _ler(base.RAIZ / caminho).get("mcpServers", {})
+        for nome, s in servidores.items():
+            fora += [("erro", caminho, p) for p in problemas(nome, s)]
+            if caminho == DECLARADO and nome != DO_PROJETO:
+                fora.append(("erro", caminho, f"{nome}: ligado aqui, pesaria em toda conversa: ponha em {A_PEDIDO}/{nome}.json"))
+            fixa = re.search(r"\w(?:@|==)(\d+\.\d+[\w.-]*)", " ".join(map(str, s.get("args", ()))))
+            if fixa and caminho in com_arquivo and fixa.group(1) not in com_arquivo[caminho]["versao"]:
+                fora.append(("erro", caminho, f"{nome}: liga a versão {fixa.group(1)}, e a ficha em {ferramentas.ARQUIVO} diz {com_arquivo[caminho]['versao']}"))
+        if caminho not in com_arquivo:
+            fora.append(("erro", caminho, f"nenhuma ficha de {ferramentas.ARQUIVO} aponta para ele em `config`"))
+    for caminho in com_arquivo:
+        if not (base.RAIZ / caminho).is_file():
+            fora.append(("erro", ferramentas.ARQUIVO, f"{com_arquivo[caminho]['id']}: `{caminho}` não existe"))
+    return fora
+
+
+# --- As tabelas dos documentos ---
+def linhas_do_servidor():
+    """As ferramentas do servidor do projeto: o que faz cada uma, o que ela muda e se o Claude Code pergunta antes."""
+    import servicos      # só aqui: ele puxa quase todos os módulos do estúdio
+    regra = {r: acao for acao in reversed(ACOES) for r in _ler(base.RAIZ / ".claude/settings.json").get("permissions", {}).get(acao, ())}
+    pergunta = {"allow": "não", "ask": "sempre", "deny": "proibida"}
+    muda = {True: "nada", False: "o projeto", None: "só `build/`"}
+    return [(f"`{n}`", f.descricao, ", ".join(f"`{c}`" for c in f.campos) or "—", muda[True if f.so_le else False if f.muda else None],
+             pergunta.get(regra.get(f"mcp__{DO_PROJETO}__{n}"), "sim")) for n, f in servicos.TODAS.items()]
+
+
+def linhas_dos_conectores():
+    """Um conector por linha: para que serve, em que pé está e como entra numa conversa."""
+    def entra(f):
+        if ferramentas.recusada(f):
+            return "não entra"
+        if f.get("config") == DECLARADO:
+            return "em toda conversa nesta pasta"
+        if f.get("config", "").startswith(A_PEDIDO):
+            return f"a pedido: `claude --mcp-config {f['config']}`"
+        return "na pasta do projeto da engine" if f.get("depende") and f["depende"][0] in ("unreal", "unity") else "a pedido, com o programa aberto"
+    return [(f"**{f['nome']}**", f["ganho"], "de fora" if ferramentas.recusada(f) else f["situacao"], entra(f)) for f in ferramentas._do_grupo("mcp")]
+
+
+def _fontes(enderecos):
+    """Os endereços como links curtos: o nome do site e, se ele se repete, também a página."""
+    sites = [re.sub(r"^https://(www[.])?", "", u).partition("/")[0] for u in enderecos]
+    return ", ".join(f"[{s if sites.count(s) == 1 else s + ': ' + u.rstrip('/').rpartition('/')[2]}]({u})" for s, u in zip(sites, enderecos))
+
+
+def fichas():
+    """Tudo o que o registro sabe de cada conector, uma tabela por conector."""
+    texto = []
+    for f in ferramentas._do_grupo("mcp"):
+        fontes = _fontes(f["fontes"])
+        linhas = [("Para quê", f["ganho"]), ("Versão", f["versao"]), ("Origem", f"{f['origem']}. Fontes: {fontes}"), ("Licença e custo", f"{f['licenca']}; {f['custo']}"),
+                  ("Precisa de", f["precisa"]), ("O que alcança", f["permissoes"]), ("Como ligar e usar", f["uso"]), ("Limite", f["limite"]),
+                  ("Situação", f"**{'de fora' if ferramentas.recusada(f) else f['situacao']}**. {f['prova']}")]
+        corpo = "".join(f"| **{t}** | {str(v).replace('|', chr(92) + '|')} |\n" for t, v in linhas)
+        texto.append(f"### {f['nome']}\n\n| Ficha | `{f['id']}` |\n|---|---|\n{corpo}")
+    return "\n".join(texto)

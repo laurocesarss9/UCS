@@ -11,7 +11,22 @@
       "Bash(python3 tools/studio/ucs.py conferir *)",
       "Bash(python3 tools/studio/ucs.py conferir)",
       "Bash(python3 tools/studio/ucs.py ferramentas *)",
-      "Bash(python3 tools/studio/ucs.py ferramentas)"
+      "Bash(python3 tools/studio/ucs.py ferramentas)",
+      "Bash(python3 tools/studio/ucs.py chamar)",
+      "Bash(python3 tools/studio/ucs.py chamar buscar_lugar *)",
+      "Bash(python3 tools/studio/ucs.py chamar conferir_lugar *)",
+      "Bash(python3 tools/studio/ucs.py chamar defeitos *)",
+      "Bash(python3 tools/studio/ucs.py chamar defeitos)",
+      "mcp__ucs__estado",
+      "mcp__ucs__fases",
+      "mcp__ucs__tarefas",
+      "mcp__ucs__buscar_lugar",
+      "mcp__ucs__conferir_lugar",
+      "mcp__ucs__recursos",
+      "mcp__ucs__dependencias",
+      "mcp__ucs__defeitos",
+      "mcp__ucs__validar",
+      "mcp__ucs__relatorio"
     ],
     "ask": [
       "Bash(git push *main*)",
@@ -20,7 +35,8 @@
       "Bash(git push * -f*)",
       "Bash(git reset --hard*)",
       "Bash(git clean *)",
-      "Bash(python3 tools/studio/ucs.py instalar-godot*)"
+      "Bash(python3 tools/studio/ucs.py instalar-godot*)",
+      "mcp__ucs__registrar_lugar"
     ]
   },
   "worktree": {
@@ -29,7 +45,7 @@
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Edit|Write|NotebookEdit|Bash",
+        "matcher": "^(Edit|Write|NotebookEdit|Bash|mcp__ucs__.*)$",
         "hooks": [
           {
             "type": "command",

@@ -403,6 +403,7 @@ ensaiados em engines simuladas e ainda não foram abertos nas de verdade.
 ```
 CLAUDE.md              regras e modo de trabalho para o desenvolvimento assistido por IA
 .claude/               a equipe de IA: Skills, agentes e permissões
+.mcp.json              o servidor que dá ao Claude Code as ferramentas do projeto
 project.godot          configuração do projeto (autoloads, renderização, física, entrada)
 export_presets.cfg     exportação para Windows, Linux e Android
 library/               a ficha de cada recurso do jogo: origem, licença, medidas e engines em que pode entrar
@@ -439,6 +440,11 @@ projeto e peça: "Diretor, qual é a próxima tarefa?". Quem faz o quê está em
 ```bash
 python3 tools/studio/ucs.py situacao
 ```
+
+As tarefas, o mapa, os recursos, os defeitos e os testes também chegam ao Claude como ferramentas da conversa, pelo
+servidor que vem no `.mcp.json`: na primeira vez, aceite o `ucs`. Como usar está em
+[UCS Development MCP](Documentation/UCS_DEVELOPMENT_MCP.md); como ligar os editores e o navegador, e o que cada um pode
+fazer na sua máquina, em [Conectores MCP](Documentation/MCP_INTEGRATIONS.md).
 
 ## Créditos e licenças
 

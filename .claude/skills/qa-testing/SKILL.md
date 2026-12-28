@@ -44,7 +44,8 @@ decidir prioridade entre defeitos (é do UCS Director).
    sentar" é.
 5. **O teste vem primeiro, e falha.** Só depois o conserto, o menor possível.
 6. **Procure o mesmo erro em outros lugares** e rode quem usa aquilo: `ucs impacto <arquivo>`.
-7. **Registre** no formato da seção 9 do [Guia de testes](../../../Documentation/TESTING_GUIDE.md).
+7. **Registre**: `ucs chamar registrar_defeito`, com os campos da seção 9 do
+   [Guia de testes](../../../Documentation/TESTING_GUIDE.md). Consertado, o mesmo comando com `id`, `causa` e `teste`.
 
 O conserto fora da sua área é de quem é dono. Se é pequeno e a causa está clara, peça autorização e faça; senão,
 entregue o teste que falha e a causa.
@@ -85,6 +86,7 @@ entregue o teste que falha e a causa.
 | tudo | `ucs bateria` |
 | um capítulo pelo robô | `ucs robo --missao=m02_dois_pesos --plano=feira` |
 | critérios de pronto | `ucs portao` |
+| defeitos abertos, do mais grave para o menos | `ucs chamar defeitos` |
 | ver o que um teste não vê | `ucs foto <nome>` |
 
 ## Limitações

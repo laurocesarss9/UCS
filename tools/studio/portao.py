@@ -21,7 +21,7 @@ SINAIS = {"ok": "[ok]   ", "falha": "[FALHA]", "olhar": "[olhar]", "falta": "[fa
 # Por qual critério responde cada assunto de `ucs.py conferir`.
 CRITERIO_DA_CONFERENCIA = {
     "codigo": CODIGO, "ids": COMPATIBILIDADE, "recursos": COMPATIBILIDADE, "numeros": COMPATIBILIDADE, "ferramentas": INTEGRACAO,
-    "biblioteca": COMPATIBILIDADE,
+    "biblioteca": COMPATIBILIDADE, "defeitos": ESTABILIDADE,
     "sistemas": INTEGRACAO, "equipe": INTEGRACAO, "planejamento": INTEGRACAO, "documentos": INTEGRACAO,
     "comandos": INTEGRACAO}
 # Etapas que respondem por um critério próprio; as outras são de estabilidade.

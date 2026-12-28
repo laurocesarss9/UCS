@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
 """Cadeado das áreas: cada agente especializado só mexe no que é dele.
 
-O Claude Code chama este script antes de cada Edit, Write, NotebookEdit e Bash (.claude/settings.json) e
-manda no stdin o que vai ser feito e por qual agente. Aqui só há dois resultados: silêncio (segue o fluxo normal
-de permissões) ou a recusa, com o motivo e o que fazer.
+O Claude Code chama este script antes de cada Edit, Write, NotebookEdit, Bash e ferramenta do servidor MCP do projeto
+(.claude/settings.json) e manda no stdin o que vai ser feito e por qual agente. Aqui só há dois resultados: silêncio
+(segue o fluxo normal de permissões) ou a recusa, com o motivo e o que fazer.
 
 - Conversa principal e agentes que não são do estúdio (`ucs-*`): sem trava.
 - Agente do estúdio fora da área dele (Documentation/registry/areas.json): recusa, a não ser com autorização.
 - No terminal, o cadeado reconhece o que escreve em arquivo de um jeito evidente (>, tee, sed -i, cp, mv, rm...)
   e os comandos de git que são de quem integra. Não é um cofre: a segunda conferência é `ucs.py areas`, que olha
   o que de fato mudou antes de juntar o trabalho.
+- Servidor MCP: a mesma regra, pelo arquivo que a ferramenta diz que vai mudar, também por `ucs.py chamar`. E, dentro de
+  uma worktree, ninguém o usa: ele atende a cópia em que a conversa abriu, e leria e escreveria no lugar errado.
 - Se o próprio cadeado falhar, deixa passar e avisa: uma falha dele não pode parar o trabalho.
 """
 
@@ -32,6 +34,7 @@ SEPARADORES = {";", "&&", "||", "|", "&", "(", ")", "|&", "\n"}
 MUDAM_TODOS = {"rm", "touch", "truncate", "tee", "shred", "unlink"}
 MUDAM_O_ULTIMO = {"cp", "install", "ln", "rsync"}
 SO_QUEM_INTEGRA = {"push", "merge", "rebase", "reset", "clean", "stash", "cherry-pick", "revert", "switch", "tag"}
+SERVIDOR = "mcp__ucs__"      # como o Claude Code chama as ferramentas do servidor `ucs` do .mcp.json
 
 
 def projeto(caminho, pasta):
@@ -59,17 +62,27 @@ def projeto(caminho, pasta):
             return os.path.relpath(caminho, acima).replace(os.sep, "/")
 
 
-def numa_copia(pasta):
-    """Está numa worktree, onde o agente trabalha isolado e grava os próprios commits?"""
+def raiz_do_git(pasta):
+    """A pasta de cima que tem o `.git`; vazio fora de um repositório."""
     acima = os.path.normpath(pasta)
-    while True:
-        marca = os.path.join(acima, ".git")
-        if os.path.exists(marca):
-            return os.path.isfile(marca)
+    while not os.path.exists(os.path.join(acima, ".git")):
         pai = os.path.dirname(acima)
         if pai == acima:
-            return False
+            return ""
         acima = pai
+    return acima
+
+
+def numa_copia(pasta):
+    """Está numa worktree, onde o agente trabalha isolado e grava os próprios commits?"""
+    raiz = raiz_do_git(pasta)
+    return bool(raiz) and os.path.isfile(os.path.join(raiz, ".git"))
+
+
+def noutra_copia(pasta):
+    """Está numa cópia do projeto que não é esta, a que o servidor MCP atende?"""
+    raiz = raiz_do_git(pasta)
+    return bool(raiz) and os.path.isfile(os.path.join(raiz, base.AREAS)) and os.path.realpath(raiz) != os.path.realpath(base.RAIZ)
 
 
 def comandos(texto):
@@ -167,7 +180,19 @@ def terminal(agente, texto, pasta):
                         "que arquivos mudou. (Numa worktree, com `isolation: worktree`, o commit é seu.)")
         if agente != areas.DIRETOR and any(r.endswith("ucs.py") for r in a) and {"autorizar", "revogar"} & set(a):
             return "Autorização é decisão do UCS Director ou da conversa principal. Peça no relatório: arquivo e motivo."
+        if "chamar" in a[:-1] and any(r.endswith("ucs.py") for r in a):
+            onde = a.index("chamar") + 1
+            motivo = pelo_servidor(agente, a[onde], dict(p.partition("=")[::2] for p in a[onde + 1:]))
+            if motivo:
+                return motivo
     return None
+
+
+def pelo_servidor(agente, ferramenta, dados):
+    """Motivo da recusa de uma ferramenta do servidor MCP, ou None: vale o dono do arquivo que ela vai mudar."""
+    import servicos      # só aqui: o cadeado corre antes de todo comando, e este módulo puxa quase todos os outros
+    f = servicos.TODAS.get(ferramenta)
+    return recusa(agente, f.muda(dados)) if f and f.muda else None
 
 
 def recusa(agente, caminho):
@@ -189,10 +214,16 @@ def recusa(agente, caminho):
 
 def decidir(entrada):
     agente = str(entrada.get("agent_type") or "")
-    if not agente.startswith("ucs-"):
-        return None
     pasta = entrada.get("cwd") or os.getcwd()
     dados = entrada.get("tool_input") or {}
+    do_servidor = str(entrada.get("tool_name") or "").partition(SERVIDOR)[2]
+    if do_servidor and noutra_copia(pasta):
+        return ("o servidor MCP atende a pasta em que a conversa abriu, não esta worktree: leria e escreveria no lugar errado. "
+                f"Aqui, a mesma ferramenta pelo terminal: python3 tools/studio/ucs.py chamar {do_servidor} campo=valor")
+    if not agente.startswith("ucs-"):
+        return None
+    if do_servidor:
+        return pelo_servidor(agente, do_servidor, dados)
     if entrada.get("tool_name") == "Bash":
         texto = str(dados.get("command") or "")
         motivo = terminal(agente, texto, pasta)
@@ -209,7 +240,7 @@ def decidir(entrada):
 
 def main():
     try:
-        motivo = decidir(json.load(sys.stdin))
+        motivo = decidir(json.load(sys.stdin.buffer))      # em bytes: no Windows, a entrada de texto não seria lida como UTF-8
     except Exception as erro:      # o cadeado nunca para o trabalho por um defeito dele
         print(f"guarda.py: {type(erro).__name__}: {erro} (seguindo sem conferir)", file=sys.stderr)
         return 0
@@ -217,7 +248,7 @@ def main():
         print(json.dumps({"hookSpecificOutput": {
             "hookEventName": "PreToolUse",
             "permissionDecision": "deny",
-            "permissionDecisionReason": "[áreas do UCS] " + motivo}}, ensure_ascii=False))
+            "permissionDecisionReason": "[áreas do UCS] " + motivo}}))
     return 0
 
 

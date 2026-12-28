@@ -139,6 +139,16 @@ def tarefas():
     return fora
 
 
+def versao():
+    """Como o jogo se identifica hoje."""
+    return next((l.split('"')[1] for l in base.ler("project.godot").split("\n") if l.startswith("config/version")), "?")
+
+
+def fases():
+    """[[fase, versão, situação]] da tabela "Onde estamos" do roadmap."""
+    return [c for _, c in linhas_de_tabela(secao(base.ler(base.ROADMAP), "1.")) if re.match(r"\d+\. ", c[0])]
+
+
 def tarefa(ident):
     for t in tarefas():
         if t["id"].lower() == ident.lower():

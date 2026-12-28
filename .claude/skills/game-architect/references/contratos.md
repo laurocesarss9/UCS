@@ -90,5 +90,10 @@ física ou recurso de vídeo lá dentro. `Settings._exit_tree()` espera o que ai
 
 Só biblioteca padrão do Python 3.9 ou mais novo, nomes em português, um módulo por assunto: `registro` (sistemas, GDD,
 roadmap), `areas` e `guarda` (donos e trava), `codigo` (classes, sinais, repetidos), `conteudo` (IDs, números,
-recursos), `conferencia` (as regras), `portao` (os sete critérios), `godot` (abrir o jogo, com vaga). Regra nova entra
-em `conferencia.py` com um caso em `teste_estudio.py`.
+recursos), `lugares` (pontos do mapa e lojas), `defeitos` (o livro deles), `conferencia` (as regras), `portao` (os sete
+critérios), `godot` (abrir o jogo, com vaga), `mcps` (conectores do Claude Code). Regra nova entra em `conferencia.py`
+com um caso em `teste_estudio.py`.
+
+O servidor MCP do projeto são dois: `servidor` só fala o protocolo, e `servicos` diz o que cada ferramenta pede e
+responde, chamando os módulos acima. Ferramenta nova entra em `servicos.py`, e nunca com conta própria sobre o jogo:
+[como se acrescenta uma](../../../../Documentation/UCS_DEVELOPMENT_MCP.md#7-acrescentar-uma-ferramenta).

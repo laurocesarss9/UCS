@@ -246,6 +246,9 @@ Uma decisão só muda com motivo novo, escrito aqui. Mudança de estrutura preci
 | D-16 | O projeto da Unreal e o da Unity nascem de um modelo guardado aqui, e os scripts deles se ensaiam numa engine simulada | não há editor no desenvolvimento: o ensaio, com o pacote de verdade, acha o nosso erro antes de alguém abrir a engine; o projeto em si vive no repositório da versão ([modelos](../engines/README.md)) | F4 |
 | D-17 | Na Unity, o que vem da base usa um sombreador escrito à mão e a cidade carrega em cenas, uma por quadrado; Shader Graph e Addressables ficam para quando fizerem falta | uma regra de cor só, conferida com a da base; e pacote separado só vale quando houver o que baixar depois ([guia](../engines/unity/README.md)) | F4 |
 | D-18 | Ferramenta de fora é assunto de uma Skill, `game-tools-integrator`, sem agente próprio | todos os especialistas precisam dela, e os arquivos já têm dono | F4 |
+| D-19 | Só o servidor MCP do projeto fica ligado; os outros conectores entram a pedido, e o de cada editor mora no projeto da engine | conector ligado pesa na conversa inteira e aumenta o que o Claude alcança ([lugares](MCP_ARCHITECTURE.md#2-três-lugares-e-por-quê)) | F4 |
+| D-20 | O servidor MCP é uma porta para os comandos `ucs`: sem SDK, sem dado próprio, um processo por chamada | nenhuma dependência nova; a resposta sai sempre do arquivo como está; teste que trava ou é cancelado não derruba a conversa ([por dentro](MCP_ARCHITECTURE.md#3-o-servidor-do-projeto-por-dentro)) | F4 |
+| D-21 | Defeito do jogo tem número e mora em `registry/bugs.json`; nenhum se apaga | o que ficava só na conversa e no commit se perdia ([guia](TESTING_GUIDE.md#9-encontrou-um-problema)) | F4 |
 
 ## 10. Dívida conhecida
 

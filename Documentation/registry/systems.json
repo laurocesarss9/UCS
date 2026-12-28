@@ -957,8 +957,8 @@
 			"nome": "Estúdio com IA",
 			"estado": "pronto",
 			"responsavel": "ucs-architect",
-			"resumo": "Documentos, registro, Skills, agentes, cadeado de áreas, o laboratório dos plugins e o comando que confere tudo.",
-			"dados": ["Documentation/registry/*", ".claude/**", "tools/studio/*", "engines/godot/**"],
+			"resumo": "Documentos, registro, Skills, agentes, cadeado de áreas, o servidor MCP do projeto, o laboratório dos plugins e o comando que confere tudo.",
+			"dados": ["Documentation/registry/*", ".claude/**", ".mcp.json", "tools/studio/*", "engines/godot/**"],
 			"conferir": "python3 tools/studio/teste_estudio.py e python3 tools/studio/ucs.py conferir.",
 			"documentos": ["CLAUDE.md", "Documentation/README.md"]
 		},

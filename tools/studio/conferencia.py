@@ -6,13 +6,16 @@ Nada aqui abre o Godot: roda em segundos, em qualquer máquina com Python e git.
 
 import json
 import re
+from fnmatch import fnmatchcase
 
 import areas
 import base
 import codigo
 import conteudo
+import defeitos
 import ferramentas
 import laboratorio
+import mcps
 import projetos
 import recursos as biblioteca
 import registro
@@ -23,7 +26,7 @@ SECOES_DA_SKILL = ("Descrição da especialidade", "Quando usar", "Procedimentos
                    "Ferramentas recomendadas", "Limitações", "Critérios de conclusão")
 DOCUMENTOS = ("GDD.md", "TECHNICAL_DESIGN.md", "WORLD_BIBLE.md", "STORY_BIBLE.md", "MAP_DESIGN.md", "GAMEPLAY_SYSTEMS.md",
               "ASSET_DATABASE.md", "DEVELOPMENT_ROADMAP.md", "CROSS_PLATFORM.md", "TESTING_GUIDE.md", "TOOLS_ECOSYSTEM.md",
-              "ASSET_PIPELINE.md")
+              "ASSET_PIPELINE.md", "MCP_INTEGRATIONS.md", "MCP_ARCHITECTURE.md", "CONNECTOR_SECURITY.md", "UCS_DEVELOPMENT_MCP.md")
 MAX_LINHAS_SCRIPT = 1200
 MAX_LINHAS_CLAUDE = 200
 MAX_LINHAS_SKILL = 500
@@ -195,6 +198,20 @@ def _configuracao():
         fora.append(("erro", caminho, "worktree.baseRef deve ser `head`: senão o agente isolado parte da main, sem o trabalho atual"))
     if dados.get("agent"):
         fora.append(("erro", caminho, "`agent` fixo troca as instruções de toda conversa: o Diretor é chamado quando se quer"))
+    return fora + _servidor_vigiado(caminho, dados)
+
+
+def _servidor_vigiado(caminho, dados):
+    """As ferramentas do servidor MCP que escrevem no projeto passam pelo cadeado e nunca vêm liberadas no arquivo."""
+    import servicos      # noqa: PLC0415 (ele importa este módulo: na hora do uso os dois já estão prontos)
+    vigia = [g.get("matcher", "") for g in dados.get("hooks", {}).get("PreToolUse", []) if "guarda.py" in json.dumps(g)]
+    fora = []
+    for nome in (f"mcp__{mcps.DO_PROJETO}__{n}" for n, f in servicos.TODAS.items() if f.muda):
+        if not any(re.search(m, nome) for m in vigia):
+            fora.append(("erro", caminho, f"`{nome}` escreve no projeto e o cadeado não a vê: ponha-a no `matcher` dele"))
+        for regra in dados.get("permissions", {}).get("allow", ()):
+            if fnmatchcase(nome, regra) or regra == f"mcp__{mcps.DO_PROJETO}":
+                fora.append(("erro", caminho, f"`{regra}` libera sem perguntar `{nome}`, que escreve no projeto"))
     return fora
 
 
@@ -502,7 +519,8 @@ TODAS = {
     "ids": ("IDs do conteúdo", ids),
     "numeros": ("Números de jogabilidade", numeros),
     "recursos": ("Recursos e arquivos de dados", recursos),
-    "ferramentas": ("Registro de ferramentas", lambda: ferramentas.conferir() + laboratorio.conferir() + projetos.conferir()),
+    "ferramentas": ("Registro de ferramentas e conectores", lambda: ferramentas.conferir() + mcps.conferir() + laboratorio.conferir() + projetos.conferir()),
+    "defeitos": ("Registro de defeitos", defeitos.conferir),
     "biblioteca": ("Biblioteca de recursos", biblioteca.conferir),
     "planejamento": ("GDD e roadmap", planejamento),
     "documentos": ("Links, caminhos e trechos gerados", documentos),

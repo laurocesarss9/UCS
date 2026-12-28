@@ -36,7 +36,7 @@ uma pergunta. Ela diz onde olhar, o que já deu errado ali e como se prova que f
    donos, testes e critérios).
 2. **Consultar a documentação.** `ucs sistema <id>` aponta a seção certa. Leia a seção, não a pasta.
 3. **Verificar o que existe.** `ucs buscar <palavras>` antes de criar qualquer coisa; `ucs impacto <arquivo>` antes de
-   mexer.
+   mexer. Lugar do mapa, recurso e defeito: as ferramentas do servidor MCP `ucs` ou, sem ele, `ucs chamar`.
 4. **Implementar**, em passos pequenos, na área certa (`ucs dono <arquivo>`).
 5. **Testar**, do menor para o maior, como em [Testes](#testes).
 6. **Corrigir** e voltar ao 5. Teste que falha nunca fica para depois.
@@ -62,7 +62,7 @@ engines/         o que é de uma engine só, fora do jogo: laboratório dos plug
                  projetos de partida da Unreal e da Unity (`ucs projeto`)
 Documentation/   o que o jogo é e como se trabalha: os documentos e registry/ (README.md é o índice)
 docs/            referência da versão Godot: 01_ARQUITETURA, mapa, roteiro e PROGRESSO
-.claude/         Skills, agentes e a trava de áreas
+.claude/         Skills, agentes, trava de áreas e conectores MCP a pedido; .mcp.json liga o servidor do projeto
 ```
 
 `build/` é saída local, fora do Git. `Documentation/`, `docs/`, `library/` e `engines/` têm `.gdignore`: não os apague.

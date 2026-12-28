@@ -1,0 +1,7 @@
+{
+	"_doc": [
+		"Defeitos do jogo: um por linha, no formato de Documentation/TESTING_GUIDE.md §9. Nenhum sai da lista: muda de estado.",
+		"Quem escreve é a ferramenta registrar_defeito (`ucs chamar registrar_defeito`, ou o servidor MCP do projeto); quem confere, `ucs conferir defeitos`."
+	],
+	"defeitos": []
+}

@@ -185,8 +185,8 @@ A Unreal traz um servidor MCP da própria Epic, experimental, e a Epic publica u
 
 Só funciona com o editor aberto **no mesmo computador** do Claude Code, e o servidor não tem senha: não abra essa porta
 na rede. Trabalhe com tudo gravado no Git antes: ele muda o projeto de verdade. Comece por uma ordem que só lê, como
-listar o que há no nível. Peça uma coisa por vez: o Claude Code desiste de esperar depois de uns dois minutos. Importar
-tudo e montar a cidade continuam sendo pelos scripts.
+listar o que há no nível. Peça uma coisa por vez: com cinco minutos sem resposta o Claude Code desiste da ordem, e o
+editor pode seguir nela. Importar tudo e montar a cidade continuam sendo pelos scripts.
 
 O Claude pergunta antes de cada uso. Pode liberar as que só mostram o que existe, em `.claude/settings.json`, na pasta
 do projeto. A última é da 5.8; as duas do meio, da 5.9:

@@ -43,6 +43,7 @@
 		{"caminho": "Documentation/TESTING_GUIDE.md", "dono": "ucs-qa"},
 		{"caminho": "Documentation/registry/systems.json", "dono": "ucs-director"},
 		{"caminho": "Documentation/registry/*.csv", "dono": "ucs-architect", "tambem": ["quem-implementa"]},
+		{"caminho": "Documentation/registry/bugs.json", "dono": "ucs-qa", "tambem": ["quem-implementa", "ucs-director"]},
 
 		{"caminho": "data/world/**", "dono": "ucs-level"},
 		{"caminho": "data/world/{transito,onibus}.json", "dono": "ucs-npc", "tambem": ["ucs-level"]},

@@ -31,6 +31,8 @@ Recursos (library/ é o catálogo; os arquivos de cada engine saem em build/recu
                 [--blend=X,Z]     um .blend da cidade em volta do ponto, com tudo no lugar (--raio 90)
   recursos-fmod                   os sons em WAV e a tabela dos eventos que se criam no FMOD Studio
   recursos-testar                 a esteira inteira com arquivos de exemplo, os que servem e os que têm de ser recusados
+O servidor MCP do projeto (servidor.py, ligado no .mcp.json), pelo terminal
+  chamar [ferramenta] [campo=valor...]  a mesma ferramenta e a mesma resposta, sem MCP; sem nome, a lista delas
 Unreal e Unity (o modelo de cada projeto mora em engines/)
   projeto <unreal|unity> <pasta>  cria o projeto e leva o pacote para ele; de novo, atualiza só os scripts e o pacote
   projeto-ensaiar [engine]        os scripts do modelo com o pacote de verdade, sem precisar do editor
@@ -64,6 +66,7 @@ import base  # noqa: E402
 import codigo  # noqa: E402
 import conferencia  # noqa: E402
 import conteudo  # noqa: E402
+import defeitos  # noqa: E402
 import ferramentas  # noqa: E402
 import laboratorio  # noqa: E402
 import mcps  # noqa: E402
@@ -71,6 +74,7 @@ import portao  # noqa: E402
 import projetos  # noqa: E402
 import recursos  # noqa: E402
 import registro  # noqa: E402
+import servicos  # noqa: E402
 
 USO = "python3 tools/studio/ucs.py"
 LIVRES = ("teste", "robo", "foto", "medir")      # o que eles não conhecem vai para a cena do jogo
@@ -78,9 +82,8 @@ LIVRES = ("teste", "robo", "foto", "medir")      # o que eles não conhecem vai 
 
 # --- Planejar ---
 def situacao(_):
-    versao = next((l.split('"')[1] for l in base.ler("project.godot").split("\n") if l.startswith("config/version")), "?")
     quantos, linhas = portao.tamanho_do_projeto()
-    print(base.cor("UCS: Rio Underworld", "1"), versao)
+    print(base.cor("UCS: Rio Underworld", "1"), registro.versao())
     try:
         print("ramo", base.git("rev-parse", "--abbrev-ref", "HEAD").strip(), "·", base.git("log", "-1", "--format=%h %s (%cs)").strip())
         soltos = base.alterados()
@@ -112,6 +115,11 @@ def situacao(_):
     if presas:
         base.titulo("Presas a outra tarefa")
         base.tabela(presas[:10])
+
+    quebrados = defeitos.abertos()
+    if quebrados:
+        base.titulo("Defeitos abertos, do mais grave para o menos")
+        base.tabela([(d["id"], d["gravidade"], d["sistema"], d["o_que"]) for d in quebrados[:10]])
 
     base.titulo("Conferência")
     for nome, achados in conferencia.rodar().items():
@@ -187,16 +195,11 @@ def sistema(o):
     return 0
 
 
-def _simples(texto):
-    import unicodedata
-    return "".join(c for c in unicodedata.normalize("NFD", texto.lower()) if unicodedata.category(c) != "Mn")
-
-
 def buscar(o):
-    palavras = [_simples(p) for p in o.palavras]
+    palavras = [base.simples(p) for p in o.palavras]
 
     def serve(*textos):
-        junto = _simples(" ".join(str(t) for t in textos))
+        junto = base.simples(" ".join(str(t) for t in textos))
         return all(p in junto for p in palavras)
 
     achou = False
@@ -375,8 +378,8 @@ def _mostrar_ferramenta(f):
     onde = ", ".join(f"{ferramentas.ENGINES[e]}: {ferramentas.USOS[u]}" for e, u in f["engines"].items()) or "nenhuma: serve só ao planejamento"
     base.tabela([("Nesta máquina", str(ferramentas.achar(f))), ("Engines", onde), ("Versão", f["versao"]), ("Custo", f["custo"]),
                  ("Licença", f["licenca"]), ("Dá ao UCS", f["ganho"]), ("Como usar", f["uso"]), ("Limite", f["limite"]), ("Provado", f["prova"]),
-                 ("Precisa de", ", ".join(f.get("depende", []) + ([f["parte_de"]] if "parte_de" in f else [])) or "nada"),
-                 ("Serve para", ", ".join(f["serve_para"]))])
+                 ("Precisa de", f.get("precisa") or ", ".join(f.get("depende", []) + ([f["parte_de"]] if "parte_de" in f else [])) or "nada"),
+                 *([("Alcança", f["permissoes"])] if "permissoes" in f else []), ("Serve para", ", ".join(f["serve_para"]))])
     if f["id"] in laboratorio.plugins():
         print(f"  Para repetir a prova: {USO} laboratorio {f['id']}")
     print("  Fontes:")
@@ -516,6 +519,22 @@ def instalar_pipeline(_):
 def testar_esteira(_):
     import subprocess
     return subprocess.run([sys.executable, str(base.RAIZ / "tools/pipeline/teste_esteira.py")], cwd=base.RAIZ).returncode
+
+
+# --- As ferramentas do servidor MCP, pelo terminal ---
+def chamar(o):
+    if o.json:
+        return servicos.atender_servidor(o.ferramenta)
+    if not o.ferramenta:
+        base.titulo("Ferramentas do servidor MCP do projeto")
+        base.tabela([(n, "só lê" if f.so_le else "escreve", ", ".join(f.campos) or "sem campos", f.descricao) for n, f in servicos.TODAS.items()])
+        print(f"\n  {USO} chamar <ferramenta> campo=valor (lista com vírgulas; sim ou não)")
+        return 0
+    if o.ferramenta not in servicos.TODAS:
+        raise base.Aviso(f"não há ferramenta `{o.ferramenta}`. Existem: " + ", ".join(servicos.TODAS))
+    codigo, resposta = servicos.chamar(o.ferramenta, servicos.do_terminal(o.ferramenta, o.dados))
+    print(resposta, file=sys.stderr if codigo == 2 else sys.stdout)
+    return codigo
 
 
 # --- Unreal e Unity ---
@@ -665,6 +684,8 @@ def leitor():
          blend={"default": ""}, raio={"type": float, "default": 90.0})
     novo("recursos-fmod", exportar_fmod)
     novo("recursos-testar", testar_esteira)
+    novo("chamar", chamar, ("ferramenta", {"nargs": "?", "default": ""}), ("dados", muitos),
+         json={**ligado, "help": "para o servidor.py: os dados vêm em JSON, pela entrada"})
     novo("projeto", levar_projeto, ("engine", {}), ("pasta", {}))
     novo("projeto-ensaiar", ensaiar_projeto, ("engine", {"nargs": "?", "default": ""}), documentacao={"default": ""})
     novo("autorizar", autorizar, ("agente", {}), ("arquivo", {}), motivo={"required": True}, horas={"type": float, "default": areas.PRAZO},
@@ -703,4 +724,7 @@ def main(argumentos=None):
 
 
 if __name__ == "__main__":
+    for saida in (sys.stdout, sys.stderr):
+        if not saida.isatty():      # lido por outro programa: no Windows sairia noutra codificação, e um "→" derrubaria o comando
+            saida.reconfigure(encoding="utf-8")
     sys.exit(main())

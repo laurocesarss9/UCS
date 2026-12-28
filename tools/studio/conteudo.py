@@ -415,6 +415,14 @@ def trecho(tipo, argumentos):
     if tipo == "biblioteca":
         import recursos
         return _tabela_md(("Categoria", "Pasta", "Recursos", "Origem", "Estado", "Triângulos (nível completo)"), recursos.linhas_das_categorias())
+    if tipo.startswith("mcp_"):
+        import mcps
+        if tipo == "mcp_ferramentas":
+            return _tabela_md(("Ferramenta", "O que faz", "Campos", "Muda", "Pergunta antes"), mcps.linhas_do_servidor())
+        if tipo == "mcp_conectores":
+            return _tabela_md(("Conector", "Para quê", "Situação", "Como entra"), mcps.linhas_dos_conectores())
+        if tipo == "mcp_fichas":
+            return mcps.fichas()
     if tipo.startswith("ferramentas_"):
         import ferramentas
         if tipo == "ferramentas_matriz":

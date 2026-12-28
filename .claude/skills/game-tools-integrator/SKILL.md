@@ -144,6 +144,8 @@ Ensaio é numa engine de mentira: prova o nosso lado. Que funciona na Unreal ou 
 | projeto da Unreal ou da Unity | `ucs projeto <engine> <pasta>` |
 | os plugins da Godot | `ucs laboratorio` |
 | os sons para o FMOD Studio | `ucs recursos-fmod` |
+| consultar, registrar e testar pela conversa | o servidor MCP `ucs`; num agente, `ucs chamar` ([fluxos](references/mcp.md#o-servidor-do-projeto-ucs)) |
+| conferir uma página que só aparece com JavaScript | `claude --mcp-config .claude/mcp/playwright.json` |
 
 ## Limitações
 

@@ -23,6 +23,8 @@ Quem repete, desatualiza: cada assunto mora em um lugar, e os outros apontam par
 | exportar para outra engine, trazer do Blender, do Substance ou do Mixamo | [Esteira de recursos](ASSET_PIPELINE.md) |
 | levar algo para a Unreal ou a Unity | [As três versões](CROSS_PLATFORM.md) |
 | escolher um programa, um plugin ou um serviço | [Ecossistema de ferramentas](TOOLS_ECOSYSTEM.md) |
+| consultar, registrar e testar conversando com o Claude | [UCS Development MCP](UCS_DEVELOPMENT_MCP.md) |
+| ligar o Claude a um editor, ao navegador ou a outro serviço | [Conectores MCP](MCP_INTEGRATIONS.md), a [arquitetura](MCP_ARCHITECTURE.md) e a [segurança](CONNECTOR_SECURITY.md) deles |
 | provar uma ideia com um plugin, fora do jogo | [Laboratório da Godot](TOOLS_ECOSYSTEM.md#o-laboratório-da-godot) |
 | testar e entregar | [Guia de testes](TESTING_GUIDE.md) |
 | saber o que já foi feito | [docs/PROGRESSO](../docs/PROGRESSO.md) |
@@ -40,7 +42,8 @@ Em [`registry/`](registry/systems.json) está o que as ferramentas leem. É a me
 | `assets.csv` | sons, imagens, fontes e sombreadores | `ucs.py gerar`; origem e licença, à mão |
 | `library.csv` | a biblioteca de recursos em planilha, uma linha por recurso | `ucs.py gerar`, a partir de `library/` |
 | `content_files.csv` | cada arquivo de `data/` e o que vale nas outras engines | à mão, quando nasce um arquivo de dados |
-| `tools.json` | as ferramentas de fora: classe, custo, licença, o que foi provado | à mão, depois de provar ou conferir uma |
+| `tools.json` | as ferramentas de fora e os conectores MCP: classe, custo, licença, o que alcançam, o que foi provado | à mão, depois de provar ou conferir uma |
+| `bugs.json` | os defeitos do jogo: como se repetem, gravidade, causa, o teste que os segura | `ucs.py chamar registrar_defeito`, ou o Claude; nunca apague um |
 
 ```bash
 python3 tools/studio/ucs.py situacao

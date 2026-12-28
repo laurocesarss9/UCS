@@ -39,7 +39,7 @@ ENGINES = {"godot": "Godot", "unreal": "Unreal", "unity": "Unity"}
 USOS = {"sim": "dentro da engine", "arquivo": "pelos arquivos que exporta", "terceiros": "por ligação não oficial"}
 ASSUNTOS = {
     "animacao": "andar, correr, gesto, captura de movimento",
-    "automacao": "o Claude mexendo num editor",
+    "automacao": "o Claude usando outro programa: o projeto, um editor aberto, uma página",
     "camera": "enquadramento e movimento de câmera",
     "celular": "a versão de Android",
     "cidade": "prédios, ruas e mobiliário em quantidade",
@@ -70,6 +70,7 @@ ASSUNTOS = {
     "veiculo": "carros, motos e ônibus",
 }
 CAMPOS = ("nome", "grupo", "classe", "situacao", "versao", "custo", "licenca", "ganho", "uso", "limite", "prova", "serve_para", "fontes")
+CAMPOS_DE_MCP = ("origem", "precisa", "permissoes")      # quem deixa o Claude mexer num programa diz também o que alcança
 
 
 def ambiente():
@@ -124,7 +125,7 @@ def achar(f):
         dona = achar(todas()[f["parte_de"]])
         return Achado(dona.estado, f"vem com {todas()[f['parte_de']]['nome']}")
     if not pista:
-        return Achado("")
+        return Achado("", f"liga-se por {f['config']}" if f.get("config") else "")
     if "porta" in pista:
         return Achado("sim", f"responde em 127.0.0.1:{pista['porta']}") if _responde(pista["porta"]) else Achado("não")
     if "ambiente" in pista:
@@ -184,7 +185,7 @@ def conferir():
         if ident in vistos:
             falha("ID repetido")
         vistos.add(ident)
-        for campo in CAMPOS:
+        for campo in CAMPOS + (CAMPOS_DE_MCP if f.get("grupo") == "mcp" else ()):
             if not f.get(campo):
                 falha(f"falta `{campo}`")
         for campo, lista in (("grupo", GRUPOS), ("classe", CLASSES), ("situacao", SITUACOES)):

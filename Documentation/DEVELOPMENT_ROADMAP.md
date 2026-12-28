@@ -45,6 +45,7 @@ finais.
 | F4.6a | Motos | feito | — | jogo.motos | — | ucs-gameplay |
 | IA-01 | Estúdio com IA: documentação, Skills, agentes e conferências | feito | — | qa.estudio | — | ucs-director |
 | IA-02 | Ecossistema de ferramentas: matriz, biblioteca de recursos, pipeline, avaliação de desempenho e preparo das outras engines | feito | IA-01 | qa.estudio, entrega.recursos | ARQ-05 | ucs-architect, ucs-art, ucs-performance |
+| IA-03 | Conectores MCP: servidor do projeto, conectores a pedido, segurança e registro de defeitos | em andamento | IA-02 | qa.estudio | — | ucs-architect, ucs-qa |
 | F4.6b | Garagem e escolha de veículo | a fazer | — | jogo.garagem, nucleo.carreira | VEI-07, POL-09 | ucs-gameplay |
 | F4.6c | Economia | aguarda decisão | F4.6b | jogo.economia, nucleo.carreira | ECO-01, ECO-02, MAP-08, POL-09 | ucs-gameplay |
 | F4.6d | Atividades secundárias | aguarda decisão | F4.6c | jogo.atividades | ATV-01, HIS-05 | ucs-gameplay |
@@ -90,6 +91,25 @@ finais.
 
 **Pronto quando:** cada ferramenta essencial que roda aqui foi testada com um recurso do UCS, o que não roda está
 marcado assim, a documentação diz como usar cada uma, e a bateria inteira continua passando.
+
+### IA-03 — Conectores MCP
+
+- **Pedido:** ligar o Claude Code às ferramentas do UCS por conectores MCP, com segurança e sem pesar na conversa, e um
+  servidor próprio que consulte, registre, valide e relate usando os documentos e dados que já existem.
+- **Documentos:** [MCP_INTEGRATIONS](MCP_INTEGRATIONS.md), [UCS_DEVELOPMENT_MCP](UCS_DEVELOPMENT_MCP.md),
+  [MCP_ARCHITECTURE](MCP_ARCHITECTURE.md) e [CONNECTOR_SECURITY](CONNECTOR_SECURITY.md).
+- **Não muda:** o jogo, os dados dele e os comandos `ucs`, que continuam fazendo tudo sem MCP.
+
+| Parte | O que entrega | Estado |
+|---|---|---|
+| 1. Auditoria e escolha | o que há na máquina e na documentação oficial; um motivo escrito para cada conector que entra ou fica de fora | feita |
+| 2. Servidor do projeto | 13 ferramentas sobre os comandos que já existiam, testadas com o Claude Code de verdade | feita |
+| 3. Conectores a pedido | navegador (Playwright) e documentação (Context7), cada um num arquivo | Playwright testado; Context7 espera a liberação do endereço na rede |
+| 4. Segurança | permissão por ferramenta, trava por área, versão fixa, nenhuma senha no Git, cópia antes de escrever; tudo cobrado pela conferência | feita |
+| 5. Editores | Unreal, Unity e Blender com ficha, configuração e passo a passo | feita deste lado; falta usar com um editor aberto (UE-01, UN-01) |
+
+**Pronto quando:** cada conector dito *testado* ligou, respondeu e fez uma operação de verdade; o que não deu para
+provar está escrito com o motivo; e a conferência reprova conector sem ficha, sem versão fixa ou com senha no arquivo.
 
 ### F4.6b — Garagem e escolha de veículo
 

@@ -90,6 +90,8 @@ Região inteira: siga os 14 passos de
 
 | Para | Use |
 |---|---|
+| o que já existe num bairro ou perto de um ponto | `ucs chamar buscar_lugar x=128 z=-268 raio=200` |
+| pôr um lugar com nome no mapa, conferido | `ucs chamar conferir_lugar`, depois `registrar_lugar` |
 | planta com objetos ou com faixas | `ucs foto mapa`, `ucs foto mapa ruas` |
 | medir o carregamento por etapa e o peso das malhas | `godot --headless --path . res://tools/build_world.tscn` |
 | altura do chão e quadras especiais num ponto | `tools/inspect_layout.tscn` |

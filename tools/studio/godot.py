@@ -70,11 +70,11 @@ class Vagas:
     def __enter__(self):
         pasta = Path(tempfile.gettempdir()) / ("ucs-vagas" + (f"-{self.dona}" if self.dona else ""))
         pasta.mkdir(exist_ok=True)
-        fila = self._trancar(pasta / "fila", esperar=True)
+        fila = base.trancar(pasta / "fila", esperar=True)
         avisou, desde = False, time.monotonic()
         while len(self.presas) < self.quantas:
             for i in range(self.total):
-                vaga = self._trancar(pasta / f"vaga{i}", esperar=False)
+                vaga = base.trancar(pasta / f"vaga{i}", esperar=False)
                 if vaga:
                     self.presas.append(vaga)
                     break
@@ -90,22 +90,6 @@ class Vagas:
         for vaga in self.presas:
             vaga.close()
         self.presas = []
-
-    @staticmethod
-    def _trancar(caminho, esperar):
-        aberto = open(caminho, "a+")      # noqa: SIM115 (fica aberto enquanto a vaga é nossa)
-        try:
-            if os.name == "nt":
-                import msvcrt
-                aberto.seek(0)
-                msvcrt.locking(aberto.fileno(), msvcrt.LK_LOCK if esperar else msvcrt.LK_NBLCK, 1)
-            else:
-                import fcntl
-                fcntl.flock(aberto, fcntl.LOCK_EX | (0 if esperar else fcntl.LOCK_NB))
-            return aberto
-        except OSError:
-            aberto.close()
-            return None
 
 
 # --- Rodar com vigia ---
