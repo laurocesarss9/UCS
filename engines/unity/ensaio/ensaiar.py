@@ -90,6 +90,16 @@ def referencias():
     return faltam
 
 
+def componentes():
+    """Cada componente mora sozinho, num arquivo com o nome dele? Fora disso o editor funciona, e o jogo montado fecha ao abrir."""
+    pais = {"MonoBehaviour", "ScriptableObject", "StateMachineBehaviour", "UIBehaviour", "OnScreenControl"}
+    faltam = []
+    for cs in sorted((RECURSOS / "Runtime").rglob("*.cs")):
+        achados = [nome for nome, pai in re.findall(r"\bclass (\w+)\s*:\s*([\w.]+)", cs.read_text(encoding="utf-8")) if pai.split(".")[-1] in pais]
+        faltam += [f"{cs.name}: {nome} precisa de um arquivo só dele, {nome}.cs" for nome in achados if len(achados) > 1 or nome != cs.stem]
+    return faltam
+
+
 def dotnet(*pedido, calado=True):
     ambiente = {**os.environ, "DOTNET_CLI_TELEMETRY_OPTOUT": "1", "DOTNET_NOLOGO": "1", "DOTNET_SKIP_FIRST_TIME_EXPERIENCE": "1", "DOTNET_ROLL_FORWARD": "Major"}
     return subprocess.run(["dotnet", *map(str, pedido)], cwd=AQUI / "projetos", env=ambiente, capture_output=calado, text=True)
@@ -118,7 +128,7 @@ def main(pasta):
     (SAIDA / ".gdignore").touch()                   # o projeto do ensaio tem centenas de modelos, que o Godot importaria
     # O carregamento pelo Addressables é opcional, e por isso tem um ensaio só dele, ao lado do outro: ninguém o veria quebrar.
     with ThreadPoolExecutor() as lado:
-        faltam = referencias() + [q for queixas in lado.map(compilar, ("", ADDRESSABLES)) for q in queixas]
+        faltam = referencias() + componentes() + [q for queixas in lado.map(compilar, ("", ADDRESSABLES)) for q in queixas]
         for f in dict.fromkeys(faltam):
             print("  FALHOU  " + f)
         if faltam:

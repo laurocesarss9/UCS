@@ -54,7 +54,8 @@ pergunte se ela tem o programa, em vez de concluir que não.
 
 ### 2. Ler a documentação
 
-- Comece pelas fontes da ficha. Confira que a página é da versão que o registro diz.
+- Comece pelas fontes da ficha. Confira que a página é da versão que o registro diz, e procure se já saiu uma mais nova:
+  a busca costuma trazer primeiro a página antiga.
 - Versão, preço, licença, nome de menu, de opção e de função: só da página do fabricante. Fórum e blog servem de pista,
   e a resposta diz que é pista.
 - A página não abriu? Procure pela busca e escreva **a confirmar**. Não complete de memória: nome de opção inventado é o

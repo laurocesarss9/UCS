@@ -44,15 +44,15 @@ finais.
 | F4.5 | Capítulo 1, parte 2: "Dois Pesos" | feito | — | historia.missoes | — | ucs-missions |
 | F4.6a | Motos | feito | — | jogo.motos | — | ucs-gameplay |
 | IA-01 | Estúdio com IA: documentação, Skills, agentes e conferências | feito | — | qa.estudio | — | ucs-director |
-| IA-02 | Ecossistema de ferramentas: matriz, biblioteca de recursos, pipeline, avaliação de desempenho e preparo das outras engines | em andamento | IA-01 | qa.estudio, entrega.recursos, entrega.conteudo | ARQ-05 | ucs-architect, ucs-art, ucs-performance |
+| IA-02 | Ecossistema de ferramentas: matriz, biblioteca de recursos, pipeline, avaliação de desempenho e preparo das outras engines | feito | IA-01 | qa.estudio, entrega.recursos | ARQ-05 | ucs-architect, ucs-art, ucs-performance |
 | F4.6b | Garagem e escolha de veículo | a fazer | — | jogo.garagem, nucleo.carreira | VEI-07, POL-09 | ucs-gameplay |
 | F4.6c | Economia | aguarda decisão | F4.6b | jogo.economia, nucleo.carreira | ECO-01, ECO-02, MAP-08, POL-09 | ucs-gameplay |
 | F4.6d | Atividades secundárias | aguarda decisão | F4.6c | jogo.atividades | ATV-01, HIS-05 | ucs-gameplay |
 | F4.7 | Fechar a 0.4.0 | a fazer | F4.6b, F4.6c, F4.6d | qa.bateria, entrega.windows, entrega.android | — | ucs-qa |
 | CP-02 | Modelos e mapa em arquivo de intercâmbio | feito | — | entrega.recursos | — | ucs-art |
 | CP-01 | Exportador do pacote de conteúdo | aguarda decisão | F4.7, CP-02 | entrega.conteudo | ARQ-05, PLA-12, PLA-13 | ucs-architect |
-| UE-01 | Unreal: projeto, leitura do pacote e um quarteirão andável | aguarda decisão | CP-01 | entrega.unreal | PLA-12 | ucs-architect |
-| UN-01 | Unity: projeto, leitura do pacote e um quarteirão andável no celular | aguarda decisão | CP-01 | entrega.unity | PLA-13 | ucs-architect |
+| UE-01 | Unreal: projeto, leitura do pacote e um quarteirão andável | aguarda decisão | CP-01 | entrega.unreal, entrega.recursos | PLA-12 | ucs-architect |
+| UN-01 | Unity: projeto, leitura do pacote e um quarteirão andável no celular | aguarda decisão | CP-01 | entrega.unity, entrega.recursos | PLA-13 | ucs-architect |
 | F5.1 | Zona Oeste no mapa | aguarda decisão | F4.7 | mundo.regioes | MAP-06, MAP-08 | ucs-level |
 | F5.2 | Capítulo 2: A Firma | aguarda decisão | F5.1 | historia.campanha | HIS-01, HIS-15 | ucs-missions |
 | F5.3 | Segunda comunidade, na beira da baía | aguarda decisão | F5.2 | mundo.regioes | MAP-09 | ucs-level |

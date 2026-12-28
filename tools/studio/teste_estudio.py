@@ -192,6 +192,12 @@ class Ferramentas(unittest.TestCase):
         with self.assertRaises(base.Aviso):
             ferramentas.para("assunto_que_nao_existe")
 
+    def test_a_recusada_nao_se_recomenda(self):
+        self.assertEqual(ferramentas.para("jogabilidade")[-1]["id"], "gas")
+        por_assunto = {a: quais for a, _, quais in ferramentas.linhas_dos_assuntos()}
+        self.assertNotIn("Gameplay Ability System", por_assunto["`jogabilidade`"])
+        self.assertIn("Plugin da Unity", por_assunto["`automacao`"])
+
     def test_procurar(self):
         python = {"nome": "Python", "detectar": {"comandos": [sys.executable], "versao": "--version"}}
         self.assertEqual(ferramentas.achar(python).estado, "sim")
@@ -240,17 +246,19 @@ class Mcps(unittest.TestCase):
 
     def test_le_as_configuracoes_da_pasta(self):
         with tempfile.TemporaryDirectory() as pasta, mock.patch.dict("os.environ", {"CLAUDE_CONFIG_DIR": pasta + "/casa"}):
-            for nome, dados in ((".claude/settings.json", {"permissions": {"allow": ["Bash(ls)", "mcp__a__ler", "mcp__*"], "defaultMode": "auto"}}),
+            for nome, dados in ((".claude/settings.json", {"permissions": {"allow": ["Bash(ls)", "mcp__a__ler", "mcp__*", "mcp__a__call_tool"], "defaultMode": "auto"}}),
                                 (".claude/settings.local.json", {"permissions": {"deny": ["mcp__a__apagar"]}, "enableAllProjectMcpServers": True}),
                                 ("casa/settings.json", {"permissions": {"defaultMode": "bypassPermissions"}}),
                                 (".mcp.json", {"mcpServers": {"a": {"command": "node", "args": ["x.js"]}, "b": {"type": "http", "url": "http://x"}}})):
                 arquivo = Path(pasta) / nome
                 arquivo.parent.mkdir(exist_ok=True)
                 arquivo.write_text(json.dumps(dados), encoding="utf-8")
-            self.assertEqual([r[:2] for r in mcps.regras(pasta)], [("deny", "mcp__a__apagar"), ("allow", "mcp__a__ler"), ("allow", "mcp__*")])
+            self.assertEqual([r[:2] for r in mcps.regras(pasta)], [("deny", "mcp__a__apagar"), ("allow", "mcp__a__ler"), ("allow", "mcp__*"),
+                                                                   ("allow", "mcp__a__call_tool")])
             self.assertEqual(mcps.declarados(pasta), {"a": "node x.js", "b": "http://x"})
             avisos = " | ".join(mcps.avisos(pasta))
-            for trecho in ("entra sem perguntar (só desta máquina)", "`bypassPermissions` (da pessoa)", "a regra `mcp__*` (do projeto) não vale"):
+            for trecho in ("entra sem perguntar (só desta máquina)", "`bypassPermissions` (da pessoa)", "a regra `mcp__*` (do projeto) não vale",
+                           "`mcp__a__call_tool` (do projeto) libera quase tudo"):
                 self.assertIn(trecho, avisos)
             self.assertNotIn("`auto`", avisos)      # no arquivo do projeto este modo não vale
             (Path(pasta) / ".mcp.json").write_text("{", encoding="utf-8")

@@ -176,6 +176,8 @@ Capturas feitas com renderização por software (sem placa de vídeo), no perfil
 - Salvamento automático por objetivo e manual na pausa, com cópia de segurança; partidas salvas nas versões
   anteriores continuam nesta. A campanha e o plantão livre têm carreiras separadas.
 - Perfis de qualidade (Baixo/celular, Médio, Alto, Ultra) com escala de renderização e limite de quadros.
+- Teste de desempenho em Configurações → Vídeo, a partir do menu principal: o jogo passeia por sete lugares e mostra
+  quadros por segundo, processador, placa, memória e tamanho da cena, com o relatório para copiar.
 
 ## Como executar
 
@@ -375,6 +377,27 @@ Capturas de conferência, cada uma com o uso explicado no começo do arquivo `.g
 Duas variáveis de ambiente valem para quase todas: `PERFIL=alto` escolhe a qualidade e `SO=10,11` tira só as
 fotos cujo nome começa assim (esta também vale para o robô com `--capturas`).
 
+### Levar o conteúdo para a Unreal, a Unity e os programas de arte
+
+Esta versão é a base das outras duas: Unreal, para PC, e Unity, para celular. Modelos, movimentos, texturas, sons,
+relevo e a cidade montada saem daqui por comando, no eixo e na unidade de cada engine, e são conferidos na saída. Os
+comandos vão depois de `python3 tools/studio/ucs.py`:
+
+| Comando | O que faz |
+|---|---|
+| `ferramentas` | o que há nesta máquina, com custo e licença; `ferramentas --para <assunto>` recomenda uma |
+| `instalar-pipeline` | baixa o módulo do Blender e o validador de glTF, uma vez por máquina (cerca de 1 GB, fora do Git) |
+| `recursos <palavra>` | a ficha de um recurso: origem, licença, medidas, dependências |
+| `recursos-exportar`, `recursos-mapa` | geram, em `build/recursos/<engine>/`, os recursos e a cidade montada |
+| `projeto <engine> <pasta>` | cria o projeto da Unreal ou da Unity a partir do [modelo](engines/README.md) e leva o pacote até lá |
+| `recursos-blend <id>` | grava uma peça do jogo num arquivo do Blender, com as texturas, para refazê-la à mão |
+| `laboratorio <plugin>` | prova um plugin da Godot num projeto separado, sem tocar no jogo |
+| `avaliar`, `desempenho <arquivos>` | fazem o teste de desempenho e comparam relatórios com as metas de cada classe de aparelho |
+
+O passo a passo está na [esteira de recursos](Documentation/ASSET_PIPELINE.md); a escolha, o preço e a licença de cada
+ferramenta, no [ecossistema de ferramentas](Documentation/TOOLS_ECOSYSTEM.md). Os projetos da Unreal e da Unity foram
+ensaiados em engines simuladas e ainda não foram abertos nas de verdade.
+
 ## Estrutura
 
 ```
@@ -383,6 +406,7 @@ CLAUDE.md              regras e modo de trabalho para o desenvolvimento assistid
 project.godot          configuração do projeto (autoloads, renderização, física, entrada)
 export_presets.cfg     exportação para Windows, Linux e Android
 library/               a ficha de cada recurso do jogo: origem, licença, medidas e engines em que pode entrar
+engines/               os projetos de partida da Unreal e da Unity e o laboratório dos plugins da Godot
 assets/                fontes (Barlow, OFL) e áudio gerado
 data/                  conteúdo em JSON: mapa, missões, diálogos, cinemáticas, polícia, personagens, itens
 Documentation/         o jogo em documentos: GDD, mecânicas, mundo, história, mapa, roteiro, testes, ferramentas e outros

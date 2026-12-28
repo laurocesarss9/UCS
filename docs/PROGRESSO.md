@@ -14,7 +14,7 @@ estabelecimentos.* O trabalho está no ramo `fase-4`, e o jogo se identifica com
 | F4.5 Capítulo 1, parte 2: o desmanche do Galego | **pronta** |
 | F4.6a Motos: Ventura pilota, a rua ganha motociclistas, quem cai é socorrido | **pronta** |
 | Estúdio com IA: documentação central, registro, Skills, agentes e o UCS Director | **pronto** |
-| Ecossistema de ferramentas: matriz, biblioteca de recursos, esteira para as três engines, teste de desempenho e laboratório de plugins | em andamento ([plano](../Documentation/DEVELOPMENT_ROADMAP.md#ia-02--ecossistema-de-ferramentas)) |
+| Ecossistema de ferramentas: matriz, biblioteca de recursos, esteira para as três engines, teste de desempenho, laboratório de plugins e projetos de partida da Unreal e da Unity | **pronto** |
 | F4.6b Garagem e escolha de veículos | a seguir ([plano](../Documentation/DEVELOPMENT_ROADMAP.md#f46b--garagem-e-escolha-de-veículo)) |
 | F4.6c Economia e estabelecimentos | espera uma decisão |
 | F4.6d Atividades secundárias | espera uma decisão |
@@ -180,8 +180,8 @@ da Godot, e nada disto vai no pacote do jogo.
   numa engine simulada; falta abrir na Unity e num aparelho.
 - **Skill `game-tools-integrator`**: escolhe, liga, testa e registra uma ferramenta, com uma tabela que vai da mensagem de
   erro ao conserto. `ucs ferramentas --mcp` diz se cada servidor MCP responde, o que falta para usar e o que ele pode
-  fazer sem perguntar. Existem três oficiais no nosso caminho (Unreal, Unity e Blender), e nenhum foi usado ainda com o
-  programa de verdade.
+  fazer sem perguntar. Só Unreal, Unity e Blender têm ligação oficial com o Claude Code, e nenhuma foi usada ainda com o
+  programa de verdade. Os plugins da Epic e da Unity foram instalados numa pasta vazia, pelo catálogo oficial.
 - **Achados no caminho**, corrigidos no jogo: um poste do guarda-corpo do mirante nascia numa posição inválida e não
   aparecia; o painel F3 mostrava 0 MB de memória em toda versão exportada; no celular, o jogo pedia um tipo de ampliação
   de imagem que aquele renderizador não tem.
@@ -230,9 +230,9 @@ Pista de testes (`tools/vehicle_bench.tscn`), pé no fundo e freada em linha ret
 
 | Teste | Resultado |
 |---|---|
-| Compilação dos 356 scripts | 0 erros |
-| Validação de dados (`validate_data`) | 18.604 verificações, 0 falhas |
-| Viatura: física, entrar e descer, batidas, atropelamento, socorro e rota (`vehicle_test`) | 58.933 verificações, 0 falhas |
+| Compilação dos 377 scripts | 0 erros |
+| Validação de dados (`validate_data`) | 18.680 verificações, 0 falhas |
+| Viatura: física, entrar e descer, batidas, atropelamento, socorro e rota (`vehicle_test`) | 58.946 verificações, 0 falhas |
 | Moto: deitar, descanso, montar, pilotar, cair e levantar (`moto_test`) | 509 verificações, 0 falhas |
 | Motociclista que cai: causa, socorro e quem está em volta (`fall_test`) | 704 verificações, 0 falhas |
 | Trânsito: fluxo de um dia, sinais, travessias, reações e motos no corredor (`traffic_test`) | 8.019 verificações, 0 falhas |
@@ -240,19 +240,20 @@ Pista de testes (`tools/vehicle_bench.tscn`), pé no fundo e freada em linha ret
 | Viatura de apoio e ambulância pela malha das ruas (`support_test`) | 114 verificações, 0 falhas |
 | Mandar encostar, de carro e de moto: ordem, conversa e desfechos (`stop_test`) | 3.015 verificações, 0 falhas |
 | Perseguição de carro e de moto (`chase_test`) | 6.396 verificações, 0 falhas |
-| Parceiro de patrulha (`partner_test`) | 162 verificações, 0 falhas |
+| Parceiro de patrulha (`partner_test`) | 163 verificações, 0 falhas |
 | Do banco de trás ao balcão da delegacia (`custody_test`) | 496 verificações, 0 falhas |
-| Chamados de viatura: carro furtado e batida (`road_calls_test`) | 1.075 verificações, 0 falhas |
+| Chamados de viatura: carro furtado e batida (`road_calls_test`) | 1.076 verificações, 0 falhas |
 | Tudo o que se anda a pé, percorrido (`paths_test`), e quem se cruza na calçada (`manners_test`) | 222.686 verificações, 0 falhas |
 | Quem trabalha no porto: turnos, carga, chuva, ficha (`workers_test`) | 520 verificações, 0 falhas |
 | Pronto-socorro, curativo e quem cai na água (`places_test`) | 69 verificações, 0 falhas |
 | O som de cada lugar (`sounds_test`) | 30 verificações, 0 falhas |
 | Partidas da 0.1.0, da 0.2.0 e da 0.3.0, arquivo cortado (`save_test`) | 1.289 verificações, 0 falhas |
-| Telas, HUD e toque em seis tamanhos (`ui_test`) | 11.447 verificações, 0 falhas |
+| Telas, HUD e toque em seis tamanhos (`ui_test`) | 12.422 verificações, 0 falhas |
+| Teste de desempenho: passeio, contas, metas e relatório (`benchmark_test`) | 69 verificações, 0 falhas |
 | Trabalho policial (`police_test`) | 83 verificações, 0 falhas |
-| Chamados, por todos os caminhos (`calls_test`) | 1.318 verificações, 0 falhas |
+| Chamados, por todos os caminhos (`calls_test`) | 1.317 verificações, 0 falhas |
 | Perseguição a pé (`pursuit_test`) | 200 verificações, 0 falhas |
-| Confronto (`combat_test`) | 387 verificações, 0 falhas |
+| Confronto (`combat_test`) | 388 verificações, 0 falhas |
 | Capítulo 1 (`chapter_test`) | 269 verificações, 0 falhas |
 | A campanha na rua: viagem, vigia, prensa e perseguição (`story_test`) | 161 verificações, 0 falhas |
 | Evidências (`evidence_test`) | 631 verificações, 0 falhas |
@@ -260,18 +261,22 @@ Pista de testes (`tools/vehicle_bench.tscn`), pé no fundo e freada em linha ret
 | Gerador de personagens (`characters_test`) | 2.193 verificações, 0 falhas |
 | Comércio, rotina, multidão e mapa por células (`shops_test`, `routine_test`, `crowd_test`, `streaming_test`) | 688 verificações, 0 falhas |
 | Fechar com trabalho em segundo plano (`exit_test`) | o programa encerra |
-| Ferramentas do estúdio (`tools/studio/teste_estudio.py`) | 22 testes, 0 falhas |
+| Ferramentas do estúdio (`tools/studio/teste_estudio.py`) | 66 testes, 0 falhas |
+| Esteira de recursos, com arquivos de verdade (`tools/pipeline/teste_esteira.py`) | 17 testes, 0 falhas |
+| Plugins da Godot, cada um no seu projeto (`ucs laboratorio testar`) | 6 de 6 passam |
+| Projeto da Unreal num editor simulado (`ucs projeto-ensaiar unreal`) | 2.951 verificações, 0 falhas |
+| Projeto da Unity numa engine simulada (`ucs projeto-ensaiar unity`) | 83.735 verificações, 0 falhas |
 | Estúdio numa cópia nova do projeto: importar, compilar, portão de qualidade, fotos, medição, robô e a bateria, pelo `ucs` | sucesso em todos |
 | Diretor e especialistas em sessões de verdade do Claude Code: planejar, distribuir, executar, conferir, e a trava de áreas | sucesso, depois dos consertos abaixo |
 | Bot: Prólogo nos três desfechos, partida da 0.1.0 continuada, as duas partes do Capítulo 1 nos três planos de cada uma e plantão com a viatura e a moto | sucesso em 12 de 12, 0 erros de engine |
 | Prévia 5 exportada para Linux: Prólogo, as duas partes do Capítulo 1 e plantão com a viatura e a moto, jogados pelo bot | sucesso nos quatro; o plantão, também com a tela desenhada |
 | Prévia 5 exportada para Windows: Prólogo, a parte 2 do Capítulo 1 e plantão com a viatura e a moto, jogados pelo bot no Wine 9.0, sem janela | sucesso nos três; a cópia de teste recebeu o mesmo ajuste da 0.1.0 que contorna uma falha do Wine, o arquivo entregue é o original |
 
-Tudo roda com `tests/run_all.sh`: 85 etapas em cerca de 30 minutos, sem janela. O robô também dirige: no `vehicle_test`,
-leva a viatura da base ao Centro Velho e de lá à orla com as ruas vazias. No plantão, faz uma ocorrência inteira:
-atravessa o trânsito da tarde de sirene ligada, acha um carro com queixa de furto, manda encostar, conversa, detém, leva
-no banco de trás e entrega na delegacia, só com os comandos de quem joga; depois monta na moto do pátio da base, põe o
-capacete, vai até a orla parando nos sinais e desce. As cenas foram conferidas em imagens feitas com
+O jogo e a esteira rodam com `tests/run_all.sh`: 87 etapas em cerca de 30 minutos, sem janela. O robô também dirige: no
+`vehicle_test`, leva a viatura da base ao Centro Velho e de lá à orla com as ruas vazias. No plantão, faz uma ocorrência
+inteira: atravessa o trânsito da tarde de sirene ligada, acha um carro com queixa de furto, manda encostar, conversa,
+detém, leva no banco de trás e entrega na delegacia, só com os comandos de quem joga; depois monta na moto do pátio da
+base, põe o capacete, vai até a orla parando nos sinais e desce. As cenas foram conferidas em imagens feitas com
 `tools/drive_shots`, `tools/traffic_shots`, `tools/call_shots` e `tools/custody_shots`.
 
 ### Problemas encontrados e corrigidos

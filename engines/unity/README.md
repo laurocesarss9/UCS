@@ -33,8 +33,8 @@ O último cria o projeto e copia o pacote para `D:/UCS_Celular/Recursos`. Rodar 
 `com.ucs.recursos`, e não toca em mais nada: cenas, ajustes e o que está em `Assets` são seus.
 
 1. No Unity Hub: **Add > Add project from disk**, a pasta inteira. A primeira abertura demora: ele baixa os pacotes.
-2. No menu do editor: **UCS > 1. Preparar o projeto**. Cria os quatro níveis de qualidade com um ajuste da URP cada, o que
-   o Android pede, as ações de teclado, controle e toque e a tela de toque.
+2. No menu do editor: **UCS > 1. Preparar o projeto**. Cria os quatro níveis de qualidade com um ajuste da URP cada, o
+   que o Android pede, as ações de teclado, controle e toque e a tela de toque.
 3. Feche e abra a Unity, quando o aviso pedir: é assim que o Input System passa a valer.
 
 Os relatórios dos quatro passos do menu ficam em `Logs/UCS`.
@@ -70,8 +70,8 @@ Unity -batchmode -quit -projectPath . -executeMethod UCS.Ferramentas.Menu.Import
 - O relatório diz o que entrou e, com o ID, medida que não bate, nível de detalhe, colisão, osso ou material que falta.
   Recurso com erro não é dado como pronto: na próxima vez, ele é tentado de novo.
 - Rodar de novo só refaz o que mudou no pacote.
-- Cada material do pacote é refeito em `Assets/UCS/materiais`. Para mudar o visual de tudo, mude o sombreador. Para mudar
-  uma coisa só, ponha um material seu na aba *Materials* do modelo: dura até a base mudar aquele modelo.
+- Cada material do pacote é refeito em `Assets/UCS/materiais`. Para mudar o visual de tudo, mude o sombreador. Para
+  mudar uma coisa só, ponha um material seu na aba *Materials* do modelo: dura até a base mudar aquele modelo.
 
 ## 4. A cidade
 
@@ -92,6 +92,9 @@ Unity -batchmode -quit -projectPath . -executeMethod UCS.Ferramentas.Menu.Import
 2. **Project Settings > Player**: escreva a empresa e o nome do pacote (`com.suaempresa.ucs`). O nome do pacote é
    permanente na loja: escolha uma vez.
 3. Aparelho com depuração USB ligada, cabo no computador, **Build And Run**.
+
+Nada daqui precisa da Unity Cloud. Se ligar o projeto a ela, a 6.7 passa a mandar diagnósticos do jogo para a Unity, e
+isso se declara na ficha da loja.
 
 Para medir, com o jogo instalado:
 
@@ -171,31 +174,40 @@ sozinha em aparelho com tela de toque; no computador, marque `always` no objeto 
    para ele as cenas de `Cenas/Celulas`. As cenas, e não a pasta: pasta vira um pacote só. Não mude os endereços.
 4. Meça de novo. Quadrado que não vem é pedido outra vez a cada 10 s, e o Console diz qual.
 
-Este caminho é o menos provado daqui: as chamadas do Addressables foram conferidas com a documentação, e não com o código
-da versão 4.
+Este caminho é o menos provado daqui: as chamadas do Addressables foram conferidas com a documentação, e não com o
+código da versão 4.
 
-**GPU Resident Drawer.** Junta sozinho as peças repetidas, e a cidade é feita delas; em troca, gasta memória. O sombreador
-já aceita. Para experimentar em aparelho forte: *Instanced Drawing* no ajuste `URP_alto`, e *BatchRendererGroup Variants*
-em *Keep All*, em **Project Settings > Graphics**. Meça antes e depois.
+**GPU Resident Drawer.** Junta sozinho as peças repetidas, e a cidade é feita delas; em troca, gasta memória. O
+sombreador já aceita. Para experimentar em aparelho forte: *Instanced Drawing* no ajuste `URP_alto`, e
+*BatchRendererGroup Variants* em *Keep All*, em **Project Settings > Graphics**. Meça antes e depois.
 
 ## 8. Claude trabalhando no projeto
 
-A Unity tem um plugin oficial para o Claude Code, em beta: ensina o Claude a usar cada parte da engine e a chamar a
-Unity pela linha de comando. Abra o Claude Code **na pasta deste projeto** e digite:
+A Unity tem um plugin oficial para o Claude Code, em beta, com os guias dela sobre cada parte da engine. Num terminal,
+**na pasta deste projeto**:
 
-```
-/plugin marketplace add Unity-Technologies/unity-agent-plugin
-```
-
-```
-/plugin install unity@unity-agent-plugin
+```bash
+claude plugin install unity@claude-plugins-official --scope project
 ```
 
-Não instale na base do jogo: lá ele não ajuda, e pesa em toda conversa. O servidor MCP do próprio editor faz parte do
-*AI Assistant* da Unity, que pede assinatura.
+Não instale na base do jogo: lá ele não ajuda, e pesa em toda conversa.
 
-Sem o plugin, o Claude já consegue importar, montar e ler os relatórios pela linha da seção 3, com o editor fechado.
-Trabalhe com tudo gravado no Git antes.
+**Com o editor aberto**, quem deixa o Claude mexer nele é o comando `unity`, também da Unity, grátis e em beta.
+Instale-o pela [página dele](https://docs.unity.com/en-us/unity-cli/use-unity-cli) e, na pasta deste projeto:
+
+```bash
+unity pipeline install
+```
+
+```bash
+unity status --until-ready
+```
+
+O primeiro põe no projeto o pacote que faz a ligação; o segundo espera o editor responder. Daí em diante é só pedir ao
+Claude. O MCP antigo da Unity, o do *AI Assistant*, foi aposentado: não instale.
+
+**Com o editor fechado**, sem nada disso, o Claude já importa, monta e lê os relatórios pela linha da seção 3. Nos dois
+casos, trabalhe com tudo gravado no Git antes.
 
 ## 9. Se der errado
 
@@ -207,6 +219,7 @@ Trabalhe com tudo gravado no Git antes.
 | placas e botões sem letra | **Window > TextMeshPro > Import TMP Essential Resources**, e monte de novo |
 | nada responde ao teclado | **Player > Active Input Handling** em *Input System Package*, e reabra a Unity |
 | a cidade para no meio, com um nome de cena no Console | a cena não está no Build Profile: monte de novo |
+| o jogo fecha ao abrir e diz que uma cena está corrompida, mas no editor funciona | dois componentes no mesmo `.cs`. Cada `MonoBehaviour` mora sozinho, num arquivo com o nome dele |
 | o jogo fecha sozinho no aparelho | `adb logcat -s Unity`; quase sempre é memória: compare com a meta do aparelho |
 
 ## 10. Os arquivos

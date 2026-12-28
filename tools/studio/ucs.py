@@ -16,8 +16,8 @@ Conferir
   portao [--desde R]              os sete critérios de qualidade sobre o que mudou (--rapido, --completo)
 Ferramentas de fora
   ferramentas [id]                o que há nesta máquina, para que serve, quanto custa e o que já foi provado
-  ferramentas --mcp [--pasta P]   servidores MCP ligados numa pasta, estado de cada um e o que pode sem perguntar
               [--para <assunto>]  qual usar para um trabalho (--engine godot|unreal|unity)
+  ferramentas --mcp [--pasta P]   servidores MCP ligados numa pasta, estado de cada um e o que pode sem perguntar
   instalar-pipeline               o Blender como módulo do Python e o validador de glTF, em build/pipeline/ (cerca de 1 GB)
   laboratorio [id...|todos]       os plugins da Godot, cada um num projeto separado do jogo, com um teste de uso
               [--foto|--no-jogo]  com desenho e fotos | também dentro de uma cópia do jogo: os scripts ainda compilam?
@@ -349,7 +349,8 @@ def mostrar_ferramentas(o):
     if o.para:
         servem = ferramentas.para(o.para, o.engine)
         base.titulo(f"Para `{o.para}`: {ferramentas.ASSUNTOS[o.para]}")
-        base.tabela([(f["id"], f["classe"], f["situacao"], str(ferramentas.achar(f)), f["ganho"]) for f in servem] or [("nenhuma no registro", "")])
+        base.tabela([(f["id"], "ficou de fora" if ferramentas.recusada(f) else f["classe"], f["situacao"], str(ferramentas.achar(f)), f["ganho"])
+                     for f in servem] or [("nenhuma no registro", "")])
         print(f"\n  Antes de escolher: {USO} ferramentas <id>")
         return 0
     if o.mcp:

@@ -11,6 +11,10 @@ que falta, e por isso começa pela peça de calibração.
 
 Precisa de Windows 10 ou 11, placa de vídeo dedicada, Unreal Engine 5.8 (Epic Games Launcher) e Git LFS.
 
+**5.8 ou 5.9?** A 5.9 saiu em 10/12/2026 e ainda não teve correção: fique na 5.8. Se na sua vez a 5.9.1 já existir,
+comece direto nela: clique com o botão direito em `UCS.uproject`, *Switch Unreal Engine version*. Os scripts foram
+escritos para o Python das duas. Depois de começar o jogo, não troque.
+
 Na pasta da base do jogo:
 
 ```bash
@@ -157,14 +161,21 @@ Vehicles.
 
 ## 8. Claude dentro do editor
 
-A 5.8 traz um servidor MCP da própria Epic, experimental:
+A Unreal traz um servidor MCP da própria Epic, experimental, e a Epic publica um plugin que ensina o Claude a usá-lo.
 
-1. **Edit > Plugins**: ligue *Unreal MCP* e *All Toolsets* e reinicie.
-2. Com o projeto aberto, no console do editor: `ModelContextProtocol.StartServer`.
-3. Abra o Claude Code na pasta do projeto. O `.mcp.json` daqui já aponta para `http://127.0.0.1:8000/mcp`; na primeira
-   vez ele pergunta se pode usar. Em outra porta, o botão *Generate Client Config*, nas preferências do editor (*Model
-   Context Protocol*), refaz o arquivo.
-4. Confira, na base do jogo, se está ligado e com que permissão:
+1. Num terminal, na pasta do projeto, o plugin (vale só para este projeto):
+
+   ```bash
+   claude plugin install unreal-engine-skills-for-claude-code@claude-plugins-official --scope project
+   ```
+
+2. No editor, **Edit > Plugins**: *Unreal MCP* e *All Toolsets* ligados. Reinicie se mudou algum. Na 5.9 eles já devem
+   vir ligados.
+3. Com o projeto aberto, no console do editor: `ModelContextProtocol.StartServer`.
+4. Abra o Claude Code na pasta do projeto. O `.mcp.json` daqui já aponta para `http://127.0.0.1:8000/mcp`; na primeira
+   vez ele pergunta se pode usar. Mudou a porta? `ModelContextProtocol.GenerateClientConfig ClaudeCode`, no console,
+   refaz o arquivo; o mesmo botão está em *Editor Preferences > Agentic Workflows > Model Context Protocol*.
+5. Confira, na base do jogo, se está ligado e com que permissão:
 
    ```bash
    python3 tools/studio/ucs.py ferramentas --mcp --pasta D:/UCS_PC
@@ -172,12 +183,16 @@ A 5.8 traz um servidor MCP da própria Epic, experimental:
 
 Só funciona com o editor aberto **no mesmo computador** do Claude Code, e o servidor não tem senha: não abra essa porta
 na rede. Trabalhe com tudo gravado no Git antes: ele muda o projeto de verdade. Comece por uma ordem que só lê, como
-listar o que há no nível. O Claude pergunta antes de cada uso; para liberar uma ferramenta que só lê, ponha o nome dela
-em `.claude/settings.json`, na pasta do projeto:
+listar o que há no nível.
+
+O Claude pergunta antes de cada uso. Pode liberar as duas que só mostram o que existe, em `.claude/settings.json`, na
+pasta do projeto:
 
 ```json
-{"permissions": {"allow": ["mcp__unreal-mcp__<ferramenta>"]}}
+{"permissions": {"allow": ["mcp__unreal-mcp__list_toolsets", "mcp__unreal-mcp__describe_toolset"]}}
 ```
+
+**Não libere `call_tool`.** Todo o resto passa por ela, inclusive apagar e rodar código Python dentro do editor.
 
 ## 9. Se der errado
 

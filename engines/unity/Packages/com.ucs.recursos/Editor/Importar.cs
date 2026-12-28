@@ -399,8 +399,8 @@ namespace UCS.Ferramentas
 
         // --- sons ---
 
-        /// <summary>Curto fica pronto na memória; ambiente e música tocam do disco, aos poucos. Tudo em Vorbis, com um canal só no que
-        /// tem lugar no mundo.</summary>
+        /// <summary>Curto fica pronto na memória; ambiente e música tocam do disco, aos poucos. Os da interface em ADPCM, que toca na
+        /// hora; o resto em Vorbis, com um canal só no que tem lugar no mundo.</summary>
         void Sons(IEnumerable<Som> lista)
         {
             var novos = Trazer(lista, s => s.arquivo, s => $"{s.uso}{s.ciclo}", (s, i) =>

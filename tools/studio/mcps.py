@@ -29,6 +29,7 @@ ESTADOS = (
     ("Not configured", "falta configurar", "claude mcp get {nome}"),
 )
 DECLARADO = ".mcp.json"
+PORTEIRA = "call_tool"                # no servidor da Unreal, tudo o que não é olhar a lista passa por esta ferramenta
 ACOES = ("deny", "ask", "allow")      # a ordem em que o Claude Code decide: a primeira regra que casa vale
 MODOS = {
     "bypassPermissions": "não pergunta nada",
@@ -142,6 +143,8 @@ def avisos(pasta):
         for chave, texto in (("enabledMcpjsonServers", "aprovados de antemão, se a pasta for de confiança"), ("disabledMcpjsonServers", "recusados de antemão")):
             if c.get(chave):
                 ditos.append(f"{texto} ({de}): " + ", ".join(c[chave]))
+    ditos += [f"a regra `{regra}` ({de}) libera quase tudo: pela `{PORTEIRA}` se lê, se apaga e se roda código no editor"
+              for acao, regra, de in regras(pasta) if acao == "allow" and regra.endswith("__" + PORTEIRA)]
     ditos += [f"a regra `{regra}` ({de}) não vale para permitir: escreva o servidor inteiro, `mcp__<servidor>__*`, sem parênteses"
               for acao, regra, de in regras(pasta) if ignorada(acao, regra)]
     return ditos

@@ -89,14 +89,19 @@ def ferramenta(ident):
     return todas()[ident]
 
 
+def recusada(f):
+    """Estudada e deixada de fora. A ficha continua, com o motivo em `uso`, para ninguém estudar de novo."""
+    return f["uso"].startswith("Não se usa")
+
+
 def para(assunto, engine=""):
-    """As que servem para um assunto: primeiro as essenciais, e entre iguais as já testadas."""
+    """As que servem para um assunto: primeiro as essenciais, e entre iguais as já testadas. No fim, as recusadas."""
     if assunto not in ASSUNTOS:
         raise base.Aviso(f"não há assunto `{assunto}`. Assuntos: " + ", ".join(ASSUNTOS))
     if engine and engine not in ENGINES:
         raise base.Aviso(f"não há engine `{engine}`. Use " + ", ".join(ENGINES))
     escolhidas = [f for f in todas().values() if assunto in f["serve_para"] and (not engine or engine in f.get("engines", {}))]
-    return sorted(escolhidas, key=lambda f: (list(CLASSES).index(f["classe"]), list(SITUACOES).index(f["situacao"])))
+    return sorted(escolhidas, key=lambda f: (recusada(f), list(CLASSES).index(f["classe"]), list(SITUACOES).index(f["situacao"])))
 
 
 # --- O que há nesta máquina ---
@@ -227,8 +232,9 @@ def linhas_das_classes():
 
 
 def linhas_dos_assuntos():
-    """Por assunto, o que `ucs ferramentas --para` recomenda, na ordem, sem as experimentais."""
-    return [(f"`{a}`", d, ", ".join(f["nome"] for f in para(a) if f["classe"] != "experimental") or "—") for a, d in ASSUNTOS.items()]
+    """Por assunto, o que `ucs ferramentas --para` recomenda, na ordem, sem as experimentais nem as recusadas."""
+    return [(f"`{a}`", d, ", ".join(f["nome"] for f in para(a) if f["classe"] != "experimental" and not recusada(f)) or "—")
+            for a, d in ASSUNTOS.items()]
 
 
 def _do_grupo(grupo):

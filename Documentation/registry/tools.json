@@ -209,17 +209,22 @@
 			"engines": {"unreal": "sim"},
 			"versao": "5.8",
 			"custo": "grátis até US$ 1 milhão de receita por jogo; depois, 5% (há programas que reduzem)",
-			"licenca": "contrato da Epic (EULA)",
+			"licenca": "contrato da Epic (EULA), mudado em 10/12/2026: agente de IA pode usar a engine por você, e quem responde é você",
 			"ganho": "Versão de PC: mundo aberto, luz e personagens no nível mais alto disponível.",
 			"uso": "`ucs recursos-exportar --engines unreal`, `ucs recursos-mapa --engines unreal` e `ucs projeto unreal <pasta>`. Depois, o guia que vem no projeto, da calibração à cidade.",
-			"limite": "Precisa de Windows com placa de vídeo dedicada e bastante disco. A 5.8 é a última grande da linha 5.",
+			"limite": "Precisa de Windows com placa de vídeo dedicada e bastante disco. A 5.9 saiu em 10/12/2026 e ainda não teve correção: comece nela só se a 5.9.1 já existir. Depois de começar, não troque.",
 			"prova": "Projeto-modelo, importador e montador da cidade em `engines/unreal`, ensaiados por inteiro num editor simulado; nunca abertos na Unreal.",
 			"serve_para": ["pc"],
 			"detectar": {
 				"comandos": ["UnrealEditor"],
 				"caminhos": ["C:/Program Files/Epic Games/UE_*/Engine/Binaries/Win64/UnrealEditor.exe", "/Users/Shared/Epic Games/UE_*/Engine/Binaries/Mac/UnrealEditor.app", "~/UnrealEngine/Engine/Binaries/Linux/UnrealEditor"]
 			},
-			"fontes": ["https://www.unrealengine.com/news/unreal-engine-5-8-is-now-available", "https://www.unrealengine.com/eula/unrealengine"]
+			"fontes": [
+				"https://www.unrealengine.com/news/unreal-engine-5-8-is-now-available",
+				"https://www.unrealengine.com/eula/unrealengine",
+				"https://forums.unrealengine.com/t/unreal-engine-5-9-released/2880274",
+				"https://www.unrealengine.com/eula-change-log/unreal"
+			]
 		},
 		{
 			"id": "nanite",
@@ -408,7 +413,7 @@
 			"classe": "recomendada",
 			"situacao": "avaliada",
 			"engines": {"unreal": "sim"},
-			"versao": "2.04, que aceita a 5.8",
+			"versao": "2.04, que aceita a 5.8 (a 5.9, ainda não)",
 			"custo": "a do FMOD Studio",
 			"licenca": "a do FMOD Studio",
 			"ganho": "Toca na Unreal o mesmo projeto de som da Unity.",
@@ -417,7 +422,7 @@
 			"prova": "Só avaliado: precisa do editor.",
 			"serve_para": ["som"],
 			"parte_de": "unreal",
-			"fontes": ["https://www.fmod.com/unreal"],
+			"fontes": ["https://www.fmod.com/docs/2.04/unreal/welcome.html"],
 			"depende": ["fmod_studio"]
 		},
 		{
@@ -825,21 +830,21 @@
 		},
 		{
 			"id": "mcp_unreal",
-			"nome": "Unreal MCP",
+			"nome": "Unreal MCP e o plugin da Epic",
 			"grupo": "mcp",
 			"classe": "experimental",
 			"situacao": "preparada",
 			"engines": {"unreal": "sim"},
-			"versao": "oficial, da 5.8 (experimental)",
+			"versao": "oficial, da 5.8 em diante (experimental); plugin 3.1",
 			"custo": "incluído",
-			"licenca": "a da Unreal",
+			"licenca": "a da Unreal; o plugin é MIT",
 			"ganho": "O Claude cria e muda coisas no editor aberto.",
-			"uso": "Projeto aberto no editor, `ModelContextProtocol.StartServer` no console e Claude Code aberto na mesma pasta. Confira com `ucs ferramentas --mcp --pasta <projeto>`.",
-			"limite": "Só com o editor aberto na mesma máquina do Claude, e sem senha: não exponha a porta. Na primeira vez, quem aprova é você.",
-			"prova": "O Claude Code leu o `.mcp.json` do projeto-modelo, usou um servidor de mentira na porta dele e foi barrado na ferramenta sem permissão; nenhum editor aqui para responder.",
+			"uso": "Na pasta do projeto, `claude plugin install unreal-engine-skills-for-claude-code@claude-plugins-official --scope project`. Editor aberto, `ModelContextProtocol.StartServer` no console, e o Claude Code naquela pasta. Confira com `ucs ferramentas --mcp --pasta <projeto>`.",
+			"limite": "Só com o editor aberto na mesma máquina do Claude, e sem senha: não exponha a porta. Ele roda qualquer Python dentro do editor: grave no Git antes e não desligue as perguntas de permissão.",
+			"prova": "O plugin instala pelo catálogo oficial. O Claude Code leu o `.mcp.json` do projeto-modelo, usou um servidor de mentira na porta dele e foi barrado na ferramenta sem permissão; nenhum editor aqui para responder.",
 			"serve_para": ["pc", "automacao"],
 			"detectar": {"porta": 8000},
-			"fontes": ["https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor"],
+			"fontes": ["https://dev.epicgames.com/documentation/unreal-engine/unreal-mcp-in-unreal-editor", "https://github.com/EpicGames/unreal-engine-skills-for-claude-code-plugin"],
 			"depende": ["unreal"]
 		},
 		{
@@ -849,13 +854,13 @@
 			"classe": "recomendada",
 			"situacao": "preparada",
 			"engines": {"unity": "sim"},
-			"versao": "oficial, 0.1.12 beta",
-			"custo": "plugin grátis; o MCP do editor pede assinatura da Unity",
+			"versao": "oficial, 0.1 (beta)",
+			"custo": "grátis",
 			"licenca": "Unity Companion",
-			"ganho": "38 guias da própria Unity e o comando `unity`, que abre, testa e monta o projeto.",
-			"uso": "Claude Code aberto na pasta do projeto da Unity: `/plugin marketplace add Unity-Technologies/unity-agent-plugin` e `/plugin install unity@unity-agent-plugin`.",
-			"limite": "Instale só no projeto da Unity: em toda conversa ele manda ler os guias dela.",
-			"prova": "Plugin lido por inteiro; instalação documentada, não feita neste projeto.",
+			"ganho": "Os guias da própria Unity e o comando `unity`, que abre, testa e monta o projeto e mexe no editor aberto.",
+			"uso": "Na pasta do projeto da Unity, `claude plugin install unity@claude-plugins-official --scope project`. Para mexer no editor aberto, o comando `unity`: seção 8 do guia de `engines/unity`.",
+			"limite": "Instale só no projeto da Unity: em toda conversa ele manda ler os guias dela. O MCP antigo, do *AI Assistant*, foi aposentado.",
+			"prova": "Plugin lido por inteiro e instalado numa pasta vazia, pelo catálogo oficial. O comando `unity` não foi rodado aqui.",
 			"serve_para": ["celular", "automacao"],
 			"detectar": {
 				"comandos": ["unity"],
