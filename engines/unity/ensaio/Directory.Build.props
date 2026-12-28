@@ -1,0 +1,17 @@
+<Project>
+  <!-- O que o ensaio compila vai para build/, e nunca para dentro do projeto que se leva para a Unity. -->
+  <PropertyGroup>
+    <Saida Condition="'$(Saida)' == ''">$(MSBuildThisFileDirectory)../../../build/ensaio-unity/</Saida>
+    <BaseIntermediateOutputPath>$(Saida)obj/$(MSBuildProjectName)/</BaseIntermediateOutputPath>
+    <BaseOutputPath>$(Saida)bin/$(MSBuildProjectName)/</BaseOutputPath>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+    <SatelliteResourceLanguages>pt-BR</SatelliteResourceLanguages>
+    <EnableSourceControlManagerQueries>false</EnableSourceControlManagerQueries>
+    <EnableSourceLink>false</EnableSourceLink>
+    <!-- 0649 e 0414: campo que só a Unity preenche; 1591: sem comentário; 0660/0661: o motor de mentira compara objetos -->
+    <NoWarn>$(NoWarn);0649;0414;1591;0660;0661</NoWarn>
+  </PropertyGroup>
+</Project>

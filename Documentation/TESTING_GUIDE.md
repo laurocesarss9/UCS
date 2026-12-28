@@ -233,6 +233,8 @@ Teste:        partner_test _ladeira
 | Python 3.9 ou mais novo | só a biblioteca padrão |
 | Desenhar fotos em servidor Linux | os pacotes abaixo |
 | Gerar som ou adesivo de novo | `ffmpeg`, e os pacotes `numpy` e `pillow` do Python |
+| Levar recursos para a Unreal e a Unity | `python3 tools/studio/ucs.py instalar-pipeline`, cerca de 1 GB ([esteira](ASSET_PIPELINE.md)) |
+| Ensaiar os scripts da Unity | o SDK do .NET 8: `sudo apt-get install -y dotnet-sdk-8.0`, ou dotnet.microsoft.com |
 
 ```bash
 sudo apt-get install -y xvfb mesa-vulkan-drivers libgl1-mesa-dri libegl1 libvulkan1 libxcursor1 libxinerama1 libxrandr2 libxi6 libasound2t64 libpulse0 fonts-dejavu-core

@@ -839,7 +839,8 @@ vira **anotação** e duas anotações que se respondem viram **conclusão**. Tu
   quando servem: AGIR, PULAR, AGACHAR, CORRER, ABORDAR (o rótulo muda com a situação; ao volante, é ENCOSTAR),
   OLHAR, pausa, MAPA, CADERNO e RÁDIO; no confronto, ARMA, FOGO, RECARGA, TROCAR e KIT, com a munição escrita
   neles. O toque também funciona como clique nos menus e nas falas, dois dedos (`Pinch`) aproximam o mapa e as
-  provas, e o gesto de "voltar" do Android fecha a tela aberta ou pausa a partida.
+  provas, e o gesto de "voltar" do Android fecha a tela aberta ou pausa a partida. O desenho dos botões sai para as
+  outras engines por `TouchControls.layout()`.
 
 ## 13. Configurações, qualidade e plataformas
 

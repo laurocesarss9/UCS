@@ -82,6 +82,14 @@ func _buttons() -> void:
 			await _arm(armed)
 			_check_buttons("%s %s" % [s, "armado" if armed else "a pé"], Rect2(Vector2.ZERO, Vector2(s)))
 	await _arm(false)
+	# o desenho que as outras engines recebem é o que está na tela
+	await _resize(SIZES[0])
+	var all := ui.touch.shown_buttons()
+	for b: Dictionary in ui.touch.layout():
+		if all.has(b.acao):
+			var corner := Vector2(vp.size.x, 0.0 if b.canto == "cima" else float(vp.size.y))
+			_check((corner + Vector2(b.pos[0], b.pos[1])).distance_to(all[b.acao].center) < 0.5 and b.raio == all[b.acao].radius and b.texto == all[b.acao].text,
+				"o botão %s sai para as outras engines diferente do que se vê" % b.acao)
 
 
 func _check_buttons(where: String, screen: Rect2) -> void:

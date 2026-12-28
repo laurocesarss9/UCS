@@ -339,6 +339,31 @@ class Mapa(unittest.TestCase):
     def _do_jogo(self):
         return json.loads(self.arquivo("relevo.json").read_text(encoding="utf-8"))
 
+    def test_os_comandos_saem_inteiros(self):
+        """Toda ação com as teclas dela, e a mesma tecla em duas ações só quando elas não valem juntas; o desenho do toque fala de
+        ações que existem e cabe na tela."""
+        dividem = {"a_pe": {("interact", "reload")},             # no controle, recarregar só vale sem ninguém por perto
+                   "volante": {("drive_accel", "move_forward"), ("drive_brake", "move_back")}}      # quem dirige não anda
+        for engine in mapa.DAS_ENGINES:
+            c = json.loads((recursos.pasta(engine) / "mapa.json").read_text(encoding="utf-8"))["controles"]
+            modos = {a["id"]: a["modo"] for a in c["acoes"]}
+            with self.subTest(engine):
+                self.assertTrue({"move_forward", "interact", "fire", "drive_accel", "skip", "tab_next"} <= set(modos))
+                self.assertEqual([a["id"] for a in c["acoes"] if not a["entradas"] or any("?" in e or e.endswith(":") for e in a["entradas"])], [])
+                for modo, certos in dividem.items():
+                    donos = {}
+                    for a in c["acoes"]:
+                        for e in a["entradas"] if a["modo"] in ("", modo) else ():
+                            donos.setdefault(e, []).append(a["id"])
+                    self.assertEqual({tuple(sorted(d)) for d in donos.values() if len(d) > 1}, certos, modo)
+                toque, (largura, altura) = c["toque"], c["toque"]["tela"]
+                self.assertTrue(set(toque["ligam"]) <= {b["acao"] for b in toque["botoes"]} <= set(modos))
+                self.assertEqual({modos[a] for a in toque["qualquer_lugar"]}, {"conversa"})
+                for b in toque["botoes"]:
+                    self.assertIn(b["modo"], ("", modos[b["acao"]]), b["acao"])
+                    x, y = -b["pos"][0], abs(b["pos"][1])
+                    self.assertTrue(b["raio"] <= x <= largura / 2 and b["raio"] <= y <= altura / 2, b["acao"])
+
     def test_refazer_uma_celula_guarda_a_cor_das_outras(self):
         """Cada célula aponta para quadradinhos da paleta do mapa inteiro, que é uma imagem só."""
         pasta = recursos.pasta("base")
@@ -379,10 +404,12 @@ class Projetos(unittest.TestCase):
             with self.subTest(engine):
                 tem = {r["id"] for r in json.loads((recursos.pasta(engine) / "pacote.json").read_text(encoding="utf-8"))["recursos"]}
                 m = json.loads((recursos.pasta(engine) / "mapa.json").read_text(encoding="utf-8"))
-                if set(m["colocacoes"]) | {c["id"] for c in m["celulas"]} <= tem:
-                    self.assertEqual(projetos.ensaiar(engine), 0)
-                else:
+                if not set(m["colocacoes"]) | {c["id"] for c in m["celulas"]} <= tem:
                     self.skipTest("o pacote daqui é só a amostra: rode ucs recursos-exportar e ucs recursos-mapa")
+                saida = projetos.ensaiar(engine)
+                if saida == projetos.FALTA_PROGRAMA:
+                    self.skipTest("esta máquina não tem o SDK do .NET, que compila os scripts da Unity")
+                self.assertEqual(saida, 0)
 
 
 class TexturaESom(unittest.TestCase):

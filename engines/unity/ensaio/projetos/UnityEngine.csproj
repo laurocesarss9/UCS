@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- A engine de mentira, com os pacotes (URP, TextMeshPro, interface, Input System, Addressables). -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../motor/Matematica.cs;../motor/Objetos.cs;../motor/Sistema.cs;../motor/Pacotes.cs;../motor/Interface.cs" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.2" PrivateAssets="all" />
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo"><_Parameter1>UnityEditor</_Parameter1></AssemblyAttribute>
+    <AssemblyAttribute Include="System.Runtime.CompilerServices.InternalsVisibleTo"><_Parameter1>Ensaio</_Parameter1></AssemblyAttribute>
+  </ItemGroup>
+</Project>

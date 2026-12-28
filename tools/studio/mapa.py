@@ -297,7 +297,7 @@ def _montar(engine, terreno, partes):
             raise base.Aviso("duas peças do mapa com o mesmo nome: " + ", ".join(nomes_repetidos(d["recursos"])))
         m["colocacoes"] = {i: [no_lugar(engine, p) for p in d["recursos"][i]] for i in sorted(d["recursos"])}
         m["inicio"] = no_lugar(engine, d["inicio"])
-        m["perfis"] = d["perfis"]
+        m["perfis"], m["controles"] = d["perfis"], d["controles"]
         m["cenas"] = {**d["cenas"], "lista": [{**c, **{k: [[round(v, 3) for v in recursos.na_engine(engine, p)] for p in c[k]] for k in ("camera", "olhar")}}
                                               for c in d["cenas"]["lista"]]}
     if "celulas" in partes:

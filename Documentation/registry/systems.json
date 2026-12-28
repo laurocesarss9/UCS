@@ -1047,9 +1047,11 @@
 			"estado": "planejado",
 			"responsavel": "ucs-architect",
 			"resumo": "A versão de Android e iOS, em repositório próprio, com o mesmo conteúdo.",
-			"documentos": ["Documentation/CROSS_PLATFORM.md#7-a-versão-para-celular-unity"],
+			"dados": ["engines/unity/**"],
+			"conferir": "ucs projeto-ensaiar unity.",
+			"documentos": ["Documentation/CROSS_PLATFORM.md#7-a-versão-para-celular-unity", "engines/unity/README.md"],
 			"depende": ["entrega.conteudo"],
-			"falta": "Tudo: o projeto ainda não foi criado."
+			"falta": "O projeto de partida existe, com importador, cidade carregando por quadrado, tela de toque e teste de desempenho, e nunca foi aberto na Unity. Falta o jogo inteiro."
 		}
 	]
 }

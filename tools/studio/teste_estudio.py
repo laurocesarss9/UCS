@@ -262,7 +262,7 @@ class Projetos(unittest.TestCase):
         return "\n".join(projetos.levar(engine, self.alvo, self.pacote))
 
     def test_cria_e_so_leva_o_que_mudou(self):
-        for engine, script in (("unreal", "Content/Python/ucs_pacote.py"),):
+        for engine, script in (("unreal", "Content/Python/ucs_pacote.py"), ("unity", "Packages/com.ucs.recursos/Editor/Importar.cs")):
             self.alvo = self.pasta / engine
             self.assertIn("pacote: 3 arquivo(s) levado(s), 0", self.levar(engine))
             self.assertTrue(any(self.alvo.glob(projetos.engine(engine)["marca"])))
@@ -284,6 +284,17 @@ class Projetos(unittest.TestCase):
         self.assertTrue(sobra.is_file())
         for trecho in ("mantidos como estão: Config/DefaultEngine.ini", "refeitos: Content/Python/ucs_mapa.py", "1 arquivo(s) levado(s)", "1 arquivo(s) em Recursos/ não são mais"):
             self.assertIn(trecho, dito)
+
+    def test_script_que_saiu_do_modelo_e_apontado(self):
+        """Na Unity, o arquivo velho ao lado do novo repete a classe, e nada compila. O .meta é dela e tem de ficar."""
+        self.assertNotIn("ATENÇÃO", self.levar("unity"))
+        nossa = "jogo/Packages/com.ucs.recursos/Runtime"
+        deles = [self.por(f"{nossa}.meta", "guid"), self.por(f"{nossa}/CellStreamer.cs.meta", "guid"), self.por("jogo/Library/Bee/lixo.cs", "x")]
+        self.assertNotIn("ATENÇÃO", self.levar("unity"))
+        velhos = [self.por(f"{nossa}/Antigo.cs", "class CellStreamer {}"), self.por(f"{nossa}/Antigo.cs.meta", "guid")]
+        dito = next(l for l in self.levar("unity").split("\n") if "ATENÇÃO" in l)
+        self.assertTrue(dito.endswith("Packages/com.ucs.recursos/Runtime/Antigo.cs, Packages/com.ucs.recursos/Runtime/Antigo.cs.meta"), dito)
+        self.assertTrue(all(a.is_file() for a in deles + velhos))
 
     def test_projeto_com_outro_nome_continua_um_so(self):
         self.por("jogo/MeuJogo.uproject", "{}")
@@ -310,6 +321,10 @@ class Projetos(unittest.TestCase):
         self.assertIn("linha 1", projetos._defeito("a.py", "def f(:"))
         with mock.patch.dict(ferramentas.todas()["unreal"], versao="6.0"):
             self.assertIn("o modelo pede a versão 5.8 e o registro diz 6.0", projetos.conferir()[0][2])
+        with mock.patch.dict(ferramentas.todas()["unity"], versao="7 LTS (7000.1)"):
+            self.assertIn("o modelo pede a versão 6000.7 e o registro diz 7 LTS (7000.1)", projetos.conferir()[0][2])
+        with mock.patch.dict(ferramentas.todas()["addressables"], versao="4.3"):
+            self.assertIn("`com.unity.addressables` está em 4.2.0 e o registro diz 4.3", projetos.conferir()[0][2])
 
 
 class Biblioteca(unittest.TestCase):
@@ -448,7 +463,7 @@ class Mapa(unittest.TestCase):
         """O início e as câmeras do teste de desempenho têm de cair no mesmo lugar nas três versões."""
         cena = {"id": "praca", "nome": "Praça", "camera": [[-245, 5, -200], [0, 0, 0]], "olhar": [[0, 1, 0], [1, 2, 3]]}
         do_jogo = {"recursos": {"banco": [{"pos": [1, 2, 3], "giro": 90.0, "id": "largo:banco"}]}, "inicio": {"pos": [-245, 0, -200], "giro": 90.0}, "perfis": [],
-                   "cenas": {"aquecer_s": 7, "campo_de_visao": 72, "lista": [cena]}}
+                   "controles": {"acoes": [{"id": "jump"}]}, "cenas": {"aquecer_s": 7, "campo_de_visao": 72, "lista": [cena]}}
         with tempfile.TemporaryDirectory() as pasta, mock.patch.object(recursos, "pasta", return_value=Path(pasta)), \
                 mock.patch.object(mapa, "_arquivo", side_effect=lambda nome: Path(pasta) / nome):
             (Path(pasta) / "colocacoes.json").write_text(json.dumps(do_jogo), encoding="utf-8")
@@ -459,6 +474,7 @@ class Mapa(unittest.TestCase):
                 self.assertEqual(m["inicio"], {"pos": lugar, "giro": -90.0})
                 self.assertEqual(m["cenas"]["lista"][0]["camera"][0], camera)
                 self.assertEqual((m["cenas"]["aquecer_s"], m["cenas"]["lista"][0]["nome"]), (7, "Praça"))
+                self.assertEqual(m["controles"], do_jogo["controles"])      # tecla e botão não têm eixo: vão iguais
             do_jogo["recursos"]["mesa"] = do_jogo["recursos"]["banco"]
             (Path(pasta) / "colocacoes.json").write_text(json.dumps(do_jogo), encoding="utf-8")
             with self.assertRaisesRegex(base.Aviso, "mesmo nome: largo:banco"):

@@ -41,8 +41,9 @@ func _placements(layout: CityLayout, dir: String) -> bool:
 	return _save(dir.path_join("colocacoes.json"), {"recursos": map.placed, "proprios": map.different}.merged(_points(layout)))
 
 
-## Onde o jogo começa, por onde passa a câmera do teste de desempenho (data/performance/cenas.json), já na altura certa, e os
-## perfis de qualidade: as três engines saem do mesmo lugar, medem o mesmo caminho e têm os mesmos quatro ajustes.
+## Onde o jogo começa, por onde passa a câmera do teste de desempenho (data/performance/cenas.json), já na altura certa, os
+## perfis de qualidade e os comandos: as três engines saem do mesmo lugar, medem o mesmo caminho, têm os mesmos quatro ajustes e
+## se jogam com os mesmos botões.
 func _points(layout: CityLayout) -> Dictionary:
 	var plan: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(Benchmark.PLAN))
 	var shots: Array = []
@@ -58,7 +59,7 @@ func _points(layout: CityLayout) -> Dictionary:
 	var start := layout.player_spawn
 	return {"inicio": {"pos": [start.x, snappedf(start.y, 0.001), start.z], "giro": snappedf(rad_to_deg(layout.player_spawn_yaw), 0.01)},
 		"cenas": {"aquecer_s": plan.aquecer_s, "campo_de_visao": plan.campo_de_visao, "lista": shots},
-		"perfis": QualityProfiles.ORDER.map(_profile)}
+		"perfis": QualityProfiles.ORDER.map(_profile), "controles": ControlsSource.all(self)}
 
 
 ## O que um perfil quer dizer fora do Godot. Distâncias em metros, também na Unreal; `detalhe` multiplica a distância em que um

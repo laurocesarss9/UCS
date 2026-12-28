@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- As provas: roda os scripts do pacote na engine de mentira. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <DefineConstants>$(DefineConstants);$(Chaves)</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../provas/*.cs" />
+    <ProjectReference Include="UCS.Recursos.Editor.csproj;UCS.Recursos.csproj;UnityEngine.csproj;UnityEditor.csproj" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.2" />
+  </ItemGroup>
+</Project>

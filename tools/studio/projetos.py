@@ -18,9 +18,16 @@ import recursos
 MODELOS = "engines"
 PACOTE = "Recursos"             # a pasta do pacote dentro do projeto
 ENSAIO = "ensaio/"              # prova o modelo sem o editor: fica aqui
+FALTA_PROGRAMA = 3              # saída do ensaio da Unity numa máquina sem o .NET, que compila o C#
 PODE_HAVER = {".git", ".gitignore", ".gitattributes", "README.md", "LICENSE"}      # repositório recém-criado ainda é pasta vazia
 ENGINES = {
     "unreal": {"marca": "*.uproject", "daqui": "Content/Python/ucs_*.py", "abrir": "o arquivo .uproject"},
+    "unity": {"marca": "ProjectSettings/ProjectVersion.txt", "daqui": "Packages/com.ucs.recursos/**", "abrir": "a pasta inteira, pelo Unity Hub"},
+}
+MANIFESTO = f"{MODELOS}/unity/Packages/manifest.json"
+PACOTES_DA_UNITY = {            # ferramenta do registro → pacote do manifesto: as versões mudam juntas
+    "urp": "com.unity.render-pipelines.universal", "input_system": "com.unity.inputsystem", "cinemachine": "com.unity.cinemachine",
+    "ai_navigation": "com.unity.ai.navigation", "addressables": "com.unity.addressables",
 }
 
 
@@ -63,8 +70,17 @@ def levar(nome, destino, pacote=None):
         shutil.copyfile(origem, la)
     linhas = [("atualizado: " if existe else "projeto novo: ") + str(alvo)]
     linhas += [f"{rotulo}: {', '.join(lista)}" for rotulo, lista in (
-        ("criados", criados), ("refeitos", refeitos), ("diferentes do modelo, mantidos como estão", mantidos)) if lista]
+        ("criados", criados), ("refeitos", refeitos), ("diferentes do modelo, mantidos como estão", mantidos),
+        ("ATENÇÃO, de uma versão antiga do modelo (apague, se não forem seus)", _sobras(e["daqui"], alvo, modelo(nome)))) if lista]
     return linhas + _levar_pacote(nome, pacote, alvo / PACOTE)
+
+
+def _sobras(daqui, alvo, arquivos):
+    """Script nosso que o modelo não tem mais: na Unity, uma classe repetida impede o projeto inteiro de compilar."""
+    raiz = alvo / daqui.partition("*")[0].rpartition("/")[0]      # só a nossa pasta: o projeto inteiro tem centenas de milhares de arquivos
+    conhecidos = set(arquivos) | {p.as_posix() for a in arquivos for p in Path(a).parents}      # a Unity cria um .meta por arquivo e por pasta
+    la = (p.relative_to(alvo).as_posix() for p in raiz.rglob("*") if p.is_file())
+    return sorted(a for a in la if base.casa(daqui, a) and a.removesuffix(".meta") not in conhecidos)
 
 
 def _conferir_destino(nome, alvo):
@@ -103,7 +119,7 @@ def _levar_pacote(nome, pacote, alvo):
 
 # --- Provar sem o editor ---
 def ensaiar(nome):
-    """Roda os scripts do modelo com o pacote de verdade. Devolve o código de saída."""
+    """Roda os scripts do modelo com o pacote de verdade. Devolve o código de saída: 0, passou; FALTA_PROGRAMA, não deu para rodar."""
     engine(nome)
     pacote = base.RAIZ / recursos.SAIDA / nome
     if not (pacote / "mapa.json").is_file():
@@ -144,16 +160,29 @@ def conferir():
             if defeito:
                 fora.append(("erro", f"{MODELOS}/{nome}/{a}", defeito))
         esperada, dita = ferramentas.ferramenta(nome)["versao"], _versao(nome, arquivos)
-        if dita != esperada:
+        if dita not in re.findall(r"[\d.]+", esperada):
             fora.append(("erro", f"{MODELOS}/{nome}", f"o modelo pede a versão {dita or '?'} e o registro diz {esperada}"))
         if "README.md" not in arquivos:
             fora.append(("erro", f"{MODELOS}/{nome}", "falta o README.md: é o guia de quem abre o projeto"))
+    return fora + _pacotes_da_unity()
+
+
+def _pacotes_da_unity():
+    """Atualizou uma ferramenta no registro? O manifesto muda junto, e o contrário."""
+    try:
+        pedidos = json.loads(base.ler(MANIFESTO))["dependencies"]
+    except (json.JSONDecodeError, KeyError):
+        return []                                   # o arquivo quebrado já foi apontado
+    fora = []
+    for ident, pacote in PACOTES_DA_UNITY.items():
+        esperada = ferramentas.ferramenta(ident)["versao"].split()[0]
+        if not (pedidos.get(pacote, "") + ".").startswith(esperada + "."):
+            fora.append(("erro", MANIFESTO, f"`{pacote}` está em {pedidos.get(pacote, 'nenhuma versão')} e o registro diz {esperada}"))
     return fora
 
 
 def _versao(nome, arquivos):
+    """A versão da engine que o modelo pede, com dois números, como a pessoa a vê no instalador."""
     marca = next((a for a in arquivos if base.casa(engine(nome)["marca"], a)), None)
-    try:
-        return json.loads(base.ler(f"{MODELOS}/{nome}/{marca}"))["EngineAssociation"] if marca else None
-    except (json.JSONDecodeError, KeyError):
-        return None
+    achada = re.search(r'(?:"EngineAssociation": "|m_EditorVersion: )(\d+\.\d+)', base.ler(f"{MODELOS}/{nome}/{marca}")) if marca else None
+    return achada[1] if achada else None

@@ -31,7 +31,7 @@ Recursos (library/ é o catálogo; os arquivos de cada engine saem em build/recu
   recursos-fmod                   os sons em WAV e a tabela dos eventos que se criam no FMOD Studio
   recursos-testar                 a esteira inteira com arquivos de exemplo, os que servem e os que têm de ser recusados
 Unreal e Unity (o modelo de cada projeto mora em engines/)
-  projeto <unreal> <pasta>        cria o projeto e leva o pacote para ele; de novo, atualiza só os scripts e o pacote
+  projeto <unreal|unity> <pasta>  cria o projeto e leva o pacote para ele; de novo, atualiza só os scripts e o pacote
   projeto-ensaiar [engine]        os scripts do modelo com o pacote de verdade, sem precisar do editor
 Autorizar (Diretor ou conversa principal)
   autorizar <agente> <arquivo> --motivo "..." [--horas 8]        revogar [agente] [arquivo]

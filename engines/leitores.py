@@ -1,9 +1,11 @@
-"""Lê GLB e FBX só o bastante para dizer o que a Unreal encontraria dentro: malhas, medidas, materiais, colisões, ossos e
-duração. Feito à parte do importador de propósito: se um dos dois ler errado, o ensaio mostra a diferença."""
+"""Lê GLB e FBX só o bastante para dizer o que uma engine encontraria dentro: malhas, medidas, materiais, colisões, ossos e
+duração. Os ensaios da Unreal e da Unity usam isto no lugar do editor. Feito à parte do importador de propósito: se um dos
+dois ler errado, o ensaio mostra a diferença."""
 
 import json
 import struct
 import zlib
+from collections import Counter
 from pathlib import Path
 
 SEGUNDO_FBX = 46186158000                   # a unidade de tempo do formato
@@ -12,6 +14,7 @@ SEGUNDO_FBX = 46186158000                   # a unidade de tempo do formato
 class Malha:
     def __init__(self, nome):
         self.nome, self.materiais, self.pontos, self.triangulos, self.colisoes = nome, [], [], 0, 0
+        self.por_material = {}              # material → triângulos (só no FBX)
 
     @property
     def caixa(self):
@@ -98,7 +101,8 @@ def _valores(registro, nome):
 
 
 def fbx(arquivo):
-    """{"malhas": {nome: Malha}, "ossos": [nomes], "segundos": duração, "unidade": cm por unidade, "eixos": (cima, frente, lado)}"""
+    """{"malhas": {nome: Malha}, "ossos": [nomes], "segundos": duração, "unidade": cm por unidade, "eixos": (cima, frente, lado),
+    "nos": [(nome, tipo)], "lugares": {nome: (pai ou "", posição, giro, escala)}}"""
     cru = Path(arquivo).read_bytes()
     if not cru.startswith(b"Kaydara FBX Binary"):
         raise ValueError(f"{arquivo}: não é FBX binário")
@@ -113,7 +117,11 @@ def fbx(arquivo):
     unidade = _valores(geral, "UnitScaleFactor")[0]
     fora = {"malhas": {}, "ossos": [m[0] for m in modelos.values() if m[1] in ("LimbNode", "Root")], "segundos": 0.0, "unidade": unidade,
             "eixos": tuple((_valores(geral, f"{e}Axis")[0], _valores(geral, f"{e}AxisSign")[0]) for e in ("Up", "Front", "Coord")),
-            "nos": [(m[0], m[1]) for m in modelos.values()]}
+            "nos": [(m[0], m[1]) for m in modelos.values()], "lugares": {}}
+    pais = {de: para for de, para in ligas if de in modelos and para in modelos}
+    for numero, (nome, _, registro) in modelos.items():
+        lugar = (tuple(_valores(registro, f"Lcl {o}") or (padrao,) * 3) for o, padrao in (("Translation", 0.0), ("Rotation", 0.0), ("Scaling", 1.0)))
+        fora["lugares"][nome] = (modelos[pais[numero]][0] if numero in pais else "", *lugar)
     for de, para in ligas:
         if de in geometrias and para in modelos:
             m = Malha(modelos[para][0])
@@ -124,6 +132,11 @@ def fbx(arquivo):
             tipo, n, bloco = _filhos(geometrias[de][2], "PolygonVertexIndex")[0][1][0]
             m.triangulos = sum(1 for i in struct.unpack(f"<{n}{tipo}", bloco) if i < 0)
             m.materiais = [materiais[a] for a, b in ligas if b == para and a in materiais]
+            for camada in _filhos(geometrias[de][2], "LayerElementMaterial"):
+                tipo, n, bloco = _filhos(camada[2], "Materials")[0][1][0]
+                quais = struct.unpack(f"<{n}{tipo}", bloco)
+                quantos = Counter(quais) if _filhos(camada[2], "MappingInformationType")[0][1][0] == b"ByPolygon" else {quais[0]: m.triangulos}
+                m.por_material = {m.materiais[i]: quantos[i] for i in sorted(quantos)}
             fora["malhas"][m.nome] = m
     for pilha in _filhos(objetos, "AnimationStack"):
         inicio, fim = (_valores(pilha, k) or (0,) for k in ("LocalStart", "LocalStop"))

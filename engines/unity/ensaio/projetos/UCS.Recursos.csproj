@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- O que vai no jogo, compilado como na Unity 6.7: C# 9, .NET Standard 2.1 e sem enxergar o editor. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <DefineConstants>$(DefineConstants);UNITY_6000_0_OR_NEWER;$(Chaves)</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Packages/com.ucs.recursos/Runtime/**/*.cs" />
+    <ProjectReference Include="UnityEngine.csproj" />
+  </ItemGroup>
+</Project>

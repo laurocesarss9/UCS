@@ -169,13 +169,20 @@ importador e o montador da cidade. Falta o que é jogo: jogador, missões, trân
 | Sistema da base | Caminho na Unity |
 |---|---|
 | Dados em JSON e CSV | importador no editor que gera ScriptableObjects com o ID como chave |
-| Mapa por células | cenas aditivas pela Addressables, na mesma grade de 128 m |
-| Renderização | URP, com o perfil Baixo da base como ponto de partida |
+| Mapa por células | uma cena aditiva por quadrado, na mesma grade de 128 m; Addressables quando o jogo não couber na loja |
+| Renderização | URP, com um ajuste para cada perfil da base; o Baixo é o de fábrica no celular |
 | Prédios e mobiliário | malhas combinadas por célula e níveis de detalhe |
 | Personagens | modelos leves; figurantes com animação em textura |
 | Veículos | física própria ou WheelCollider, ajustada até bater a tabela |
 | Interface | toque primeiro: os botões, rótulos e regras da base, já provados em seis telas |
 | Missões e diálogos | um leitor do mesmo formato, em C# |
+
+**Por onde começar:** `ucs projeto unity <pasta>` cria o projeto a partir de `engines/unity/`, com o importador, o
+montador da cidade, o carregamento por quadrado, as ações, a tela de toque e o teste de desempenho. Falta o que é jogo:
+jogador, missões, trânsito, polícia.
+
+**A confirmar na primeira vez que ele abrir**, com a peça de calibração: a orientação, a cor do vértice e a escala do
+FBX. No aparelho: a memória com a cidade montada e o dedo na tela.
 
 **Limites do celular**, para decidir desde o primeiro dia: 30 quadros por segundo no aparelho mínimo, 60 no recomendado
 ([classes de aparelho](#11-perfis-e-classes-de-aparelho)); sem download obrigatório depois de instalar; sessão curta, com

@@ -144,6 +144,8 @@ Niagara; a Unity, em URP e Shuriken.
 - **`inicio`** é onde o jogador começa, e **`cenas`**, as câmeras do teste de desempenho: as mesmas nas três versões.
 - **`perfis`** são os quatro ajustes de qualidade da base (`src/core/quality_profiles.gd`) em números que servem fora
   dela: escala, sombra, até onde o detalhe carrega, gente e carros.
+- **`controles`** são as ações do jogador, com as teclas e os botões de cada uma, e o desenho da tela de toque: lugar,
+  tamanho, texto e cor de cada botão, e quando ele aparece. A Unity já os lê; a Unreal ainda não.
 - **Placa e letreiro** não vão na malha: `letreiros` diz onde escrever, o tamanho e a cor. Com `campo`, o texto é o que a
   colocação traz ali (a placa de esquina tem `name_x` e `name_z`).
 - **Posição, escala e tamanho do terreno** estão em `mapa.json`, já nos eixos e na unidade da engine. O giro também: nas
@@ -280,10 +282,10 @@ Blender, fotografada do mesmo ponto que o jogo e igual a ele; as camadas e o rel
 volta; relevo de fora costurado, e recusado quando espelhado, girado ou fora da faixa.
 
 **Ainda não foi aberto na Unreal nem na Unity**: nenhuma das duas roda nesta máquina. Os arquivos seguem a documentação
-de cada uma, e a peça de calibração existe para mostrar logo se algo está diferente do escrito. O importador da Unreal
-leu o pacote inteiro num editor simulado (`ucs projeto-ensaiar`), que imita a engine mas não é ela. Arquivos de verdade do
-Substance, do Mixamo, da Fab, do Houdini e da Gaea também não passaram, e o FMOD Studio não foi aberto: o teste usa
-arquivos feitos como os deles.
+de cada uma, e a peça de calibração existe para mostrar logo se algo está diferente do escrito. Os dois importadores
+leram o pacote inteiro numa engine simulada (`ucs projeto-ensaiar`), que imita a de verdade mas não é ela. Arquivos de
+verdade do Substance, do Mixamo, da Fab, do Houdini e da Gaea também não passaram, e o FMOD Studio não foi aberto: o
+teste usa arquivos feitos como os deles.
 
 ## 7. Onde mexer
 
@@ -296,6 +298,8 @@ arquivos feitos como os deles.
 | acrescentar um campo ao índice | `tools/studio/pacote.py` |
 | mudar o que sai do mapa, ou o que é peça e o que é célula | `tools/export/map_source.gd`, `map_layers.gd`, `relief_source.gd` |
 | mudar o terreno de uma engine, a costura ou o `mapa.json` | `tools/studio/mapa.py` |
+| mudar que ações e botões de toque vão para as engines | `tools/export/controls_source.gd` |
 | mudar como a Unreal importa ou monta | `engines/unreal/Content/Python/`, e `ucs projeto-ensaiar unreal` |
+| mudar como a Unity importa, monta, carrega ou recebe o toque | `engines/unity/Packages/com.ucs.recursos/`, e `ucs projeto-ensaiar unity` |
 
 Mudou qualquer um deles: `ucs recursos-testar`.

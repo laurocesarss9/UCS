@@ -6,6 +6,9 @@ extends Control
 ## (a pé, ao volante) ou aos dois; `set_mode` troca o conjunto.
 
 const STICK_RADIUS := 110.0
+const KNOB_RADIUS := 44.0
+const STICK_IDLE := Vector2(200, -220)       # onde ele espera, a partir do canto de baixo à esquerda
+const STICK_SIDE := 0.4       # parte da largura da tela em que ele nasce sob o dedo; o resto é da câmera
 const CLUSTER := 480.0        # altura do conjunto de botões da direita, a partir de baixo
 const TOGGLES: Array[String] = ["sprint", "aim"]       # um toque liga, outro desliga
 
@@ -118,6 +121,15 @@ func _center(b: Dictionary) -> Vector2:
 	return (b["node"] as Control).position + Vector2.ONE * float(b["radius"])
 
 
+## O desenho dos botões, para as outras engines nascerem com a mesma tela (tools/export/controls_source.gd). `pos` é o centro, a
+## partir do canto da direita, em cima ou embaixo.
+func layout() -> Array:
+	return _buttons.keys().map(func(action: String) -> Dictionary:
+		var b: Dictionary = _buttons[action]
+		return {"acao": action, "texto": b.text, "canto": "cima" if b.top else "baixo", "pos": [b.offset.x, b.offset.y], "raio": b.radius,
+			"cor": (b.color as Color).to_html(false), "modo": b.mode, "escondido": not b.wanted})
+
+
 ## Troca o rótulo de um botão (o de ordem muda com a situação).
 func set_label(action: String, text: String) -> void:
 	var b: Dictionary = _buttons[action]
@@ -180,7 +192,8 @@ func _add_button(action: String, text: String, offset: Vector2, radius: float, c
 			var w := f.get_string_size(lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x
 			var y := radius + fs * 0.35 + (i - (lines.size() - 1) * 0.5) * fs * 1.15
 			b.draw_string(f, Vector2(radius - w * 0.5, y), lines[i], HORIZONTAL_ALIGNMENT_LEFT, -1, fs, col))
-	_buttons[action] = {"node": b, "radius": radius, "down": false, "index": -1, "text": text, "mode": mode, "wanted": true}
+	_buttons[action] = {"node": b, "radius": radius, "down": false, "index": -1, "text": text, "mode": mode, "wanted": true,
+		"offset": offset, "top": top, "color": col}
 	add_child(b)
 
 
@@ -206,7 +219,7 @@ func _input(event: InputEvent) -> void:
 				return
 			if DialogueManager.is_active():
 				return   # o toque vira clique (emulação de mouse) e avança a fala pela DialogueBox
-			if at.x < size.x * 0.4 and _stick_index == -1:
+			if at.x < size.x * STICK_SIDE and _stick_index == -1:
 				_stick_index = t.index
 				_stick_center = at
 				_stick_vec = Vector2.ZERO
@@ -297,7 +310,7 @@ func _set_axis(action: String, strength: float) -> void:
 
 ## Onde o joystick espera pelo dedo (ele nasce onde se toca, no lado esquerdo da tela).
 func idle_stick() -> Vector2:
-	return Vector2(200, size.y - 220)
+	return Vector2(0.0, size.y) + STICK_IDLE
 
 
 func _draw_stick() -> void:
@@ -309,4 +322,4 @@ func _draw_stick() -> void:
 	var c := _stick_center
 	_stick_base.draw_circle(c, STICK_RADIUS, Color(0, 0, 0, 0.35))
 	_stick_base.draw_arc(c, STICK_RADIUS, 0, TAU, 48, Color(1, 1, 1, 0.4), 2.0, true)
-	_stick_base.draw_circle(c + _stick_vec * STICK_RADIUS, 44.0, Color(UITheme.ACCENT, 0.85))
+	_stick_base.draw_circle(c + _stick_vec * STICK_RADIUS, KNOB_RADIUS, Color(UITheme.ACCENT, 0.85))

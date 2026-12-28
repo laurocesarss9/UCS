@@ -174,6 +174,10 @@ da Godot, e nada disto vai no pacote do jogo.
 - **Projeto de partida da Unreal** ([engines/unreal](../engines/unreal/README.md)): `ucs projeto` cria o projeto e leva o
   pacote; lá, um script importa e confere cada recurso e outro monta a cidade no lugar, com placas, câmeras e tudo o que
   a missão chama pelo nome. Ensaiado por inteiro num editor simulado; falta abrir na Unreal de verdade.
+- **Projeto de partida da Unity** ([engines/unity](../engines/unity/README.md)): o mesmo, e já com o que roda no celular:
+  a cidade que carrega por quadrados em volta de quem joga, os quatro níveis de qualidade, as ações e a tela de toque
+  iguais às da base e o teste de desempenho nos mesmos sete lugares. Compila com o C# da Unity e foi ensaiado por inteiro
+  numa engine simulada; falta abrir na Unity e num aparelho.
 - **Achados no caminho**, corrigidos no jogo: um poste do guarda-corpo do mirante nascia numa posição inválida e não
   aparecia; o painel F3 mostrava 0 MB de memória em toda versão exportada; no celular, o jogo pedia um tipo de ampliação
   de imagem que aquele renderizador não tem.

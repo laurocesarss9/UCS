@@ -23,7 +23,7 @@ from pathlib import Path
 
 sys.dont_write_bytecode = True
 AQUI = Path(__file__).resolve().parent
-sys.path[:0] = [str(AQUI), str(AQUI.parent / "Content/Python")]
+sys.path[:0] = [str(AQUI), str(AQUI.parent / "Content/Python"), str(AQUI.parents[1])]
 
 import unreal  # noqa: E402  (o de mentira, desta pasta)
 import ucs_importar  # noqa: E402
@@ -254,7 +254,8 @@ class Ensaio:
     def placas(self, mundo):
         """Cada letreiro na placa dele: a conta do giro é refeita com números complexos."""
         esperados = Counter()
-        for ident, lista in self.livro.mapa["colocacoes"].items():
+        fachadas = [(c["id"], [{"pos": c["pos"], "giro": 0.0}]) for c in self.livro.mapa["celulas"]]
+        for ident, lista in [*self.livro.mapa["colocacoes"].items(), *fachadas]:
             for c in lista:
                 for l in self.ficha[ident].get("letreiros", ()) if not c.get("escondido") else ():
                     vira, k = cmath.exp(1j * math.radians(c["giro"])), c.get("escala", 1.0)

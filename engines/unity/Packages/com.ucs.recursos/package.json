@@ -1,0 +1,7 @@
+{
+  "name": "com.ucs.recursos",
+  "version": "0.4.0",
+  "displayName": "UCS: recursos da base",
+  "description": "No editor, importa o pacote feito pela base do jogo, confere cada recurso e monta a cidade. No jogo, carrega a cidade em volta de quem joga, traz a tela de toque e mede o desempenho.",
+  "unity": "6000.7"
+}

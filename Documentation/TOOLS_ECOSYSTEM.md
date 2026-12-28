@@ -110,14 +110,14 @@ serve. As situações são *testada* (rodou aqui), *preparada* (tudo pronto dest
 <!-- gerado: ferramentas_matriz unity -->
 | Ferramenta | Godot | Unreal | Unity | Versão | Custo | Licença | Classe | Situação |
 |---|---|---|---|---|---|---|---|---|
-| Unity | — | — | sim | 6.7 LTS (6000.7) | Personal grátis até US$ 200 mil por ano; Pro por volta de US$ 2.310 por pessoa ao ano | contrato da Unity | essencial | avaliada |
-| Universal Render Pipeline | — | — | sim | 17.7 (com a 6.7) | incluído | Unity Companion | essencial | avaliada |
-| Shader Graph | — | — | sim | 17.7 (com a 6.7) | incluído | Unity Companion | essencial | avaliada |
-| Cinemachine | — | — | sim | 6.7 (é a linha 3) | grátis | Unity Companion | essencial | avaliada |
-| Input System | — | — | sim | 6.7 (agora vem com o editor) | incluído | Unity Companion | essencial | avaliada |
-| Addressables | — | — | sim | 4.2.0 | incluído | Unity Companion | essencial | avaliada |
-| Object Pooling | — | — | sim | UnityEngine.Pool, da própria engine | incluído | a da Unity | essencial | avaliada |
-| AI Navigation | — | — | sim | 2.0.17 | incluído | Unity Companion | recomendada | avaliada |
+| Unity | — | — | sim | 6.7 LTS (6000.7) | Personal grátis até US$ 200 mil por ano; Pro por volta de US$ 2.310 por pessoa ao ano | contrato da Unity | essencial | preparada |
+| Universal Render Pipeline | — | — | sim | 17.7 (com a 6.7) | incluído | Unity Companion | essencial | preparada |
+| Cinemachine | — | — | sim | 6.7 (é a linha 3) | grátis | Unity Companion | essencial | preparada |
+| Input System | — | — | sim | 6.7 (agora vem com o editor) | incluído | Unity Companion | essencial | preparada |
+| Object Pooling | — | — | sim | UnityEngine.Pool, da própria engine | incluído | a da Unity | essencial | preparada |
+| Shader Graph | — | — | sim | 17.7 (com a 6.7) | incluído | Unity Companion | recomendada | preparada |
+| AI Navigation | — | — | sim | 2.0.17 | incluído | Unity Companion | recomendada | preparada |
+| Addressables | — | — | sim | 4.2.0 | incluído | Unity Companion | recomendada | preparada |
 | FMOD para Unity | — | — | sim | 2.03.16 | a do FMOD Studio | a do FMOD Studio | recomendada | avaliada |
 | Unity glTFast | — | — | sim | 6.21.0 | grátis | Apache-2.0 | opcional | avaliada |
 | Entities (ECS) | — | — | sim | 6.7 | incluído | Unity Companion | experimental | avaliada |
@@ -145,7 +145,7 @@ serve. As situações são *testada* (rodou aqui), *preparada* (tudo pronto dest
 <!-- gerado: ferramentas_matriz mcp -->
 | Ferramenta | Godot | Unreal | Unity | Versão | Custo | Licença | Classe | Situação |
 |---|---|---|---|---|---|---|---|---|
-| Plugin da Unity para o Claude Code | — | — | sim | oficial, 0.1.12 beta | plugin grátis; o MCP do editor pede assinatura da Unity | Unity Companion | recomendada | avaliada |
+| Plugin da Unity para o Claude Code | — | — | sim | oficial, 0.1.12 beta | plugin grátis; o MCP do editor pede assinatura da Unity | Unity Companion | recomendada | preparada |
 | Blender MCP (Blender Lab) | — | — | — | oficial; pede Blender 5.1 ou mais novo | grátis | a confirmar na página do projeto | opcional | avaliada |
 | MCP para Godot | terceiros | — | — | não há oficial, só da comunidade | grátis | varia (MIT no mais usado) | opcional | avaliada |
 | Unreal MCP | — | sim | — | oficial, da 5.8 (experimental) | incluído | a da Unreal | experimental | preparada |
@@ -202,14 +202,14 @@ serve. As situações são *testada* (rodou aqui), *preparada* (tudo pronto dest
 <!-- gerado: ferramentas_proveito unity -->
 | Ferramenta | O que dá ao UCS | O que limita | O que já foi provado |
 |---|---|---|---|
-| Unity | Versão de celular: ferramenta madura para Android, com dois anos de suporte. | A Unity 7 sai em 2027: comece e termine o jogo na 6.7. | Só avaliada: não há editor aqui, e o projeto-modelo vem depois do pipeline. |
-| Universal Render Pipeline | É o caminho de imagem feito para celular. | Luz e sombra são simples perto da Unreal: a cor do material e a luz da cena fazem o trabalho. | Só avaliada. |
-| Shader Graph | Refaz pintura, vidro, água e fachada sem escrever código de placa. | Cada variação custa memória no celular: poucos sombreadores, com nome fixo. | Só avaliado. |
-| Cinemachine | Câmera de ombro, de carro e de cinemática sem escrever colisão nem tremor. | A nossa câmera tem regras próprias (mira, moto que inclina): copie os números, não o código. | Só avaliada. |
-| Input System | Toque, controle e teclado na mesma lista de ações, como na Godot. | Os botões de toque da Godot não atravessam: refaça a tela com as mesmas ações. | Só avaliado. |
-| Addressables | Carrega e solta cada pedaço do mapa: é o que mantém a memória do celular sob controle. | Tem de entrar no primeiro dia: trocar depois obriga a refazer as referências. | Só avaliada. |
-| Object Pooling | Reaproveita gente, carro e efeito em vez de criar e apagar: sem engasgo de memória. | É um hábito, não um pacote: vale para tudo que aparece e some. | A Godot já trabalha assim com multidão e trânsito. |
-| AI Navigation | Malha de caminhos para perseguição a pé e confronto. | Pedestre e trânsito já andam por linhas e faixas próprias, que vão como dado: não precisam dela. | Só avaliado. |
+| Unity | Versão de celular: ferramenta madura para Android, com dois anos de suporte. | A Unity 7 está em beta e sai em 2027: comece e termine o jogo na 6.7. | Projeto-modelo, importador e montador da cidade em `engines/unity`, ensaiados por inteiro numa engine simulada; nunca abertos na Unity. |
+| Universal Render Pipeline | É o caminho de imagem feito para celular. | Luz e sombra são simples perto da Unreal: a cor do material e a luz da cena fazem o trabalho. | Um ajuste por perfil da base e um sombreador próprio, que compila para Direct3D e Vulkan; falta medir no aparelho. |
+| Cinemachine | Câmera de ombro, de carro e de cinemática sem escrever colisão nem tremor. | A nossa câmera tem regras próprias (mira, moto que inclina): copie os números, não o código. | No manifesto do projeto-modelo; falta criar as câmeras. |
+| Input System | Toque, controle e teclado na mesma lista de ações, como na Godot. | Tecla que mudar na base não muda o arquivo que já existe na Unity: ele passa a ser de quem trabalha lá. | As ações e a tela de toque da base nascem prontas no projeto-modelo, ensaiadas em cinco formatos de tela. |
+| Object Pooling | Reaproveita gente, carro e efeito em vez de criar e apagar: sem engasgo de memória. | É um hábito, não um pacote: vale para tudo que aparece e some. | Pronto no projeto-modelo (`PrefabPool`), com limite por modelo e limpeza quando falta memória. |
+| Shader Graph | Água, chuva, vidro e efeitos novos sem escrever código de placa. | Cada variação custa memória no celular: poucos sombreadores, com nome fixo. | Vem com a URP. O que sai da base usa um sombreador escrito à mão; falta criar os efeitos. |
+| AI Navigation | Malha de caminhos para perseguição a pé e confronto. | Pedestre e trânsito já andam por linhas e faixas próprias, que vão como dado: não precisam dela. | No manifesto do projeto-modelo; falta gerar a malha. |
+| Addressables | Tira do aplicativo o que não cabe na loja e deixa baixar um bairro depois. | Pede servidor e controle de versão do que se baixa. O carregamento por quadrado já funciona sem ele. | No manifesto e no código do carregador, desligado; ensaiado só numa engine simulada. |
 | FMOD para Unity | Toca na Unity o mesmo projeto de som da Unreal. | Liga na memória do celular: use bancos por bairro. | Só avaliado: precisa do editor. |
 | Unity glTFast | Abre .glb dentro da Unity, até com o jogo rodando. | O caminho do UCS é FBX, que já chega com os níveis de detalhe montados. Só compensa para carregar modelo de fora em tempo de jogo. | Só avaliado; fica fora do projeto-modelo. |
 | Entities (ECS) | Milhares de objetos iguais por quadro. | Muda o jeito de escrever o jogo inteiro. O perfil de celular tem dezenas de pessoas e carros, não milhares. | Sem necessidade comprovada. Só entra se, com reaproveitamento e Jobs, multidão e trânsito passarem de 4 ms no aparelho. |
@@ -237,7 +237,7 @@ serve. As situações são *testada* (rodou aqui), *preparada* (tudo pronto dest
 <!-- gerado: ferramentas_proveito mcp -->
 | Ferramenta | O que dá ao UCS | O que limita | O que já foi provado |
 |---|---|---|---|
-| Plugin da Unity para o Claude Code | 38 guias da própria Unity e o comando `unity`, que abre, testa e monta o projeto. | Instale só no projeto da Unity: em toda conversa ele manda ler os guias dela. | Plugin lido por inteiro; não instalado neste projeto. |
+| Plugin da Unity para o Claude Code | 38 guias da própria Unity e o comando `unity`, que abre, testa e monta o projeto. | Instale só no projeto da Unity: em toda conversa ele manda ler os guias dela. | Plugin lido por inteiro; instalação documentada, não feita neste projeto. |
 | Blender MCP (Blender Lab) | O Claude mexe na cena aberta no Blender. | Roda código no seu Blender: use numa cópia do arquivo. O pipeline não depende dele. | Só avaliado: aqui o Claude já usa o Blender por script, que é mais repetível. |
 | MCP para Godot | Abrir cena e rodar o projeto pelo Claude. | Tudo que eles fazem o `ucs` já faz, com fila, testes e registro. | Sem necessidade: não instalado. |
 | Unreal MCP | O Claude cria e muda coisas no editor aberto. | Só com o editor aberto na mesma máquina do Claude, e sem senha: não exponha a porta. | O projeto-modelo já traz o `.mcp.json`; nenhum editor aqui para responder. |
@@ -249,8 +249,8 @@ serve. As situações são *testada* (rodou aqui), *preparada* (tudo pronto dest
 <!-- gerado: ferramentas_classes -->
 | Classe | Quer dizer | Quais |
 |---|---|---|
-| **essencial** (18) | sem ela a versão não existe, ou o conteúdo não chega às três engines | Godot, glTF 2.0 e o validador da Khronos, FFmpeg, Unreal Engine, Nanite, Lumen, PCG Framework, World Partition, Chaos Vehicles, Sequencer, Unity, Universal Render Pipeline, Shader Graph, Cinemachine, Input System, Addressables, Object Pooling, Blender |
-| **recomendada** (11) | vale o custo quando a versão dela começar | Git LFS, MetaHuman, Motion Matching, Behavior Trees e State Tree, FMOD para Unreal, AI Navigation, FMOD para Unity, FMOD Studio, Fab (com Megascans), Mixamo, Plugin da Unity para o Claude Code |
+| **essencial** (16) | sem ela a versão não existe, ou o conteúdo não chega às três engines | Godot, glTF 2.0 e o validador da Khronos, FFmpeg, Unreal Engine, Nanite, Lumen, PCG Framework, World Partition, Chaos Vehicles, Sequencer, Unity, Universal Render Pipeline, Cinemachine, Input System, Object Pooling, Blender |
+| **recomendada** (13) | vale o custo quando a versão dela começar | Git LFS, MetaHuman, Motion Matching, Behavior Trees e State Tree, FMOD para Unreal, Shader Graph, AI Navigation, Addressables, FMOD para Unity, FMOD Studio, Fab (com Megascans), Mixamo, Plugin da Unity para o Claude Code |
 | **opcional** (13) | boa, mas o UCS vive sem ela; entra com um motivo escrito | Terrain3D, LimboAI, Phantom Camera, Dialogue Manager, Gameplay Ability System, Unity glTFast, Substance 3D Painter, Houdini, QGIS, OpenStreetMap, Gaea, Blender MCP (Blender Lab), MCP para Godot |
 | **experimental** (6) | instável, sem uso comprovado ou em conflito com o que existe: só fora do jogo | FMOD GDExtension, Sky3D, Entities (ECS), Cesium, Unreal MCP, MCP para Houdini, Substance, Cesium, QGIS e FMOD |
 <!-- fim -->
@@ -268,20 +268,20 @@ receita (Unreal, Unity, FMOD) ou por escolha (Substance, Houdini, Gaea).
 | `camera` | enquadramento e movimento de câmera | Cinemachine, Phantom Camera |
 | `celular` | a versão de Android | Unity, Plugin da Unity para o Claude Code |
 | `cidade` | prédios, ruas e mobiliário em quantidade | Nanite, Lumen, PCG Framework, Houdini |
-| `cinematica` | cenas gravadas | Sequencer, Cinemachine, Phantom Camera |
+| `cinematica` | cenas gravadas | Cinemachine, Sequencer, Phantom Camera |
 | `comandos` | teclado, controle e toque | Input System |
 | `conferencia` | achar erro num recurso antes da engine | glTF 2.0 e o validador da Khronos |
 | `conversao` | levar um recurso de um formato para outro | glTF 2.0 e o validador da Khronos, FFmpeg, Blender, Unity glTFast |
-| `desempenho` | quadros por segundo e custo de cada coisa | Nanite, World Partition, Universal Render Pipeline, Addressables, Object Pooling |
+| `desempenho` | quadros por segundo e custo de cada coisa | Nanite, World Partition, Universal Render Pipeline, Object Pooling, Addressables |
 | `dialogo` | falas e escolhas | Dialogue Manager |
 | `efeito` | fumaça, faísca, destruição | Houdini |
-| `ia` | comportamento de pessoas | Behavior Trees e State Tree, AI Navigation, LimboAI |
+| `ia` | comportamento de pessoas | AI Navigation, Behavior Trees e State Tree, LimboAI |
 | `interface` | telas e botões | Input System |
 | `jogabilidade` | regras e mecânicas | Godot, Gameplay Ability System |
 | `luz` | sol, noite, clima e lâmpadas | Lumen, Universal Render Pipeline |
 | `mapa` | bairros, relevo e carregamento por pedaços | Godot, World Partition, Addressables, Terrain3D, QGIS, OpenStreetMap |
 | `material` | como a superfície reage à luz | Shader Graph, Substance 3D Painter |
-| `memoria` | caber no aparelho | Addressables, Object Pooling |
+| `memoria` | caber no aparelho | Object Pooling, Addressables |
 | `missao` | história e objetivos | Godot, Dialogue Manager |
 | `modelo` | malha 3D | glTF 2.0 e o validador da Khronos, Blender, Nanite, Fab (com Megascans), Unity glTFast, Blender MCP (Blender Lab) |
 | `organizacao` | guardar arquivos grandes | Git LFS |
@@ -338,22 +338,34 @@ numa cópia provisória do jogo e diz se os scripts ainda compilam.
 - **Levar para o jogo:** não se leva. O que deu certo vira especificação em
   [GAMEPLAY_SYSTEMS](GAMEPLAY_SYSTEMS.md) ou tarefa no [roteiro](DEVELOPMENT_ROADMAP.md).
 
-### O projeto da Unreal
+### Os projetos da Unreal e da Unity
 
-O modelo mora em `engines/unreal/`; o projeto de verdade, fora desta pasta, no computador que tem o editor:
+Os modelos moram em `engines/unreal/` e `engines/unity/`; os projetos de verdade, fora desta pasta, no computador que
+tem o editor:
 
 ```bash
 python3 tools/studio/ucs.py projeto unreal D:/UCS_PC
 ```
 
+```bash
+python3 tools/studio/ucs.py projeto unity D:/UCS_Celular
+```
+
 Isso cria o projeto e leva o pacote de recursos. Lá dentro, o `README.md` diz a ordem: a peça de calibração, a
-importação, o terreno, a cidade, a medição, e como cada tecnologia da Unreal se liga aos nossos dados.
+importação, a cidade, a medição, e como cada tecnologia da engine se liga aos nossos dados.
+
+| | Unreal | Unity |
+|---|---|---|
+| Traz pronto | configuração, importador, montador da cidade | o mesmo, mais o que roda no jogo: carregamento da cidade, tela de toque, níveis de qualidade, estoque de objetos e teste de desempenho |
+| Linguagem | Python do editor | C# |
+| Scripts nossos | `Content/Python/` | `Packages/com.ucs.recursos/` |
 
 - **Atualizar:** o mesmo comando, na mesma pasta. Refaz os scripts e o pacote; configuração, mapas e materiais são de
-  quem trabalha lá, e nada é apagado.
-- **Mudar um script:** aqui, em `engines/unreal/Content/Python/`, e `ucs projeto-ensaiar unreal` antes de levar.
+  quem trabalha lá, e nada é apagado. Script nosso que saiu do modelo é apontado, para a pessoa apagar.
+- **Mudar um script:** aqui, no modelo, e `ucs projeto-ensaiar unreal` ou `unity` antes de levar.
 - **O que o ensaio prova:** que os scripts vão até o fim com o pacote inteiro, com medida, material, osso, som, posição e
-  placa conferidos, e que defeito plantado aparece no relatório. Não prova que a Unreal se comporta como a imitação.
+  placa conferidos, e que defeito plantado aparece no relatório. Na Unity, também a tela de toque em cinco formatos e a
+  cidade carregando em volta da câmera. Não prova que a engine se comporta como a imitação.
 
 ## 6. O Claude Code e os editores
 

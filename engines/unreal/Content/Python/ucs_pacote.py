@@ -147,6 +147,8 @@ class Pacote:
                 else:
                     fora["instancias"].setdefault((ident, c.get("cor", "")), []).append((c["pos"], c["giro"], c.get("escala", 1.0)))
                 fora["textos"] += self.textos(self.recursos[ident], c)
+        for c in self.celulas(centro, raio):                    # as fachadas: a parede vem na célula, e o nome da loja, daqui
+            fora["textos"] += self.textos(self.recursos[c["id"]], {"pos": c["pos"], "giro": 0.0})
         return fora
 
     def celulas(self, centro=None, raio=0.0):

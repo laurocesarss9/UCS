@@ -85,7 +85,7 @@ finais.
 | 2. Pipeline e biblioteca | modelos, animações, texturas, sons, relevo e cidade montada saem do jogo para arquivo, com ficha e versão por engine | feita |
 | 3. Desempenho | teste que o próprio jogo faz, relatório e metas por classe de PC e de Android | feita; falta medir em aparelho (AP-01, AP-02) |
 | 4. Laboratório da Godot | os seis plugins avaliados, cada um num projeto separado que se refaz por comando | feita |
-| 5. Unreal e Unity | projetos-modelo com o que foi escolhido, prontos para abrir numa máquina com o editor | Unreal feita, falta abrir no editor; Unity por fazer |
+| 5. Unreal e Unity | projetos-modelo com o que foi escolhido, prontos para abrir numa máquina com o editor | feita; falta abrir nos dois editores (UE-01, UN-01) |
 | 6. Skill `game-tools-integrator` | como reconhecer, escolher, ligar e testar uma ferramenta | por fazer |
 
 **Pronto quando:** cada ferramenta essencial que roda aqui foi testada com um recurso do UCS, o que não roda está

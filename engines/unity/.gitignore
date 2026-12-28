@@ -1,0 +1,25 @@
+# O que a Unity refaz sozinha
+/Library/
+/Temp/
+/Obj/
+/Logs/
+/UserSettings/
+/MemoryCaptures/
+/Recordings/
+# Versões finais e o que o Addressables monta para elas
+/Build/
+/Builds/
+/ServerData/
+/Assets/StreamingAssets/aa/
+/Assets/StreamingAssets/aa.meta
+*.apk
+*.aab
+# Projeto do editor de código
+/.vs/
+/.vscode/
+/.idea/
+/*.csproj
+/*.sln
+/*.slnx
+# O pacote da base se refaz com `ucs projeto unity <esta pasta>`
+/Recursos/

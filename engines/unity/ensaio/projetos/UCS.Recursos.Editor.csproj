@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- O importador e o montador. O Json.NET é a versão que o pacote da Unity traz. -->
+  <PropertyGroup>
+    <TargetFramework>netstandard2.1</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <DefineConstants>$(DefineConstants);UNITY_EDITOR;UNITY_6000_0_OR_NEWER;$(Chaves)</DefineConstants>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="../../Packages/com.ucs.recursos/Editor/**/*.cs" />
+    <ProjectReference Include="UCS.Recursos.csproj;UnityEngine.csproj;UnityEditor.csproj" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.2" />
+  </ItemGroup>
+</Project>

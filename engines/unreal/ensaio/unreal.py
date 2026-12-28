@@ -6,7 +6,7 @@ importador usar e não estiver aqui dá erro no ensaio, como daria no editor: an
 O que ele imita de verdade:
 - propriedade que só o editor alcança (`EDITOR`) não aceita ponto, e valor de tipo errado é recusado;
 - estrutura devolvida é cópia: mudou, tem de gravar de volta;
-- importar lê o arquivo do pacote e devolve as malhas com a medida que elas têm na Unreal (leitores.py);
+- importar lê o arquivo do pacote e devolve as malhas com a medida que elas têm na Unreal (../../leitores.py);
 - ligar nó de material a uma entrada que não existe devolve False, sem erro nenhum.
 
 `defeitos` liga as falhas que a engine já mostrou a alguém, para provar que o importador as percebe. O que o ensaio não
