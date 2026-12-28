@@ -104,9 +104,9 @@ marcado assim, a documentação diz como usar cada uma, e a bateria inteira cont
 |---|---|---|
 | 1. Auditoria e escolha | o que há na máquina e na documentação oficial; um motivo escrito para cada conector que entra ou fica de fora | feita |
 | 2. Servidor do projeto | 13 ferramentas sobre os comandos que já existiam, testadas com o Claude Code de verdade | feita |
-| 3. Conectores a pedido | navegador (Playwright) e documentação (Context7), cada um num arquivo | Playwright testado; Context7 espera a liberação do endereço na rede |
+| 3. Conectores a pedido | navegador (Playwright), Blender e documentação (Context7), cada um num arquivo | Playwright e Blender testados; o Context7 liga, e a consulta espera uma conta grátis |
 | 4. Segurança | permissão por ferramenta, trava por área, versão fixa, nenhuma senha no Git, cópia antes de escrever; tudo cobrado pela conferência | feita |
-| 5. Editores | Unreal, Unity e Blender com ficha, configuração e passo a passo | feita deste lado; falta usar com um editor aberto (UE-01, UN-01) |
+| 5. Editores | Unreal, Unity e Blender com ficha, configuração e passo a passo | feita deste lado; falta usar com a janela do programa aberta (UE-01, UN-01) |
 
 **Pronto quando:** cada conector dito *testado* ligou, respondeu e fez uma operação de verdade; o que não deu para
 provar está escrito com o motivo; e a conferência reprova conector sem ficha, sem versão fixa ou com senha no arquivo.

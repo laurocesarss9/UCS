@@ -250,7 +250,7 @@ receita (Unreal, Unity, FMOD) ou por escolha (Substance, Houdini, Gaea).
 | Assunto | O que é | Comece por |
 |---|---|---|
 | `animacao` | andar, correr, gesto, captura de movimento | Blender, Mixamo, Motion Matching |
-| `automacao` | o Claude usando outro programa: o projeto, um editor aberto, uma página | UCS Development MCP, Plugin da Unity para o Claude Code, Playwright MCP, Context7, Blender MCP (Blender Lab) |
+| `automacao` | o Claude usando outro programa: o projeto, um editor aberto, uma página | UCS Development MCP, Plugin da Unity para o Claude Code, Playwright MCP, Blender MCP (Blender Lab), Context7 |
 | `camera` | enquadramento e movimento de câmera | Cinemachine, Phantom Camera |
 | `celular` | a versão de Android | Unity, Plugin da Unity para o Claude Code |
 | `cidade` | prédios, ruas e mobiliário em quantidade | Nanite, Lumen, PCG Framework, Houdini |
@@ -443,8 +443,9 @@ importação, a cidade, a medição, e como cada tecnologia da engine se liga ao
 
 ## 6. O Claude Code e os editores
 
-Epic, Unity e Blender têm ligação oficial com o Claude. As três pedem o editor aberto **na mesma máquina** em que ele
-roda; na nuvem não há editor, e por isso nenhuma foi testada aqui com o programa de verdade.
+Epic, Unity e Blender têm ligação oficial com o Claude. As três pedem o programa aberto **na mesma máquina** em que ele
+roda. A do Blender foi provada na nuvem, com o Blender sem janela. A Unreal e a Unity não existem lá, e por isso as
+delas ainda não foram testadas com o programa de verdade.
 
 - **Que conector existe, em que pé está e como se liga:** [Conectores MCP](MCP_INTEGRATIONS.md).
 - **O que cada um pode fazer na sua máquina:** [Segurança dos conectores](CONNECTOR_SECURITY.md).

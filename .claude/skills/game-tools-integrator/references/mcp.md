@@ -44,8 +44,14 @@ claude --mcp-config .claude/mcp/playwright.json
 
 - **Playwright**: página que só aparece com JavaScript, ou uma versão web do jogo, se um dia houver. Para ler uma página
   comum, a leitura de páginas do próprio Claude Code basta. O que se repete vira teste, e não conversa.
-- **Context7** (`.claude/mcp/context7.json`): função de uma biblioteca de que você não tem certeza. Antes dele, o
-  caminho direto, que é o do fabricante:
+- **Blender** (`.claude/mcp/blender.json`): arrumar um modelo com a pessoa olhando a tela. Primeiro uso naquele
+  computador: [o passo a passo](../../../../Documentation/MCP_INTEGRATIONS.md#o-blender-uma-vez-por-computador).
+  Confirme que o que está aberto é uma cópia (`get_blendfile_summary_path_info`), veja a cena (`get_objects_summary`),
+  mude em passos pequenos com `execute_blender_code`, que pergunta sempre, e leia de volta o que mudou. Dúvida de
+  Python: `search_api_docs`. O que ficou bom volta pela esteira, com `ucs recursos-exportar <id>`.
+- **Context7** (`.claude/mcp/context7.json`): função de uma biblioteca de que você não tem certeza. Pede uma conta
+  grátis: se responder que o limite acabou, a pessoa entra por `/mcp`, `context7`, *Authenticate*; não insista na mesma
+  pergunta. Antes dele, o caminho direto, que é o do fabricante:
 
   | De | Onde está, exato |
   |---|---|
@@ -59,7 +65,7 @@ claude --mcp-config .claude/mcp/playwright.json
 |---|---|---|---|
 | Unreal 5.8 ou mais nova | sim, experimental | plugin *All Toolsets*, à mão. Na 5.9 o resto já vem ligado; na 5.8, também o plugin *Unreal MCP* e, no console, `ModelContextProtocol.StartServer`. O projeto-modelo já traz o `.mcp.json` | sem senha; só no mesmo computador; roda Python no editor |
 | Unity 6 | sim, beta: o comando `unity`, que a Unity recomenda no lugar do MCP | `unity pipeline install` e `unity status --until-ready`, na pasta do projeto | o MCP antigo, do *AI Assistant*, foi aposentado: não instale. O novo, `unity mcp`, é para agente sem terminal |
-| Blender 5.1 ou mais novo | sim, do Blender Lab | a página da ficha: `ucs ferramentas mcp_blender` | roda código no Blender aberto: numa cópia do arquivo |
+| Blender 5.1 ou mais novo | sim, do Blender Lab | o complemento *MCP* no Blender, e `claude --mcp-config .claude/mcp/blender.json` | roda código no Blender aberto, sem senha na porta: numa cópia do arquivo, e desligado depois |
 | Godot, Houdini, Substance, Cesium, QGIS, FMOD Studio, Wwise | **não achei** | por arquivo: [ligar.md](ligar.md) | os que existem são de terceiros |
 
 Fora desta tabela, a resposta é "não há integração oficial que eu conheça", e uma busca antes de dizer isso. Nunca

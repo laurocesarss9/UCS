@@ -36,7 +36,10 @@
       "Bash(git reset --hard*)",
       "Bash(git clean *)",
       "Bash(python3 tools/studio/ucs.py instalar-godot*)",
-      "mcp__ucs__registrar_lugar"
+      "mcp__ucs__registrar_lugar",
+      "mcp__blender__execute_blender_code",
+      "mcp__blender__execute_blender_code_for_cli",
+      "mcp__playwright__browser_run_code_unsafe"
     ]
   },
   "worktree": {

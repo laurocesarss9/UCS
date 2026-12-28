@@ -127,7 +127,8 @@ def achar(f):
     if not pista:
         return Achado("", f"liga-se por {f['config']}" if f.get("config") else "")
     if "porta" in pista:
-        return Achado("sim", f"responde em 127.0.0.1:{pista['porta']}") if _responde(pista["porta"]) else Achado("não")
+        onde = f"em 127.0.0.1:{pista['porta']}"      # sem resposta não é falta: o programa pode estar só fechado
+        return Achado("sim", f"responde {onde}") if _responde(pista["porta"]) else Achado("", f"nada responde {onde}: fechado ou desligado")
     if "ambiente" in pista:
         no_ambiente = _no_ambiente(pista["ambiente"])
         if no_ambiente:

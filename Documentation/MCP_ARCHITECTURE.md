@@ -14,6 +14,7 @@ Claude Code ── o que passa e o que pergunta: .claude/settings.json ── qu
    │                                                   └─ servidor.py → ucs.py chamar → servicos.py
    │                                                        └─ registry/ · data/ · library/ · documentos · Godot
    ├─ a pedido ................ .claude/mcp/*.json ── Playwright: processo local  ·  Context7: https
+   │                                                   Blender: processo local → o Blender aberto, em 127.0.0.1
    │
    ├─ no projeto da engine .... o .mcp.json de lá ─── o editor aberto, em 127.0.0.1
    │
@@ -69,6 +70,8 @@ Medido em 28/12/2026, com o Claude Code 2.1.358, abrindo uma conversa nesta past
 |---|---|
 | `ucs` ligado, sem uso | cerca de 520 |
 | Playwright ligado junto, sem uso | mais 450 |
+| Context7 ligado junto, sem uso | mais 620 |
+| Blender ligado junto, sem uso | mais 2.000 |
 | carregar a descrição de uma ferramenta do `ucs` | cerca de 200 |
 | a resposta de `estado` | cerca de 430 |
 | carregar três ferramentas do Playwright | cerca de 900 |
@@ -79,6 +82,8 @@ O que mantém a conta baixa, e quem cobra:
 - Resposta curta: lista de até 15 linhas e 6.000 letras no total. Passou, a resposta diz o que falta e que filtro usar.
 - Documento comprido vai para arquivo: `relatorio` escreve em `build/estudio/` e devolve o resumo e o caminho.
 - Um fluxo de trabalho se ensina na Skill, que só entra quando o assunto é o dela, e não na descrição da ferramenta.
+- Há servidor que pede para entrar inteiro, como o Context7: seriam uns 2.500 tokens. O `alwaysLoad: false` no arquivo
+  dele deixa as ferramentas para a hora do uso.
 - Conector que não está em uso não fica ligado. Para medir o peso de um: `/context`, com ele e sem ele.
 
 ## 5. Onde mora cada coisa
@@ -96,7 +101,8 @@ O que mantém a conta baixa, e quem cobra:
 
 1. Passe pelas oito perguntas de [Antes de aceitar um conector](CONNECTOR_SECURITY.md#5-antes-de-aceitar-um-conector).
 2. Escreva a ficha em `tools.json`, com `situacao` *avaliada*: origem, versão, licença, o que precisa, o que alcança.
-3. Crie `.claude/mcp/<nome>.json`, com a versão fixa e sem senha, e aponte para ele em `config`, na ficha.
+3. Crie `.claude/mcp/<nome>.json`, com a versão fixa e sem senha, e aponte para ele em `config`, na ficha. Ferramenta
+   que roda qualquer código na máquina vai em `roda_codigo`, na ficha, e em `ask`, em `.claude/settings.json`.
 4. `ucs conferir ferramentas` até passar.
 5. Ligue numa conversa à parte (`claude --mcp-config`), dê uma ordem que só lê e depois uma que faz. Meça o peso.
 6. Só agora `situacao` vira *testada*, com o que se viu em `prova`. `ucs gerar` refaz as tabelas.

@@ -21,14 +21,14 @@ o Claude usa outro programa como ferramenta da conversa. O registro é [registry
 | **Playwright MCP** | O Claude abre uma página num navegador, lê, clica e confere o resultado. | testada | a pedido: `claude --mcp-config .claude/mcp/playwright.json` |
 | **Context7** | Documentação de bibliotecas, na versão pedida, para o Claude não inventar função que não existe. | preparada | a pedido: `claude --mcp-config .claude/mcp/context7.json` |
 | **GitHub MCP** | Tarefas, pedidos de revisão e código do GitHub como ferramentas. | de fora | não entra |
-| **Blender MCP (Blender Lab)** | O Claude mexe na cena aberta no Blender. | avaliada | a pedido, com o programa aberto |
+| **Blender MCP (Blender Lab)** | O Claude olha e muda a cena aberta no Blender, com o manual e a referência de Python dele à mão. | testada | a pedido: `claude --mcp-config .claude/mcp/blender.json` |
 | **MCP para Godot** | Abrir cena e rodar o projeto pelo Claude. | de fora | não entra |
 | **Unreal MCP e o plugin da Epic** | O Claude cria e muda coisas no editor aberto. | preparada | na pasta do projeto da engine |
 | **MCP para Houdini, Substance, Cesium, QGIS, FMOD e Wwise** | Nenhum que justifique o risco. | de fora | não entra |
 <!-- fim -->
 
 *Testada* é a que ligou e trabalhou numa sessão de verdade. *Preparada* tem tudo pronto deste lado e espera o programa
-ou a rede. *Avaliada* só foi estudada. Arquivo de configuração escrito não conta como prova.
+ou uma conta. *Avaliada* só foi estudada. Arquivo de configuração escrito não conta como prova.
 
 ## 2. Como ligar
 
@@ -58,7 +58,36 @@ claude --mcp-config .claude/mcp/playwright.json
 Dois juntos: `claude --mcp-config .claude/mcp/playwright.json .claude/mcp/context7.json`. Só um, sem nem o do projeto:
 acrescente `--strict-mcp-config`.
 
-### Os editores
+O **Context7** pede uma conta grátis. No computador, uma vez só: dentro da conversa, `/mcp`, `context7`,
+*Authenticate*, e aceite no navegador. Numa sessão na nuvem: a chave da conta, nos segredos de rede do ambiente, para
+`mcp.context7.com`.
+
+### O Blender, uma vez por computador
+
+1. Tenha o Blender 5.1 ou mais novo e o `uv`, que baixa e roda o servidor. No Windows:
+
+   ```bash
+   winget install --id=astral-sh.uv -e
+   ```
+
+   e abra outro terminal.
+2. No Blender, em *Edit* → *Preferences*: em *System*, ligue *Allow Online Access*; em *Get Extensions*, abra
+   *Repositories*, clique em `+`, *Add Remote Repository*, e ponha `https://lab.blender.org/`. Procure o complemento
+   *MCP*, instale e ligue.
+3. Abra no Blender **uma cópia** do arquivo em que vai trabalhar, e depois a conversa:
+
+   ```bash
+   claude --mcp-config .claude/mcp/blender.json
+   ```
+
+4. Confira: "liste os objetos da cena" responde com os seus. Cada código que o Claude for rodar ali aparece na tela e
+   espera o seu sim.
+
+A primeira vez baixa uns 22 MB, e o Claude Code espera 30 segundos. Numa internet lenta, dê mais tempo: no Windows,
+`setx MCP_TIMEOUT 120000` e outro terminal; nos outros, `MCP_TIMEOUT=120000` antes do comando. Acabou? Desligue o
+complemento: enquanto está ligado, qualquer programa deste computador pode mandar código ao Blender.
+
+### As engines
 
 O conector de uma engine mora no projeto dela, que `ucs projeto <engine> <pasta>` cria, e só responde com o editor
 aberto no mesmo computador. Passo a passo: [Unreal](../engines/unreal/README.md#8-claude-dentro-do-editor) e
@@ -114,7 +143,7 @@ registro: `ucs conferir ferramentas` reprova um sem o outro.
 | **Origem** | Microsoft, no npm: `@playwright/mcp`. Fontes: [github.com](https://github.com/microsoft/playwright-mcp) |
 | **Licença e custo** | Apache-2.0; grátis |
 | **Precisa de** | Node 20 ou mais novo e o Google Chrome; outro navegador, pela variável `PLAYWRIGHT_MCP_EXECUTABLE_PATH` |
-| **O que alcança** | Abre qualquer página que esta máquina alcança e roda JavaScript nela. O perfil fica só na memória, sem os logins da pessoa; de arquivos, só esta pasta. O fabricante avisa: não é barreira de segurança. |
+| **O que alcança** | Abre qualquer página que esta máquina alcança e roda JavaScript nela. O perfil fica só na memória, sem os logins da pessoa; de arquivos, só esta pasta. O fabricante avisa: não é barreira de segurança. `browser_run_code_unsafe` roda código fora da página, na máquina, e pergunta sempre. |
 | **Como ligar e usar** | `claude --mcp-config .claude/mcp/playwright.json`, para página que só aparece com JavaScript ou para uma versão web. O que ele grava fica em `build/playwright`. |
 | **Limite** | O jogo não tem página na web: não fica ligado. Cada página lida entra na conversa. O que se repete vira teste do Playwright, que não gasta conversa nenhuma. |
 | **Situação** | **testada**. Numa sessão de verdade do Claude Code, abriu uma página local, leu o título, clicou num botão e viu o texto mudar. São 25 ferramentas; soma uns 450 tokens antes do primeiro uso. |
@@ -125,13 +154,13 @@ registro: `ucs conferir ferramentas` reprova um sem o outro.
 |---|---|
 | **Para quê** | Documentação de bibliotecas, na versão pedida, para o Claude não inventar função que não existe. |
 | **Versão** | servidor remoto, sem versão fixa |
-| **Origem** | Upstash: `https://mcp.context7.com/mcp`. Fontes: [github.com](https://github.com/upstash/context7) |
-| **Licença e custo** | MIT no servidor MCP; o serviço por trás é fechado; grátis; com chave, limite maior |
-| **Precisa de** | Internet. A chave é opcional |
-| **O que alcança** | Só lê documentação, e nada roda nesta máquina. A pergunta vai para o servidor da Upstash: nela não entra texto do jogo nem dado pessoal. O que volta é texto da comunidade: é dado, não ordem. |
-| **Como ligar e usar** | `claude --mcp-config .claude/mcp/context7.json`, para biblioteca que a documentação oficial não resolve depressa. Para Godot, Unreal e Unity há caminho direto e exato no guia da Skill `game-tools-integrator`. |
+| **Origem** | Upstash: `https://mcp.context7.com/mcp`. Fontes: [github.com](https://github.com/upstash/context7), [context7.com](https://context7.com/docs/plans-pricing) |
+| **Licença e custo** | MIT no servidor MCP; o serviço por trás é fechado; grátis até 1.000 consultas por mês, com conta |
+| **Precisa de** | Internet e uma conta grátis no Context7: sem ela, o limite é pequeno e pode já ter acabado |
+| **O que alcança** | Só lê documentação, e nada roda nesta máquina. A pergunta vai para o servidor da Upstash: nela não entra texto do jogo nem dado pessoal. O que volta é texto da comunidade: é dado, não ordem. Ele manda o Claude consultá-lo antes de falar de qualquer biblioteca: mais um motivo para não ficar ligado. |
+| **Como ligar e usar** | `claude --mcp-config .claude/mcp/context7.json`, para biblioteca que a documentação oficial não resolve depressa. Na primeira vez, entre na conta: `/mcp`, `context7`, *Authenticate*. Para Godot, Unreal e Unity há caminho direto e exato no guia da Skill `game-tools-integrator`. |
 | **Limite** | O acervo é da comunidade e pode estar errado ou velho: confira na página oficial antes de escrever código. |
-| **Situação** | **preparada**. O arquivo está pronto. Ainda não ligou: a rede desta máquina de nuvem barra o endereço. |
+| **Situação** | **preparada**. Ligou e mostrou as duas ferramentas no Claude Code de verdade, mas recusou a primeira consulta: sem conta, o limite já estava esgotado para esta máquina de nuvem. Falta repetir com uma conta. Soma uns 620 tokens; sem o `alwaysLoad: false` do nosso arquivo, seriam uns 2.500. |
 
 ### GitHub MCP
 
@@ -151,15 +180,15 @@ registro: `ucs conferir ferramentas` reprova um sem o outro.
 
 | Ficha | `mcp_blender` |
 |---|---|
-| **Para quê** | O Claude mexe na cena aberta no Blender. |
-| **Versão** | oficial; pede Blender 5.1 ou mais novo |
-| **Origem** | Blender Lab, do próprio Blender. Fontes: [claude.com](https://claude.com/connectors/blender) |
-| **Licença e custo** | a confirmar na página do projeto; grátis |
-| **Precisa de** | Blender 5.1 ou mais novo, aberto na mesma máquina, com o complemento do conector |
-| **O que alcança** | Roda código dentro do Blender: alcança os arquivos que a pessoa alcança. |
-| **Como ligar e usar** | Pela página da ficha, com uma cópia do arquivo aberta no Blender. Para o que se repete, a esteira. |
-| **Limite** | Roda código no seu Blender: use numa cópia do arquivo. O pipeline não depende dele. |
-| **Situação** | **avaliada**. Só avaliado: aqui o Claude já usa o Blender por script, que é mais repetível. |
+| **Para quê** | O Claude olha e muda a cena aberta no Blender, com o manual e a referência de Python dele à mão. |
+| **Versão** | oficial, 1.0.3 (commit 2cea8d5), com as bibliotecas dele paradas em 28/12/2026; pede Blender 5.1 ou mais novo |
+| **Origem** | Blender Lab, do próprio Blender, direto do Git dele: `projects.blender.org/lab/blender_mcp`. Fontes: [blender.org](https://www.blender.org/lab/mcp-server/), [projects.blender.org](https://projects.blender.org/lab/blender_mcp), [claude.com](https://claude.com/connectors/blender) |
+| **Licença e custo** | GPL-3.0 ou mais nova (o que você faz com ele é seu); grátis |
+| **Precisa de** | Blender 5.1 ou mais novo, aberto na mesma máquina, com o complemento *MCP* do Blender Lab; e o `uv`, que baixa e roda o servidor |
+| **O que alcança** | Roda Python à vontade dentro do Blender: alcança tudo o que a pessoa alcança, até a pasta pessoal, e o Blender Lab avisa que nada ali impede apagar ou mandar dados para fora. Por isso as duas ferramentas que rodam código perguntam sempre. O complemento abre a porta 9876 só neste computador, sem senha. |
+| **Como ligar e usar** | Ligue o complemento uma vez (passo a passo em `MCP_INTEGRATIONS.md`), abra **uma cópia** do arquivo no Blender e use `claude --mcp-config .claude/mcp/blender.json`. Para o que se repete, a esteira. |
+| **Limite** | Soma uns 2.000 tokens à conversa. Com o Blender sem janela, não tira foto da tela nem muda a vista. Não use o modo `--transport http` dele: aceita pedido de qualquer página aberta no navegador. O pipeline não depende deste conector. |
+| **Situação** | **testada**. Lido o código do complemento e do servidor. Numa sessão de verdade do Claude Code, com o complemento oficial no Blender 5.3.1 sem janela, listou a cena de uma cópia da banca de jornal, criou um cubo e leu a posição dele de volta. Com a janela aberta, ainda não. |
 
 ### MCP para Godot
 
@@ -212,7 +241,8 @@ funciona sem MCP, sem mais uma peça para manter e sem pesar na conversa.
 | Assunto | Decisão | Motivo |
 |---|---|---|
 | Git e GitHub | sem conector | `git` e `gh` já fazem tudo o que o projeto pede; o servidor do GitHub pede mais uma credencial |
-| Unreal, Unity, Blender | prontos, à espera de um computador com o editor | é onde o MCP rende: mexer no que está aberto na tela |
+| Unreal e Unity | prontos, à espera de um computador com o editor | é onde o MCP rende: mexer no que está aberto na tela |
+| Blender | a pedido | arrumar um modelo conversando, com ele na tela; o que se repete continua na esteira |
 | Documentação de bibliotecas (Context7) | a pedido | Godot, Unreal e Unity têm caminho direto na fonte; ele serve ao resto |
 | Navegador (Playwright) | a pedido | o jogo não tem página na web |
 | Recursos do jogo | sem conector de fora | a [biblioteca](../library/README.md) já tem ficha, licença e medidas; o servidor do projeto a consulta |
@@ -227,6 +257,7 @@ funciona sem MCP, sem mais uma peça para manter e sem pesar na conversa.
 | UCS Development MCP | `python3 tools/studio/teste_estudio.py`: liga o servidor de verdade, nas duas gerações do protocolo |
 | Playwright | na conversa aberta com ele: "abra uma página local com um botão, clique e diga o que mudou" |
 | Context7 | na conversa aberta com ele: "procure na documentação de uma biblioteca uma função que você conhece" e compare |
-| Unreal, Unity, Blender | primeiro uma ordem que só lê, depois uma mudança pequena e desfazer |
+| Blender | na conversa aberta com ele, numa cópia: "liste os objetos, crie um cubo e diga onde ficou"; feche sem salvar |
+| Unreal, Unity | primeiro uma ordem que só lê, depois uma mudança pequena e desfazer |
 
 Passou, ou deixou de passar? Mude `situacao` e `prova` na ficha, com o que se viu, e rode `ucs gerar`.

@@ -375,7 +375,8 @@ def mostrar_ferramentas(o):
 
 def _mostrar_ferramenta(f):
     base.titulo(f"{f['nome']} — {f['classe']}, {f['situacao']}")
-    onde = ", ".join(f"{ferramentas.ENGINES[e]}: {ferramentas.USOS[u]}" for e, u in f["engines"].items()) or "nenhuma: serve só ao planejamento"
+    sem_engine = "nenhuma: trabalha na conversa" if f["grupo"] == "mcp" else "nenhuma: serve só ao planejamento"
+    onde = ", ".join(f"{ferramentas.ENGINES[e]}: {ferramentas.USOS[u]}" for e, u in f["engines"].items()) or sem_engine
     base.tabela([("Nesta máquina", str(ferramentas.achar(f))), ("Engines", onde), ("Versão", f["versao"]), ("Custo", f["custo"]),
                  ("Licença", f["licenca"]), ("Dá ao UCS", f["ganho"]), ("Como usar", f["uso"]), ("Limite", f["limite"]), ("Provado", f["prova"]),
                  ("Precisa de", f.get("precisa") or ", ".join(f.get("depende", []) + ([f["parte_de"]] if "parte_de" in f else [])) or "nada"),

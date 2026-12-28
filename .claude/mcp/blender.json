@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "blender": {
+      "command": "uvx",
+      "args": [
+        "--exclude-newer=2026-12-28T00:00:00Z",
+        "--from",
+        "git+https://projects.blender.org/lab/blender_mcp.git@2cea8d566dde07fbac28a61d698909d69724e853#subdirectory=mcp",
+        "blender-mcp"
+      ]
+    }
+  }
+}

@@ -261,6 +261,11 @@ class Ferramentas(unittest.TestCase):
         self.assertRegex(ferramentas.achar(python).versao, r"^3\.\d+")
         self.assertEqual(ferramentas.achar({"nome": "x", "detectar": {"comandos": ["programa-que-nao-existe"]}}).estado, "não")
         self.assertEqual(ferramentas.achar({"nome": "x"}).estado, "")      # serviço: não há o que procurar
+        for responde, estado, texto in ((True, "sim", "responde em 127.0.0.1:9876"), (False, "", "nada responde")):      # programa fechado não é programa que falta
+            with mock.patch.object(ferramentas, "_responde", return_value=responde):
+                achado = ferramentas.achar({"nome": "x", "detectar": {"porta": 9876}})
+            self.assertEqual(achado.estado, estado)
+            self.assertIn(texto, str(achado))
         parte = ferramentas.achar(ferramentas.ferramenta("nanite"))
         self.assertEqual(parte.estado, ferramentas.achar(ferramentas.ferramenta("unreal")).estado)
 
@@ -325,13 +330,44 @@ class Mcps(unittest.TestCase):
     def test_o_que_nao_vai_para_o_git(self):
         for s, motivo in (({"command": "npx", "args": ["-y", "@a/b@latest"]}, "sem versão fixa"), ({"command": "npx", "args": ["-y", "b"]}, "sem versão fixa"),
                           ({"command": "C:/node/npx.cmd", "args": ["b"]}, "sem versão fixa"), ({"command": "x", "args": ["--api-key", "abc"]}, "lista de processos"),
+                          ({"command": "uvx", "args": ["--from", "git+https://a.b/c.git", "c"]}, "use o commit"),
+                          ({"command": "uvx", "args": ["--from", "git+https://a.b/c.git@v1.0.3#subdirectory=d", "c"]}, "use o commit"),
                           ({"command": "x", "env": {"API_KEY": "abc"}}, "vai no Git"), ({"url": "https://a.b", "headers": {"Authorization": "Bearer abc"}}, "vai no Git"),
                           ({"command": "x", "env": {"A_TOKEN": "${A:-abc}"}}, "vai no Git"), ({"url": "http://a.b/mcp"}, "não é https"),
                           ({"url": "http://127.0.0.1.a.b/mcp"}, "não é https")):
             self.assertIn(motivo, " ".join(mcps.problemas("s", s)), s)
         for s in ({"command": "npx", "args": ["-y", "@a/b@1.2.3", "--headless"]}, {"command": "uvx", "args": ["b==0.4.1"]}, {"url": "http://127.0.0.1:8000/mcp"},
+                  {"command": "uvx", "args": ["--from", f"git+https://a.b/c.git@{'0a' * 20}#subdirectory=d", "c"]},
                   {"url": "https://a.b/mcp", "headers": {"Authorization": "Bearer ${A_KEY}"}}, {"command": "x", "env": {"A_TOKEN": "${A_TOKEN:-}", "MODO": "1"}}):
             self.assertEqual(list(mcps.problemas("s", s)), [], s)
+
+    def test_a_ficha_e_o_arquivo_dizem_o_mesmo(self):
+        def do_git(commit):
+            return {"command": "uvx", "args": ["--from", f"git+https://a.b/c.git@{commit * 5}#subdirectory=d", "c"]}
+        certos = {".mcp.json": ("ucs", {"command": "python3"}, "1.0.0"), ".claude/mcp/a.json": ("a", {"command": "npx", "args": ["@b/a@1.2.3"]}, "1.2.3"),
+                  ".claude/mcp/c.json": ("c", do_git("2cea8d5f"), "1.0.3 (commit 2cea8d5)")}
+
+        def achados(caminho="", caso=None, ask=("mcp__a__rodar",)):
+            casos = {**certos, **({caminho: caso} if caminho else {})}
+            with tempfile.TemporaryDirectory() as pasta:
+                (Path(pasta) / ".claude/mcp").mkdir(parents=True)
+                com_arquivo = [c for c, (_, servidor, _) in casos.items() if servidor]
+                for c in com_arquivo:
+                    (Path(pasta) / c).write_text(json.dumps({"mcpServers": {casos[c][0]: casos[c][1]}}), encoding="utf-8")
+                (Path(pasta) / mcps.REGRAS).write_text(json.dumps({"permissions": {"ask": ask}}), encoding="utf-8")
+                fichas = {c: {"id": c, "config": c, "versao": versao, "roda_codigo": ["rodar"] * (c == ".claude/mcp/a.json")}
+                          for c, (_, _, versao) in casos.items() if versao}
+                with mock.patch.object(base, "RAIZ", Path(pasta)), mock.patch.object(base, "arquivos", lambda: com_arquivo), \
+                        mock.patch.object(ferramentas, "todas", lambda: fichas):
+                    return " | ".join(texto for _, _, texto in mcps.conferir())
+        self.assertEqual(achados(), "")
+        self.assertIn("`mcp__a__rodar` roda qualquer código", achados(ask=["mcp__c__rodar"]))
+        for caminho, caso, motivo in ((".mcp.json", ("outro", {"command": "node"}, "1.0.0"), "pesaria em toda conversa"),
+                                      (".claude/mcp/a.json", (*certos[".claude/mcp/a.json"][:2], "1.2.2"), "liga a versão 1.2.3"),
+                                      (".claude/mcp/c.json", ("c", do_git("11111111"), "1.0.3 (commit 2cea8d5)"), "liga a versão 1111111"),
+                                      (".claude/mcp/a.json", (*certos[".claude/mcp/a.json"][:2], ""), "nenhuma ficha"),
+                                      (".claude/mcp/a.json", ("a", None, "1.2.3"), "não existe")):
+            self.assertIn(motivo, achados(caminho, caso))
 
 
 class Laboratorio(unittest.TestCase):

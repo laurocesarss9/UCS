@@ -20,7 +20,8 @@ O que cada um alcança está na ficha dele, em [Conectores MCP](MCP_INTEGRATIONS
 | um conector entrar junto com o repositório, sem ninguém ver | o Claude Code pergunta antes de ligar o que vem no `.mcp.json`, e o projeto não consegue se aprovar sozinho | o próprio Claude Code |
 | alguém somar outro servidor ao que fica sempre ligado | o `.mcp.json` da raiz só pode ter o `ucs`; todo arquivo de conector tem ficha no registro | `ucs conferir ferramentas` |
 | senha ou chave no Git | em `env` e `headers`, só `${VARIAVEL}`; chave em argumento é recusada, porque aparece na lista de processos | `ucs conferir ferramentas` |
-| baixar código novo que ninguém leu | versão fixa em tudo o que vem por `npx` ou `uvx`, igual à da ficha | `ucs conferir ferramentas` |
+| baixar código novo que ninguém leu | versão fixa em tudo o que vem por `npx` ou `uvx`, igual à da ficha; vindo do Git, só pelo commit, porque uma etiqueta muda de lugar | `ucs conferir ferramentas` |
+| um conector rodar código na máquina sem ninguém ver | as ferramentas que fazem isso no Blender e no Playwright perguntam em todos os modos, e a pergunta mostra o código | `ucs conferir ferramentas` |
 | alguém na rede usar o conector | o do projeto não abre porta: conversa pela entrada e pela saída do processo. Endereço de conector, só `https` ou o próprio computador | `ucs conferir ferramentas` |
 | escrever no mapa por engano | `registrar_lugar` pergunta em todos os modos, até no que não pergunta nada; ver antes é outra ferramenta, `conferir_lugar` | `ucs conferir equipe` |
 | um agente mexer na área de outro por aqui | a trava (`tools/studio/guarda.py`) olha o arquivo que a ferramenta vai mudar, também em `ucs chamar` | `tools/studio/teste_estudio.py` |
@@ -40,21 +41,27 @@ Quatro dos conectores têm uma ferramenta que faz qualquer coisa. Ela nunca entr
 |---|---|---|
 | Unreal | `call_tool`: ler, apagar e rodar Python passam todos por ela | não se libera; leia o que ela vai fazer antes de aceitar |
 | Unity | `unity command script eval`: C# dentro do editor. A Unity avisa que não dá para desligar | prefira o comando que já existe; no modo MCP, `unity mcp --exclude-tools script eval` |
-| Blender | código dentro do Blender aberto | numa cópia do arquivo |
-| Playwright | `browser_run_code_unsafe` e `browser_evaluate` | só em página nossa ou de confiança |
+| Blender | `execute_blender_code` e `execute_blender_code_for_cli`: Python no Blender e, por ele, na máquina | pergunta sempre: leia o código antes do sim, e trabalhe numa cópia do arquivo |
+| Playwright | `browser_run_code_unsafe`: código na máquina. `browser_evaluate`: código só na página | a primeira pergunta sempre; a segunda, só em página nossa ou de confiança |
 
 O servidor do projeto não tem uma dessas: `testar` só abre testes que estão no repositório, pelo nome.
 
+**A porta do Blender.** O complemento atende na porta 9876, só deste computador, mas sem senha: enquanto está ligado,
+qualquer programa daqui pode mandar código a ele. Desligue-o ao terminar. O servidor também sabe atender por HTTP
+(`--transport http`): não use, porque assim ele aceita pedido de qualquer página aberta no navegador.
+
 ## 4. Credenciais
 
-- **Hoje nenhum conector ligado precisa de senha.** A do Git e a do GitHub são as do computador, fora do projeto.
-- Precisou de uma (a chave do Context7, por exemplo)? No arquivo do conector vai só o nome dela:
+- **Hoje nenhum arquivo do projeto precisa de senha.** A do Git e a do GitHub são as do computador, fora daqui.
+- O Context7 pede uma conta. No computador, `/mcp` abre a entrada no navegador, e o Claude Code guarda o acesso fora do
+  projeto. Na nuvem, a chave vai nos segredos de rede do ambiente: a rede a põe no pedido, e o Claude nunca a vê.
+- Outro conector precisou de uma, e não tem essa entrada? No arquivo dele vai só o nome dela, e o valor fica numa
+  variável de ambiente do seu computador:
 
   ```json
-  "headers": {"Authorization": "Bearer ${CONTEXT7_API_KEY}"}
+  "headers": {"Authorization": "Bearer ${NOME_DA_CHAVE}"}
   ```
 
-  O valor fica numa variável de ambiente do seu computador ou, na nuvem, nos segredos de rede do ambiente.
 - Chave não se cola na conversa, em commit, em foto de tela nem em relatório.
 - Dê a cada chave o mínimo: só este repositório, só leitura, com prazo.
 - **Vazou?** Cancele a chave no site de quem a deu, na hora. Apagar o commit não basta: o repositório é público, e
@@ -111,4 +118,5 @@ grande.
   nada, só `ask` e `deny` seguram: use-o apenas numa máquina descartável.
 - A trava reconhece o que é evidente, não é um cofre. A segunda conferência é `ucs areas`, que olha o que de fato mudou.
 - Não há proteção contra um programa malicioso que já rode no seu computador com o seu usuário.
-- Falta conferir com um editor de verdade aberto e num Windows de verdade: lá, o servidor do projeto só rodou pelo Wine.
+- Falta conferir com a Unreal e a Unity abertas, com o Blender na janela dele e num Windows de verdade: lá, o servidor
+  do projeto só rodou pelo Wine.

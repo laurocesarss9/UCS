@@ -201,14 +201,15 @@ não traz dependência: usa só o Python que o estúdio já pede.
   consultar estado, fases, tarefas, mapa, recursos e dependências, pôr um lugar no mapa, registrar defeito, validar,
   testar no jogo e gerar relatório. Lê os documentos e dados que já existiam, na hora, e serve também pelo terminal,
   com `ucs chamar`.
-- **A pedido** ([MCP_INTEGRATIONS](../Documentation/MCP_INTEGRATIONS.md)): o navegador (Playwright) e a documentação
-  de bibliotecas (Context7), cada um num arquivo, ligados só na conversa que precisar.
+- **A pedido** ([MCP_INTEGRATIONS](../Documentation/MCP_INTEGRATIONS.md)): o navegador (Playwright), o Blender e a
+  documentação de bibliotecas (Context7), cada um num arquivo, ligados só na conversa que precisar. O Context7 liga, mas
+  a consulta pede uma conta grátis.
 - **De fora, com motivo**: o do GitHub, porque `git` e `gh` já fazem tudo; os de Godot, QGIS, FMOD, Wwise e outros,
-  porque só há de terceiros, e o caminho por arquivo já funciona. Unreal, Unity e Blender estão preparados e esperam
-  um computador com o editor.
-- **Segurança** ([CONNECTOR_SECURITY](../Documentation/CONNECTOR_SECURITY.md)): nenhuma ferramenta apaga; pôr um lugar
-  no mapa pergunta sempre; a trava das áreas vale aqui também; antes de escrever, uma cópia. `ucs conferir` reprova
-  conector sem ficha, sem versão fixa, com senha no arquivo ou exposto na rede.
+  porque só há de terceiros, e o caminho por arquivo já funciona. Unreal e Unity estão preparados e esperam um
+  computador com o editor.
+- **Segurança** ([CONNECTOR_SECURITY](../Documentation/CONNECTOR_SECURITY.md)): nenhuma ferramenta do projeto apaga; pôr
+  um lugar no mapa e rodar código no Blender perguntam sempre; a trava das áreas vale aqui também; antes de escrever,
+  uma cópia. `ucs conferir` reprova conector sem ficha, sem versão fixa, com senha no arquivo ou exposto na rede.
 - **Defeitos com número** ([registry/bugs.json](../Documentation/registry/bugs.json)): o que se acha fica registrado
   com o modo de repetir, a gravidade, a causa e o teste que o segura. Está vazio: nenhum defeito foi inventado para
   enchê-lo.
@@ -290,7 +291,7 @@ Pista de testes (`tools/vehicle_bench.tscn`), pé no fundo e freada em linha ret
 | Gerador de personagens (`characters_test`) | 2.193 verificações, 0 falhas |
 | Comércio, rotina, multidão e mapa por células (`shops_test`, `routine_test`, `crowd_test`, `streaming_test`) | 688 verificações, 0 falhas |
 | Fechar com trabalho em segundo plano (`exit_test`) | o programa encerra |
-| Ferramentas do estúdio e servidor MCP (`tools/studio/teste_estudio.py`) | 91 testes, 0 falhas |
+| Ferramentas do estúdio e servidor MCP (`tools/studio/teste_estudio.py`) | 92 testes, 0 falhas |
 | Servidor MCP com o Claude Code de verdade e com o cliente oficial, nas duas gerações do protocolo | sucesso em todos |
 | Servidor MCP no Python de Windows, pelo Wine 9.0: responder, cancelar, fechar a conversa e matar o servidor com um programa aberto | sucesso em todos |
 | Playwright MCP com o Claude Code de verdade: abrir uma página, clicar e ler o resultado | sucesso |
@@ -429,7 +430,8 @@ Com o estúdio (nos ensaios com o Claude Code):
 - Uma vez em centenas de execuções aceleradas e sem janela, a engine fechou sozinha na sua própria mistura de áudio. Não
   se repetiu, e nunca aconteceu em velocidade normal.
 - Continua sem medição em placa de vídeo e em celular reais, sem APK gerado e sem teste em Windows de verdade.
-- Nenhum conector de editor (Unreal, Unity, Blender) foi usado com o programa aberto: falta um computador que os tenha.
+- Os conectores da Unreal e da Unity não foram usados com o editor aberto, nem o do Blender com a janela dele: falta um
+  computador que os tenha.
 
 ## Versão 0.3.0 — Fase 3 (Gameplay policial): concluída
 

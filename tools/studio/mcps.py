@@ -32,6 +32,7 @@ ESTADOS = (
 )
 DECLARADO = ".mcp.json"
 A_PEDIDO = ".claude/mcp"              # um arquivo por conector que não fica ligado: entra com `claude --mcp-config <arquivo>`
+REGRAS = ".claude/settings.json"
 DO_PROJETO = "ucs"                    # o único que o `.mcp.json` da raiz liga em toda conversa
 SEGREDO = re.compile(r"key|token|secret|senha|password|authorization|credential", re.I)
 PORTEIRA = "call_tool"                # no servidor da Unreal, tudo o que não é olhar a lista passa por esta ferramenta
@@ -171,6 +172,17 @@ def arquivos():
     return [a for a in base.arquivos() if a.rpartition("/")[2] == DECLARADO or (a.startswith(A_PEDIDO + "/") and a.endswith(".json"))]
 
 
+def _baixado(s):
+    """(pacote, versão a que está preso) do que um `npx` ou `uvx` baixa; None se o comando não baixa nada.
+
+    Vindo do Git, só o commit prende: uma etiqueta, como `v1.0.3`, pode passar a apontar para outro código."""
+    if Path(str(s.get("command", ""))).stem not in ("npx", "bunx", "uvx", "pipx"):
+        return None
+    pacote = next((str(a) for a in s.get("args", ()) if not str(a).startswith("-") and a != "run"), "")
+    achado = re.search(r"\.git@([0-9a-f]{40})(?:#\S*)?$" if pacote.startswith("git+") else r"\w(?:@|==)(\d+\.\d+[\w.-]*)$", pacote)
+    return pacote, achado.group(1) if achado else ""
+
+
 def problemas(nome, s):
     """O que não pode ir para o Git na declaração de um servidor, em frases curtas."""
     for campo in ("env", "headers"):
@@ -181,10 +193,10 @@ def problemas(nome, s):
     for a in argumentos:
         if a.startswith("-") and SEGREDO.search(a):
             yield f"{nome}: `{a.partition('=')[0]}` nos argumentos aparece na lista de processos: passe por `env`, com `${{VARIAVEL}}`"
-    if Path(str(s.get("command", ""))).stem in ("npx", "bunx", "uvx", "pipx"):
-        pacote = next((a for a in argumentos if not a.startswith("-") and a != "run"), "")
-        if not re.search(r"\w(@|==)\d+\.\d+[\w.-]*$", pacote):
-            yield f"{nome}: `{pacote or 'pacote'}` sem versão fixa: baixaria código novo sem ninguém ter lido"
+    baixado = _baixado(s)
+    if baixado and not baixado[1]:
+        do_git = " (no Git, use o commit)" if baixado[0].startswith("git+") else ""
+        yield f"{nome}: `{baixado[0] or 'pacote'}` sem versão fixa{do_git}: baixaria código novo sem ninguém ter lido"
     if "url" in s and not re.match(r"https://|http://(127\.0\.0\.1|localhost)(:\d+)?(/|$)", s["url"]):
         yield f"{nome}: `{s['url']}` não é https nem desta máquina"
 
@@ -193,15 +205,20 @@ def conferir():
     """Para `ucs conferir ferramentas`: cada arquivo limpo, só o servidor do projeto na raiz, e cada conector com a sua ficha."""
     fora = []
     com_arquivo = {f["config"]: f for f in ferramentas.todas().values() if f.get("config")}
+    perguntam = _ler(base.RAIZ / REGRAS).get("permissions", {}).get("ask", ())
     for caminho in arquivos():
         servidores = _ler(base.RAIZ / caminho).get("mcpServers", {})
         for nome, s in servidores.items():
             fora += [("erro", caminho, p) for p in problemas(nome, s)]
             if caminho == DECLARADO and nome != DO_PROJETO:
                 fora.append(("erro", caminho, f"{nome}: ligado aqui, pesaria em toda conversa: ponha em {A_PEDIDO}/{nome}.json"))
-            fixa = re.search(r"\w(?:@|==)(\d+\.\d+[\w.-]*)", " ".join(map(str, s.get("args", ()))))
-            if fixa and caminho in com_arquivo and fixa.group(1) not in com_arquivo[caminho]["versao"]:
-                fora.append(("erro", caminho, f"{nome}: liga a versão {fixa.group(1)}, e a ficha em {ferramentas.ARQUIVO} diz {com_arquivo[caminho]['versao']}"))
+            versao = (_baixado(s) or ("", ""))[1]
+            versao = versao[:7] if len(versao) == 40 else versao      # na ficha, um commit vai com as sete primeiras letras
+            if caminho in com_arquivo and versao not in com_arquivo[caminho]["versao"]:
+                fora.append(("erro", caminho, f"{nome}: liga a versão {versao}, e a ficha em {ferramentas.ARQUIVO} diz {com_arquivo[caminho]['versao']}"))
+            for regra in (f"mcp__{nome}__{f}" for f in com_arquivo.get(caminho, {}).get("roda_codigo", ())):
+                if regra not in perguntam:
+                    fora.append(("erro", REGRAS, f"`{regra}` roda qualquer código na máquina: ponha-a em `ask`"))
         if caminho not in com_arquivo:
             fora.append(("erro", caminho, f"nenhuma ficha de {ferramentas.ARQUIVO} aponta para ele em `config`"))
     for caminho in com_arquivo:
@@ -214,7 +231,7 @@ def conferir():
 def linhas_do_servidor():
     """As ferramentas do servidor do projeto: o que faz cada uma, o que ela muda e se o Claude Code pergunta antes."""
     import servicos      # só aqui: ele puxa quase todos os módulos do estúdio
-    regra = {r: acao for acao in reversed(ACOES) for r in _ler(base.RAIZ / ".claude/settings.json").get("permissions", {}).get(acao, ())}
+    regra = {r: acao for acao in reversed(ACOES) for r in _ler(base.RAIZ / REGRAS).get("permissions", {}).get(acao, ())}
     pergunta = {"allow": "não", "ask": "sempre", "deny": "proibida"}
     muda = {True: "nada", False: "o projeto", None: "só `build/`"}
     return [(f"`{n}`", f.descricao, ", ".join(f"`{c}`" for c in f.campos) or "—", muda[True if f.so_le else False if f.muda else None],
