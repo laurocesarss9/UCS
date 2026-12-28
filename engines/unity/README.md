@@ -6,14 +6,15 @@ volta de quem joga, traz a tela de toque e mede o desempenho. Não tem jogo dent
 etapa UN-01.
 
 **Nunca foi aberto na Unity.** Os scripts compilam com o C# da 6.7 e rodam inteiros numa engine simulada (`ensaio/`),
-com o pacote de verdade; cada nome da engine que eles usam foi conferido com o código de referência da 6000.7, e o
+com o pacote de verdade; cada nome da engine que eles usam foi conferido com o código e com a referência da 6000.7, e o
 sombreador compila para Direct3D e Vulkan. A primeira importação é o teste que falta, e por isso começa pela peça de
 calibração.
 
 ## 1. Preparar
 
 Precisa do Unity Hub, da Unity 6.7 LTS (6000.7) com o módulo *Android Build Support* e de Git LFS. Fique na 6.7: a
-Unity 7 ainda é beta.
+Unity 7 ainda é beta e tira do ajuste da URP o alcance e as divisões da sombra (`shadowDistance`, `shadowCascadeCount`),
+que viram um *override* de *Volume*. Nela, `Editor/Projeto.cs` não compila sem trocar essas duas linhas.
 
 Na pasta da base do jogo:
 
@@ -166,16 +167,20 @@ sozinha em aparelho com tela de toque; no computador, marque `always` no objeto 
 | **Entities (ECS)** | nada, de propósito | só se a medição no aparelho mostrar que a gente em cena não cabe no quadro |
 | **FMOD** | nada | *FMOD for Unity* 2.03; eventos com os nomes de `ucs recursos-fmod`. Até lá, os sons entram pelo importador |
 
-**Addressables.** Hoje os quadrados vão dentro do aplicativo. Para irem em pacotes separados:
+**Addressables.** Hoje os quadrados vão dentro do aplicativo. Para irem em pacotes separados, que se possam baixar:
 
 1. **Project Settings > Player > Scripting Define Symbols**: acrescente `UCS_ADDRESSABLES`.
 2. **UCS > 4. Montar a cidade**: os quadrados saem da lista do jogo final.
-3. **Window > Asset Management > Addressables > Groups**: crie um grupo com *Bundle Mode* em *Pack Separately* e arraste
-   para ele as cenas de `Cenas/Celulas`. As cenas, e não a pasta: pasta vira um pacote só. Não mude os endereços.
-4. Meça de novo. Quadrado que não vem é pedido outra vez a cada 10 s, e o Console diz qual.
+3. **Window > Asset Management > Addressables > Groups**: crie um grupo *Packed Asset*, com *Bundle Packing Mode* em
+   *Pack Separately*, e arraste para ele as cenas de `Cenas/Celulas`. As cenas, e não a pasta: pasta vira um pacote só.
+   Não mude os endereços. O outro tipo, *Content Directory*, não serve: só guarda o que vai dentro do aplicativo.
+4. Num segundo grupo do mesmo tipo, ponha o que as cenas usam: os modelos, as texturas e `materiais`, de `Assets/UCS`.
+   Fora de um grupo, cada quadrado levaria a própria cópia, no aparelho e na memória. A janela *Addressables Report* diz
+   o que ficou em dobro.
+5. Para baixar de fora: *Build & Load Paths* em *Remote*, nos grupos e no catálogo, com *Build Remote Catalog* ligado.
+6. Meça de novo. Quadrado que não vem é pedido outra vez a cada 10 s, e o Console diz qual.
 
-Este caminho é o menos provado daqui: as chamadas do Addressables foram conferidas com a documentação, e não com o
-código da versão 4.
+As chamadas e os nomes foram conferidos com a referência da 4.2. Montar os pacotes, só com o editor.
 
 **GPU Resident Drawer.** Junta sozinho as peças repetidas, e a cidade é feita delas; em troca, gasta memória. O
 sombreador já aceita. Para experimentar em aparelho forte: *Instanced Drawing* no ajuste `URP_alto`, e

@@ -112,8 +112,8 @@ serve. As situações são *testada* (rodou aqui), *preparada* (tudo pronto dest
 |---|---|---|---|---|---|---|---|---|
 | Unity | — | — | sim | 6.7 LTS (6000.7) | Personal grátis até US$ 200 mil por ano; Pro por volta de US$ 2.310 por pessoa ao ano | contrato da Unity | essencial | preparada |
 | Universal Render Pipeline | — | — | sim | 17.7 (com a 6.7) | incluído | Unity Companion | essencial | preparada |
-| Cinemachine | — | — | sim | 6.7 (é a linha 3) | grátis | Unity Companion | essencial | preparada |
-| Input System | — | — | sim | 6.7 (agora vem com o editor) | incluído | Unity Companion | essencial | preparada |
+| Cinemachine | — | — | sim | 6.7 (linha 3, vem com o editor) | grátis | Unity Companion | essencial | preparada |
+| Input System | — | — | sim | 6.7 (vem com o editor) | incluído | Unity Companion | essencial | preparada |
 | Object Pooling | — | — | sim | UnityEngine.Pool, da própria engine | incluído | a da Unity | essencial | preparada |
 | Shader Graph | — | — | sim | 17.7 (com a 6.7) | incluído | Unity Companion | recomendada | preparada |
 | AI Navigation | — | — | sim | 2.0.17 | incluído | Unity Companion | recomendada | preparada |
@@ -148,7 +148,7 @@ serve. As situações são *testada* (rodou aqui), *preparada* (tudo pronto dest
 | Plugin da Unity para o Claude Code | — | — | sim | oficial, 0.1 (beta) | grátis | Unity Companion | recomendada | preparada |
 | Blender MCP (Blender Lab) | — | — | — | oficial; pede Blender 5.1 ou mais novo | grátis | a confirmar na página do projeto | opcional | avaliada |
 | MCP para Godot | terceiros | — | — | não há oficial, só da comunidade | grátis | varia (MIT no mais usado) | opcional | avaliada |
-| Unreal MCP e o plugin da Epic | — | sim | — | oficial, da 5.8 em diante (experimental); plugin 3.1 | incluído | a da Unreal; o plugin é MIT | experimental | preparada |
+| Unreal MCP e o plugin da Epic | — | sim | — | oficial, da 5.8 em diante (experimental); já ligado na 5.9; plugin 3.1 | incluído | a da Unreal; o plugin é MIT | experimental | preparada |
 | MCP para Houdini, Substance, Cesium, QGIS e FMOD | — | — | — | só da comunidade, ou nenhum | — | varia | experimental | avaliada |
 <!-- fim -->
 
@@ -183,7 +183,7 @@ serve. As situações são *testada* (rodou aqui), *preparada* (tudo pronto dest
 <!-- gerado: ferramentas_proveito unreal -->
 | Ferramenta | O que dá ao UCS | O que limita | O que já foi provado |
 |---|---|---|---|
-| Unreal Engine | Versão de PC: mundo aberto, luz e personagens no nível mais alto disponível. | Precisa de Windows com placa de vídeo dedicada e bastante disco. A 5.9 saiu em 10/12/2026 e ainda não teve correção: comece nela só se a 5.9.1 já existir. Depois de começar, não troque. | Projeto-modelo, importador e montador da cidade em `engines/unreal`, ensaiados por inteiro num editor simulado; nunca abertos na Unreal. |
+| Unreal Engine | Versão de PC: mundo aberto, luz e personagens no nível mais alto disponível. | Precisa de Windows com placa de vídeo dedicada e bastante disco. A 5.9 saiu em 10/12/2026 e ainda não teve correção: comece nela só se a 5.9.1 já existir. Depois de começar, não troque. | Projeto-modelo, importador e montador da cidade em `engines/unreal`, ensaiados por inteiro num editor simulado, com cada nome conferido na referência da Epic, da 5.8 e da 5.9; nunca abertos na Unreal. |
 | Nanite | Malha detalhada sem fazer níveis de detalhe à mão. | Não serve para vidro. As malhas de hoje são leves: o ganho vem com a arte nova. | O importador liga a Nanite em tudo que é sólido e separa o vidro; falta ver na engine. |
 | Lumen | Luz indireta que muda com a hora: combina com o relógio de 24 h e as luzes da sirene. | Pesado em placa simples: os perfis Baixo e Médio usam a versão reduzida ou desligam. | Ligado na configuração do projeto-modelo; falta acender as janelas e medir. |
 | PCG Framework | Espalha mato, pedra e folha pelo terreno, e ajuda a encher bairro novo. | O que tem lugar certo (poste, árvore, placa) já vem no mapa: posto por ela, sairia em dobro. | Plugin ligado no projeto-modelo e camadas do terreno prontas para o grafo, que se faz no editor. |
@@ -209,7 +209,7 @@ serve. As situações são *testada* (rodou aqui), *preparada* (tudo pronto dest
 | Object Pooling | Reaproveita gente, carro e efeito em vez de criar e apagar: sem engasgo de memória. | É um hábito, não um pacote: vale para tudo que aparece e some. | Pronto no projeto-modelo (`PrefabPool`), com limite por modelo e limpeza quando falta memória. |
 | Shader Graph | Água, chuva, vidro e efeitos novos sem escrever código de placa. | Cada variação custa memória no celular: poucos sombreadores, com nome fixo. | Vem com a URP. O que sai da base usa um sombreador escrito à mão; falta criar os efeitos. |
 | AI Navigation | Malha de caminhos para perseguição a pé e confronto. | Pedestre e trânsito já andam por linhas e faixas próprias, que vão como dado: não precisam dela. | No manifesto do projeto-modelo; falta gerar a malha. |
-| Addressables | Tira do aplicativo o que não cabe na loja e deixa baixar um bairro depois. | Pede servidor e controle de versão do que se baixa. O carregamento por quadrado já funciona sem ele. | No manifesto e no código do carregador, desligado; ensaiado só numa engine simulada. |
+| Addressables | Tira do aplicativo o que não cabe na loja e deixa baixar um bairro depois. | Pede servidor e controle de versão do que se baixa. O carregamento por quadrado já funciona sem ele. | No manifesto e no código do carregador, desligado. Chamadas conferidas com a referência da 4.2, e ensaiadas só numa engine simulada. |
 | FMOD para Unity | Toca na Unity o mesmo projeto de som da Unreal. | Liga na memória do celular: use bancos por bairro. | Só avaliado: precisa do editor. |
 | Unity glTFast | Abre .glb dentro da Unity, até com o jogo rodando. | O caminho do UCS é FBX, que já chega com os níveis de detalhe montados. Só compensa para carregar modelo de fora em tempo de jogo. | Só avaliado; fica fora do projeto-modelo. |
 | Entities (ECS) | Milhares de objetos iguais por quadro. | Muda o jeito de escrever o jogo inteiro. O perfil de celular tem dezenas de pessoas e carros, não milhares. | Sem necessidade comprovada. Só entra se, com reaproveitamento e Jobs, multidão e trânsito passarem de 4 ms no aparelho. |
@@ -222,7 +222,7 @@ serve. As situações são *testada* (rodou aqui), *preparada* (tudo pronto dest
 |---|---|---|---|
 | Blender | O centro do pipeline: abre a fonte, confere, faz níveis de detalhe e colisão e exporta para cada engine. | Sem janela aqui na nuvem: modelagem à mão é no seu computador. | Módulo oficial `bpy`: converte todos os modelos, esqueletos e movimentos e monta um pedaço da cidade igual ao do jogo. |
 | FMOD Studio | Um projeto de som só para Unreal e Unity, com mistura feita por quem entende de som. | O jogo já tem som funcionando: só compensa com alguém cuidando disso. | Os sons já saem em WAV com a tabela de eventos; o programa não roda aqui. |
-| Fab (com Megascans) | Pedra, asfalto e vegetação escaneados, de qualidade para a Unreal. | Item marcado só para Unreal não pode ir para a Unity. Não publique o arquivo-fonte. | FBX, glTF e a regra da licença já entram na esteira; nenhum item da loja passou por ela, porque precisa da sua conta. |
+| Fab (com Megascans) | Pedra, asfalto e vegetação escaneados, de qualidade para a Unreal. | Item marcado só para Unreal não pode ir para a Unity. Não publique o arquivo-fonte. Baixar pela conversa é experimental, só na 5.9, e a licença quem aceita é você. | FBX, glTF e a regra da licença já entram na esteira; nenhum item da loja passou por ela, porque precisa da sua conta. |
 | Mixamo | Animações de gente em FBX, prontas para a versão de celular. | O arquivo não pode ficar em repositório público. Sem animação policial: complemente à mão. | O conversor troca os ossos dele pelos nossos, provado com um esqueleto de mesmo formato; nenhum arquivo do Mixamo foi baixado. |
 | Substance 3D Painter | Pintura de textura realista em cima do modelo. | Pago. Material Maker (grátis) ou o próprio Blender cobrem o começo. | O conversor de texturas aceita os nomes que ele exporta; o programa não foi aberto. |
 | Houdini | Construção e destruição procedurais de alto nível. | Curva longa, e o jogo já tem gerador de cidade próprio. | Malha e relevo entram pelo caminho dos outros programas; nenhum arquivo do Houdini passou por ele. |
@@ -240,7 +240,7 @@ serve. As situações são *testada* (rodou aqui), *preparada* (tudo pronto dest
 | Plugin da Unity para o Claude Code | Os guias da própria Unity e o comando `unity`, que abre, testa e monta o projeto e mexe no editor aberto. | Instale só no projeto da Unity: em toda conversa ele manda ler os guias dela. O MCP antigo, do *AI Assistant*, foi aposentado. | Plugin lido por inteiro e instalado numa pasta vazia, pelo catálogo oficial. O comando `unity` não foi rodado aqui. |
 | Blender MCP (Blender Lab) | O Claude mexe na cena aberta no Blender. | Roda código no seu Blender: use numa cópia do arquivo. O pipeline não depende dele. | Só avaliado: aqui o Claude já usa o Blender por script, que é mais repetível. |
 | MCP para Godot | Abrir cena e rodar o projeto pelo Claude. | Tudo que eles fazem o `ucs` já faz, com fila, testes e registro. | Sem necessidade: não instalado. |
-| Unreal MCP e o plugin da Epic | O Claude cria e muda coisas no editor aberto. | Só com o editor aberto na mesma máquina do Claude, e sem senha: não exponha a porta. Ele roda qualquer Python dentro do editor: grave no Git antes e não desligue as perguntas de permissão. | O plugin instala pelo catálogo oficial. O Claude Code leu o `.mcp.json` do projeto-modelo, usou um servidor de mentira na porta dele e foi barrado na ferramenta sem permissão; nenhum editor aqui para responder. |
+| Unreal MCP e o plugin da Epic | O Claude cria e muda coisas no editor aberto. | Só com o editor aberto na mesma máquina do Claude, e sem senha: não exponha a porta. Ele roda qualquer Python dentro do editor: grave no Git antes e não desligue as perguntas de permissão. Chamada que passa de uns dois minutos fica sem resposta. | O plugin instala pelo catálogo oficial. O Claude Code leu o `.mcp.json` do projeto-modelo, usou um servidor de mentira na porta dele e foi barrado na ferramenta sem permissão; nenhum editor aqui para responder. |
 | MCP para Houdini, Substance, Cesium, QGIS e FMOD | Nenhum que justifique o risco. | Não achei oficial para nenhum dos cinco. Há feitos por terceiros, como um para FMOD Studio: rodam código na sua máquina, e não foram baixados nem avaliados. | Não instalados. O caminho aqui é por arquivo. |
 <!-- fim -->
 
@@ -356,7 +356,7 @@ tem o passo a passo na [esteira](ASSET_PIPELINE.md#5-o-que-vem-de-fora).
 | **Object Pooling** | `PrefabPool`: `Get` no lugar de criar, `Release` no lugar de destruir, `Prewarm` antes da cena cheia. Limites em `perfis`, no `mapa.json`. |
 | **Shader Graph** | Água, vidro e efeitos, em materiais seus. Comece por `materiais/agua`, que a montagem da cidade não refaz. |
 | **AI Navigation** | Um *NavMeshSurface* só, em `Cidade`, assado com os quadrados abertos. O trânsito não usa: segue as faixas. |
-| **Addressables** | Desligado. Quando o jogo passar do tamanho que a loja aceita: a definição `UCS_ADDRESSABLES` e os quatro passos da seção 7 do guia. |
+| **Addressables** | Desligado. Quando o jogo passar do tamanho que a loja aceita: a definição `UCS_ADDRESSABLES` e os passos da seção 7 do guia. |
 | **FMOD para Unity** | Instale o pacote da FMOD, aponte para a pasta dos bancos e chame cada evento pelo nome que está em `ucs recursos-fmod`. |
 | **Unity glTFast** | Não se usa: o pacote da Unity já vem em FBX. Serviria para abrir `.glb` com o jogo rodando. |
 | **Entities (ECS)** | Não se usa. Só entra se a medição no aparelho passar do limite escrito em "Provado". |
@@ -369,7 +369,7 @@ tem o passo a passo na [esteira](ASSET_PIPELINE.md#5-o-que-vem-de-fora).
 |---|---|
 | **Blender** | `ucs instalar-pipeline`, uma vez. Para melhorar uma peça: `ucs recursos-blend <id>`, salve em `library/<categoria>/fontes/` e `ucs recursos-exportar <id>`. |
 | **FMOD Studio** | `ucs recursos-fmod` separa os sons e escreve `eventos.csv`: um evento por linha, com o nome da coluna `evento`. No programa, *Build*, e a engine lê os bancos. |
-| **Fab (com Megascans)** | Baixe em FBX ou glTF, com licença *Standard*, guarde em `library/privado/` e faça a ficha com `ucs recursos-novo`. |
+| **Fab (com Megascans)** | Baixe em FBX ou glTF, com licença *Standard*, guarde em `library/privado/` e faça a ficha com `ucs recursos-novo`. Na Unreal 5.9 dá também para pedir ao Claude, com o editor aberto. |
 | **Mixamo** | FBX com *With Skin* em `library/privado/`, ficha em `animacoes` com `"esqueleto": "mixamo"` e `ucs recursos-exportar <id>`. |
 | **Substance 3D Painter** | Abra o glTF de `ucs recursos-exportar <id> --base`, pinte e exporte `<material>_cor`, `_normal` (OpenGL) e `_acabamento` para `texturas/`, ao lado do arquivo do modelo. |
 | **Houdini** | Exporte FBX ou glTF com os nomes da esteira e faça a ficha. Ferramenta procedural (HDA) fica no projeto da engine que a usa. |
@@ -387,7 +387,7 @@ tem o passo a passo na [esteira](ASSET_PIPELINE.md#5-o-que-vem-de-fora).
 | **Plugin da Unity para o Claude Code** | Na pasta do projeto da Unity, `claude plugin install unity@claude-plugins-official --scope project`. Para mexer no editor aberto, o comando `unity`: seção 8 do guia de `engines/unity`. |
 | **Blender MCP (Blender Lab)** | Pela página da ficha, com uma cópia do arquivo aberta no Blender. Para o que se repete, a esteira. |
 | **MCP para Godot** | Não se usa: os comandos `ucs` fazem o mesmo. |
-| **Unreal MCP e o plugin da Epic** | Na pasta do projeto, `claude plugin install unreal-engine-skills-for-claude-code@claude-plugins-official --scope project`. Editor aberto, `ModelContextProtocol.StartServer` no console, e o Claude Code naquela pasta. Confira com `ucs ferramentas --mcp --pasta <projeto>`. |
+| **Unreal MCP e o plugin da Epic** | Na pasta do projeto, `claude plugin install unreal-engine-skills-for-claude-code@claude-plugins-official --scope project`. No editor, o plugin *All Toolsets*; na 5.8, também *Unreal MCP* e `ModelContextProtocol.StartServer` no console. Abra o Claude Code naquela pasta e confira com `ucs ferramentas --mcp --pasta <projeto>`. |
 | **MCP para Houdini, Substance, Cesium, QGIS e FMOD** | Não se usam: a troca com esses programas é por arquivo. |
 <!-- fim -->
 
@@ -478,16 +478,19 @@ perguntar. Sem `--pasta`, é esta aqui, onde não deve haver nenhum: MCP se liga
 
 - **Aprovação.** O servidor que vem no `.mcp.json` só liga depois que a pessoa abre o `claude` naquela pasta e aceita.
 - **Permissão.** Sem regra, o Claude pergunta antes de cada uso. Dá para liberar as que só leem, no
-  `.claude/settings.json` do projeto da engine. Na Unreal são duas, `list_toolsets` e `describe_toolset`: o resto, até
-  apagar e rodar Python, passa pela `call_tool`, que não se libera.
+  `.claude/settings.json` do projeto da engine. Na Unreal são a que lista e as que descrevem, com nomes diferentes na 5.8
+  e na 5.9 (seção 8 do [guia](../engines/unreal/README.md)). O resto, até apagar e rodar Python, passa pela `call_tool`,
+  que não se libera.
 - **Volta.** Tudo gravado no Git antes: o servidor muda o projeto de verdade.
 
 O que cada um pede:
 
-- **Unreal (oficial, experimental, da 5.8 em diante).** No editor: *Edit > Plugins*, ligue *Unreal MCP* e *All
-  Toolsets*; no console, `ModelContextProtocol.StartServer`. O projeto-modelo já tem o `.mcp.json`; mudou a porta,
-  `ModelContextProtocol.GenerateClientConfig ClaudeCode` escreve outro. Ele não pede senha: não exponha a porta para
-  fora da máquina.
+- **Unreal (oficial, experimental, da 5.8 em diante).** No editor: *Edit > Plugins*, ligue *All Toolsets*. Na 5.9 basta
+  isso; na 5.8, ligue também *Unreal MCP* e, no console, `ModelContextProtocol.StartServer`. O projeto-modelo já tem o
+  `.mcp.json`; mudou a porta, `ModelContextProtocol.GenerateClientConfig ClaudeCode` escreve outro. Ele não pede senha:
+  não exponha a porta para fora da máquina.
+- **Fab pela conversa (oficial, experimental, 5.9).** Vem com o servidor da Unreal: o Claude procura na loja, baixa o que
+  é grátis e instala o que você já comprou. A licença de cada item continua sendo decisão sua.
 - **Unity (oficial, beta).** Quem mexe no editor aberto é o comando `unity`, que a própria Unity recomenda no lugar do
   MCP. O servidor antigo, do *AI Assistant*, foi aposentado: não instale.
 - **Os plugins da Epic e da Unity para o Claude Code** trazem os guias delas e entram pelo catálogo oficial. Instale
@@ -503,7 +506,10 @@ do Claude Code de verdade.
 
 ## 7. De onde vem cada informação
 
-Preço, versão e licença foram lidos em 26/12/2026 nas páginas listadas na ficha de cada ferramenta (`ucs ferramentas
-<id>`). Os sites da Epic, da Unity, da Firelight e do Blender não abrem nesta máquina de nuvem: o que é deles veio de
-busca, e o preço se confere na página antes de comprar. A Unreal foi relida em 28/12/2026, porque a 5.9 e um contrato
-novo tinham saído no dia 10. Refaça esta conferência ao começar cada versão.
+Preço, versão e licença são de 26/12/2026, das páginas listadas na ficha de cada ferramenta (`ucs ferramentas <id>`).
+Refaça esta conferência ao começar cada versão. O que foi lido direto na fonte e o que não:
+
+- **Epic e Unity:** em 28/12/2026 a documentação das duas foi lida página a página. Cada nome que os projetos de partida
+  usam existe na Unreal 5.8 e na 5.9, e na Unity 6000.7. As versões dos pacotes da Unity são as do repositório dela.
+- **Contrato da Unreal, FMOD, Blender e Fab:** essas páginas não abrem na máquina de nuvem. O que é delas veio de busca:
+  leia a página antes de comprar ou de aceitar uma licença.

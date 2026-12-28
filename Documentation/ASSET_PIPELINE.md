@@ -205,7 +205,8 @@ que se muda nele não volta para o jogo.
 
 Prefira o formato FBX ou glTF, que serve às três. Confira no item se a licença é a **Standard**; o que é marcado
 *UE-Only* só pode entrar com `"engines": ["unreal"]`, e a conferência reprova o resto. Arquivo-fonte em
-`library/privado/`.
+`library/privado/`. Na Unreal 5.9 o Claude também procura e baixa na Fab de dentro do editor: serve para o que é só dela
+([seção 8 do guia](../engines/unreal/README.md)).
 
 ### Houdini
 

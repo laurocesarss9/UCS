@@ -8,7 +8,7 @@ são melhores: saem iguais toda vez.
 
 | Programa | Oficial? | Como se liga | Atenção |
 |---|---|---|---|
-| Unreal 5.8 ou mais nova | sim, experimental | plugins *Unreal MCP* e *All Toolsets*; console: `ModelContextProtocol.StartServer`. O projeto-modelo já traz o `.mcp.json` | sem senha; só no mesmo computador; roda Python no editor |
+| Unreal 5.8 ou mais nova | sim, experimental | plugin *All Toolsets*, à mão. Na 5.9 o resto já vem ligado; na 5.8, também o plugin *Unreal MCP* e, no console, `ModelContextProtocol.StartServer`. O projeto-modelo já traz o `.mcp.json` | sem senha; só no mesmo computador; roda Python no editor |
 | Unity 6 | sim, beta: o comando `unity`, que a Unity recomenda no lugar do MCP | `unity pipeline install` e `unity status --until-ready`, na pasta do projeto | o MCP antigo, do *AI Assistant*, foi aposentado: não instale |
 | Blender 5.1 ou mais novo | sim, do Blender Lab | a página da ficha: `ucs ferramentas mcp_blender` | roda código no Blender aberto: numa cópia do arquivo |
 | Godot, Houdini, Substance, Cesium, QGIS, FMOD Studio | **não achei** | por arquivo: [ligar.md](ligar.md) | os que existem são de terceiros |
@@ -61,18 +61,15 @@ haver nenhum. Numa sessão na nuvem, os conectores da conta da pessoa aparecem c
 Estado fora desta tabela vem com o que fazer na própria resposta do comando.
 
 **Permissão.** O Claude Code pergunta antes de cada uso, a não ser que uma regra diga outra coisa. O bom começo é
-liberar só o que lê, no `.claude/settings.json` **do projeto da engine**. Na Unreal, são duas:
-
-```json
-{"permissions": {"allow": ["mcp__unreal-mcp__list_toolsets", "mcp__unreal-mcp__describe_toolset"]}}
-```
+liberar só o que lê, no `.claude/settings.json` **do projeto da engine**. Na Unreal são `mcp__unreal-mcp__list_toolsets`
+e as que descrevem: `…describe_toolset` na 5.8, `…describe_toolsets` e `…describe_tools` na 5.9. O arquivo pronto está na
+seção 8 do [guia da Unreal](../../../../engines/unreal/README.md).
 
 - Na Unreal, tudo o mais passa por uma ferramenta só, a `call_tool`: ler, apagar e rodar Python. Não a libere.
-
 - O que não tem regra continua perguntando: não precisa de um `ask`. Se houver um com `*`, ele vence, porque a ordem é
   negar, perguntar, permitir, e até a leitura pergunta.
 - `mcp__unreal-mcp__*` libera tudo o que aquele servidor faz, inclusive apagar. Só com a pessoa pedindo.
-- O nome das ferramentas vem do próprio servidor: abra `/mcp` e leia, não adivinhe.
+- O nome das ferramentas vem do próprio servidor: abra `/mcp` e leia, não adivinhe. Muda de uma versão para outra.
 
 ## A primeira vez
 
@@ -80,6 +77,16 @@ liberar só o que lê, no `.claude/settings.json` **do projeto da engine**. Na U
 2. Uma ordem que só lê (listar o que há na cena). Veio resposta certa? Então está ligado.
 3. Uma mudança pequena, que se veja, e desfazer.
 4. Só depois, o trabalho. Grave no Git a cada passo que ficou bom.
+
+Uma chamada que passa de uns dois minutos: o Claude Code desiste de esperar, e o editor segue trabalhando. Divida o
+trabalho, e o que é grande (importar tudo, montar a cidade) deixe para os scripts do projeto.
+
+## Loja pela conversa
+
+A Unreal 5.9 traz ferramentas da Fab para o Claude (experimental): procurar, baixar o que é grátis, instalar o que a
+pessoa já comprou. A licença é aceita no caminho, e quem aceita licença é a pessoa: mostre item, preço e licença, e
+espere o sim. Nada pago sem ela dizer. Item *Standard* que sirva às três entra pela base, com ficha
+([ligar.md](ligar.md)); o que é só da Unreal fica no projeto dela, com a origem anotada.
 
 ## Regras
 

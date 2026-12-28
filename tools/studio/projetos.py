@@ -127,6 +127,15 @@ def ensaiar(nome):
     return subprocess.run([sys.executable, str(base.RAIZ / MODELOS / nome / ENSAIO / "ensaiar.py"), str(pacote)], cwd=base.RAIZ).returncode
 
 
+def documentacao(nome, versao):
+    """Pergunta à referência oficial se o que o modelo usa existe nesta versão: 0, tudo; 1, algo mudou; 2, não deu para ler."""
+    engine(nome)
+    conferidor = base.RAIZ / MODELOS / nome / ENSAIO / "documentacao.py"
+    if not conferidor.is_file():
+        raise base.Aviso(f"a {ferramentas.ENGINES[nome]} não precisa desta conferência: o nome que mudou aparece quando o editor compila os scripts")
+    return subprocess.run([sys.executable, str(conferidor), versao], cwd=base.RAIZ).returncode
+
+
 # --- Conferência ---
 def _defeito(arquivo, texto):
     """O que impediria o arquivo de abrir, ou "". O .ini da Unreal aceita linha repetida e fica com a última, sem avisar."""

@@ -34,6 +34,7 @@ Recursos (library/ é o catálogo; os arquivos de cada engine saem em build/recu
 Unreal e Unity (o modelo de cada projeto mora em engines/)
   projeto <unreal|unity> <pasta>  cria o projeto e leva o pacote para ele; de novo, atualiza só os scripts e o pacote
   projeto-ensaiar [engine]        os scripts do modelo com o pacote de verdade, sem precisar do editor
+                  [--documentacao 5.9]  só a Unreal: o que o modelo usa existe nesta versão? Pergunta à referência da Epic
 Autorizar (Diretor ou conversa principal)
   autorizar <agente> <arquivo> --motivo "..." [--horas 8]        revogar [agente] [arquivo]
 Godot (no máximo três jogos ao mesmo tempo; registros e fotos em build/estudio/)
@@ -526,6 +527,8 @@ def levar_projeto(o):
 
 
 def ensaiar_projeto(o):
+    if o.documentacao:
+        return projetos.documentacao(o.engine or "unreal", o.documentacao)
     falhas = 0
     for nome in [o.engine] if o.engine else projetos.ENGINES:
         base.titulo(f"{ferramentas.ENGINES[nome]}: os scripts do modelo, sem o editor")
@@ -663,7 +666,7 @@ def leitor():
     novo("recursos-fmod", exportar_fmod)
     novo("recursos-testar", testar_esteira)
     novo("projeto", levar_projeto, ("engine", {}), ("pasta", {}))
-    novo("projeto-ensaiar", ensaiar_projeto, ("engine", {"nargs": "?", "default": ""}))
+    novo("projeto-ensaiar", ensaiar_projeto, ("engine", {"nargs": "?", "default": ""}), documentacao={"default": ""})
     novo("autorizar", autorizar, ("agente", {}), ("arquivo", {}), motivo={"required": True}, horas={"type": float, "default": areas.PRAZO},
          por={"default": ""})
     novo("revogar", revogar, ("agente", {"nargs": "?"}), ("arquivo", {"nargs": "?"}))

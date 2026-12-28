@@ -37,7 +37,8 @@ Tudo entra e sai por arquivo, na [esteira](../../../../Documentation/ASSET_PIPEL
 
 ## Atualizar uma versão
 
-1. Leia o que mudou, na página do fabricante, e se o projeto antigo abre na nova.
+1. Leia o que mudou, na página do fabricante, e se o projeto antigo abre na nova. Na Unreal,
+   `ucs projeto-ensaiar unreal --documentacao <versão>` pergunta à referência da Epic o que mudou de nome.
 2. Troque a versão no registro **e** onde ela está fixada. `ucs conferir ferramentas` reprova se um lado ficar para
    trás:
 

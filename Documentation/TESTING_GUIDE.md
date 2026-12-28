@@ -243,5 +243,9 @@ sudo apt-get install -y xvfb mesa-vulkan-drivers libgl1-mesa-dri libegl1 libvulk
 Primeira vez numa cópia nova: `ucs importar`, depois `ucs compilar` e `ucs teste dados`. Se os três passam, está tudo no
 lugar.
 
+**Sessão do Claude Code na nuvem:** ao abrir, escolha o ambiente **UCS**, que quem dirige o projeto já tem na conta. Ele
+vem com tudo o que está na tabela e com o jogo importado, e deixa abrir a documentação da Epic e da Unity. Aberta num
+ramo que ainda não tem `tools/studio/`, falta o Blender: `ucs instalar-pipeline`.
+
 **Mensagens sem importância no registro:** as do ALSA (não há placa de som), `resources still in use at exit` e
 `Condition "status < 0"`. Qualquer outro `ERROR` ou `SCRIPT ERROR` é problema.

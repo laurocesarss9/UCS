@@ -352,8 +352,11 @@ class Importador:
                      vertex_color_import_option=unreal.InterchangeVertexColorImportOption.IVCIO_REPLACE,
                      recompute_normals=False, recompute_tangents=True, use_full_precision_u_vs=False)
         self._opcoes(e.common_skeletal_meshes_and_animations_properties, import_only_animations=False, skeleton=None)
-        self._opcoes(e.mesh_pipeline, import_static_meshes=not esqueletica, import_skeletal_meshes=esqueletica, combine_static_meshes=False,
-                     combine_skeletal_meshes=True, collision=True, import_collision_according_to_mesh_name=True, one_convex_hull_per_ucx=True,
+        # o vidro é uma malha à parte no mesmo arquivo, e continua à parte
+        self._opcoes(e.mesh_pipeline, import_static_meshes=not esqueletica, import_skeletal_meshes=esqueletica,
+                     combine_static_meshes_behavior=unreal.InterchangeCombineStaticMeshesBehavior.DO_NOT_COMBINE,
+                     combine_skeletal_meshes_behavior=unreal.InterchangeCombineSkeletalMeshesBehavior.BY_SKELETON,
+                     collision=True, import_collision_according_to_mesh_name=True, one_convex_hull_per_ucx=True,
                      fallback_collision_type=unreal.InterchangeMeshCollision.NONE, build_nanite=not esqueletica, generate_lightmap_u_vs=False,
                      create_physics_asset=False, physics_asset=None)
         self._opcoes(e.animation_pipeline, import_animations=False)

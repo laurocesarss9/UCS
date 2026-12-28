@@ -213,7 +213,7 @@
 			"ganho": "Versão de PC: mundo aberto, luz e personagens no nível mais alto disponível.",
 			"uso": "`ucs recursos-exportar --engines unreal`, `ucs recursos-mapa --engines unreal` e `ucs projeto unreal <pasta>`. Depois, o guia que vem no projeto, da calibração à cidade.",
 			"limite": "Precisa de Windows com placa de vídeo dedicada e bastante disco. A 5.9 saiu em 10/12/2026 e ainda não teve correção: comece nela só se a 5.9.1 já existir. Depois de começar, não troque.",
-			"prova": "Projeto-modelo, importador e montador da cidade em `engines/unreal`, ensaiados por inteiro num editor simulado; nunca abertos na Unreal.",
+			"prova": "Projeto-modelo, importador e montador da cidade em `engines/unreal`, ensaiados por inteiro num editor simulado, com cada nome conferido na referência da Epic, da 5.8 e da 5.9; nunca abertos na Unreal.",
 			"serve_para": ["pc"],
 			"detectar": {
 				"comandos": ["UnrealEditor"],
@@ -223,7 +223,8 @@
 				"https://www.unrealengine.com/news/unreal-engine-5-8-is-now-available",
 				"https://www.unrealengine.com/eula/unrealengine",
 				"https://forums.unrealengine.com/t/unreal-engine-5-9-released/2880274",
-				"https://www.unrealengine.com/eula-change-log/unreal"
+				"https://www.unrealengine.com/eula-change-log/unreal",
+				"https://dev.epicgames.com/documentation/en-us/unreal-engine/python-api/?application_version=5.9"
 			]
 		},
 		{
@@ -488,7 +489,7 @@
 			"classe": "essencial",
 			"situacao": "preparada",
 			"engines": {"unity": "sim"},
-			"versao": "6.7 (é a linha 3)",
+			"versao": "6.7 (linha 3, vem com o editor)",
 			"custo": "grátis",
 			"licenca": "Unity Companion",
 			"ganho": "Câmera de ombro, de carro e de cinemática sem escrever colisão nem tremor.",
@@ -497,7 +498,7 @@
 			"prova": "No manifesto do projeto-modelo; falta criar as câmeras.",
 			"serve_para": ["camera", "cinematica"],
 			"parte_de": "unity",
-			"fontes": ["https://docs.unity3d.com/Packages/com.unity.cinemachine@latest"]
+			"fontes": ["https://docs.unity.com/en-us/engine/6000.7/manual/packages-list/packages-all/pack-core/com-unity-cinemachine"]
 		},
 		{
 			"id": "input_system",
@@ -506,7 +507,7 @@
 			"classe": "essencial",
 			"situacao": "preparada",
 			"engines": {"unity": "sim"},
-			"versao": "6.7 (agora vem com o editor)",
+			"versao": "6.7 (vem com o editor)",
 			"custo": "incluído",
 			"licenca": "Unity Companion",
 			"ganho": "Toque, controle e teclado na mesma lista de ações, como na Godot.",
@@ -546,12 +547,16 @@
 			"custo": "incluído",
 			"licenca": "Unity Companion",
 			"ganho": "Tira do aplicativo o que não cabe na loja e deixa baixar um bairro depois.",
-			"uso": "Desligado. Quando o jogo passar do tamanho que a loja aceita: a definição `UCS_ADDRESSABLES` e os quatro passos da seção 7 do guia.",
+			"uso": "Desligado. Quando o jogo passar do tamanho que a loja aceita: a definição `UCS_ADDRESSABLES` e os passos da seção 7 do guia.",
 			"limite": "Pede servidor e controle de versão do que se baixa. O carregamento por quadrado já funciona sem ele.",
-			"prova": "No manifesto e no código do carregador, desligado; ensaiado só numa engine simulada.",
+			"prova": "No manifesto e no código do carregador, desligado. Chamadas conferidas com a referência da 4.2, e ensaiadas só numa engine simulada.",
 			"serve_para": ["mapa", "memoria", "desempenho"],
 			"parte_de": "unity",
-			"fontes": ["https://docs.unity.com/en-us/engine/6000.7/manual/packages-list/packages-all/pack-safe/com-unity-addressables"]
+			"fontes": [
+				"https://docs.unity.com/en-us/engine/6000.7/manual/packages-list/packages-all/pack-safe/com-unity-addressables",
+				"https://docs.unity3d.com/Packages/com.unity.addressables@4.2/manual/groups-create.html",
+				"https://docs.unity3d.com/Packages/com.unity.addressables@4.2/manual/AssetDependencies.html"
+			]
 		},
 		{
 			"id": "object_pooling",
@@ -682,11 +687,15 @@
 			"custo": "há grátis e pago; confira cada item",
 			"licenca": "Fab Standard (qualquer engine) ou só Unreal, conforme o item",
 			"ganho": "Pedra, asfalto e vegetação escaneados, de qualidade para a Unreal.",
-			"uso": "Baixe em FBX ou glTF, com licença *Standard*, guarde em `library/privado/` e faça a ficha com `ucs recursos-novo`.",
-			"limite": "Item marcado só para Unreal não pode ir para a Unity. Não publique o arquivo-fonte.",
+			"uso": "Baixe em FBX ou glTF, com licença *Standard*, guarde em `library/privado/` e faça a ficha com `ucs recursos-novo`. Na Unreal 5.9 dá também para pedir ao Claude, com o editor aberto.",
+			"limite": "Item marcado só para Unreal não pode ir para a Unity. Não publique o arquivo-fonte. Baixar pela conversa é experimental, só na 5.9, e a licença quem aceita é você.",
 			"prova": "FBX, glTF e a regra da licença já entram na esteira; nenhum item da loja passou por ela, porque precisa da sua conta.",
 			"serve_para": ["modelo", "textura", "vegetacao"],
-			"fontes": ["https://www.unrealengine.com/en-US/blog/fab-epics-new-unified-content-marketplace-launches-today", "https://indietooling.com/posts/megascans-free-fab-again"]
+			"fontes": [
+				"https://www.unrealengine.com/en-US/blog/fab-epics-new-unified-content-marketplace-launches-today",
+				"https://indietooling.com/posts/megascans-free-fab-again",
+				"https://dev.epicgames.com/documentation/unreal-engine/unreal-engine-5-9-release-notes?lang=en-US"
+			]
 		},
 		{
 			"id": "substance_painter",
@@ -835,12 +844,12 @@
 			"classe": "experimental",
 			"situacao": "preparada",
 			"engines": {"unreal": "sim"},
-			"versao": "oficial, da 5.8 em diante (experimental); plugin 3.1",
+			"versao": "oficial, da 5.8 em diante (experimental); já ligado na 5.9; plugin 3.1",
 			"custo": "incluído",
 			"licenca": "a da Unreal; o plugin é MIT",
 			"ganho": "O Claude cria e muda coisas no editor aberto.",
-			"uso": "Na pasta do projeto, `claude plugin install unreal-engine-skills-for-claude-code@claude-plugins-official --scope project`. Editor aberto, `ModelContextProtocol.StartServer` no console, e o Claude Code naquela pasta. Confira com `ucs ferramentas --mcp --pasta <projeto>`.",
-			"limite": "Só com o editor aberto na mesma máquina do Claude, e sem senha: não exponha a porta. Ele roda qualquer Python dentro do editor: grave no Git antes e não desligue as perguntas de permissão.",
+			"uso": "Na pasta do projeto, `claude plugin install unreal-engine-skills-for-claude-code@claude-plugins-official --scope project`. No editor, o plugin *All Toolsets*; na 5.8, também *Unreal MCP* e `ModelContextProtocol.StartServer` no console. Abra o Claude Code naquela pasta e confira com `ucs ferramentas --mcp --pasta <projeto>`.",
+			"limite": "Só com o editor aberto na mesma máquina do Claude, e sem senha: não exponha a porta. Ele roda qualquer Python dentro do editor: grave no Git antes e não desligue as perguntas de permissão. Chamada que passa de uns dois minutos fica sem resposta.",
 			"prova": "O plugin instala pelo catálogo oficial. O Claude Code leu o `.mcp.json` do projeto-modelo, usou um servidor de mentira na porta dele e foi barrado na ferramenta sem permissão; nenhum editor aqui para responder.",
 			"serve_para": ["pc", "automacao"],
 			"detectar": {"porta": 8000},

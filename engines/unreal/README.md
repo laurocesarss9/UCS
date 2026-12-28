@@ -4,16 +4,16 @@ Projeto de partida da versão de PC. Traz a configuração e três scripts que l
 importa e confere os recursos, outro monta a cidade. Não tem jogo dentro: jogador, missões e trânsito são a etapa UE-01.
 
 **Nunca foi aberto na Unreal.** Os scripts rodam inteiros num editor simulado (`ensaio/`), com o pacote de verdade, e
-cada nome da engine que eles usam foi conferido com a API Python da 5.6. O alvo é a 5.8. A primeira importação é o teste
-que falta, e por isso começa pela peça de calibração.
+cada nome da engine que eles usam foi conferido com a referência oficial da Epic, na 5.8 e na 5.9. A primeira importação
+é o teste que falta, e por isso começa pela peça de calibração.
 
 ## 1. Preparar
 
 Precisa de Windows 10 ou 11, placa de vídeo dedicada, Unreal Engine 5.8 (Epic Games Launcher) e Git LFS.
 
 **5.8 ou 5.9?** A 5.9 saiu em 10/12/2026 e ainda não teve correção: fique na 5.8. Se na sua vez a 5.9.1 já existir,
-comece direto nela: clique com o botão direito em `UCS.uproject`, *Switch Unreal Engine version*. Os scripts foram
-escritos para o Python das duas. Depois de começar o jogo, não troque.
+comece direto nela: clique com o botão direito em `UCS.uproject`, *Switch Unreal Engine version*. Os scripts servem para
+as duas. Depois de começar o jogo, não troque.
 
 Na pasta da base do jogo:
 
@@ -169,12 +169,14 @@ A Unreal traz um servidor MCP da própria Epic, experimental, e a Epic publica u
    claude plugin install unreal-engine-skills-for-claude-code@claude-plugins-official --scope project
    ```
 
-2. No editor, **Edit > Plugins**: *Unreal MCP* e *All Toolsets* ligados. Reinicie se mudou algum. Na 5.9 eles já devem
-   vir ligados.
-3. Com o projeto aberto, no console do editor: `ModelContextProtocol.StartServer`.
+2. No editor, **Edit > Plugins**: ligue *All Toolsets*, à mão nas duas versões, e reinicie. O *Unreal MCP* já vem
+   ligado na 5.9; na 5.8, ligue também.
+3. Na 5.9 o servidor sobe junto com o editor. Na 5.8, no console, com o projeto aberto:
+   `ModelContextProtocol.StartServer`. Quem manda nisso é *Auto Start Server*, em *Editor Preferences*: grupo *Agentic
+   Workflows* na 5.9, *General* na 5.8, item *Model Context Protocol*.
 4. Abra o Claude Code na pasta do projeto. O `.mcp.json` daqui já aponta para `http://127.0.0.1:8000/mcp`; na primeira
    vez ele pergunta se pode usar. Mudou a porta? `ModelContextProtocol.GenerateClientConfig ClaudeCode`, no console,
-   refaz o arquivo; o mesmo botão está em *Editor Preferences > Agentic Workflows > Model Context Protocol*.
+   refaz o arquivo.
 5. Confira, na base do jogo, se está ligado e com que permissão:
 
    ```bash
@@ -183,16 +185,30 @@ A Unreal traz um servidor MCP da própria Epic, experimental, e a Epic publica u
 
 Só funciona com o editor aberto **no mesmo computador** do Claude Code, e o servidor não tem senha: não abra essa porta
 na rede. Trabalhe com tudo gravado no Git antes: ele muda o projeto de verdade. Comece por uma ordem que só lê, como
-listar o que há no nível.
+listar o que há no nível. Peça uma coisa por vez: o Claude Code desiste de esperar depois de uns dois minutos. Importar
+tudo e montar a cidade continuam sendo pelos scripts.
 
-O Claude pergunta antes de cada uso. Pode liberar as duas que só mostram o que existe, em `.claude/settings.json`, na
-pasta do projeto:
+O Claude pergunta antes de cada uso. Pode liberar as que só mostram o que existe, em `.claude/settings.json`, na pasta
+do projeto. A última é da 5.8; as duas do meio, da 5.9:
 
 ```json
-{"permissions": {"allow": ["mcp__unreal-mcp__list_toolsets", "mcp__unreal-mcp__describe_toolset"]}}
+{
+  "permissions": {
+    "allow": [
+      "mcp__unreal-mcp__list_toolsets",
+      "mcp__unreal-mcp__describe_toolsets",
+      "mcp__unreal-mcp__describe_tools",
+      "mcp__unreal-mcp__describe_toolset"
+    ]
+  }
+}
 ```
 
 **Não libere `call_tool`.** Todo o resto passa por ela, inclusive apagar e rodar código Python dentro do editor.
+
+**Fab pela conversa (experimental, 5.9).** O Claude pode procurar na loja, baixar item grátis e instalar o que você já
+comprou, sem sair do editor. Aceitar uma licença é decisão sua: peça para ver a licença e o preço antes de cada item. O
+que for só da Unreal fica no projeto dela. O que também for à Unity tem de ser *Standard* e entra pela base, com ficha.
 
 ## 9. Se der errado
 
@@ -200,7 +216,7 @@ pasta do projeto:
 |---|---|
 | `py` não existe | *Edit > Plugins*, *Python Editor Script Plugin* |
 | nenhum `SK_` nem `A_` entra | o FBX precisa passar pelo Interchange: `Interchange.FeatureFlags.Import.FBX 1` no console |
-| "esta versão da engine recusou a opção" | a opção mudou de nome; o relatório diz qual. O recurso pode ter entrado certo: quem decide é a conferência |
+| "esta versão da engine recusou a opção" | a opção mudou de nome; o relatório diz qual, e a pergunta à referência da Epic (seção 10) diz o que há no lugar. O recurso pode ter entrado certo: quem decide é a conferência |
 | peça com material cinza | o relatório diz o lugar sem material; `py ucs_importar.py materiais` refaz todos |
 | peça que se atravessa | *Show > Simple Collision*; o relatório diz quando a colisão não veio |
 
@@ -212,6 +228,17 @@ pasta do projeto:
 | `Content/Python/ucs_pacote.py` | lê o pacote e planeja o mapa; não usa nada da Unreal |
 | `Content/Python/ucs_importar.py` | importa, monta os materiais e confere |
 | `Content/Python/ucs_mapa.py` | monta a cidade |
-| `ensaio/` | o editor simulado. Fica na base do jogo: `ucs projeto` não o copia |
+| `ensaio/` | o editor simulado e a pergunta à referência da Epic. Fica na base do jogo: `ucs projeto` não o copia |
 
-Mudou um script? Na base: `python3 tools/studio/ucs.py projeto-ensaiar unreal`.
+Mudou um script? Na base:
+
+```bash
+python3 tools/studio/ucs.py projeto-ensaiar unreal
+```
+
+Vai trocar a versão da engine? Antes, pergunte à referência oficial se tudo o que os scripts, os plugins e o
+`DefaultEngine.ini` usam existe na nova. Ele lê o site da Epic e lista o que mudou de nome ou foi aposentado:
+
+```bash
+python3 tools/studio/ucs.py projeto-ensaiar unreal --documentacao 5.9
+```

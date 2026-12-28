@@ -2,12 +2,16 @@
 """Testes das próprias ferramentas do estúdio, sem Godot: python3 tools/studio/teste_estudio.py"""
 
 import array
+import contextlib
+import importlib.util
+import io
 import json
 import math
 import os
 import subprocess
 import sys
 import tempfile
+import types
 import unittest
 import zipfile
 import zlib
@@ -394,6 +398,121 @@ class Projetos(unittest.TestCase):
             self.assertIn("o modelo pede a versão 6000.7 e o registro diz 7 LTS (7000.1)", projetos.conferir()[0][2])
         with mock.patch.dict(ferramentas.todas()["addressables"], versao="4.3"):
             self.assertIn("`com.unity.addressables` está em 4.2.0 e o registro diz 4.3", projetos.conferir()[0][2])
+
+
+class Referencia(unittest.TestCase):
+    """O projeto da Unreal contra a referência da Epic. Sem rede: páginas no formato do site e um editor de mentira pequeno."""
+
+    EDITOR = """
+class EnumBase: ...
+class Juntar(EnumBase): ...
+Juntar.TUDO, Juntar.SUMIU, Juntar.VELHO = Juntar(), Juntar(), Juntar()
+class Ator:
+    def mover(self, onde, varrer): ...
+class Peca(Ator):
+    LIVRES = {"nome": "", "peso": 0, "medida": 0, "guardada": 0, "fantasma": 0}
+    SO_LEITURA = ("medida",)
+    EDITOR = {"massa": 1, "travada": 2, "apagada": 3, "antiga": 4}
+    def __init__(self, cor, forma, _do_ensaio=None): ...
+    @staticmethod
+    def criar(nome, onde): ...
+    def girar(self, graus): ...
+    def pintar(self, tinta): ...
+class Extinta: ...
+def log(texto): ...
+def avisar(texto): ...
+"""
+    PECA = """<p>Bases: <code>Ator</code></p>
+<ul><li><p><code>antiga</code> (bool): [Read-Write] Sem uso.</p><p>deprecated: use massa</p></li><li><p><code>guardada</code> (float): [Read-Write] Do editor.</p></li>
+<li><p><code>massa</code> (float): [Read-Write] Em quilos.</p></li><li><p><code>travada</code> (bool): [Read-Only] Não sai do lugar.</p></li></ul>
+<dt id="unreal.Peca.criar"><em>static </em>criar(nome: Name | str, onde: Array[float, float] = [0, 0]) → Peca<a>¶</a></dt><dd>Cria uma.</dd>
+<dt id="unreal.Peca.girar">girar(angulo) → None<a>¶</a></dt><dt id="unreal.Peca.pintar">pintar(tinta, camada) → None<a>¶</a></dt>
+<dt id="unreal.Peca.medida"><em>property </em>medida<em>: float</em><a>¶</a></dt><dd><p>[Read-Only] Em metros.</p></dd>
+<dt id="unreal.Peca.nome"><em>property </em>nome<em>: str</em><a>¶</a></dt><dd><p>[Read-Write] O nome.</p></dd>
+<dt id="unreal.Peca.peso"><em>property </em>peso<em>: float</em><a>¶</a></dt><dd><p>[Read-Only] Calculado.</p></dd>"""
+    ESPERADO = [
+        "Extinta: a classe não existe",
+        "Juntar.SUMIU: não existe. Há: TUDO, VELHO",
+        "Juntar.VELHO: aposentado. use TUDO",
+        "Peca.peso: só se lê",
+        "Peca.guardada: não se alcança com ponto, só com get/set_editor_property",
+        "Peca.fantasma: não se alcança com ponto: não existe",
+        "Peca.travada: só se lê, no editor",
+        "Peca.apagada: não existe entre as propriedades do editor",
+        "Peca.antiga: aposentado. use massa",
+        "Peca(): usa (cor, forma), e a referência diz (cor, tamanho)",
+        "Peca.girar(): usa (graus), e a referência diz (angulo)",
+        "Peca.pintar(): usa (tinta), e a referência diz (tinta, camada)",
+        "avisar(): não existe no módulo",
+        "plugin Sumido: não está no índice de plugins",
+        "r.Sumida: não está na lista de variáveis de console",
+    ]
+
+    def setUp(self):
+        guardada = tempfile.TemporaryDirectory()
+        self.addCleanup(guardada.cleanup)
+        self.pasta, self.pedidos = Path(guardada.name), []
+        forma = importlib.util.spec_from_file_location("documentacao", base.RAIZ / "engines/unreal/ensaio/documentacao.py")
+        self.d = importlib.util.module_from_spec(forma)
+        forma.loader.exec_module(self.d)
+        self.editor = types.ModuleType("unreal")
+        exec(self.EDITOR, vars(self.editor))
+        self.site = {
+            "python-api/class/Juntar": self.classe("Juntar", "", '<dt id="unreal.Juntar.TUDO">TUDO: Juntar = Ellipsis<a>¶</a></dt><dd>Numa só.</dd>'
+                                                   '<dt id="unreal.Juntar.VELHO">VELHO: Juntar = Ellipsis<a>¶</a></dt><dd><p>deprecated: use TUDO</p></dd>'),
+            "python-api/class/Ator": self.classe("Ator", "", '<dt id="unreal.Ator.mover">mover(onde, varrer) → bool<a>¶</a></dt>'),
+            "python-api/class/Peca": self.classe("Peca", "cor: str = 'azul', tamanho: float = 1.0", self.PECA),
+            "python-api/class/_ObjectBase": self.classe("_ObjectBase", "", ""),
+            "python-api/module/unreal": self.pagina("unreal", "<dt>unreal.log(arg: Any) → None -- log<a>¶</a></dt>"),
+            "API/PluginIndex/PCG": self.pagina("PCG", "<td>Engine\\Plugins\\PCG\\PCG.uplugin</td>"),
+            "API/PluginIndex/Sumido": self.pagina("Sumido", ""),
+            "unreal-engine-console-variables-reference": self.pagina("Console", "<tr><td>r.Nanite</td><td>1</td></tr>"),
+        }
+        (self.pasta / "Config").mkdir()
+        (self.pasta / "X.uproject").write_text('{"Plugins": [{"Name": "PCG"}, {"Name": "Sumido"}]}', encoding="utf-8")
+        (self.pasta / "Config/DefaultEngine.ini").write_text("[x]\nr.Nanite=1\nr.Sumida=1\nbOutra=True\n", encoding="utf-8")
+
+    @staticmethod
+    def pagina(titulo, corpo, versao="5.9"):
+        return f"<title>{titulo} — Unreal {versao}</title><script>id=\"unreal.Falsa\"</script>{corpo}"
+
+    def classe(self, nome, construtor, corpo):
+        return self.pagina(nome, f'<dt id="unreal.{nome}">class unreal.{nome}({construtor})<a>¶</a></dt>{corpo}')
+
+    def baixar(self, endereco):
+        self.pedidos.append(endereco)
+        return self.site.get(endereco[len(self.d.SITIO):].removesuffix("?application_version=5.9"))
+
+    def referencia(self, pasta="lidas"):
+        return self.d.Referencia("5.9", self.pasta / pasta, self.baixar)
+
+    def test_acha_o_que_mudou_e_so_isso(self):
+        fora, total = self.d.conferir(self.editor, self.referencia(), self.pasta)
+        self.assertEqual(fora, self.ESPERADO)
+        self.assertEqual(total, 27)
+        lidas = len(self.pedidos)
+        self.assertEqual(self.d.conferir(self.editor, self.referencia(), self.pasta), (fora, total))
+        self.assertEqual(len(self.pedidos), lidas, "a segunda vez lê do disco, inclusive o que não existe")
+
+    def test_pagina_estranha_nunca_vira_certo(self):
+        for endereco, texto in (("python-api/class/Peca", self.pagina("Peca", self.PECA, "5.8")), ("python-api/class/Peca", self.pagina("Peca", "Volte mais tarde")),
+                                ("unreal-engine-console-variables-reference", self.pagina("Console", "", "6.0"))):
+            with self.subTest(endereco), mock.patch.dict(self.site, {endereco: texto}), self.assertRaises(self.d.NaoLeu):
+                self.d.conferir(self.editor, self.referencia(texto[7:40]), self.pasta)
+
+    def test_codigo_de_saida(self):
+        casos = (([], {"return_value": ([], 3)}, 2), (["5"], {"return_value": ([], 3)}, 2), (["5.9"], {"return_value": ([], 3)}, 0),
+                 (["5.9"], {"return_value": (["Peca: mudou"], 3)}, 1), (["5.9"], {"side_effect": self.d.NaoLeu("o site respondeu 503")}, 2))
+        with mock.patch.dict(sys.modules, unreal=self.editor), mock.patch.object(sys, "path", list(sys.path)):
+            for argumentos, resposta, saida in casos:
+                with mock.patch.object(self.d, "conferir", **resposta), contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                    self.assertEqual(self.d.main(argumentos), saida, argumentos)
+        with mock.patch.object(projetos.subprocess, "run") as rodar:
+            rodar.return_value.returncode = 1
+            self.assertEqual(projetos.documentacao("unreal", "5.9"), 1)
+            self.assertEqual(rodar.call_args[0][0][1:], [str(base.RAIZ / "engines/unreal/ensaio/documentacao.py"), "5.9"])
+            with self.assertRaisesRegex(base.Aviso, "a Unity não precisa desta conferência"):
+                projetos.documentacao("unity", "6000.7")
 
 
 class Biblioteca(unittest.TestCase):

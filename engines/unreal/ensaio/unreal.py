@@ -1,7 +1,8 @@
 """Um editor da Unreal de mentira: só o que os scripts do UCS usam, para ensaiá-los sem a engine.
 
-Os nomes de classe, propriedade, função e parâmetro são os da API Python da Unreal, conferidos um a um com a da 5.6. O que o
-importador usar e não estiver aqui dá erro no ensaio, como daria no editor: antes de acrescentar, confira na documentação.
+Os nomes de classe, propriedade, função e parâmetro são os da API Python da Unreal, e documentacao.py os confere um a um com a
+referência oficial. O que o importador usar e não estiver aqui dá erro no ensaio, como daria no editor: depois de acrescentar um
+nome, rode a conferência. Parâmetro que começa com `_` é só do ensaio.
 
 O que ele imita de verdade:
 - propriedade que só o editor alcança (`EDITOR`) não aceita ponto, e valor de tipo errado é recusado;
@@ -47,6 +48,9 @@ def log_error(texto):
 class EnumBase:
     def __init__(self, nome):
         self.nome = nome
+
+    def __deepcopy__(self, _):
+        return self                             # cada valor é um só: dá para comparar com `is`
 
 
 def _enum(nome, membros):
@@ -151,8 +155,10 @@ class Rotator(StructBase):
 
 class Transform(StructBase):
     """No editor o giro vira quatérnio; aqui fica como foi dado, para o ensaio ler."""
-    CAMPOS = ("translation", "rotation", "scale3d")
     LIVRES = {"translation": Vector(), "rotation": Rotator(), "scale3d": Vector(1.0, 1.0, 1.0)}
+
+    def __init__(self, location=None, rotation=None, scale=None):
+        super().__init__(translation=location or Vector(), rotation=rotation or Rotator(), scale3d=scale or Vector(1.0, 1.0, 1.0))
 
 
 class LinearColor(StructBase):
@@ -225,9 +231,9 @@ class StaticMesh(Object):
 
 
 class Skeleton(Object):
-    def __init__(self, ossos=()):
+    def __init__(self, _ossos=()):
         super().__init__()
-        self.__dict__.update(_ossos=list(ossos))
+        self.__dict__.update(_ossos=list(_ossos))
 
     def get_reference_pose(self):
         pose = AnimPose()
@@ -453,6 +459,8 @@ class AssetToolsHelpers:
 InterchangeForceMeshType = _enum("InterchangeForceMeshType", "IFMT_NONE IFMT_STATIC_MESH IFMT_SKELETAL_MESH")
 InterchangeVertexColorImportOption = _enum("InterchangeVertexColorImportOption", "IVCIO_IGNORE IVCIO_REPLACE")
 InterchangeMeshCollision = _enum("InterchangeMeshCollision", "NONE CONVEX10DOP_X")
+InterchangeCombineStaticMeshesBehavior = _enum("InterchangeCombineStaticMeshesBehavior", "ALL VISIBLE_ONLY DO_NOT_COMBINE")
+InterchangeCombineSkeletalMeshesBehavior = _enum("InterchangeCombineSkeletalMeshesBehavior", "BY_SKELETON BY_SKELETON_VISIBLE_ONLY DO_NOT_COMBINE")
 
 
 class _Parte(Object):
@@ -469,7 +477,9 @@ class InterchangeGenericCommonSkeletalMeshesAndAnimationsProperties(_Parte):
 
 
 class InterchangeGenericMeshPipeline(_Parte):
-    LIVRES = {"import_static_meshes": True, "import_skeletal_meshes": True, "combine_static_meshes": False, "combine_skeletal_meshes": True,
+    LIVRES = {"import_static_meshes": True, "import_skeletal_meshes": True,
+              "combine_static_meshes_behavior": InterchangeCombineStaticMeshesBehavior.ALL,
+              "combine_skeletal_meshes_behavior": InterchangeCombineSkeletalMeshesBehavior.BY_SKELETON,
               "collision": True, "import_collision_according_to_mesh_name": True, "one_convex_hull_per_ucx": True, "build_nanite": True,
               "fallback_collision_type": InterchangeMeshCollision.CONVEX10DOP_X, "generate_lightmap_u_vs": False, "create_physics_asset": True,
               "physics_asset": None}
@@ -484,7 +494,7 @@ class InterchangeGenericTexturePipeline(_Parte):
 
 
 class InterchangeGenericMaterialPipeline(_Parte):
-    LIVRES = {"import_materials": True, "texture_pipeline": None}
+    LIVRES, SO_LEITURA = {"import_materials": True, "texture_pipeline": None}, ("texture_pipeline",)
 
     def __init__(self):
         super().__init__()
@@ -495,6 +505,8 @@ class InterchangeGenericAssetsPipeline(Object):
     LIVRES = {"asset_name": "", "use_source_name_for_asset": False, "asset_type_sub_folders": False, "scene_name_sub_folder": False,
               "common_meshes_properties": None, "common_skeletal_meshes_and_animations_properties": None, "mesh_pipeline": None,
               "animation_pipeline": None, "material_pipeline": None}
+    SO_LEITURA = ("common_meshes_properties", "common_skeletal_meshes_and_animations_properties", "mesh_pipeline", "animation_pipeline",
+                  "material_pipeline")
 
     def __init__(self):
         super().__init__()
@@ -550,6 +562,8 @@ def _lugares(classe, nomes):
 
 def _estaticas(arquivo, destino, e):
     ordem = [m for m in leitores.glb(arquivo).values()]
+    if e.mesh_pipeline.combine_static_meshes_behavior is not InterchangeCombineStaticMeshesBehavior.DO_NOT_COMBINE:
+        ordem = ordem[:1]                       # juntou tudo numa malha: as outras não aparecem na pasta
     for m in ordem:
         nome = f"Mesh_{ordem.index(m)}" if "outro_nome" in defeitos else m.nome
         ativo = disco.get(f"{destino}/{nome}") or StaticMesh()
@@ -882,27 +896,27 @@ class Actor(Object):
 
 
 class StaticMeshActor(Actor):
-    LIVRES, PARTES = {"static_mesh_component": None}, {"static_mesh_component": StaticMeshComponent}
+    LIVRES, SO_LEITURA, PARTES = {"static_mesh_component": None}, ("static_mesh_component",), {"static_mesh_component": StaticMeshComponent}
 
 
 class TextRenderActor(Actor):
-    LIVRES, PARTES = {"text_render": None}, {"text_render": TextRenderComponent}
+    LIVRES, SO_LEITURA, PARTES = {"text_render": None}, ("text_render",), {"text_render": TextRenderComponent}
 
 
 class DirectionalLight(Actor):
-    LIVRES, PARTES = {"light_component": None}, {"light_component": DirectionalLightComponent}
+    LIVRES, SO_LEITURA, PARTES = {"light_component": None}, ("light_component",), {"light_component": DirectionalLightComponent}
 
 
 class SkyLight(Actor):
-    LIVRES, PARTES = {"light_component": None}, {"light_component": SkyLightComponent}
+    LIVRES, SO_LEITURA, PARTES = {"light_component": None}, ("light_component",), {"light_component": SkyLightComponent}
 
 
 class ExponentialHeightFog(Actor):
-    LIVRES, PARTES = {"component": None}, {"component": ExponentialHeightFogComponent}
+    LIVRES, SO_LEITURA, PARTES = {"component": None}, ("component",), {"component": ExponentialHeightFogComponent}
 
 
 class CameraActor(Actor):
-    LIVRES, PARTES = {"camera_component": None}, {"camera_component": CameraComponent}
+    LIVRES, SO_LEITURA, PARTES = {"camera_component": None}, ("camera_component",), {"camera_component": CameraComponent}
 
 
 class SkyAtmosphere(Actor):
@@ -918,9 +932,9 @@ class PlayerStart(Actor):
 
 
 class World(Object):
-    def __init__(self, particionado=False):
+    def __init__(self, _particionado=False):
         super().__init__()
-        self.__dict__.update(_atores=[], _instancias={}, _particionado=particionado)
+        self.__dict__.update(_atores=[], _instancias={}, _particionado=_particionado)
 
 
 class BodyInstance(StructBase):

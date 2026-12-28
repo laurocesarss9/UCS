@@ -173,7 +173,8 @@ da Godot, e nada disto vai no pacote do jogo.
   o Dialogue Manager não pode ser ligado, porque usa um nome nosso.
 - **Projeto de partida da Unreal** ([engines/unreal](../engines/unreal/README.md)): `ucs projeto` cria o projeto e leva o
   pacote; lá, um script importa e confere cada recurso e outro monta a cidade no lugar, com placas, câmeras e tudo o que
-  a missão chama pelo nome. Ensaiado por inteiro num editor simulado; falta abrir na Unreal de verdade.
+  a missão chama pelo nome. Ensaiado por inteiro num editor simulado, e com cada nome conferido na referência da Epic, da
+  5.8 e da 5.9; falta abrir na Unreal de verdade.
 - **Projeto de partida da Unity** ([engines/unity](../engines/unity/README.md)): o mesmo, e já com o que roda no celular:
   a cidade que carrega por quadrados em volta de quem joga, os quatro níveis de qualidade, as ações e a tela de toque
   iguais às da base e o teste de desempenho nos mesmos sete lugares. Compila com o C# da Unity e foi ensaiado por inteiro
@@ -185,6 +186,10 @@ da Godot, e nada disto vai no pacote do jogo.
 - **Achados no caminho**, corrigidos no jogo: um poste do guarda-corpo do mirante nascia numa posição inválida e não
   aparecia; o painel F3 mostrava 0 MB de memória em toda versão exportada; no celular, o jogo pedia um tipo de ampliação
   de imagem que aquele renderizador não tem; e as fotos que o robô deixava em `build/` iam junto no pacote.
+- **Achado na documentação da Epic**: duas opções que o importador da Unreal usava saíram depois da 5.6, e os dez veículos
+  e a torre comercial, que têm o vidro à parte, não entrariam. O editor simulado aceitava os nomes antigos; agora ele é
+  conferido com a referência oficial, e `ucs projeto-ensaiar unreal --documentacao <versão>` refaz a pergunta.
+- **Ambiente de nuvem UCS**: sessão nova que o escolher já começa com a Godot oficial, o Blender e o .NET instalados.
 
 ### Desempenho
 
@@ -261,10 +266,11 @@ Pista de testes (`tools/vehicle_bench.tscn`), pé no fundo e freada em linha ret
 | Gerador de personagens (`characters_test`) | 2.193 verificações, 0 falhas |
 | Comércio, rotina, multidão e mapa por células (`shops_test`, `routine_test`, `crowd_test`, `streaming_test`) | 688 verificações, 0 falhas |
 | Fechar com trabalho em segundo plano (`exit_test`) | o programa encerra |
-| Ferramentas do estúdio (`tools/studio/teste_estudio.py`) | 66 testes, 0 falhas |
+| Ferramentas do estúdio (`tools/studio/teste_estudio.py`) | 69 testes, 0 falhas |
 | Esteira de recursos, com arquivos de verdade (`tools/pipeline/teste_esteira.py`) | 17 testes, 0 falhas |
 | Plugins da Godot, cada um no seu projeto (`ucs laboratorio testar`) | 6 de 6 passam |
 | Projeto da Unreal num editor simulado (`ucs projeto-ensaiar unreal`) | 2.951 verificações, 0 falhas |
+| Nomes da Unreal que o projeto usa, na referência da Epic (`ucs projeto-ensaiar unreal --documentacao`) | 399 nomes, todos certos na 5.8 e na 5.9 |
 | Projeto da Unity numa engine simulada (`ucs projeto-ensaiar unity`) | 83.735 verificações, 0 falhas |
 | Estúdio numa cópia nova do projeto: importar, compilar, portão de qualidade, fotos, medição, robô e a bateria, pelo `ucs` | sucesso em todos |
 | Diretor e especialistas em sessões de verdade do Claude Code: planejar, distribuir, executar, conferir, e a trava de áreas | sucesso, depois dos consertos abaixo |

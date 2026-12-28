@@ -107,7 +107,7 @@ O caminho de cada ferramenta, o que prova que ligou e como se desfaz: [reference
 |---|---|
 | recurso | `ucs recursos-exportar <id>` sem erro, a versão da engine na foto (`ucs foto resource <pasta>`) e o relatório do importador |
 | mudança na esteira | `ucs recursos-testar` |
-| mudança num projeto-modelo | `ucs projeto-ensaiar unreal` ou `unity` |
+| mudança num projeto-modelo | `ucs projeto-ensaiar unreal` ou `unity`; versão nova da Unreal, também com `--documentacao <versão>` |
 | plugin da Godot | `ucs laboratorio <id>` e `ucs laboratorio <id> --no-jogo` |
 | qualquer coisa que o jogo carrega | `ucs avaliar` antes e depois, e `ucs desempenho <antes> <depois>` |
 
@@ -149,7 +149,8 @@ Ensaio é numa engine de mentira: prova o nosso lado. Que funciona na Unreal ou 
 
 - Unreal, Unity, FMOD Studio, Substance, Houdini e Gaea nunca foram abertos com o que sai daqui. O registro diz qual é a
   prova de cada um; não prometa mais do que ela.
-- Na nuvem não há editor, placa de vídeo nem aparelho, e vários sites de fabricante não abrem.
+- Na nuvem não há editor, placa de vídeo nem aparelho. A documentação da Epic e da Unity abre no ambiente de nuvem do
+  projeto; as páginas do FMOD, do Blender e da Fab, não.
 - Servidor MCP feito por terceiros roda código na máquina da pessoa: não se instala sem ela pedir, sabendo disso.
 - Você não aceita licença, não cria conta e não compra.
 
