@@ -178,6 +178,10 @@ da Godot, e nada disto vai no pacote do jogo.
   a cidade que carrega por quadrados em volta de quem joga, os quatro níveis de qualidade, as ações e a tela de toque
   iguais às da base e o teste de desempenho nos mesmos sete lugares. Compila com o C# da Unity e foi ensaiado por inteiro
   numa engine simulada; falta abrir na Unity e num aparelho.
+- **Skill `game-tools-integrator`**: escolhe, liga, testa e registra uma ferramenta, com uma tabela que vai da mensagem de
+  erro ao conserto. `ucs ferramentas --mcp` diz se cada servidor MCP responde, o que falta para usar e o que ele pode
+  fazer sem perguntar. Existem três oficiais no nosso caminho (Unreal, Unity e Blender), e nenhum foi usado ainda com o
+  programa de verdade.
 - **Achados no caminho**, corrigidos no jogo: um poste do guarda-corpo do mirante nascia numa posição inválida e não
   aparecia; o painel F3 mostrava 0 MB de memória em toda versão exportada; no celular, o jogo pedia um tipo de ampliação
   de imagem que aquele renderizador não tem.

@@ -65,6 +65,7 @@ assunto é o dela.
 | prédio, personagem, roupa, carro, luz, som | `/environment-artist a fachada da padaria está chapada` | `ucs-art` |
 | engasgo, demora, medir antes e depois | `/optimization o jogo engasga na praça cheia` | `ucs-performance` |
 | defeito, teste, conferir se está pronto | `/qa-testing a moto some depois de carregar o jogo` | `ucs-qa` |
+| programa, plugin, MCP, recurso que entrou torto numa engine | `/game-tools-integrator a viatura chegou sem colisão na Unity` | todos usam |
 
 ## Regras para escrever aqui
 

@@ -86,7 +86,7 @@ finais.
 | 3. Desempenho | teste que o próprio jogo faz, relatório e metas por classe de PC e de Android | feita; falta medir em aparelho (AP-01, AP-02) |
 | 4. Laboratório da Godot | os seis plugins avaliados, cada um num projeto separado que se refaz por comando | feita |
 | 5. Unreal e Unity | projetos-modelo com o que foi escolhido, prontos para abrir numa máquina com o editor | feita; falta abrir nos dois editores (UE-01, UN-01) |
-| 6. Skill `game-tools-integrator` | como reconhecer, escolher, ligar e testar uma ferramenta | por fazer |
+| 6. Skill `game-tools-integrator` | como reconhecer, escolher, ligar e testar uma ferramenta; `ucs ferramentas --mcp` diz o estado e a permissão de cada servidor | feita |
 
 **Pronto quando:** cada ferramenta essencial que roda aqui foi testada com um recurso do UCS, o que não roda está
 marcado assim, a documentação diz como usar cada uma, e a bateria inteira continua passando.
@@ -160,10 +160,10 @@ se joga com teclado, controle e toque, se larga no meio e tem teste.
 ### CP-01 — Exportador do pacote de conteúdo
 
 Modelos, sons, terreno e cidade montada já saem pela [esteira de recursos](ASSET_PIPELINE.md) (CP-02, feita na IA-02).
-Falta juntar os dados de história, polícia e mundo. Aprovar a [estratégia](CROSS_PLATFORM.md#4-o-pacote-de-conteúdo) e
-decidir se a Unreal e a Unity ficam em repositórios próprios (recomendação: sim). **Pronto quando:** um comando gera o
-pacote com versão e somas; ele sai igual duas vezes; e um leitor independente, sem Godot, confere IDs, posições e
-números.
+Falta juntar os dados de história, polícia e mundo, e gravar o que hoje nasce no código: agenda dos moradores, postos
+de trabalho, calçadas, faixas e semáforos. Aprovar a [estratégia](CROSS_PLATFORM.md#4-o-pacote-de-conteúdo) e decidir se
+a Unreal e a Unity ficam em repositórios próprios (recomendação: sim). **Pronto quando:** um comando gera o pacote com
+versão e somas; ele sai igual duas vezes; e um leitor independente, sem Godot, confere IDs, posições e números.
 
 ### UE-01 e UN-01 — O primeiro quarteirão nas versões finais
 

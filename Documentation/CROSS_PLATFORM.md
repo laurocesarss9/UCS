@@ -98,6 +98,10 @@ recursos/unreal/        o que a esteira gera para a Unreal: malhas, texturas, so
 recursos/unity/         o mesmo, para a Unity
 ```
 
+**O que hoje nasce no código também precisa ir**, já sorteado: a agenda de cada morador (`citizens.gd`), os postos de
+trabalho, a malha das calçadas (`PedGraph`), as faixas do trânsito e os semáforos. Sem isso, cada engine sortearia uma
+cidade diferente.
+
 **Versão do conteúdo** (`maior.menor.correção`): a maior muda quando alguém que lê o pacote antigo quebraria (campo que
 saiu, ID aposentado, formato novo); a menor, quando entra conteúdo; a correção, em texto e número. Cada versão final
 declara com qual versão de conteúdo foi feita e recusa abrir uma `maior` diferente.
@@ -149,7 +153,7 @@ entra até acertar.
 | Luz e clima | Lumen, com a mesma hora do dia e os mesmos seis climas |
 | Personagens | modelos finais com o esqueleto da engine; altura e proporção da ficha |
 | Veículos | Chaos Vehicles, ajustado até bater a tabela de comportamento |
-| Multidão | sistema próprio para volume; a rotina vem dos dados |
+| Multidão | sistema próprio para volume; a rotina vem do pacote de conteúdo (CP-01), que ainda não existe |
 | Missões e diálogos | um leitor do mesmo formato, em C++; cenas em Sequencer a partir das posições dos dados |
 | Regras policiais | C++, uma máquina de estados por sistema, com os nomes de estado da especificação |
 

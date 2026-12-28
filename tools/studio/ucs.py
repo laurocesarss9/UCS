@@ -15,7 +15,8 @@ Conferir
   testes [--desde R] [--todas]    as etapas da bateria ligadas ao que mudou (--rodar: roda essas etapas)
   portao [--desde R]              os sete critérios de qualidade sobre o que mudou (--rapido, --completo)
 Ferramentas de fora
-  ferramentas [id] [--mcp]        o que há nesta máquina, para que serve, quanto custa e o que já foi provado
+  ferramentas [id]                o que há nesta máquina, para que serve, quanto custa e o que já foi provado
+  ferramentas --mcp [--pasta P]   servidores MCP ligados numa pasta, estado de cada um e o que pode sem perguntar
               [--para <assunto>]  qual usar para um trabalho (--engine godot|unreal|unity)
   instalar-pipeline               o Blender como módulo do Python e o validador de glTF, em build/pipeline/ (cerca de 1 GB)
   laboratorio [id...|todos]       os plugins da Godot, cada um num projeto separado do jogo, com um teste de uso
@@ -52,6 +53,7 @@ Godot (no máximo três jogos ao mesmo tempo; registros e fotos em build/estudio
 import argparse
 import os
 import sys
+from pathlib import Path
 
 sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -63,12 +65,14 @@ import conferencia  # noqa: E402
 import conteudo  # noqa: E402
 import ferramentas  # noqa: E402
 import laboratorio  # noqa: E402
+import mcps  # noqa: E402
 import portao  # noqa: E402
 import projetos  # noqa: E402
 import recursos  # noqa: E402
 import registro  # noqa: E402
 
 USO = "python3 tools/studio/ucs.py"
+LIVRES = ("teste", "robo", "foto", "medir")      # o que eles não conhecem vai para a cena do jogo
 
 
 # --- Planejar ---
@@ -349,7 +353,7 @@ def mostrar_ferramentas(o):
         print(f"\n  Antes de escolher: {USO} ferramentas <id>")
         return 0
     if o.mcp:
-        return _mostrar_mcps()
+        return _mostrar_mcps(Path(o.pasta or base.RAIZ))
     todas = ferramentas.todas().values()
     achadas = [(f, ferramentas.achar(f)) for f in todas if f["grupo"] != "mcp" and not f.get("parte_de")]
     contas = [f"{sum(f['classe'] == c for f in todas)} {c[:-1] + 'is' if c.endswith('l') else c + 's'}" for c in ferramentas.CLASSES]
@@ -368,7 +372,7 @@ def _mostrar_ferramenta(f):
     base.titulo(f"{f['nome']} — {f['classe']}, {f['situacao']}")
     onde = ", ".join(f"{ferramentas.ENGINES[e]}: {ferramentas.USOS[u]}" for e, u in f["engines"].items()) or "nenhuma: serve só ao planejamento"
     base.tabela([("Nesta máquina", str(ferramentas.achar(f))), ("Engines", onde), ("Versão", f["versao"]), ("Custo", f["custo"]),
-                 ("Licença", f["licenca"]), ("Dá ao UCS", f["ganho"]), ("Limite", f["limite"]), ("Provado", f["prova"]),
+                 ("Licença", f["licenca"]), ("Dá ao UCS", f["ganho"]), ("Como usar", f["uso"]), ("Limite", f["limite"]), ("Provado", f["prova"]),
                  ("Precisa de", ", ".join(f.get("depende", []) + ([f["parte_de"]] if "parte_de" in f else [])) or "nada"),
                  ("Serve para", ", ".join(f["serve_para"]))])
     if f["id"] in laboratorio.plugins():
@@ -379,15 +383,20 @@ def _mostrar_ferramenta(f):
     return 0
 
 
-def _mostrar_mcps():
-    """Configurado é uma coisa, respondendo é outra: mostra as duas, sem ligar nada."""
-    base.titulo("Ligados ao Claude Code nesta pasta")
-    ligados = ferramentas.servidores_mcp()
-    if ligados is None:
-        print("  o programa `claude` não está no PATH: dentro de uma sessão, use /mcp")
-    else:
-        print("\n".join("  " + l for l in ligados) or "  nenhum")
-    base.titulo("Os do registro")
+def _mostrar_mcps(pasta):
+    """Declarado, respondendo e com permissão são três coisas: mostra as três, sem ligar nada."""
+    if not pasta.is_dir():
+        raise base.Aviso(f"não há a pasta {pasta}")
+    base.titulo(f"Servidores MCP em {pasta.resolve()}")
+    regras = mcps.regras(pasta)
+    ligados = mcps.ligados(pasta)
+    base.tabela([(s.nome, s.estado, s.endereco, mcps.permissao(s.nome, regras)) for s in ligados] or [("nenhum", "")])
+    for s in ligados:
+        if s.fazer:
+            print(f"  {s.nome}: {s.fazer}")
+    for aviso in mcps.avisos(pasta):
+        print("  atenção: " + aviso)
+    base.titulo("Os que existem para as nossas ferramentas")
     base.tabela([(f["id"], f["classe"], str(ferramentas.achar(f)), f["prova"]) for f in ferramentas.todas().values() if f["grupo"] == "mcp"])
     return 0
 
@@ -611,7 +620,8 @@ def jogo(o):
     return _fim(godot.medir(o.nome, o.argumentos, o.perfil, o.limite), 60)
 
 
-def main(argumentos=None):
+def leitor():
+    """Os comandos e as opções de cada um. A conferência dos documentos também usa: comando citado tem de existir."""
     p = argparse.ArgumentParser(prog="ucs.py", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter, usage=f"{USO} <comando> [...]")
     s = p.add_subparsers(dest="comando", required=True, metavar="comando", help=argparse.SUPPRESS)
 
@@ -638,7 +648,8 @@ def main(argumentos=None):
     novo("areas", conferir_areas, agente={"default": ""}, desde=desde)
     novo("testes", testes, desde=desde, todas=ligado, rodar=ligado)
     novo("portao", passar_portao, ("arquivos", muitos), desde=desde, rapido=ligado, completo=ligado)
-    novo("ferramentas", mostrar_ferramentas, ("id", {"nargs": "?", "default": ""}), para={"default": ""}, engine={"default": ""}, mcp=ligado)
+    novo("ferramentas", mostrar_ferramentas, ("id", {"nargs": "?", "default": ""}), para={"default": ""}, engine={"default": ""}, mcp=ligado,
+         pasta={"default": ""})
     novo("instalar-pipeline", instalar_pipeline)
     novo("laboratorio", testar_plugins, ("ids", muitos), foto=ligado, no_jogo=ligado)
     novo("recursos", mostrar_recursos, ("id", {"nargs": "?", "default": ""}))
@@ -668,9 +679,13 @@ def main(argumentos=None):
     novo("avaliar", avaliar, aparelho={"default": "pc_recomendado"}, cenas={"nargs": "+", "default": []}, segundos={"type": float, "default": 0.0},
          jogo={"default": ""})
     novo("desempenho", entender_desempenho, ("arquivos", muitos), aparelho={"default": ""})
+    return p
 
+
+def main(argumentos=None):
+    p = leitor()
     o, resto = p.parse_known_args(argumentos)
-    if o.comando in ("teste", "robo", "foto", "medir"):
+    if o.comando in LIVRES:
         o.argumentos = [r for r in resto if r != "--"]
     elif resto:
         p.error("não entendi: " + " ".join(resto))

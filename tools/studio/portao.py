@@ -22,7 +22,8 @@ SINAIS = {"ok": "[ok]   ", "falha": "[FALHA]", "olhar": "[olhar]", "falta": "[fa
 CRITERIO_DA_CONFERENCIA = {
     "codigo": CODIGO, "ids": COMPATIBILIDADE, "recursos": COMPATIBILIDADE, "numeros": COMPATIBILIDADE, "ferramentas": INTEGRACAO,
     "biblioteca": COMPATIBILIDADE,
-    "sistemas": INTEGRACAO, "equipe": INTEGRACAO, "planejamento": INTEGRACAO, "documentos": INTEGRACAO}
+    "sistemas": INTEGRACAO, "equipe": INTEGRACAO, "planejamento": INTEGRACAO, "documentos": INTEGRACAO,
+    "comandos": INTEGRACAO}
 # Etapas que respondem por um critério próprio; as outras são de estabilidade.
 ETAPAS_DE_CRITERIO = {
     COMPATIBILIDADE: r"salvar|bot_salvo_antigo", VISUAL: r"telas|personagens|rostos", JOGADOR: r"bot_.*",

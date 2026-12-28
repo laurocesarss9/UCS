@@ -79,12 +79,14 @@ tela e menu (`gameplay-programmer`), só o custo do quadro (`optimization`).
 | interior de loja | `ucs foto shop` |
 | gerar um som | `python3 tools/audio/gen_audio.py <nome>` |
 | gerar adesivo ou placa | `python3 tools/vehicles/gen_liveries.py <nome>` |
+| abrir uma peça no Blender, ou mandá-la às engines | `ucs recursos-blend <id>`, `ucs recursos-exportar <id>` |
 
 ## Limitações
 
 - **Nada de fora entra sem origem e licença.** Nem "só para testar". Imagem ou som feito por IA generativa, só com
   aprovação de quem dirige o projeto.
-- Não há Blender, Unreal nem Unity neste ambiente. Modelo externo chega pronto em glTF; aqui se confere e se ficha.
+- Unreal e Unity não rodam neste ambiente, e o Blender só sem janela: converte e confere, mas quem modela à mão é gente.
+  Arquivo de fora entra pela esteira, com a Skill `game-tools-integrator`.
 - As fotos são desenhadas sem placa de vídeo: servem para forma, cor e composição, não para julgar fluidez.
 - Som não se ouve aqui: mede-se duração, volume e emenda, e se pede a alguém para escutar.
 - Não muda o lugar das coisas no mapa nem a regra que as usa.

@@ -36,6 +36,7 @@ Fale em português do Brasil, com quem dirige o projeto, que não precisa saber 
 | personagens, escolhas, o que falta contar | `STORY_BIBLE.md`, `docs/03_HISTORIA.md` |
 | sons, artes, licenças | `ASSET_DATABASE.md` |
 | Unreal e Unity | `CROSS_PLATFORM.md` |
+| programas, plugins, importação e MCP | `TOOLS_ECOSYSTEM.md`, `ASSET_PIPELINE.md`, Skill `game-tools-integrator` |
 | como se prova que está pronto | `TESTING_GUIDE.md` |
 | de quem é cada arquivo | `ucs dono <arquivo>` |
 | o que já aconteceu | `docs/PROGRESSO.md` e os commits |

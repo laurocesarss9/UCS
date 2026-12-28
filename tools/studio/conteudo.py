@@ -423,6 +423,8 @@ def trecho(tipo, argumentos):
         if tipo == "ferramentas_proveito":
             return _tabela_md(("Ferramenta", "O que dá ao UCS", "O que limita", "O que já foi provado"),
                               ferramentas.linhas_de_proveito(argumentos[0]))
+        if tipo == "ferramentas_uso":
+            return _tabela_md(("Ferramenta", "Como se usa no UCS"), ferramentas.linhas_de_uso(argumentos[0]))
         if tipo == "ferramentas_classes":
             return _tabela_md(("Classe", "Quer dizer", "Quais"), ferramentas.linhas_das_classes())
         if tipo == "ferramentas_assuntos":

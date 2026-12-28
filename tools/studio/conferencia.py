@@ -18,7 +18,7 @@ import recursos as biblioteca
 import registro
 
 SKILLS = ("game-architect", "level-designer", "gameplay-programmer", "npc-ai", "mission-designer", "environment-artist",
-          "optimization", "qa-testing")
+          "optimization", "qa-testing", "game-tools-integrator")
 SECOES_DA_SKILL = ("Descrição da especialidade", "Quando usar", "Procedimentos de trabalho", "Padrões de qualidade",
                    "Ferramentas recomendadas", "Limitações", "Critérios de conclusão")
 DOCUMENTOS = ("GDD.md", "TECHNICAL_DESIGN.md", "WORLD_BIBLE.md", "STORY_BIBLE.md", "MAP_DESIGN.md", "GAMEPLAY_SYSTEMS.md",
@@ -365,6 +365,7 @@ def _ciclos(lista):
 # --- Documentos ---
 LINK = re.compile(r"(?<!!)\[[^\]]*\]\(([^)\s]+)\)")
 CAMINHO = re.compile(r"`((?:src|data|tests|tools|docs|Documentation|shaders|assets|scenes|library|engines|\.claude)/[^`\s]*)`( \(novo\))?")
+COMANDO = re.compile(r"(?:`ucs|ucs\.py) ([a-z][a-z-]*)([^`\n]*)")
 DE_FORA = (".claude/worktrees", ".claude/autorizacoes.json", ".claude/settings.local.json", "assets/audio/vo", "assets/models", "library/privado")
 
 
@@ -438,6 +439,24 @@ def documentos():
     return fora
 
 
+def comandos():
+    """Todo `ucs <comando> --opção` citado em documento, guia, Skill ou agente existe, com aquela opção."""
+    import ucs      # noqa: PLC0415 (o ucs importa este módulo: na hora do uso os dois já estão prontos)
+    sabe = ucs.leitor()._subparsers._group_actions[0].choices
+    fora = []
+    for caminho in conteudo.documentos() + [c for c in base.arquivos() if c.startswith("docs/") and c.endswith(".md")]:
+        for numero, linha in enumerate(base.ler(caminho).split("\n"), 1):
+            for comando, resto in COMANDO.findall(linha):
+                if comando not in sabe:
+                    fora.append(("erro", f"{caminho}:{numero}", f"cita o comando `ucs {comando}`, que não existe"))
+                    continue
+                opcoes = re.findall(r"(?<!\S)--[a-z][a-z-]*", resto.partition(" #")[0])
+                for o in opcoes if comando not in ucs.LIVRES else ():
+                    if o not in sabe[comando]._option_string_actions:
+                        fora.append(("erro", f"{caminho}:{numero}", f"`ucs {comando}` não tem a opção `{o}`"))
+    return fora
+
+
 def _caminho_existe(alvo):
     """Arquivo, pasta, padrão com `*` ou ferramenta citada sem a extensão (`tools/build_world`)."""
     limpo = re.sub(r"(:[\w.]+|#.*)$", "", alvo).rstrip("/.,;")
@@ -487,6 +506,7 @@ TODAS = {
     "biblioteca": ("Biblioteca de recursos", biblioteca.conferir),
     "planejamento": ("GDD e roadmap", planejamento),
     "documentos": ("Links, caminhos e trechos gerados", documentos),
+    "comandos": ("Comandos citados nos documentos", comandos),
     "codigo": ("Estrutura do código", estrutura),
 }
 

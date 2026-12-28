@@ -69,7 +69,7 @@ ASSUNTOS = {
     "vegetacao": "árvores, mato e jardim",
     "veiculo": "carros, motos e ônibus",
 }
-CAMPOS = ("nome", "grupo", "classe", "situacao", "versao", "custo", "licenca", "ganho", "limite", "prova", "serve_para", "fontes")
+CAMPOS = ("nome", "grupo", "classe", "situacao", "versao", "custo", "licenca", "ganho", "uso", "limite", "prova", "serve_para", "fontes")
 
 
 def ambiente():
@@ -165,17 +165,6 @@ def _responde(porta):
         return False
 
 
-def servidores_mcp():
-    """O que o próprio Claude Code diz dos MCPs ligados nesta pasta, uma linha por servidor; None sem o programa `claude`."""
-    programa = shutil.which("claude")
-    if not programa:
-        return None
-    try:
-        r = subprocess.run([programa, "mcp", "list"], cwd=base.RAIZ, capture_output=True, text=True, timeout=90, stdin=subprocess.DEVNULL)
-    except (OSError, subprocess.SubprocessError):
-        return None
-    return [l.strip() for l in r.stdout.split("\n") if re.match(r"^[\w.@ -]+: ", l)]
-
 
 # --- Conferência ---
 def conferir():
@@ -225,6 +214,10 @@ def linhas_da_matriz(grupo):
 
 def linhas_de_proveito(grupo):
     return [(f["nome"], f["ganho"], f["limite"], f["prova"]) for f in _do_grupo(grupo)]
+
+
+def linhas_de_uso(grupo):
+    return [(f"**{f['nome']}**", f["uso"]) for f in _do_grupo(grupo)]
 
 
 def linhas_das_classes():

@@ -27,6 +27,7 @@ import ferramentas  # noqa: E402
 import godot  # noqa: E402
 import guarda  # noqa: E402
 import laboratorio  # noqa: E402
+import mcps  # noqa: E402
 import mapa  # noqa: E402
 import pacote  # noqa: E402
 import portao  # noqa: E402
@@ -169,6 +170,15 @@ class Conferencia(unittest.TestCase):
     def test_portao_conhece_todas(self):
         self.assertEqual(set(portao.CRITERIO_DA_CONFERENCIA), set(conferencia.TODAS))
 
+    def test_comando_citado_tem_de_existir(self):
+        texto = "\n".join(("Rode `ucs situacao` e `ucs ferramentas --mcp --pasta D:/X`.", "python3 tools/studio/ucs.py foto ui -- toque --qualquer",
+                           "`ucs inventado viatura`", "`ucs recursos-exportar <id> --depressa`"))
+        with mock.patch.object(conteudo, "documentos", return_value=["x.md"]), mock.patch.object(base, "arquivos", return_value=[]), \
+                mock.patch.object(base, "ler", return_value=texto):
+            ditos = [(onde, m) for _, onde, m in conferencia.comandos()]
+        self.assertEqual(ditos, [("x.md:3", "cita o comando `ucs inventado`, que não existe"),
+                                 ("x.md:4", "`ucs recursos-exportar` não tem a opção `--depressa`")])
+
     def test_codigo(self):
         self.assertIn("src/vehicles/motorcycle.gd", codigo.indice())
         self.assertEqual(codigo.indice()["src/vehicles/motorcycle.gd"].classe, "Motorcycle")
@@ -195,6 +205,57 @@ class Ferramentas(unittest.TestCase):
         with self.assertRaises(base.Aviso) as erro:
             ferramentas.ferramenta("nanit")
         self.assertIn("nanite", str(erro.exception))
+
+
+class Mcps(unittest.TestCase):
+    """O estado de cada servidor e a permissão que ele tem, sem o programa `claude`."""
+
+    def test_estados_em_portugues(self):
+        linhas = {
+            "vivo: http://127.0.0.1:8000/mcp (HTTP) - √ Connected": ("vivo", "http://127.0.0.1:8000/mcp (HTTP)", "ligado e respondendo", ""),
+            "unreal-mcp: http://127.0.0.1:8000/mcp (HTTP) - ⏸ Pending approval (run `claude` here and approve when asked)":
+                ("unreal-mcp", "http://127.0.0.1:8000/mcp (HTTP)", "espera a aprovação de quem usa a máquina", "abra o `claude`"),
+            "parado: node -e 0 - × Failed to connect — ECONNREFUSED: Unable to connect.": ("parado", "node -e 0", "não respondeu", "(ECONNREFUSED"),
+            "local: node a - b.js - - Not checked (folder not trusted; run `claude` here)": ("local", "node a - b.js", "não verificado", "confia nela"),
+            "plugin:unity:editor: unity mcp - ! Needs authentication": ("plugin:unity:editor", "unity mcp", "falta entrar", "claude mcp login plugin:unity:editor"),
+            "novo: x - ? Estado de uma versão futura": ("novo", "x", "? Estado de uma versão futura", ""),
+        }
+        for linha, (nome, endereco, estado, fazer) in linhas.items():
+            s = mcps.traduzir(linha)
+            self.assertEqual((s.nome, s.endereco), (nome, endereco))
+            self.assertIn(estado, s.estado)
+            self.assertIn(fazer, s.fazer)
+
+    def test_permissao(self):
+        def diz(*regras, nome="unreal-mcp"):
+            return mcps.permissao(nome, [(acao, regra, "") for acao, regra in regras])
+        self.assertEqual(diz(), "pergunta a cada uso")
+        self.assertEqual(diz(("allow", "mcp__unreal-mcp__listar")), "pergunta a cada uso; liberadas: listar")
+        self.assertIn("LIBERADO INTEIRO", diz(("allow", "mcp__unreal-mcp__*")))
+        self.assertIn("proibidas: apagar", diz(("deny", "mcp__unreal-mcp__apagar"), ("allow", "mcp__unreal-mcp__*")))
+        self.assertEqual(diz(("ask", "mcp__unreal-mcp__*"), ("allow", "mcp__unreal-mcp__listar")), "pergunta a cada uso")      # perguntar vem antes
+        self.assertEqual(diz(("deny", "mcp__*"), ("allow", "mcp__unreal-mcp__listar")), "proibido")
+        self.assertEqual(diz(("allow", "mcp__*"), ("allow", "mcp__outro__*")), "pergunta a cada uso")
+        self.assertIn("LIBERADO INTEIRO", diz(("allow", "mcp__claude_ai_Google_Drive__*"), nome="claude.ai Google Drive"))
+
+    def test_le_as_configuracoes_da_pasta(self):
+        with tempfile.TemporaryDirectory() as pasta, mock.patch.dict("os.environ", {"CLAUDE_CONFIG_DIR": pasta + "/casa"}):
+            for nome, dados in ((".claude/settings.json", {"permissions": {"allow": ["Bash(ls)", "mcp__a__ler", "mcp__*"], "defaultMode": "auto"}}),
+                                (".claude/settings.local.json", {"permissions": {"deny": ["mcp__a__apagar"]}, "enableAllProjectMcpServers": True}),
+                                ("casa/settings.json", {"permissions": {"defaultMode": "bypassPermissions"}}),
+                                (".mcp.json", {"mcpServers": {"a": {"command": "node", "args": ["x.js"]}, "b": {"type": "http", "url": "http://x"}}})):
+                arquivo = Path(pasta) / nome
+                arquivo.parent.mkdir(exist_ok=True)
+                arquivo.write_text(json.dumps(dados), encoding="utf-8")
+            self.assertEqual([r[:2] for r in mcps.regras(pasta)], [("deny", "mcp__a__apagar"), ("allow", "mcp__a__ler"), ("allow", "mcp__*")])
+            self.assertEqual(mcps.declarados(pasta), {"a": "node x.js", "b": "http://x"})
+            avisos = " | ".join(mcps.avisos(pasta))
+            for trecho in ("entra sem perguntar (só desta máquina)", "`bypassPermissions` (da pessoa)", "a regra `mcp__*` (do projeto) não vale"):
+                self.assertIn(trecho, avisos)
+            self.assertNotIn("`auto`", avisos)      # no arquivo do projeto este modo não vale
+            (Path(pasta) / ".mcp.json").write_text("{", encoding="utf-8")
+            with self.assertRaisesRegex(base.Aviso, "não dá para ler"):
+                mcps.declarados(pasta)
 
 
 class Laboratorio(unittest.TestCase):

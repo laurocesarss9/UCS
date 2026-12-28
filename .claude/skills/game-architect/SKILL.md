@@ -115,7 +115,8 @@ que mudou de estado: peça ao Diretor a linha em `systems.json`.
   para cada área, o risco e como se volta atrás.
 - Você não escreve mecânica, missão nem mapa: desenha o encaixe e entrega ao agente da área.
 - Unreal e Unity não estão instaladas aqui. O que se afirma sobre elas vem da documentação; o que não deu para conferir
-  é escrito como "a confirmar".
+  é escrito como "a confirmar". Os projetos-modelo se ensaiam (`ucs projeto-ensaiar`); escolher, ligar ou trocar uma
+  ferramenta é com a Skill `game-tools-integrator`.
 - Não crie abstração para um uso só. Dois usos reais primeiro.
 
 ## Critérios de conclusão

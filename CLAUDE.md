@@ -184,8 +184,8 @@ relatórios de volta a ele (`SendMessage`) antes de dar algo por pronto. Repasse
 
 **Modo de usar**
 
-- Sem agente, use a Skill direto: `/level-designer`, `/npc-ai` e as outras, conforme o assunto. Aprendeu algo que a
-  Skill não dizia? Corrija-a no mesmo trabalho.
+- Sem agente, use a Skill direto: `/level-designer`, `/npc-ai`. Programa, plugin, MCP ou importação numa engine é
+  `/game-tools-integrator`, com ou sem agente. Aprendeu algo que a Skill não dizia? Corrija-a no mesmo trabalho.
 - Dois agentes escrevendo código ao mesmo tempo: cada um na própria cópia (`isolation: worktree`), juntados um por vez.
 - Consulta vai sozinha na chamada: `ucs situacao`, `tarefa`, `buscar`, `sistema`, `dono`, `impacto` e `conferir` passam
   sem pedir permissão; em laço ou emendadas (`; echo $?`), pedem. A última linha já diz se passou.

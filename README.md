@@ -408,9 +408,9 @@ tools/                 ferramentas de geração, diagnóstico e captura; `studio
 ## Desenvolver com a equipe de IA
 
 O repositório traz, para o [Claude Code](https://claude.com/claude-code), um diretor de desenvolvimento, oito
-especialistas com uma Skill cada um e ferramentas que conferem o trabalho. Abra o projeto e peça: "Diretor, qual é a
-próxima tarefa?". Quem faz o quê está em [Documentation](Documentation/README.md#a-equipe), e o painel do projeto sai
-com:
+especialistas com uma Skill cada um, uma Skill para os programas de fora e ferramentas que conferem o trabalho. Abra o
+projeto e peça: "Diretor, qual é a próxima tarefa?". Quem faz o quê está em
+[Documentation](Documentation/README.md#a-equipe), e o painel do projeto sai com:
 
 ```bash
 python3 tools/studio/ucs.py situacao

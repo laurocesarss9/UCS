@@ -243,6 +243,9 @@ Uma decisão só muda com motivo novo, escrito aqui. Mudança de estrutura preci
 | D-13 | Nenhum plugin no projeto da Godot; os avaliados se provam num laboratório, em projetos separados | dois deles têm nome igual ao de classe nossa, um impede o jogo de compilar, e o jogo já faz o que eles fazem ([laboratório](TOOLS_ECOSYSTEM.md#o-laboratório-da-godot)) | F4 |
 | D-14 | Modelos, texturas, sons e cidade saem do jogo para arquivo, com ficha e versão por engine | o mesmo recurso serve às três, com origem e licença conhecidas ([esteira](ASSET_PIPELINE.md)) | F4 |
 | D-15 | O jogo mede o próprio desempenho, na mesma volta em qualquer engine | sem placa de vídeo no desenvolvimento, quem tem o aparelho mede com um botão; e o número compara ([classes](CROSS_PLATFORM.md#11-perfis-e-classes-de-aparelho)) | F4 |
+| D-16 | O projeto da Unreal e o da Unity nascem de um modelo guardado aqui, e os scripts deles se ensaiam numa engine simulada | não há editor no desenvolvimento: o ensaio, com o pacote de verdade, acha o nosso erro antes de alguém abrir a engine; o projeto em si vive no repositório da versão ([modelos](../engines/README.md)) | F4 |
+| D-17 | Na Unity, o que vem da base usa um sombreador escrito à mão e a cidade carrega em cenas, uma por quadrado; Shader Graph e Addressables ficam para quando fizerem falta | uma regra de cor só, conferida com a da base; e pacote separado só vale quando houver o que baixar depois ([guia](../engines/unity/README.md)) | F4 |
+| D-18 | Ferramenta de fora é assunto de uma Skill, `game-tools-integrator`, sem agente próprio | todos os especialistas precisam dela, e os arquivos já têm dono | F4 |
 
 ## 10. Dívida conhecida
 

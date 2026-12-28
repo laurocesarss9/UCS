@@ -8,7 +8,7 @@ python3 tools/studio/ucs.py ferramentas
 ```
 
 diz o que há na sua máquina. `ferramentas <id>` abre a ficha de uma, com as fontes, e `ferramentas --para <assunto>` diz
-qual usar para um trabalho.
+qual usar para um trabalho. No Claude Code, quem escolhe, liga e testa com você é a Skill `/game-tools-integrator`.
 
 ## 1. O que existe hoje
 
@@ -17,12 +17,12 @@ Inspeção de 26/12/2026, na máquina de desenvolvimento (Linux na nuvem, sem pl
 | O quê | Encontrado |
 |---|---|
 | Godot | 4.8 estável, com o jogo inteiro |
-| Unreal Engine | nenhum projeto e nenhum editor. A adotar: 5.8 |
-| Unity | nenhum projeto e nenhum editor. A adotar: 6.7 LTS |
+| Unreal Engine | nenhum projeto e nenhum editor. Adotada: 5.8, com um [projeto de partida](../engines/unreal/README.md) feito depois da inspeção |
+| Unity | nenhum projeto e nenhum editor. Adotada: 6.7 LTS, com um [projeto de partida](../engines/unity/README.md) feito depois da inspeção |
 | Plugins | nenhum, em nenhuma engine |
 | Dependências do jogo | nenhuma: só a fonte Barlow vem de fora |
 | Dependências do estúdio | Python 3.9 ou mais novo e git; ffmpeg para refazer os sons |
-| Blender, FMOD Studio, Substance, Houdini, QGIS, Gaea | não instalados |
+| Blender, FMOD Studio, Substance, Houdini, QGIS, Gaea | não instalados. O Blender entrou depois, sem janela, com `ucs instalar-pipeline` |
 | MCPs ligados ao Claude Code nesta pasta | nenhum |
 
 ### O que já existe e fica
@@ -46,8 +46,8 @@ dos modelos. O que atravessa e o que fica: [As três versões](CROSS_PLATFORM.md
 
 ### Problemas que pesam na escolha
 
-1. **Não há modelo em arquivo.** Carro, gente, prédio e poste nascem no código, com o material escrito nos vértices. Sem
-   um pipeline, a Unreal e a Unity começariam do zero.
+1. **Não havia modelo em arquivo.** Carro, gente, prédio e poste nascem no código, com o material escrito nos vértices:
+   a Unreal e a Unity começariam do zero. Resolvido com a [esteira de recursos](ASSET_PIPELINE.md).
 2. **Sombreador não atravessa.** O que é cor calculada na Godot vira textura ou material novo em cada engine.
 3. **Dois nomes em conflito** com plugins da Godot: `TimeOfDay` e `DialogueManager`. Plugin se prova fora do jogo, no
    [laboratório](#o-laboratório-da-godot).
@@ -240,7 +240,7 @@ serve. As situações são *testada* (rodou aqui), *preparada* (tudo pronto dest
 | Plugin da Unity para o Claude Code | 38 guias da própria Unity e o comando `unity`, que abre, testa e monta o projeto. | Instale só no projeto da Unity: em toda conversa ele manda ler os guias dela. | Plugin lido por inteiro; instalação documentada, não feita neste projeto. |
 | Blender MCP (Blender Lab) | O Claude mexe na cena aberta no Blender. | Roda código no seu Blender: use numa cópia do arquivo. O pipeline não depende dele. | Só avaliado: aqui o Claude já usa o Blender por script, que é mais repetível. |
 | MCP para Godot | Abrir cena e rodar o projeto pelo Claude. | Tudo que eles fazem o `ucs` já faz, com fila, testes e registro. | Sem necessidade: não instalado. |
-| Unreal MCP | O Claude cria e muda coisas no editor aberto. | Só com o editor aberto na mesma máquina do Claude, e sem senha: não exponha a porta. | O projeto-modelo já traz o `.mcp.json`; nenhum editor aqui para responder. |
+| Unreal MCP | O Claude cria e muda coisas no editor aberto. | Só com o editor aberto na mesma máquina do Claude, e sem senha: não exponha a porta. Na primeira vez, quem aprova é você. | O Claude Code leu o `.mcp.json` do projeto-modelo, usou um servidor de mentira na porta dele e foi barrado na ferramenta sem permissão; nenhum editor aqui para responder. |
 | MCP para Houdini, Substance, Cesium, QGIS e FMOD | Nenhum que justifique o risco. | Não achei oficial para nenhum dos cinco. Há feitos por terceiros, como um para FMOD Studio: rodam código na sua máquina, e não foram baixados nem avaliados. | Não instalados. O caminho aqui é por arquivo. |
 <!-- fim -->
 
@@ -293,6 +293,102 @@ receita (Unreal, Unity, FMOD) ou por escolha (Substance, Houdini, Gaea).
 | `textura` | imagens que cobrem o modelo | Fab (com Megascans), Substance 3D Painter |
 | `vegetacao` | árvores, mato e jardim | PCG Framework, Fab (com Megascans) |
 | `veiculo` | carros, motos e ônibus | Blender, Chaos Vehicles |
+<!-- fim -->
+
+### Como usar cada uma
+
+`ucs` quer dizer `python3 tools/studio/ucs.py`, rodado da raiz do projeto. Os guias citados são o `README.md` que vem
+dentro de cada projeto: [Unreal](../engines/unreal/README.md) e [Unity](../engines/unity/README.md). O que vem de fora
+tem o passo a passo na [esteira](ASSET_PIPELINE.md#5-o-que-vem-de-fora).
+
+**Comuns às três versões**
+
+<!-- gerado: ferramentas_uso base -->
+| Ferramenta | Como se usa no UCS |
+|---|---|
+| **Godot** | Abra a pasta do projeto no editor. Pelo terminal: `ucs importar`, `ucs compilar`, `ucs teste <nome>`, `ucs foto <nome>` e `ucs bateria`. |
+| **glTF 2.0 e o validador da Khronos** | `ucs recursos-exportar <id> --base` grava só o glTF. O validador roda sozinho em toda exportação. |
+| **FFmpeg** | Basta estar no PATH: `ucs recursos-exportar --categorias audio` o chama, e `tools/audio/gen_audio.py` também. |
+| **Git LFS** | `git lfs install`, uma vez por máquina. O que for posto em `library/<categoria>/fontes/` vai para ele sozinho. |
+<!-- fim -->
+
+**Godot, o protótipo**
+
+<!-- gerado: ferramentas_uso godot -->
+| Ferramenta | Como se usa no UCS |
+|---|---|
+| **Terrain3D** | `ucs laboratorio terrain3d` e abra `build/laboratorio/terrain3d` no editor da Godot: o relevo do jogo já está lá, para pintar por cima. |
+| **LimboAI** | `ucs laboratorio limboai` e abra `build/laboratorio/limboai`: desenhe a árvore no editor do plugin. O que der certo vira especificação para a Unreal. |
+| **Phantom Camera** | `ucs laboratorio phantom_camera` e abra o projeto: ajuste as câmeras vendo, e anote distância, altura e tempo para a Cinemachine. |
+| **Dialogue Manager** | `ucs laboratorio dialogue_manager` e abra o projeto: escreva a conversa, jogue-a e passe o texto para o JSON de `data/dialogues/`. |
+| **FMOD GDExtension** | `ucs laboratorio fmod_godot` e troque os bancos de exemplo, na pasta `Banks` do projeto, pelos seus. |
+| **Sky3D** | `ucs laboratorio sky3d --foto`: só para escolher a cor do céu e da luz em cada hora. |
+<!-- fim -->
+
+**Unreal, a versão de PC**
+
+<!-- gerado: ferramentas_uso unreal -->
+| Ferramenta | Como se usa no UCS |
+|---|---|
+| **Unreal Engine** | `ucs recursos-exportar --engines unreal`, `ucs recursos-mapa --engines unreal` e `ucs projeto unreal <pasta>`. Depois, o guia que vem no projeto, da calibração à cidade. |
+| **Nanite** | Nada a fazer com o que vem da base: o importador liga. Em arte nova, modele detalhado e não faça níveis de detalhe. |
+| **Lumen** | Já vem ligado. Acenda `Janelas` nos materiais conforme a hora e olhe sombra e interior em cada classe de computador. |
+| **PCG Framework** | No editor, um grafo com *Surface Sampler* por camada do terreno: mato, pedra, folha. O que tem lugar certo vem do mapa, não dele. |
+| **World Partition** | `py ucs_mapa.py` cria o mapa com ela. Ajuste *Cell Size* e *Loading Range* como na seção 5 do guia e, depois, faça o *HLOD* do morro. |
+| **Chaos Vehicles** | Um Blueprint por veículo, sobre o `SK_<id>`: ossos `roda_…`, raio do `pacote.json`; massa, torque e marchas de `data/vehicles/modelos.json`. |
+| **Sequencer** | Uma sequência por cinemática de `data/cinematics`: cada plano diz de onde para onde a câmera vai, para o que olha e quanto dura. |
+| **MetaHuman** | Crie o personagem no editor, com o ID que ele tem no jogo e a altura do campo `escala` do pacote. |
+| **Motion Matching** | Ligue *Pose Search* e *Chooser*, traga as animações do *Game Animation Sample* e passe-as ao nosso esqueleto pelo IK Retargeter, com a coluna `cadeia` de `ossos`. |
+| **Behavior Trees e State Tree** | Árvore para suspeito e aliado em confronto; State Tree para a rotina. Ensaie a árvore antes: `ucs laboratorio limboai`. |
+| **FMOD para Unreal** | Instale a versão do seu editor, aponte para a pasta dos bancos e chame cada evento pelo nome que está em `ucs recursos-fmod`. |
+| **Gameplay Ability System** | Não se usa. As regras do jogo já são dados; volta à mesa se a carreira ganhar habilidades. |
+<!-- fim -->
+
+**Unity, a versão de celular**
+
+<!-- gerado: ferramentas_uso unity -->
+| Ferramenta | Como se usa no UCS |
+|---|---|
+| **Unity** | `ucs recursos-exportar --engines unity`, `ucs recursos-mapa --engines unity` e `ucs projeto unity <pasta>`. Depois, o menu **UCS**, do passo 1 ao 4. |
+| **Universal Render Pipeline** | O passo 1 do menu cria um ajuste por nível de qualidade, com os números da base. Mude um de cada vez, medindo no aparelho. |
+| **Cinemachine** | Câmera do jogador com *Third Person Follow* e *Deoccluder*, nas medidas de `src/player`. Para as cinemáticas, acrescente o pacote *Timeline*. |
+| **Input System** | O passo 1 do menu cria `UCS.inputactions` e a tela de toque. A mecânica lê a ação pelo nome, e `TouchControls` troca os botões: seção 6 do guia. |
+| **Object Pooling** | `PrefabPool`: `Get` no lugar de criar, `Release` no lugar de destruir, `Prewarm` antes da cena cheia. Limites em `perfis`, no `mapa.json`. |
+| **Shader Graph** | Água, vidro e efeitos, em materiais seus. Comece por `materiais/agua`, que a montagem da cidade não refaz. |
+| **AI Navigation** | Um *NavMeshSurface* só, em `Cidade`, assado com os quadrados abertos. O trânsito não usa: segue as faixas. |
+| **Addressables** | Desligado. Quando o jogo passar do tamanho que a loja aceita: a definição `UCS_ADDRESSABLES` e os quatro passos da seção 7 do guia. |
+| **FMOD para Unity** | Instale o pacote da FMOD, aponte para a pasta dos bancos e chame cada evento pelo nome que está em `ucs recursos-fmod`. |
+| **Unity glTFast** | Não se usa: o pacote da Unity já vem em FBX. Serviria para abrir `.glb` com o jogo rodando. |
+| **Entities (ECS)** | Não se usa. Só entra se a medição no aparelho passar do limite escrito em "Provado". |
+<!-- fim -->
+
+**Programas e serviços de fora**
+
+<!-- gerado: ferramentas_uso externa -->
+| Ferramenta | Como se usa no UCS |
+|---|---|
+| **Blender** | `ucs instalar-pipeline`, uma vez. Para melhorar uma peça: `ucs recursos-blend <id>`, salve em `library/<categoria>/fontes/` e `ucs recursos-exportar <id>`. |
+| **FMOD Studio** | `ucs recursos-fmod` separa os sons e escreve `eventos.csv`: um evento por linha, com o nome da coluna `evento`. No programa, *Build*, e a engine lê os bancos. |
+| **Fab (com Megascans)** | Baixe em FBX ou glTF, com licença *Standard*, guarde em `library/privado/` e faça a ficha com `ucs recursos-novo`. |
+| **Mixamo** | FBX com *With Skin* em `library/privado/`, ficha em `animacoes` com `"esqueleto": "mixamo"` e `ucs recursos-exportar <id>`. |
+| **Substance 3D Painter** | Abra o glTF de `ucs recursos-exportar <id> --base`, pinte e exporte `<material>_cor`, `_normal` (OpenGL) e `_acabamento` para `texturas/`, ao lado do arquivo do modelo. |
+| **Houdini** | Exporte FBX ou glTF com os nomes da esteira e faça a ficha. Ferramenta procedural (HDA) fica no projeto da engine que a usa. |
+| **QGIS** | `ucs recursos-mapa relevo camadas`, abra tudo em EPSG:3857, desenhe, exporte em GeoJSON e leia de volta com `ucs recursos-mapa --ler <arquivo>`. |
+| **OpenStreetMap** | Só para olhar, no navegador: largura de rua, tamanho de quadra. Nada dele é copiado. |
+| **Gaea** | `ucs recursos-mapa relevo`, trabalhe fora do branco de `fixo.png`, guarde em `library/texturas/fontes/` e rode o mesmo comando de novo. |
+| **Cesium** | Não se usa: a cidade é inventada, e o jogo roda sem internet. |
+<!-- fim -->
+
+**Claude Code**
+
+<!-- gerado: ferramentas_uso mcp -->
+| Ferramenta | Como se usa no UCS |
+|---|---|
+| **Plugin da Unity para o Claude Code** | Claude Code aberto na pasta do projeto da Unity: `/plugin marketplace add Unity-Technologies/unity-agent-plugin` e `/plugin install unity@unity-agent-plugin`. |
+| **Blender MCP (Blender Lab)** | Pela página da ficha, com uma cópia do arquivo aberta no Blender. Para o que se repete, a esteira. |
+| **MCP para Godot** | Não se usa: os comandos `ucs` fazem o mesmo. |
+| **Unreal MCP** | Projeto aberto no editor, `ModelContextProtocol.StartServer` no console e Claude Code aberto na mesma pasta. Confira com `ucs ferramentas --mcp --pasta <projeto>`. |
+| **MCP para Houdini, Substance, Cesium, QGIS e FMOD** | Não se usam: a troca com esses programas é por arquivo. |
 <!-- fim -->
 
 ## 5. Regras de adoção
@@ -371,13 +467,21 @@ importação, a cidade, a medição, e como cada tecnologia da engine se liga ao
 
 MCP é o que deixa o Claude mexer num programa aberto. Só três fabricantes do nosso caminho têm um oficial: Epic, Unity e
 Blender. Os três exigem o editor aberto **na mesma máquina** em que o Claude roda; na nuvem não há editor, e por isso
-nenhum foi testado aqui.
+nenhum foi testado aqui com o programa de verdade.
 
 ```bash
-python3 tools/studio/ucs.py ferramentas --mcp
+python3 tools/studio/ucs.py ferramentas --mcp --pasta D:/UCS_PC
 ```
 
-mostra o que está ligado ao Claude Code nesta pasta e o que responde na sua máquina.
+mostra, naquela pasta, cada servidor, se ele responde, o que falta para usar e o que o Claude pode fazer com ele sem
+perguntar. Sem `--pasta`, é esta aqui, onde não deve haver nenhum: MCP se liga no projeto da engine.
+
+- **Aprovação.** O servidor que vem no `.mcp.json` só liga depois que a pessoa abre o `claude` naquela pasta e aceita.
+- **Permissão.** Sem regra, o Claude pergunta antes de cada uso. Dá para liberar uma ferramenta que só lê, uma a uma, no
+  `.claude/settings.json` do projeto da engine: `mcp__unreal-mcp__<ferramenta>`.
+- **Volta.** Tudo gravado no Git antes: o servidor muda o projeto de verdade.
+
+O que cada um pede:
 
 - **Unreal (oficial, experimental, da 5.8).** No editor: *Edit > Plugins*, ligue *Unreal MCP* e *All Toolsets*; no
   console, `ModelContextProtocol.StartServer`. O projeto-modelo já traz o `.mcp.json`; em outra porta, o botão *Generate
@@ -390,6 +494,10 @@ mostra o que está ligado ao Claude Code nesta pasta e o que responde na sua má
   em lote, o caminho é por script, que se repete igual.
 - **Godot, Houdini, Substance, Cesium, QGIS e FMOD Studio:** não achei MCP oficial. Os da comunidade rodam código de
   terceiros na sua máquina e ficam de fora.
+
+**O que já foi provado:** o Claude Code leu o `.mcp.json` do projeto-modelo da Unreal, achou um servidor de mentira na
+porta dele, usou a ferramenta liberada e foi barrado na que não estava. O estado e a permissão que o comando mostra saem
+do Claude Code de verdade.
 
 ## 7. De onde vem cada informação
 

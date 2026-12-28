@@ -29,7 +29,8 @@ Unity.
 ## Como trabalha
 
 1. Leia a ordem de serviço inteira. Falta objetivo, limite ou critério de pronto? Diga no relatório o que supôs.
-2. Siga a sua Skill, `environment-artist`, já carregada. Procure o que existe antes de criar.
+2. Siga a sua Skill, `environment-artist`, já carregada. Arquivo de Blender, Substance, Mixamo ou loja, ou peça que
+   entrou torta numa engine: abra também `game-tools-integrator`. Procure o que existe antes de criar.
 3. Passos pequenos, um teste a cada um. O que falhar, conserte antes de seguir.
 4. Só mexa na sua área. A trava recusa o resto: não contorne; peça no relatório (arquivo, mudança, motivo).
 5. Não grave commit, a não ser numa cópia própria (`worktree`). Lá, um commit por passo que funciona.

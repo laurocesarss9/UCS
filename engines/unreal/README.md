@@ -132,7 +132,7 @@ dos carros e o interior das lojas antes de aceitar.
 | **PCG** | o plugin | grafo com *Surface Sampler* por camada do terreno: mato, pedra, folha. O que tem lugar certo vem do mapa, não daqui |
 | **Chaos Vehicles** | o plugin; cada `SK_` tem um osso por peça e a frente em +X | um Blueprint por carro: ossos `roda_de`, `roda_dd`, `roda_te`, `roda_td`; `raio_da_roda` do `pacote.json`; massa, torque e marchas de `data/vehicles/modelos.json` |
 | **Sequencer** | faz parte da engine | montar os planos de `data/cinematics`: cada um diz de onde para onde a câmera vai e quanto dura |
-| **Behavior Tree** e **StateTree** | fazem parte da engine | árvore para suspeito e aliado em confronto; StateTree (plugin `GameplayStateTree`) para a rotina |
+| **Behavior Tree** e **StateTree** | fazem parte da engine | árvore para suspeito e aliado em confronto; StateTree (plugin `GameplayStateTree`) para a rotina, quando a agenda dos moradores e as calçadas saírem da base (tarefa CP-01) |
 | **Motion Matching** | nada | plugins `PoseSearch` e `Chooser`; animações do *Game Animation Sample*, da Epic, passadas para o nosso esqueleto pelo IK Retargeter (a coluna `cadeia` de `ossos` diz a cadeia de cada osso) |
 | **MetaHuman** | nada | só para quem fala de perto; a altura é o campo `escala` do pacote |
 | **Gameplay Ability System** | nada, de propósito | as regras do jogo já são dados. Volta à mesa se a carreira ganhar habilidades |
@@ -164,9 +164,20 @@ A 5.8 traz um servidor MCP da própria Epic, experimental:
 3. Abra o Claude Code na pasta do projeto. O `.mcp.json` daqui já aponta para `http://127.0.0.1:8000/mcp`; na primeira
    vez ele pergunta se pode usar. Em outra porta, o botão *Generate Client Config*, nas preferências do editor (*Model
    Context Protocol*), refaz o arquivo.
+4. Confira, na base do jogo, se está ligado e com que permissão:
+
+   ```bash
+   python3 tools/studio/ucs.py ferramentas --mcp --pasta D:/UCS_PC
+   ```
 
 Só funciona com o editor aberto **no mesmo computador** do Claude Code, e o servidor não tem senha: não abra essa porta
-na rede. Trabalhe com tudo gravado no Git antes: ele muda o projeto de verdade.
+na rede. Trabalhe com tudo gravado no Git antes: ele muda o projeto de verdade. Comece por uma ordem que só lê, como
+listar o que há no nível. O Claude pergunta antes de cada uso; para liberar uma ferramenta que só lê, ponha o nome dela
+em `.claude/settings.json`, na pasta do projeto:
+
+```json
+{"permissions": {"allow": ["mcp__unreal-mcp__<ferramenta>"]}}
+```
 
 ## 9. Se der errado
 

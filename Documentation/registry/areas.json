@@ -126,6 +126,7 @@
 		{"caminho": ".claude/skills/mission-designer/**", "dono": "ucs-architect", "tambem": ["ucs-missions"]},
 		{"caminho": ".claude/skills/environment-artist/**", "dono": "ucs-architect", "tambem": ["ucs-art"]},
 		{"caminho": ".claude/skills/optimization/**", "dono": "ucs-architect", "tambem": ["ucs-performance"]},
-		{"caminho": ".claude/skills/qa-testing/**", "dono": "ucs-architect", "tambem": ["ucs-qa"]}
+		{"caminho": ".claude/skills/qa-testing/**", "dono": "ucs-architect", "tambem": ["ucs-qa"]},
+		{"caminho": ".claude/skills/game-tools-integrator/**", "dono": "ucs-architect", "tambem": ["ucs-art"]}
 	]
 }
