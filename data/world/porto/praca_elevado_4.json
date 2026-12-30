@@ -1,17 +1,29 @@
 {
-	"_doc": "Baixada do Elevado, quadra 4: onde a rampa desce. Estacionamento ao norte e jardim ao sul. Metros a partir do centro da quadra: u = leste, v = sul. Ver PlanLayout.",
+	"_doc": "Baixada do Elevado, quadra 4: onde a rampa desce. Estacionamento ao norte, com a oficina do Pilha no canto da avenida, e jardim ao sul. Metros a partir do centro da quadra: u = leste, v = sul. Ver YardLayout e PlanLayout.",
 	"floor": "concrete", "map": "#4E5A4A",
 	"floors": [
 		{"kind": "asphalt", "rect": [-41, -23, 26, -9.8], "map": "#4A5058"},
 		{"kind": "grass", "rect": [-39, 11.6, -15, 21.4], "raise": 0.03, "curb": 0.1, "map": "#4F6B45"},
 		{"kind": "grass", "rect": [-11, 11.6, 13, 21.4], "raise": 0.03, "curb": 0.1, "map": "#4F6B45"},
 		{"kind": "grass", "rect": [17, 11.6, 39, 21.4], "raise": 0.03, "curb": 0.1, "map": "#4F6B45"},
-		{"kind": "grass", "rect": [28, -21.6, 39, -11.4], "raise": 0.03, "curb": 0.1, "map": "#4F6B45"}
+		{"kind": "asphalt", "rect": [26, -23, 41, -17.4], "map": "#4A5058"},
+		{"kind": "grass", "rect": [39.2, -19.8, 41, -9.8], "raise": 0.03, "curb": 0.1, "map": "#4F6B45"},
+		{"kind": "yard", "rect": [25.1, -17.2, 38.5, -10.8], "level": 2}
+	],
+	"warehouses": [
+		{"id": "oficina", "rect": [25.1, -17.2, 38.5, -10.8], "open": "n", "height": 4.4, "rise": 1.1, "base": 1.2, "bays": 3, "color": "#7FB3BF", "roof": "#8F938D", "base_color": "#E3DCC8"}
+	],
+	"notices": [
+		{"text": "OFICINA DO PILHA", "at": [31.8, -17.74], "h": 4.95, "yaw": 0, "width": 7.4, "height": 0.95, "color": "#F6D65A", "bg": "#1F3A4F", "kind": "shop"},
+		{"text": "MECÂNICA · LATARIA · LAVAGEM", "at": [31.8, -17.74], "h": 4.2, "yaw": 0, "width": 7.4, "height": 0.46, "color": "#F4F0E2", "bg": "#B4472E", "kind": "shop"},
+		{"text": "TODO DIA, DAS 8H ÀS 19H", "at": [31.8, -17.74], "h": 3.8, "yaw": 0, "width": 3.6, "height": 0.34, "color": "#1F3A4F", "bg": "#E3DCC8", "kind": "shop"},
+		{"text": "OFICINA DO PILHA", "at": [38.6, -14], "h": 3.3, "yaw": -90, "width": 5.0, "height": 0.8, "color": "#F6D65A", "bg": "#1F3A4F", "kind": "shop"},
+		{"text": "OFICINA: A ENTRADA É DO OUTRO LADO", "at": [31.8, -10.68], "h": 2.4, "yaw": 180, "width": 6.4, "height": 0.6, "color": "#1F3A4F", "bg": "#E3DCC8", "kind": "shop"}
 	],
 	"trees": [
 		{"type": "palmeira_imperial", "at": [-35, 14.4], "to": [35, 14.4], "every": 10},
 		{"type": "oiti", "at": [-33, 19], "to": [33, 19], "every": 11},
-		{"type": "oiti", "at": [31, -18]}, {"type": "oiti", "at": [36, -14]}
+		{"type": "palmeira_imperial", "at": [40.1, -18.9]}, {"type": "palmeira_imperial", "at": [40.1, -10.7]}
 	],
 	"lamps": [
 		{"type": "tall", "at": [-28, -10.4], "to": [20, -10.4], "every": 24, "yaw": 0},
@@ -23,7 +35,15 @@
 	],
 	"pieces": [
 		{"type": "lines", "kind": "bay", "at": [-7.5, -19.4], "size": [62.4, 5.4]},
-		{"type": "bush", "at": [-36, 17], "to": [36, 17], "every": 6, "skip": [4, 8]}
+		{"type": "bush", "at": [-36, 17], "to": [36, 17], "every": 6, "skip": [4, 8]},
+		{"type": "car_lift", "id": "elevador", "at": [36.2, -14], "yaw": 0, "color": "#E8E6DC", "map": false},
+		{"type": "tool_bench", "id": "bancada", "at": [25.75, -13.2], "yaw": -90, "color": "#B8332A", "map": false},
+		{"type": "shelf", "at": [29.2, -11.35], "yaw": 0},
+		{"type": "tyres", "at": [32.4, -11.5], "count": 5, "map": false},
+		{"type": "tyres", "at": [33.2, -11.5], "count": 3, "map": false},
+		{"type": "drum", "at": [27.2, -11.4], "color": "#2E6FB5", "map": false},
+		{"type": "tyres", "at": [24.5, -16.4], "count": 5, "map": false},
+		{"type": "tyres", "at": [24.5, -15.5], "count": 3, "map": false}
 	],
 	"cars": [
 		{"at": [-37.4, -19.2], "grid": [24, 1, 2.6, 0], "yaw": 0, "chance": 0.5}

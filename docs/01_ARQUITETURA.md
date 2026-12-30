@@ -531,6 +531,8 @@ passageiros do ônibus fazem parte da malha (`CarPeople`): o sombreador decide, 
   na hora a partir de `data/economy/comercio.json`, e cada escolha leva a mercadoria em `offer`: a chave `item` de um
   diálogo já quer dizer "ganhar um objeto da história". O que se escolhe vendo (`mostra`: roupa, corte e barba) leva à
   tela do `Wardrobe`, com o que aquela loja tem, e é ele quem cobra; `Shopping` só dá a fala de quem atende.
+- Serviço da oficina é mercadoria com `servico`: `Shopping._quote()` pergunta a `OwnCar.needs()` quanto há para fazer e põe
+  preço e tempo. Pago, `mend()` muda a carreira na hora, e `restore()` mostra o carro pronto com a tela escura.
 - `InternalAffairs` cuida do dinheiro aceito numa parada. O valor é de `CarFile.bribe`, sorteado pela identidade do
   carro; o que se deve e os soldos retidos são contadores da folha de serviço (`service_count`), que toda partida salva já
   guarda. `Payroll` pula os turnos retidos, `Partner.walk_out()` tira Pacheco da patrulha, e a conta fecha quando uma

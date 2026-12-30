@@ -41,6 +41,7 @@ cresce.
 | `base_porto` | Base Avançada do Porto |
 | `terminal_porto` | Terminal do Porto |
 | `feira_elevado` | Feira do Elevado |
+| `oficina_pilha` | Oficina do Pilha |
 | `pista_elevado` | Pista do Elevado |
 | `largo_estiva` | Largo da Estiva |
 | `mirante_estiva` | Mirante da Estiva |

@@ -62,12 +62,14 @@ func _check_goods() -> void:
 		var item: Dictionary = PoliceText.node("comercio/itens/" + id)
 		var where := "comercio.json: '%s'" % id
 		v._expect(String(item.nome) != "" and String(item.nome).length() <= MAX_NAME, "%s: nome vazio ou longo demais" % where)
-		v._expect(int(item.has("folego")) + int(item.has("kit")) + int(item.has("le")) == 1, "%s: tem de fazer uma coisa só (fôlego, curativo ou manchete)" % where)
+		v._expect(int(item.has("folego")) + int(item.has("kit")) + int(item.has("le")) + int(item.has("servico")) == 1, "%s: tem de fazer uma coisa só (fôlego, curativo, manchete ou serviço)" % where)
 		v._expect(not item.has("folego") or float(item.folego) > 0.0 and float(item.folego) * 60.0 <= Shopping.FED_MAX, "%s: fôlego fora do possível" % where)
 		v._expect(not item.has("folego") or item.has("mao") != item.has("pausa"), "%s: come-se de pé ('mao') ou à mesa ('pausa')" % where)
 		v._expect(not item.has("mao") or HandProp.FOOD.has(String(item.mao)), "%s: '%s' não é coisa de comer" % [where, item.get("mao", "")])
 		v._expect(not (item.has("mao") or item.has("le")) or float(item.get("segundos", 0)) >= 3.0, "%s: some da mão na hora ('segundos')" % where)
-		v._expect(not item.has("pausa") or float(item.pausa) > 0.0 and float(item.pausa) <= 2.0, "%s: refeição de %s h" % [where, item.get("pausa")])
+		var pause: Array = item.pausa if item.get("pausa") is Array else [item.get("pausa", 1.0)]
+		v._expect(pause[0] > 0.0 and pause[0] <= pause.back() and pause.back() <= (3.0 if item.has("servico") else 2.0), "%s: leva %s h" % [where, item.get("pausa")])
+		v._expect(not item.has("servico") or item.has("pausa"), "%s: serviço que não toma tempo" % where)
 		v._expect(PoliceText.node("comercio/balcoes").values().any(func(s: Dictionary) -> bool:
 			return s.get("itens", []).any(func(o: Dictionary) -> bool: return o.item == id)), "%s: ninguém vende" % where)
 
@@ -99,6 +101,13 @@ func _check_stalls(layout: CityLayout) -> void:
 			v._expect(goods.has(o.item) and not seen.has(String(o.item)), "%s: '%s' não existe no catálogo ou está repetido" % [where, o.item])
 			seen.append(String(o.item))
 			v._expect(float(o.preco) == floorf(o.preco) and o.preco >= 1 and o.preco <= GameState.RANKS[0].pay * DEAREST, "%s: '%s' custa %s" % [where, o.item, o.preco])
+			v._expect((100.0 - OwnCar.LIMP) * float(o.get("por_ponto", 0)) <= GameState.RANKS[0].pay * DEAREST_LOOK, "%s: consertar o pior carro sai caro demais" % where)
+		var workshop := goods_here.any(func(o: Dictionary) -> bool: return goods[o.item].has("servico"))
+		v._expect(not workshop or s.has("npc"), "%s: quem mexe no carro é gente da história" % where)
+		for part: String in ["chega_farda", "chega_sem", "chega_novo", "pronto"]:
+			v._expect(s.has(part) == workshop, "%s: '%s' é só da oficina, e ela tem de ter" % [where, part])
+			if workshop:
+				_check_talk("%s: %s" % [where, part], s.get(part))
 		_check_talk("%s: chega" % where, s.chega)
 		_check_talk("%s: vende" % where, s.vende)
 		v._expect(s.has("gratis") == s.has("chega_gratis"), "%s: de graça sem fala própria, ou a fala sem a condição" % where)

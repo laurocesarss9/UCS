@@ -33,6 +33,7 @@ Sgt. Pacheco é *"Tático é quem resolve sem precisar dar um tiro."*
 | **Subtenente Osvaldo Aguiar** | cuida do depósito de apreensões da base; compadre de Pacheco e padrinho da filha dele, canhoto, de prancheta sempre na mão |
 | **Dona Marlene** | vende pastel na Feira do Elevado, na frente do portão do Galego; trabalha em feira desde os doze anos |
 | **Cauê** | filho dela, 19 anos, aprendiz no ferro-velho há dois meses; leu no livro da balança uma coisa que não era para ele |
+| **Pilha** (Wanderley Nunes) | mecânico, 41 anos, dono da oficina na descida do elevado. É o rapaz do rádio de pilha que custou o joelho de Pacheco; hoje conserta o carro dele e cobra o dobro |
 | **Nilo, Célio, Ítalo e Dirceu** | quem toca a prensa e gosta do menino, dois que só vigiam, e o porteiro que escreve os recados. Nenhum deles sabe que há alguém na fila da prensa |
 | **Telma** | escrivã da Delegacia Distrital, dezenove anos de balcão; escreve o que ouve, e pergunta quando não acredita |
 | **Cássio** | inspetor da delegacia; recebe quem fica sob custódia e lembra do nome de cada um |

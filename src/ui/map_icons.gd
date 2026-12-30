@@ -6,6 +6,7 @@ const STYLES := {
 	"police": {"color": Color("#2F6FD6"), "glyph": "P"},
 	"hospital": {"color": Color("#D93A3A"), "glyph": "+"},
 	"shop": {"color": Color("#1FB5A8"), "glyph": "$"},
+	"workshop": {"color": Color("#E07B2B"), "glyph": "O"},
 	"community": {"color": Color("#1FB5A8"), "glyph": "A"},
 	"view": {"color": Color("#7E57C2"), "glyph": "M"},
 	"plaza": {"color": Color("#4CC38A"), "glyph": "L"},
@@ -15,7 +16,7 @@ const STYLES := {
 }
 
 const LEGEND := [
-	["police", "Polícia"], ["hospital", "Saúde"], ["shop", "Comércio"], ["community", "Comunidade"],
+	["police", "Polícia"], ["hospital", "Saúde"], ["shop", "Comércio"], ["workshop", "Oficina"], ["community", "Comunidade"],
 	["view", "Mirante"], ["plaza", "Praça"], ["beach", "Praia"], ["landmark", "Marco histórico"],
 	["bus", "Ponto de ônibus"],
 ]

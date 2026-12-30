@@ -679,9 +679,9 @@
 		{
 			"id": "jogo.economia",
 			"nome": "Economia",
-			"estado": "parcial",
+			"estado": "pronto",
 			"responsavel": "ucs-gameplay",
-			"resumo": "Soldo por tempo de serviço e patente, nunca por prisão, onde gastar, e o que custa aceitar dinheiro de motorista.",
+			"resumo": "Soldo por tempo de serviço e patente, nunca por prisão; onde gastar: comércio, roupa, barbearia e a oficina do carro dele; e o que custa aceitar dinheiro de motorista.",
 			"codigo": ["src/gameplay/payroll.gd", "src/gameplay/shopping.gd", "src/gameplay/internal_affairs.gd", "src/gameplay/wardrobe.gd", "src/gameplay/own_car.gd", "src/ui/menus/look_menu.gd", "src/debug/stall_finder.gd"],
 			"dados": ["data/economy/soldo.json", "data/economy/comercio.json", "data/economy/propina.json", "data/economy/roupa.json"],
 			"testes": ["economia", "vestiario", "oficina", "parada_conversa", "parceiro_trabalha", "parceiro_fala", "dados", "salvar", "telas"],
@@ -689,8 +689,7 @@
 				"Documentation/GAMEPLAY_SYSTEMS.md#11-economia",
 				"docs/01_ARQUITETURA.md#a-economia",
 				"Documentation/DEVELOPMENT_ROADMAP.md#f46c--economia"
-			],
-			"falta": "Oficina de rua (F4.6c)."
+			]
 		},
 		{
 			"id": "jogo.atividades",

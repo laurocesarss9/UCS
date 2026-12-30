@@ -4,13 +4,16 @@ extends "res://tests/road_test.gd"
 ##
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/workshop_test.tscn [-- _vaga _estado ...]
 
-const CASES := ["_vaga", "_volante", "_perto", "_estado", "_poeira", "_salvo", "_batida", "_socorre", "_vai_embora"]
+const CASES := ["_vaga", "_volante", "_perto", "_estado", "_poeira", "_salvo", "_batida", "_socorre", "_vai_embora",
+	"_oficina", "_orcamento", "_conserto", "_lavagem", "_recusa", "_lembrete"]
 const CIVIL := "camiseta_jeans"
 ## Da vaga particular à rua, pelo portão de cada base.
 const WAYS := {
 	"carcara": [Vector3(-222, 0, -188), Vector3(-236, 0, -183), Vector3(-244, 0, -175), Vector3(-245, 0, -164), Vector3(-243, 0, -152)],
 	"porto": [Vector3(867, 0, -341), Vector3(863.5, 0, -346), Vector3(863.6, 0, -353), Vector3(859, 0, -361), Vector3(846, 0, -363)],
 }
+const SHOP := "oficina"
+const PORTAL := Vector3(880.0, 0.0, -529.5)          # o pátio dela, entre a calçada e o vão do meio
 ## O que ninguém diz de Ventura no carro dele: isto é da viatura.
 const ON_DUTY_WORDS := "(?i)viatura|farda|corporação|prefixo|carcará 14|sirene|plantão"
 
@@ -370,6 +373,210 @@ func _vai_embora() -> void:
 	_check(session.driving.why_not(own.car) == "", "na folga seguinte: '%s'" % session.driving.why_not(own.car))
 	_fresh()
 	traffic.enabled = true
+
+
+# ------------------------------------------------------------------ a oficina
+
+## Ventura de folga diante do mecânico, com o carro no pátio, com este estado, tantos amassados e esta sujeira.
+func _at_shop(condition: float, dents: int, dirt: float, hour: float = 10.0) -> NPC:
+	_fresh()
+	await _off_duty(Garage.bases()[1])
+	_wear(condition, dents, dirt)
+	own.car.place(PORTAL, PI * 0.5)
+	var stall: Dictionary = StallFinder.all(session).filter(func(s: Dictionary) -> bool: return s.key == SHOP)[0]
+	stall.hour = hour
+	var n: NPC = await StallFinder.visit(session, stall)
+	notices.clear()
+	said.clear()
+	return n
+
+
+func _wear(condition: float, dents: int, dirt: float) -> void:
+	GameState.own_car = {"condition": condition, "dirt": dirt, "dents": []}
+	for i in dents:
+		GameState.own_car.dents.append([0.4 * i, 0.6, -1.8, 0.0, 0.0, 0.12, 0.6])
+	own.restore()
+
+
+## O que o mecânico oferece agora: {serviço: escolha}.
+func _quotes() -> Dictionary:
+	var out := {}
+	for c: Dictionary in session.shopping.menu(SHOP):
+		if c.has("offer"):
+			out[c.act] = c
+	return out
+
+
+## Está no mapa, com ícone próprio. Abre para a rua do norte e fecha dos outros lados; entra-se de carro, até o vão do meio, sem
+## encostar em nada. Há quem atenda de dia; de noite, não.
+func _oficina() -> void:
+	_fresh()
+	await _off_duty(Garage.bases()[1])
+	traffic.enabled = false
+	traffic.restart()
+	var poi: Dictionary = WorldRegistry.pois.oficina_pilha
+	_check(poi.name == "Oficina do Pilha" and MapIcons.LEGEND.any(func(r: Array) -> bool: return r[0] == poi.icon and r[1] == "Oficina"), "no mapa: %s" % poi)
+	_check(poi.position.distance_to(PORTAL) < 3.0, "a marca do mapa está em %s" % poi.position)
+	var hits: Array = []
+	var note := func(strength: float, _p: Vector3, what: Node) -> void: hits.append("%s (%.1f m/s)" % [what, strength])
+	own.car.place(PORTAL + Vector3(-22.0, 0.1, -10.0), -PI * 0.5)
+	session.driving.start_at_wheel(own.car, 0.0)
+	own.car.crashed.connect(note)
+	bot.cruise = 4.0
+	bot.follow(PackedVector3Array([own.car.global_position, PORTAL + Vector3(-8.0, 0, -10.0), PORTAL + Vector3(-1.8, 0, -8.0), PORTAL + Vector3(-0.2, 0, -3.0), PORTAL + Vector3(-0.2, 0, 3.6)]))
+	var t := 0.0
+	while not bot.done and t < 30.0 and bot.stuck < 6.0:
+		await get_tree().physics_frame
+		t += STEP
+		bot.tick(STEP)
+	bot.stop()
+	bot.cruise = 13.0
+	_check(bot.done and hits.is_empty(), "não entrou na oficina sem bater: %s, %s" % [own.car.global_position, hits])
+	own.car.crashed.disconnect(note)
+	session.driving.leave()
+	await _until(func() -> bool: return session.driving.phase == Driving.Phase.ON_FOOT, 6.0)
+	_check(session.driving.phase == Driving.Phase.ON_FOOT, "não conseguiu descer dentro da oficina")
+	var space := world.get_world_3d().direct_space_state
+	var inside := PORTAL + Vector3(-6.0, 1.0, 4.4)
+	for side: Array in [[Vector3(0, 0, -9), 2.1], [Vector3(0, 0, 9), 4.3], [Vector3(-9, 0, 0), 0.9]]:       # de onde se vem, e a que distância está a parede
+		var way: Vector3 = side[0]
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(inside + way, inside, 1))
+		_check(hit.is_empty() == (way.z < 0.0), "vindo de %s, a parede da oficina %s" % [way, "não existe" if hit.is_empty() else "está em %s" % hit.position])
+		var wall := Vector2(inside.x, inside.z) + Vector2(way.x, way.z).normalized() * float(side[1])
+		_check(world.layout.yards.any(func(y: YardLayout) -> bool: return y.barriers.any(func(b: Rect2) -> bool: return b.grow(0.1).has_point(wall))) == (way.z >= 0.0),
+			"para quem anda a pé, a parede do lado %s está trocada" % way)
+	for hour: float in [10.0, 21.0]:
+		player.teleport(Vector3(-30, 0.1, 228), 0.0)
+		world.time_of_day.set_hour(hour)
+		await _seconds(1.0)
+		_check(session.entities.npc("npc_pilha").visible == (hour < 19.0), "às %d h, o mecânico %s" % [hour, "está lá" if hour > 19.0 else "não apareceu"])
+	traffic.enabled = true
+
+
+## O preço e o tempo seguem o estrago, e só se oferece o que o carro precisa. A recepção diz se há o que fazer.
+func _orcamento() -> void:
+	var n: NPC = await _at_shop(100.0, 0, 0.0)
+	if not _check(n != null, "ninguém atendendo na oficina"):
+		return
+	for spec: Array in [
+			[100.0, 0, 0.1, {}],
+			[100.0, 0, 0.5, {"lavagem": "R$\u00a035 · leva 30 min"}],
+			[100.0, 1, 0.1, {"conserto": "R$\u00a040 · leva 30 min"}],
+			[93.0, 1, 0.1, {"conserto": "R$\u00a040 · leva 30 min"}],
+			[75.0, 2, 0.1, {"conserto": "R$\u00a0100 · leva 1 h"}],
+			[60.0, 2, 1.0, {"conserto": "R$\u00a0160 · leva 1h30", "lavagem": "R$\u00a035 · leva 30 min"}],
+			[OwnCar.LIMP, 3, 1.0, {"conserto": "R$\u00a0350 · leva 3 h", "lavagem": "R$\u00a035 · leva 30 min"}]]:
+		var where := "carro com %d, %d amassado(s) e sujeira %.1f" % [spec[0], spec[1], spec[2]]
+		_wear(spec[0], spec[1], spec[2])
+		var got := _quotes()
+		_check(got.keys() == (spec[3] as Dictionary).keys(), "%s: oferece %s" % [where, got.keys()])
+		for job: String in spec[3]:
+			_check(got.has(job) and String(got[job].text).ends_with(spec[3][job]), "%s: diz '%s'" % [where, got.get(job, {}).get("text", "nada")])
+			_check(got.has(job) and String(got[job].text).contains(Util.money(int(got[job].offer.preco))), "%s: %s cobra um preço e escreve outro" % [where, job])
+		var hello := session.shopping._welcome(SHOP, null)
+		var list := "chega_novo" if spec[3].is_empty() else "chega"
+		_check(PoliceText.fitting(PoliceText.node("comercio/balcoes/oficina/" + list), PoliceText.CAR).any(func(l: String) -> bool:
+			return l.format(PoliceText.clock_words(), "{_}") == hello), "%s: recebe com '%s'" % [where, hello])
+
+
+## Como quem joga: o botão, a conversa com a carteira, o preço escolhido. A tela escurece, o relógio anda, o carro volta inteiro e
+## com a força toda, a partida guarda, e o mecânico avisa.
+func _conserto() -> void:
+	var n: NPC = await _at_shop(40.0, 2, 0.6)
+	if not _check(n != null, "ninguém atendendo na oficina"):
+		return
+	GameState.money = 500
+	_check(player.interactor.current == n.interactable and n._prompt() == PoliceText.node("comercio/balcoes/oficina/pedir"), "o botão diz '%s'" % n._prompt())
+	_check(player.interactor.try_interact() and DialogueManager.active_id == Shopping.TALK, "o botão não abriu a conversa")
+	await _advance_to_choice()
+	_check(String(DialogueManager.current_line.note).contains(Util.money(500)), "a conversa não mostra a carteira")
+	var hour := world.time_of_day.hour
+	await _choose("conserto")
+	_check(GameState.money == 500 - 240, "saíram %d da carteira" % (500 - GameState.money))
+	await _advance_to_end()
+	await _until(func() -> bool: return not player.control_enabled, 2.0)
+	_check(not player.control_enabled and own.car.condition == 40.0, "consertou à vista de quem joga (%d)" % own.car.condition)
+	await _until(func() -> bool: return player.control_enabled, 5.0)
+	_check(absf(world.time_of_day.hour - hour - 2.0) < 0.01, "o relógio andou %.2f h" % (world.time_of_day.hour - hour))
+	_check(own.car.condition == 100.0 and own.car.visual.dents_to_array().is_empty() and own.car.global_position.distance_to(PORTAL) < 0.6,
+		"o carro voltou com %d e %s, em %s" % [own.car.condition, own.car.visual.dents_to_array(), own.car.global_position])
+	_check(is_equal_approx(own.car.dirt, 0.6), "consertado, voltou lavado (%.2f)" % own.car.dirt)
+	_check(notices == ["Conserto do carro: " + Util.money(-240)], "na tela: %s" % [notices])
+	await _seconds(0.3)
+	_check(said.any(func(s: String) -> bool: return PoliceText.node("comercio/balcoes/oficina/pronto").has(s)), "o mecânico não avisou que está pronto: %s" % [said])
+	var saved: Dictionary = SaveSystem.read_save(SaveSystem.SHIFT).get("game_state", {})
+	_check(saved.get("own_car", {}).get("condition") == 100.0 and (saved.own_car.dents as Array).is_empty() and int(saved.money) == 260, "a partida guardou %s" % [saved.get("own_car")])
+	_check(await _get_in(own.car) and session.driving.why_not(own.car) == "", "não saiu dirigindo")
+
+
+## A lavagem tira a sujeira e só ela.
+func _lavagem() -> void:
+	var n: NPC = await _at_shop(70.0, 1, 0.9)
+	if not _check(n != null, "ninguém atendendo na oficina"):
+		return
+	GameState.money = 35
+	session.shopping.npc_interacted(n, player)
+	await _advance_to_choice()
+	await _choose("lavagem")
+	await _advance_to_end()
+	await _until(func() -> bool: return not player.control_enabled, 2.0)
+	await _until(func() -> bool: return player.control_enabled, 5.0)
+	_check(GameState.money == 0 and own.car.dirt == 0.0 and GameState.own_car.dirt == 0.0, "sobraram %d, e a sujeira é %.2f" % [GameState.money, own.car.dirt])
+	_check(own.car.condition == 70.0 and own.car.visual.dents_to_array().size() == 1, "a lavagem consertou o carro (%d)" % own.car.condition)
+
+
+## Sem dinheiro, nada muda. De farda, com o carro longe ou retido, ou no meio de um chamado, não há serviço, e a recepção diz por
+## quê. Conversa cortada depois de paga: o serviço vale.
+func _recusa() -> void:
+	var n: NPC = await _at_shop(30.0, 1, 0.9)
+	if not _check(n != null, "ninguém atendendo na oficina"):
+		return
+	GameState.money = 34
+	session.shopping.npc_interacted(n, player)
+	await _advance_to_choice()
+	_check(DialogueManager.current_line.choices.filter(func(c: Dictionary) -> bool: return c.has("offer")).all(func(c: Dictionary) -> bool: return c.next == "caro"), "vendeu fiado")
+	await _choose("conserto")
+	await _advance_to_end()
+	await _seconds(0.5)
+	_check(GameState.money == 34 and own.car.condition == 30.0 and player.control_enabled and notices.is_empty(), "sem dinheiro: %d na carteira, carro com %d, %s" % [GameState.money, own.car.condition, notices])
+	for spec: Array in [["chega_farda", func() -> void: GameState.off_duty = false], ["chega_sem", func() -> void: own.car.place(PORTAL + Vector3(0, 0, -40), 0.0)],
+			["chega_sem", func() -> void: own.car.locked = "retido"]]:
+		own.car.place(PORTAL, PI * 0.5)
+		own.car.locked = ""
+		GameState.off_duty = true
+		_check(_quotes().size() == 2, "de volta ao pátio, oferece %s" % [_quotes().keys()])
+		(spec[1] as Callable).call()
+		await get_tree().physics_frame
+		_check(_quotes().is_empty() and session.shopping._about_the_car(SHOP) == spec[0], "%s: oferece %s e recebe com '%s'" % [spec[0], _quotes().keys(), session.shopping._about_the_car(SHOP)])
+	own.car.locked = ""
+	GameState.money = 500
+	session.shopping.npc_interacted(n, player)
+	await _advance_to_choice()
+	await _choose("conserto")
+	DialogueManager.stop()
+	await _seconds(0.2)
+	_check(GameState.money == 500 - 280 and own.car.condition == 100.0 and notices.size() == 1, "conversa cortada: %d na carteira, carro com %d, %s" % [GameState.money, own.car.condition, notices])
+
+
+## Com o carro mancando, o jogo diz, uma vez por folga, onde se conserta. Com ele inteiro, ou fora dele, não.
+func _lembrete() -> void:
+	_fresh()
+	await _off_duty(Garage.bases()[0])
+	var told := func() -> int: return notices.filter(func(s: String) -> bool: return s.contains("oficina do Pilha")).size()
+	_check(await _get_in(own.car), "não entrou no carro")
+	own.car.harm(20.0)
+	_check(told.call() == 0, "com o carro bom, já mandou para a oficina")
+	own.car.harm(30.0)
+	_check(told.call() == 1, "a batida que deixou o carro mancando lembrou %d vez(es)" % told.call())
+	own.car.harm(10.0)
+	_check(told.call() == 1, "lembrou de novo na mesma folga")
+	session.driving.abandon()
+	await session.wardrobe.change(Wardrobe.UNIFORM)
+	own.car.harm(5.0)
+	await session.wardrobe.change(CIVIL)
+	own.car.harm(5.0)
+	_check(told.call() == 1, "longe do carro, lembrou da oficina")
+	_check(await _get_in(own.car) and told.call() == 2, "na folga seguinte, ao entrar no carro, lembrou %d vez(es)" % (told.call() - 1))
 
 
 ## O carro dele pegou alguém que estava na beira desta faixa.

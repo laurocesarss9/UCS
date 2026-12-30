@@ -134,6 +134,8 @@ Capturas feitas com renderização por software (sem placa de vídeo), no perfil
   viatura. O tempo de folga não conta para o soldo, e Pacheco espera na base.
 - **Roupa, corte e barba**: compra-se no brechó, na loja de surf e na alfaiataria, vendo Ventura vestido antes de pagar;
   o corte e a barba se fazem na barbearia e valem também de farda.
+- **O carro de Ventura e a oficina**: de folga, ele tem um hatch usado, que suja, amassa e perde força. A oficina do Pilha,
+  no Porto Novo, conserta e lava, com o preço conforme o estrago. Batida por culpa dele sai do bolso.
 - **Moto da polícia** no pátio das duas bases: Ventura monta, põe o capacete e pilota. Ela deita para fazer a curva,
   para no descanso, cai numa batida forte, e ele a levanta do chão. Sirene, ordem de encostar e perseguição valem nela
   também; Pacheco, com o joelho ruim, segue de viatura.
@@ -327,7 +329,7 @@ projeto e compila todos os scripts; depois:
 | `garage_test` | garagem: o quadro de chaves das duas bases, o que cada patente libera, a vaga ocupada, o plantão que começa com o escolhido, a missão que cuida da própria viatura, quem reconhece a descaracterizada, conserto e munição |
 | `economy_test` | economia: o soldo de cada patente e a prova de que nenhuma prisão, multa ou disparo rende dinheiro; comprar em cada balcão, roupa, corte e barba; aceitar propina, o que ela custa e como se devolve |
 | `wardrobe_test` | vestiário: a porta nas duas bases, a troca de roupa, o que a folga desliga e a farda liga de volta, cabelo e barba com qualquer roupa, a partida salva e a missão que chama Ventura de farda |
-| `workshop_test` | o carro de Ventura: a vaga nas duas bases, quem dirige o quê, amassados, sujeira e partida salva; batida, socorro e fuga na folga |
+| `workshop_test` | o carro de Ventura: a vaga nas duas bases, quem dirige o quê, amassados, sujeira e partida salva; batida, socorro e fuga na folga; a oficina: entrar de carro, o orçamento, o conserto, a lavagem e quando não há serviço |
 | `vehicle_test` | viatura: entrar e descer, gente de todo tamanho em cada banco de cada modelo, robô ao volante, batida, carros parados que acordam, salvar e voltar, atropelamento, rota no mapa |
 | `moto_test` | moto: deitar para o lado certo, descanso, montar pelos dois lados, pilotar, cair, levantar, salvar onde ficou |
 | `fall_test` | motociclista que cai: por culpa de quem, socorro, ambulância, gente e trânsito em volta da moto no chão |
@@ -387,7 +389,7 @@ Capturas de conferência, cada uma com o uso explicado no começo do arquivo `.g
 | `tools/garage_shots.tscn` | os veículos do quadro de chaves, de dia e de noite, o pátio das duas bases e a tela da garagem |
 | `tools/economy_shots.tscn` | o aviso do soldo, a carteira no caderno, a compra em cada balcão, o que se come na mão e a devolução da propina |
 | `tools/wardrobe_shots.tscn` | a porta do vestiário nas duas bases, Ventura com cada roupa, a tela do armário e a compra em cada loja |
-| `tools/workshop_shots.tscn` | o carro de Ventura na vaga das duas bases, lavado e coberto de poeira, a tela ao volante, a batida paga do bolso e a ligação para a Central |
+| `tools/workshop_shots.tscn` | o carro de Ventura na vaga das duas bases, lavado e coberto de poeira, a tela ao volante, a batida paga do bolso, a ligação para a Central e a oficina, da rua ao carro pronto |
 | `tools/ui_shots.tscn` | todas as telas, em cada proporção de janela, com ou sem botões de toque |
 
 Duas variáveis de ambiente valem para quase todas: `PERFIL=alto` escolhe a qualidade e `SO=10,11` tira só as

@@ -103,6 +103,7 @@ das ruas acha o resto, e nas esquinas em que o ônibus vira não fica carro esta
 | Base Avançada do Porto | Porto Novo | recebe quem é detido no bairro, com vaga de viatura; três viaturas e duas motos no pátio, oficina, quadro de chaves e vestiário |
 | Terminal do Porto | Porto Novo | o ponto final da linha 409 |
 | Feira do Elevado, Pista do Elevado | Porto Novo | barracas e trailers, entre elas a de pastel da Dona Marlene (das 6h às 20h), de frente para o ferro-velho; quadra, pista de skate e academia, debaixo da via |
+| Oficina do Pilha | Porto Novo | no fim da descida do elevado, esquina com a avenida do cais: conserta e lava o carro de Ventura, das 8h às 19h |
 | Largo da Estiva, Mirante da Estiva | Porto Novo | praça com casario, coreto e roda de samba; vista do porto |
 | Praça do Cais, Armazéns do Cais | Porto Novo | o passeio da beira da baía, com guindastes, galpões e pescadores |
 | Barracão da Unidos do Sabiá | Porto Novo | escola de samba o ano inteiro: solda, adereço e ensaio de ala |

@@ -117,7 +117,7 @@ proporcional ao número de prisões, multas ou disparos.
 ## 9. Economia e atividades
 
 Ventura recebe **soldo por tempo de serviço e patente**, nunca pelo que prende, multa ou dispara. O dinheiro é para a
-vida dele na cidade: comércio, oficina, roupa e barbearia. As regras e o que já está pronto estão em
+vida dele na cidade: comércio, oficina, roupa e barbearia. As regras estão em
 [GAMEPLAY_SYSTEMS.md](GAMEPLAY_SYSTEMS.md#11-economia).
 
 As **atividades fora do serviço**, que fazem a cidade valer uma volta a pé, ainda são proposta
@@ -165,7 +165,7 @@ todos eles estão. `python3 tools/studio/ucs.py conferir planejamento` reprova s
 | MAP-05 | Regiões portuárias e industriais | `mundo.mapa`, `arte.construcoes` | pronto | — |
 | MAP-06 | Avenidas, túneis, viadutos e estradas | `mundo.ruas`, `mundo.regioes` | parcial | Avenidas, um túnel e um elevado prontos; faltam vias expressas e a estrada da serra. |
 | MAP-07 | Morros, vegetação tropical, florestas e mirantes | `mundo.relevo`, `mundo.regioes` | parcial | Morros e dois mirantes prontos; falta a mata em que se anda, com trilhas. |
-| MAP-08 | Delegacias, hospitais, bases, oficinas e comércio | `mundo.lojas`, `jogo.economia` | parcial | Falta a oficina que atende o jogador: hoje o conserto é só no pátio das duas bases. |
+| MAP-08 | Delegacias, hospitais, bases, oficinas e comércio | `mundo.lojas`, `jogo.economia` | pronto | — |
 | MAP-09 | Comunidades fictícias de diferentes regiões | `mundo.comunidade`, `mundo.regioes` | parcial | Só o Morro do Sabiá; faltam a comunidade da beira da baía e as da Zona Norte. |
 | MAP-10 | Identidade carioca na arquitetura, na vegetação, na sinalização e nos veículos | `arte.construcoes`, `mundo.mobiliario`, `arte.carrocerias` | pronto | — |
 | MAP-11 | Mundo conectado, sem carregamento entre bairros | `mundo.streaming`, `mundo.mapa` | pronto | — |
@@ -310,8 +310,8 @@ todos eles estão. `python3 tools/studio/ucs.py conferir planejamento` reprova s
 
 | ID | Requisito | Sistemas | Estado | Falta |
 |---|---|---|---|---|
-| ECO-01 | Sistema de economia | `jogo.economia` | parcial | O soldo entra e se gasta no comércio, na roupa e na barbearia, e aceitar propina custa caro; falta a oficina (F4.6c). |
-| ECO-02 | Estabelecimentos que funcionam | `mundo.lojas`, `jogo.economia` | parcial | Compra-se nas lojas com interior, na feira e na rua, e corta-se o cabelo; falta a oficina (F4.6c). |
+| ECO-01 | Sistema de economia | `jogo.economia` | pronto | — |
+| ECO-02 | Estabelecimentos que funcionam | `mundo.lojas`, `jogo.economia` | pronto | — |
 | ATV-01 | Atividades secundárias | `jogo.atividades` | planejado | Tudo. |
 
 ### Plataformas

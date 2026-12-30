@@ -215,7 +215,9 @@ func _map_shapes() -> void:
 	for w: Dictionary in sheds():
 		var r := rect_of(w.rect)
 		shapes.append({"rect": r, "color": Util.color(String(w.roof))})
-		for side: String in ["n", "e", "w"]:              # o galpão é aberto para o sul
+		for side: String in SIDES:
+			if side == String(w.get("open", "s")):        # por onde se entra no galpão
+				continue
 			var half := r.size * 0.5
 			bar(r.get_center() + (SIDES[side].a as Vector2) * half, r.get_center() + (SIDES[side].b as Vector2) * half)
 	if plan.has("office"):

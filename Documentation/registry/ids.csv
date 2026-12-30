@@ -537,6 +537,7 @@ personagem,prates,Cabo Ivone Prates,data/narrative/characters.json,ativo
 personagem,aguiar,Subtenente Osvaldo Aguiar,data/narrative/characters.json,ativo
 personagem,galego,"Baltasar Nogueira, o Galego",data/narrative/characters.json,ativo
 personagem,marlene,Marlene Couto,data/narrative/characters.json,ativo
+personagem,pilha,"Wanderley Nunes, o Pilha",data/narrative/characters.json,ativo
 personagem,caue,Cauê Couto,data/narrative/characters.json,ativo
 personagem,nilo,Nilo Fontes,data/narrative/characters.json,ativo
 personagem,celio,Célio Barros,data/narrative/characters.json,ativo
@@ -697,6 +698,8 @@ mercadoria,barra_de_cereal,Barra de cereal,data/economy/comercio.json,ativo
 mercadoria,pacoca,Paçoca,data/economy/comercio.json,ativo
 mercadoria,jornal_do_dia,Jornal do dia,data/economy/comercio.json,ativo
 mercadoria,curativo_de_bolso,Kit de curativos,data/economy/comercio.json,ativo
+mercadoria,conserto,Conserto do carro,data/economy/comercio.json,ativo
+mercadoria,lavagem,Lavagem completa,data/economy/comercio.json,ativo
 balcao,padaria,Pedir no balcão,data/economy/comercio.json,ativo
 balcao,botequim,Pedir no balcão,data/economy/comercio.json,ativo
 balcao,farmacia,Comprar na farmácia,data/economy/comercio.json,ativo
@@ -712,6 +715,7 @@ balcao,birosca,Comprar na birosca,data/economy/comercio.json,ativo
 balcao,nonato,Comprar com Seu Nonato,data/economy/comercio.json,ativo
 balcao,cida,Pedir um café para Cida,data/economy/comercio.json,ativo
 balcao,marlene,Pedir um pastel para Marlene,data/economy/comercio.json,ativo
+balcao,oficina,Falar com o mecânico,data/economy/comercio.json,ativo
 roupa,camiseta_jeans,Camiseta e jeans,data/economy/roupa.json,ativo
 roupa,camiseta_verde,Camiseta verde,data/economy/roupa.json,ativo
 roupa,moletom_cinza,Moletom cinza,data/economy/roupa.json,ativo
@@ -733,6 +737,7 @@ lugar,hospital_porto,Hospital Municipal do Porto,data/world/porto_novo.json,ativ
 lugar,base_porto,Base Avançada do Porto,data/world/porto_novo.json,ativo
 lugar,terminal_porto,Terminal do Porto,data/world/porto_novo.json,ativo
 lugar,feira_elevado,Feira do Elevado,data/world/porto_novo.json,ativo
+lugar,oficina_pilha,Oficina do Pilha,data/world/porto_novo.json,ativo
 lugar,pista_elevado,Pista do Elevado,data/world/porto_novo.json,ativo
 lugar,largo_estiva,Largo da Estiva,data/world/porto_novo.json,ativo
 lugar,mirante_estiva,Mirante da Estiva,data/world/porto_novo.json,ativo

@@ -4,7 +4,8 @@ extends Node
 ## em que ele trocou de roupa; dali em diante, fica onde for deixado, com uma marca no mapa.
 ##
 ## Suja, amassa e perde força como os outros, e a base não conserta carro de ninguém. Por pior que esteja, ainda anda: sempre
-## dá para chegar à oficina. Estado, sujeira e amassados ficam com a carreira (GameState.own_car).
+## dá para chegar à oficina, que cobra pelo que houver para fazer (Shopping). Estado, sujeira e amassados ficam com a
+## carreira (GameState.own_car).
 
 const ID := "carro_ventura"
 const MARKER := "carro"
@@ -15,9 +16,15 @@ const STEP := 0.01                 # diferença de sujeira que já vale mostrar
 const HERE := 60.0                 # a menos que isto da porta do vestiário, o carro já está à mão (m)
 const ASIDE := 3.0                 # vaga ocupada: ele fica ao lado dela, a cada tantos metros
 const MARK_NEAR := 60.0            # a esta distância, a marca aparece também na tela (m)
+const WASH := "lavagem"            # o que a oficina faz por ele (comercio.json, 'servico'): lavar, ou consertar o resto
+const BAY := 18.0                  # o mecânico atende o carro parado a menos que isto dele: o pátio e a rua em frente (m)
+const CLEAN := 0.15                # menos sujo que isto, não há o que lavar (de 0 a 1)
+const WORN := 60.0                 # pior que isto, o jogo lembra, uma vez por folga, que existe oficina (de 100)
 
 var session: GameSession
 var car: Vehicle
+
+var _told := false                 # já lembrou, nesta folga, que existe oficina
 
 
 func setup(s: GameSession) -> void:
@@ -27,8 +34,11 @@ func setup(s: GameSession) -> void:
 	car.least = LIMP
 	car.condition_changed.connect(func(now: float) -> void:
 		if now <= GameState.own_car.condition:      # piorou; quem o conserta é a oficina, não quem o manda para a vaga
-			_keep())
-	s.driving.entered.connect(func(_v: Vehicle) -> void: mark())
+			_keep()
+			_remind())
+	s.driving.entered.connect(func(_v: Vehicle) -> void:
+		mark()
+		_remind())
 	s.driving.left.connect(func(_v: Vehicle) -> void: mark())
 	EventBus.player_spawned.connect(mark)
 
@@ -55,10 +65,42 @@ func restore() -> void:
 	car.dirt = GameState.own_car.dirt
 
 
+# ------------------------------------------------------------------ a oficina
+
+## Mancando, e Ventura ao volante: diz onde se conserta.
+func _remind() -> void:
+	if not _told and session.driving.car == car and GameState.own_car.condition < WORN:
+		_told = true
+		EventBus.notify("O carro está mancando. A oficina do Pilha, no Porto Novo, conserta", "info")
+
+
+## Parado perto de `at`, e sem ninguém que o segure: dá para mexer nele.
+func is_by(at: Vector3) -> bool:
+	return car.locked == "" and absf(car.speed) < 0.5 and car.global_position.distance_to(at) < BAY
+
+
+## Quanto há para fazer nele, em pontos de 100: o que perdeu de estado (um amassado só já conta) ou a sujeira. 0: nada.
+func needs(job: String) -> float:
+	var state := GameState.own_car
+	if job == WASH:
+		return state.dirt * 100.0 if state.dirt > CLEAN else 0.0
+	return maxf(roundf(100.0 - state.condition), 0.0 if (state.dents as Array).is_empty() else 1.0)
+
+
+## Serviço pago: a carreira já o guarda pronto. Quem o mostra assim é `restore`, com a tela escura.
+func mend(job: String) -> void:
+	if job == WASH:
+		GameState.own_car.dirt = 0.0
+	else:
+		GameState.own_car.condition = 100.0
+		GameState.own_car.dents = []
+
+
 # ------------------------------------------------------------------ onde ele está
 
 ## Começou a folga, com a tela escura. Se o carro já está por ali, não sai do lugar.
 func come() -> void:
+	_told = false
 	car.locked = ""
 	var me := session.player.global_position
 	if car.global_position.distance_to(me) > HERE:

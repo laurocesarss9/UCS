@@ -6,7 +6,7 @@ extends RefCounted
 ##   posts   quem trabalha ali: {at, yaw, pose, trade (Trades), shifts: [[de, até]…]}; com "beat": [[u, v]…], leva a carga
 ##           ("load") por esse caminho e volta; "tool", o que tem na mão
 ##   notices letreiros soltos (os do muro são "signs")      walks   caminhos por dentro, ligados às calçadas em volta
-##   pieces  peças de PieceBuilder: contêiner, barraca de feira, coreto, guindaste…
+##   pieces  peças de PieceBuilder: contêiner, barraca de feira, coreto, guindaste… ("map": false: não aparece no mapa)
 ##   fences  cercas: {line: [[u, v]…], kind, height}, divididas em lances
 ##   floor, floors   o piso da quadra e os que ficam por cima dele (PlanBuilder)
 ##   sides   os lados sem rua em que o plano dispensa o muro ({"e": "cais"})      walk   os lados com calçada ("sw")
@@ -213,7 +213,7 @@ static func _piece(l: CityLayout, y: YardLayout, it: Dictionary, p: Vector2, rng
 		if absf(sin(float(piece.yaw))) > 0.7:
 			size = Vector2(size.y, size.x)
 		var foot := Rect2(Vector2(piece.pos.x, piece.pos.z) - size * 0.5, size)
-		if size != Vector2.ZERO and String(piece.type) not in PieceBuilder.UNMAPPED:
+		if size != Vector2.ZERO and String(piece.type) not in PieceBuilder.UNMAPPED and it.get("map", true):
 			y.shapes.append({"rect": foot, "color": Util.color(String(piece.get("color", "#8A8F92"))).lerp(Color("#C9C4BA"), 0.3)})
 		if size != Vector2.ZERO and y.plan.has("walks") and String(piece.type) not in PieceBuilder.FLAT:
 			y.solids.append(foot)

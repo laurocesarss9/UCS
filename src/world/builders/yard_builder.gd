@@ -107,8 +107,8 @@ static func _wire(b: CellBatcher, a: Vector2, z: Vector2, y: float, out: Vector2
 
 # ------------------------------------------------------------------ galpão
 
-## Galpão aberto para o sul: base de alvenaria, telha ondulada por cima, tesouras de aço e telhado
-## de duas águas com faixas translúcidas.
+## Galpão aberto para o sul ou, com "open": "n", para o norte: base de alvenaria, telha ondulada por cima, tesouras de aço e
+## telhado de duas águas com faixas translúcidas.
 static func _warehouse(layout: CityLayout, b: CellBatcher, yard: YardLayout, w: Dictionary) -> void:
 	var r := yard.rect_of(w.rect)
 	var g := yard.ground
@@ -128,8 +128,11 @@ static func _warehouse(layout: CityLayout, b: CellBatcher, yard: YardLayout, w: 
 	var rusty := YardProps.paint(Util.color(String(w.color)).lerp(YardProps.RUST, 0.45))
 	var uv := Vector2(8.3, MeshBuilder.STYLE_PLAIN)
 	var id := Transform3D.IDENTITY
+	var way := -1.0 if String(w.get("open", "s")) == "n" else 1.0       # para onde ele abre: 1 sul, −1 norte
+	var mouth := z1 if way > 0.0 else z0
+	var back := z0 if way > 0.0 else z1
 	var sides := [
-		[Vector2(x0, z0), Vector2(x1, z0), Vector3(0, 0, -1)],
+		[Vector2(x0, back), Vector2(x1, back), Vector3(0, 0, -way)],
 		[Vector2(x1, z0), Vector2(x1, z1), Vector3(1, 0, 0)],
 		[Vector2(x0, z0), Vector2(x0, z1), Vector3(-1, 0, 0)],
 	]
@@ -162,9 +165,9 @@ static func _warehouse(layout: CityLayout, b: CellBatcher, yard: YardLayout, w: 
 	var steel := Color(0.34, 0.36, 0.38, Materials.K_PLASTIC)
 	for i in bays + 1:
 		var x := lerpf(x0 + 0.15, x1 - 0.15, float(i) / bays)
-		m.add_box(Vector3(x - 0.13, g, z1 - 0.26), Vector3(x + 0.13, g + h, z1), steel)
-		m.add_box(Vector3(x - 0.24, g, z1 - 0.38), Vector3(x + 0.24, g + 0.35, z1 + 0.12), Color(0.62, 0.6, 0.55, Materials.K_MATTE))
-		b.box_shape(Vector3(x, g + h * 0.5, z1 - 0.13), Vector3(0.28, h, 0.28))
+		_across(m, x - 0.13, x + 0.13, g, g + h, mouth - way * 0.26, mouth, steel)
+		_across(m, x - 0.24, x + 0.24, g, g + 0.35, mouth - way * 0.38, mouth + way * 0.12, Color(0.62, 0.6, 0.55, Materials.K_MATTE))
+		b.box_shape(Vector3(x, g + h * 0.5, mouth - way * 0.13), Vector3(0.28, h, 0.28))
 		m.add_box(Vector3(x - 0.07, g + h - 0.22, z0 + 0.1), Vector3(x + 0.07, g + h - 0.06, z1 - 0.1), steel, Vector2.ZERO, true)
 		for s: float in [-1.0, 1.0]:
 			var zr := z0 if s < 0.0 else z1
@@ -180,8 +183,13 @@ static func _warehouse(layout: CityLayout, b: CellBatcher, yard: YardLayout, w: 
 				m.add_tube(Vector3(lx, g + h - 0.1, lz), Vector3(lx, y + 0.3, lz), 0.012, 0.012, 3, C_DARK)
 				m.add_cylinder(Vector3(lx, y, lz), 0.3, 0.08, 0.3, 10, Color(0.2, 0.32, 0.28, Materials.K_PLASTIC))
 				m.add_cylinder(Vector3(lx, y - 0.02, lz), 0.2, 0.2, 0.02, 10, Color(1.0, 0.94, 0.8, Materials.K_EMISSIVE), Vector2(5.0, 2.2), true, true)
-	m.add_box(Vector3(x0, g + h - 0.18, z1 - 0.2), Vector3(x1, g + h + 0.06, z1 - 0.02), steel, Vector2.ZERO, true)
+	_across(m, x0, x1, g + h - 0.18, g + h + 0.06, mouth - way * 0.2, mouth - way * 0.02, steel, true)
 	layout.anchors["%s:%s" % [yard.id, w.get("id", "galpao")]] = Transform3D(Basis.IDENTITY, Vector3(c3.x, g, c3.z))
+
+
+## Caixa de `za` a `zb`, em qualquer ordem: a boca do galpão pode dar para o norte ou para o sul.
+static func _across(m: MeshBuilder, xa: float, xb: float, ya: float, yb: float, za: float, zb: float, col: Color, bottom: bool = false) -> void:
+	m.add_box(Vector3(xa, ya, minf(za, zb)), Vector3(xb, yb, maxf(za, zb)), col, Vector2.ZERO, bottom)
 
 
 ## Duas águas de telha ondulada com beiral; uma telha translúcida a cada poucas.

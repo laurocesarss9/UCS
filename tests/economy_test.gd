@@ -243,6 +243,8 @@ func _balcoes() -> void:
 		_check(it != null and it.get_parent() == n and it.get_prompt() == sold[key].pedir, "%s: o botão diz '%s'" % [key, it.get_prompt() if it != null else ""])
 		for o: Dictionary in sold[key].get("itens", []):
 			var item: Dictionary = catalog[o.item]
+			if item.has("servico"):                  # o que a oficina faz no carro é com o workshop_test
+				continue
 			var where := "%s, %s" % [key, o.item]
 			GameState.money = 100
 			GameState.fed_time = 0.0

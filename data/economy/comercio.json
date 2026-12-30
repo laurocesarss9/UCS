@@ -1,5 +1,5 @@
 {
-  "_doc": "Comércio (src/gameplay/shopping.gd): o que se compra conversando com quem atende, por quanto, e o que se diz no balcão. 'itens' é o catálogo: 'folego', por quantos minutos a pé o disparo cansa menos; 'mao' e 'segundos', o que Ventura fica segurando e por quanto tempo; 'pausa', as horas do relógio da cidade que uma refeição leva; 'kit', curativo que vai no bolso; 'le', a manchete do dia. 'balcoes' diz quem vende: um tipo de loja, um ofício de rua, 'birosca' ou gente da história ('npc'), com até quatro itens e o preço em reais; nas lojas de 'mostra', o que se escolhe vendo, na tela do armário ('o_que' é uma lista de roupa.json, que tem os preços). 'quem' é como a conversa chama quem atende; o ofício de rua já traz o seu título em oficios.json. 'gratis' é a condição em que o que se come sai por conta da casa. 'falas' serve a todos os balcões, e quem fala em 'cheio' e 'bolso' é Ventura.",
+  "_doc": "Comércio (src/gameplay/shopping.gd): o que se compra conversando com quem atende, por quanto, e o que se diz no balcão. 'itens' é o catálogo: 'folego', por quantos minutos a pé o disparo cansa menos; 'mao' e 'segundos', o que Ventura fica segurando e por quanto tempo; 'pausa', as horas do relógio da cidade que uma refeição leva; 'kit', curativo que vai no bolso; 'le', a manchete do dia; 'servico', o que a oficina faz no carro de Ventura ('pausa' vai do menor ao maior estrago). 'balcoes' diz quem vende: um tipo de loja, um ofício de rua, 'birosca' ou gente da história ('npc'), com até quatro itens e o preço em reais; nas lojas de 'mostra', o que se escolhe vendo, na tela do armário ('o_que' é uma lista de roupa.json, que tem os preços). 'quem' é como a conversa chama quem atende; o ofício de rua já traz o seu título em oficios.json. Na oficina, 'preco' é o mínimo e 'por_ponto', o que custa cada ponto (de 100) que o carro perdeu; 'chega_farda', 'chega_sem' e 'chega_novo' são a recepção de quem está de serviço, veio sem o carro ou o tem em ordem, e 'pronto', o fim do serviço. 'gratis' é a condição em que o que se come sai por conta da casa. 'falas' serve a todos os balcões, e quem fala em 'cheio' e 'bolso' é Ventura.",
   "itens": {
     "cafe": {"nome": "Café", "folego": 3, "mao": "cafe", "segundos": 6},
     "cafe_com_leite": {"nome": "Café com leite", "folego": 4, "mao": "cafe", "segundos": 7},
@@ -24,7 +24,9 @@
     "barra_de_cereal": {"nome": "Barra de cereal", "folego": 4, "mao": "doce", "segundos": 6},
     "pacoca": {"nome": "Paçoca", "folego": 2, "mao": "doce", "segundos": 5},
     "jornal_do_dia": {"nome": "Jornal do dia", "le": true, "segundos": 8},
-    "curativo_de_bolso": {"nome": "Kit de curativos", "kit": 1}
+    "curativo_de_bolso": {"nome": "Kit de curativos", "kit": 1},
+    "conserto": {"nome": "Conserto do carro", "servico": "conserto", "pausa": [0.5, 3]},
+    "lavagem": {"nome": "Lavagem completa", "servico": "lavagem", "pausa": 0.5}
   },
   "balcoes": {
     "padaria": {
@@ -129,6 +131,17 @@
       "chega": ["Pastel da Marlene: carne, queijo ou os dois?", "Eu frito agora. Se queimar a língua, a culpa é da pressa."],
       "chega_gratis": ["Pastel do senhor é por conta da casa. Não discute, que eu também sei ser autoridade."],
       "vende": ["Quentinho. E o de vento é brinde.", "Come aí, moço. Saco vazio não para em pé."]
+    },
+    "oficina": {
+      "npc": "npc_pilha",
+      "pedir": "Falar com o mecânico",
+      "itens": [{"item": "conserto", "preco": 40, "por_ponto": 4}, {"item": "lavagem", "preco": 35}],
+      "chega": ["Encosta aí. Deixa eu ouvir esse carro antes de falar em dinheiro.", "{periodo} pra você. Pro carro, já não sei.", "Carro fala, é só saber ouvir. O seu tá pedindo ajuda baixinho."],
+      "chega_novo": ["Esse aí tá melhor que o meu. Volta quando tiver problema de verdade.", "Não tem o que fazer nele. E olhar eu não cobro. Ainda."],
+      "chega_sem": ["Cadê o carro? De longe eu só conserto rádio.", "Para o carro aqui na frente, que eu vejo. Adivinhar defeito é com outro."],
+      "chega_farda": ["Viatura se conserta na base, e de graça. Aqui eu atendo carro de gente.", "Se foi o Pacheco que mandou pedir desconto, a resposta é o dobro.", "Na folga, traz o seu carro, que a gente conversa. Viatura eu nem encosto."],
+      "vende": ["Fechado. Senta naquele pneu, que é o melhor sofá da casa.", "Deixa comigo. O rádio tá ligado, e o serviço anda no ritmo dele."],
+      "pronto": ["Pronto. Testei o freio duas vezes, uma delas de propósito.", "Tá novo. Novo de novo, né, que novo mesmo ele já foi.", "Prontinho. Se fizer barulho agora, é o vizinho."]
     }
   },
   "falas": {

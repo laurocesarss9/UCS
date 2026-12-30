@@ -1,7 +1,7 @@
 extends "res://tools/shot_stage.gd"
 ## Fotos do carro de Ventura (validação visual): a vaga nas duas bases, o carro lavado, usado e coberto de poeira, a tela ao
-## volante, a batida de folga, que ele paga do bolso, e o celular no lugar do rádio.
-##   xvfb-run -s "-screen 0 2400x1200x24" godot --fixed-fps 20 --path . res://tools/workshop_shots.tscn -- <pasta> vaga poeira volante batida celular
+## volante, a batida de folga, que ele paga do bolso, o celular no lugar do rádio e a oficina do Pilha, da rua ao conserto.
+##   xvfb-run -s "-screen 0 2400x1200x24" godot --fixed-fps 20 --path . res://tools/workshop_shots.tscn -- <pasta> vaga poeira volante batida celular oficina conserto
 ## HORA (variável de ambiente) muda a cena.
 
 const SUNNY := Vector3(-30, 0, 228)            # no calçadão, ao sol
@@ -138,3 +138,54 @@ func _celular() -> void:
 	await _seconds(1.2)
 	_frame(player.global_transform, Vector3(1.0, 1.55, -1.9), Vector3(0, 1.35, 0))
 	await _shot("celular")
+
+
+## A oficina vista da rua, da avenida e por dentro, com o mecânico no posto e o carro no pátio.
+func _oficina() -> void:
+	await _park_at_shop()
+	var shop: Transform3D = Transform3D(Basis.IDENTITY, Vector3(879.8, 0.16, -524.0))
+	player.teleport(shop * Vector3(-14.0, 0.05, -9.0), PI)
+	await _seconds(2.0)
+	for v: Array in [["rua", Vector3(-8.5, 2.2, -18.5), Vector3(0.5, 2.1, 0)], ["avenida", Vector3(24.0, 2.8, -11.0), Vector3(1.5, 2.2, 0)],
+			["mecanico", Vector3(-1.6, 1.7, -6.4), Vector3(-5.0, 1.15, 0.2)], ["dentro", Vector3(3.6, 1.9, -2.7), Vector3(-4.6, 1.0, 1.8)]]:
+		_frame(shop, v[1], v[2])
+		await _seconds(0.3)
+		await _shot("oficina_" + v[0])
+
+
+## Do botão ao carro pronto, como quem joga vê.
+func _conserto() -> void:
+	await _park_at_shop()
+	var n: NPC = await StallFinder.open(session, "oficina")
+	GameState.money = 430
+	ui.hud_hidden = false
+	ui.hud.visible = true
+	session.camera_rig.camera.make_current()
+	session.camera_rig.snap_behind(player.rotation.y)
+	await _seconds(0.8)
+	await _shot("conserto_1_botao")
+	n._on_interacted(player)
+	await _until(func() -> bool: return DialogueManager.is_awaiting_choice(), 20.0, true)
+	await _seconds(0.6)
+	await _shot("conserto_2_preco")
+	DialogueManager.choose(0)
+	await _until(func() -> bool: return not DialogueManager.is_active(), 20.0, true)
+	await _until(func() -> bool: return not player.control_enabled, 5.0)
+	await _until(func() -> bool: return player.control_enabled, 10.0)
+	await _seconds(1.0)
+	await _shot("conserto_3_pronto")
+	ui.hud_hidden = true
+	ui.hud.visible = false
+	_frame(car.global_transform, Vector3(-3.6, 1.5, -3.9), Vector3(0, 0.62, 0))
+	await _shot("conserto_4_carro")
+
+
+## De folga, com o carro batido e sujo no pátio da oficina, e ela à vista.
+func _park_at_shop() -> void:
+	_off_duty()
+	player.teleport(Vector3(866.0, 0.21, -533.5), PI)
+	await _seconds(1.0)
+	GameState.own_car = {"condition": 45.0, "dirt": 0.7, "dents": [[0.45, 0.6, -1.9, 0.0, 0.0, 0.12, 0.6], [-0.7, 0.7, 0.5, 0.1, 0.0, 0.0, 0.5]]}
+	session.own_car.restore()
+	car.place(Vector3(881.0, 0.2, -529.9), PI * 0.5)
+	await _seconds(0.6)

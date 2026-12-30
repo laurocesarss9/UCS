@@ -52,7 +52,7 @@ O ID é a única coisa que as três versões têm em comum em tempo de execuçã
 | `dialogo` | Diálogo | 28 |
 | `fala` | Fala com voz (nome do arquivo de áudio) | 406 |
 | `cinematica` | Cinemática | 19 |
-| `personagem` | Personagem com nome | 30 |
+| `personagem` | Personagem com nome | 31 |
 | `flag` | Escolha ou fato guardado na partida | 40 |
 | `item` | Item de inventário | 8 |
 | `evidencia` | Prova de um caso | 15 |
@@ -66,12 +66,12 @@ O ID é a única coisa que as três versões têm em comum em tempo de execuçã
 | `veiculo` | Modelo de veículo | 13 |
 | `frota` | Veículo do quadro de chaves (fica na partida salva) | 4 |
 | `oficio` | Ofício de quem trabalha na rua | 13 |
-| `mercadoria` | O que se compra no comércio | 24 |
-| `balcao` | Quem vende: tipo de loja, ofício de rua ou gente da história | 15 |
+| `mercadoria` | O que se compra no comércio | 26 |
+| `balcao` | Quem vende: tipo de loja, ofício de rua ou gente da história | 16 |
 | `roupa` | Roupa à paisana de Ventura (fica na partida salva) | 10 |
 | `cabelo` | Corte de cabelo (fica na partida salva) | 4 |
 | `barba` | Barba (fica na partida salva) | 3 |
-| `lugar` | Lugar no mapa | 30 |
+| `lugar` | Lugar no mapa | 31 |
 | `bairro` | Bairro | 6 |
 | `linha_onibus` | Linha de ônibus | 4 |
 <!-- fim -->

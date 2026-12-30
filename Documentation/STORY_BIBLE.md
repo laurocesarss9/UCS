@@ -20,7 +20,7 @@ Frase que define o tom, de Pacheco: *"Tático é quem resolve sem precisar dar u
 | Quando | O que aconteceu | Fonte |
 |---|---|---|
 | há 38 anos | Seu Nonato abre a banca na Rua das Amendoeiras | personagem |
-| há 23 anos | Pacheco entra na polícia; mais tarde perde o joelho na Ladeira do Sabiá, atrás de um rapaz que hoje conserta o carro dele | conversa de viatura |
+| há 23 anos | Pacheco entra na polícia; mais tarde perde o joelho na Ladeira do Sabiá, atrás de um rapaz que hoje conserta o carro dele (`pilha`) | conversa de viatura, oficina |
 | há 22 anos | Dona Rosa abre a Conecta Cell | personagem |
 | há 15 anos | Aguiar assina a primeira saída irregular do depósito: trinta ventiladores para a creche da rua dele. O Galego guarda o papel | `dlg_m02_cais` |
 | antes do jogo | Caio deve ao Galego; a dívida, "trezentos e quarenta quilos", é passada à Firma. Ninguém na história sabe onde ele está | `dlg_m02_galego` |
@@ -53,6 +53,7 @@ Ficha para escrever, dirigir voz e modelar. A coluna **ID** é a que aparece nos
 | `diego` | **Diego Santos**, 19 anos, ex-aluno do projeto; a mãe, Dona Lúcia, precisa de insulina | pagar uma dívida que não é só dele | defensivo, orgulhoso, inteligente |
 | `cida` | **Aparecida Moreira**, café na esquina da Boa Maré há onze anos | vender e não se meter | vê tudo, diz metade |
 | `marlene` | **Marlene Couto**, 47 anos, pastel na Feira do Elevado | o filho de volta | ocupada, afetuosa, sem medo de farda |
+| `pilha` | **Wanderley Nunes**, 41 anos, mecânico, dono da oficina do Porto Novo. É o rapaz do rádio de pilha: dessa corrida, ele saiu com o apelido e Pacheco, com o joelho | serviço bem-feito e conta acertada | ouve o carro antes de falar em preço; brinca com o passado, sem se desculpar por ele |
 | `caue` | **Cauê Couto**, 19 anos, aprendiz no ferro-velho | provar que sabe ler as coisas | brinca quando está assustado |
 | `wesley` | **Wesley Andrade**, 24 anos, diarista e estudante à noite | não perder a prova | educado, ansioso |
 | `jo` | **Joana Batista**, diarista, mãe de três | terminar o turno | seca, precisa, lembra de tudo |

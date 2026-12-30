@@ -542,7 +542,7 @@ de Ventura é um só, desde o começo, e não passa pelo quadro.
 
 ## 11. Economia
 
-*Requisitos ECO-01 e ECO-02 · tarefa F4.6c · em andamento: falta só a oficina de rua, no fim desta seção.*
+*Requisitos ECO-01 e ECO-02 · tarefa F4.6c · pronta.*
 
 As regras, aprovadas por quem dirige o projeto:
 
@@ -667,7 +667,7 @@ valendo o que valiam. Aceitar põe o valor na carteira, na hora, e abre uma cont
   carro já estava por perto, não sai do lugar. Dali em diante fica onde for deixado, com a marca "Seu carro" no mapa.
 - **Suja andando,** e mais depressa no molhado e fora do asfalto. Sem lavar, fica coberto de poeira.
 - **Amassa e perde força** como os outros, e a base não conserta carro de ninguém. Por pior que esteja, ainda anda,
-  devagar: dá sempre para chegar à oficina.
+  devagar: dá sempre para chegar à [oficina](#oficina).
 - Sujeira, amassados e estado vão com a carreira. Partida antiga abre com ele inteiro. A folga recomeça sempre com o
   carro na vaga, do jeito que ele ficou.
 - Sem sirene, sem rádio e sem parceiro: com a Central, ele fala pelo celular. Uma missão chama Ventura de farda, e o
@@ -684,9 +684,37 @@ valendo o que valiam. Aceitar põe o valor na carteira, na hora, e abre uma cont
 | Mais perto que isto do vestiário, o carro não muda de lugar | 60 m | `carro.perto` | `src/gameplay/own_car.gd:HERE` |
 <!-- fim -->
 
-### O que falta
+### Oficina
 
-- **Oficina na rua**, para carro civil: conserta e lava.
+- **Oficina do Pilha,** no Porto Novo, na esquina da Baixada do Elevado com a avenida. Tem ícone próprio no mapa, abre
+  todo dia e, fora da hora, não tem ninguém. Pilha é o rapaz do rádio de pilha, da história do joelho de Pacheco.
+- **Só carro de Ventura, e só de folga.** Ele para o carro no pátio ou no vão do meio, desce e fala com Pilha. De farda,
+  ouve que viatura se conserta na base, de graça.
+- **O orçamento vem antes da escolha:** quanto custa e quanto demora. O conserto cobra por ponto de estado que o carro
+  perdeu, com um mínimo, em valor redondo; o pior carro possível custa pouco mais que um soldo de Soldado. Amassado sem
+  perda de força paga o mínimo. A lavagem tem preço fixo.
+- **Só se oferece o que o carro precisa.** Em ordem, Pilha diz que não há o que fazer; longe, retido ou no meio de um
+  chamado, também não há serviço.
+- A tela escurece, o relógio da cidade anda, e o carro volta inteiro, sem amassado e com a força toda. A partida é salva
+  na hora de pagar. Ninguém conserta fiado.
+- Com o carro mancando, a tela lembra, **uma vez por folga**, onde se conserta.
+
+<!-- gerado: valores oficina. -->
+| O quê | Valor | ID | Fonte |
+|---|---|---|---|
+| O conserto mais barato | 40 R$ | `oficina.minimo` | `data/economy/comercio.json:balcoes.oficina.itens.0.preco` |
+| Cada ponto de estado (de 100) que o carro perdeu | 4 R$ | `oficina.ponto` | `data/economy/comercio.json:balcoes.oficina.itens.0.por_ponto` |
+| A lavagem | 35 R$ | `oficina.lavagem` | `data/economy/comercio.json:balcoes.oficina.itens.1.preco` |
+| Quanto o relógio da cidade anda no conserto mais simples | 0.5 h | `oficina.tempo_menor` | `data/economy/comercio.json:itens.conserto.pausa.0` |
+| ... e no carro no pior estado (de meia em meia hora) | 3 h | `oficina.tempo_maior` | `data/economy/comercio.json:itens.conserto.pausa.1` |
+| Mais longe que isto do mecânico, o carro não está na oficina | 18 m | `oficina.patio` | `src/gameplay/own_car.gd:BAY` |
+| Pior que isto, a tela lembra onde se conserta | 60 de estado | `oficina.lembrete` | `src/gameplay/own_car.gd:WORN` |
+<!-- fim -->
+
+### Ficou para depois
+
+- **Melhorias no bairro** e **quiosques da praia que vendem**. Pintura, peças e compra de carro estão
+  fora do escopo.
 
 ## 12. Interface e controles
 

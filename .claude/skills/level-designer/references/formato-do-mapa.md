@@ -53,7 +53,7 @@ malha. `skip: [2, 5]` pula alguns. `colors` e `kind` em lista são sorteio.
 | `floor`, `floors` | piso da quadra e os de cima: `concrete granite mosaic waves grass dirt yard asphalt tile paint`; `raise` e `curb` fazem canteiro |
 | `lots` | prédio ou fileira: `rect`, `style` (`sobrado sobrado_loja predio predio_loja escritorio publico liso tijolo`), `floors: [2, 3]`, `front` (`"s"`, `"ew"`), `split: 5`, `shops: ["PADARIA DO LARGO", ""]`, `roof: "hip"`, `id` |
 | `wall`, `gates`, `signs` | muro com `height`, `color` e `sides`; portão com `side`, `at`, `width`, `height`, `kind` (`abrir`, `correr`, `vao`), `locked`, `label`; letreiro do muro |
-| `warehouse`, `office` | galpão aberto para o sul e escritório com interior |
+| `warehouse`, `office` | galpão aberto para o sul (`"open": "n"`: para o norte), ou vários em `warehouses`, e escritório com interior |
 | `trees`, `lamps` | `oiti`, `palmeira_imperial`…; luz `street`, `tall`, `colonial` ou de pátio, sem tipo |
 | `props` | objeto de rua: `bench bin flagpole bar_table guard_booth banca coffee_cart orelhao` |
 | `pieces` | peças maiores, na tabela abaixo |
@@ -72,7 +72,7 @@ malha. `skip: [2, 5]` pula alguns. `colors` e `kind` em lista são sorteio.
 |---|---|
 | pátio e ferro-velho | `container` 2,44 × 6,06 · `shell` 1,72 × 4,1 · `truck` 2,35 × 7,6 · `skip` 1,8 × 3,4 · `crate` 1,05 · `bale` 1,15 × 1,05 · `tyres` 0,7 · `drum` 0,6 · `pallets` 1,2 × 1 · `barrier` 2 × 0,5 · `shelf` `boxes` `scrap` `scale` `bench` |
 | porto | `quay_crane` 16 × 20 · `old_crane` 6,4 · `ship` 18 × 112 · `boat` 3,4 × 10 · `wagon` 13 × 2,9 · `track` 2,4 × 16 · `trailer` 2,5 × 14,6 · `stacker` 4,2 × 8,6 · `bollard` `fender` `ladder` `anchor` · `gatehouse` 2 × 1,8 |
-| oficina | `press` 3,2 × 5,4 · `conveyor` 2,2 × 18 · `car_lift` 3,4 × 4,6 |
+| oficina | `press` 3,2 × 5,4 · `conveyor` 2,2 × 18 · `car_lift` 3,4 × 4,6 · `tool_bench` 3 × 0,8 |
 | praça e feira | `bandstand` 8,6 · `stall` 3 × 1,9 · `food_truck` 5,4 × 2,3 · `samba_table` 5,2 × 3 · `game_table` 1,9 · `planter` 2,4 × 1 · `bush` 1,4 · `obelisk` 2,6 · `board` |
 | esporte | `lines` (quadra pintada) · `goal` · `quarter_pipe` · `funbox` · `gym` |
 | base da polícia | `key_board` 1,6 × 0,3 (quadro de chaves, de costas para a parede) · `lines` com `"kind": "exit"` (vaga de saída: moldura e seta para a frente dela) |

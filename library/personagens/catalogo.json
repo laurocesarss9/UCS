@@ -25,6 +25,7 @@
     {"id": "aguiar", "nome": "Subtenente Osvaldo Aguiar", "descricao": "Guarda do Depósito de Bens Apreendidos do Carcará, compadre do Pacheco, 54 anos.", "receita": {"de": "personagem"}},
     {"id": "galego", "nome": "Baltasar Nogueira, o Galego", "descricao": "Dono do ferro-velho do Porto Novo, 61 anos.", "receita": {"de": "personagem"}},
     {"id": "marlene", "nome": "Marlene Couto", "descricao": "Vende pastel na Feira do Elevado, mãe do Cauê, 47 anos.", "receita": {"de": "personagem"}},
+    {"id": "pilha", "nome": "Wanderley Nunes, o Pilha", "descricao": "Mecânico, dono da oficina do Porto Novo, 41 anos.", "receita": {"de": "personagem"}},
     {"id": "caue", "nome": "Cauê Couto", "descricao": "Aprendiz no ferro-velho há dois meses, 19 anos.", "receita": {"de": "personagem"}},
     {"id": "nilo", "nome": "Nilo Fontes", "descricao": "Encarregado do ferro-velho, opera a prensa, 48 anos.", "receita": {"de": "personagem"}},
     {"id": "celio", "nome": "Célio Barros", "descricao": "Segurança do ferro-velho, 41 anos.", "receita": {"de": "personagem"}},

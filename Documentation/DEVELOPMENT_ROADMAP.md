@@ -168,7 +168,7 @@ provar está escrito com o motivo; e a conferência reprova conector sem ficha, 
 | 2. Comércio | comprar de quem já trabalha ali: padaria, botequim, farmácia, trailers, feira, bancas e biroscas | feita |
 | 3. Propina | quanto vale aceitar, o soldo retido, Pacheco que larga a patrulha, a devolução na Distrital e o que Aguiar e a Major dizem | feita |
 | 4. Folga, roupa e barbearia | trocar a farda pela roupa de Ventura, e onde comprar roupa e cortar o cabelo | feita |
-| 5. Oficina de rua | conserto e lavagem de carro civil | a fazer |
+| 5. O carro de Ventura e a oficina | o carro que ele usa na folga, a batida paga do bolso, o conserto e a lavagem na oficina do Pilha | feita |
 | 6. Prova | um teste por compra, telas, fotos, bateria inteira e documentação | a fazer |
 
 **Pronto quando:** o dinheiro entra e sai por caminhos honestos, nenhum prêmio cresce com prisão ou multa, partida

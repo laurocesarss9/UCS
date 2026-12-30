@@ -235,6 +235,17 @@
         "face": {"fem": 1.0, "width": 1.02, "jaw": 0.98, "chin": 0.96, "nose_w": 1.08, "lips": 1.08, "cheek": 1.1, "brow": 0.9,
           "eyes": "#22140B", "age": 0.45}}
     },
+    "pilha": {
+      "name": "Pilha",
+      "full_name": "Wanderley Nunes, o Pilha",
+      "role": "Mecânico, dono da oficina do Porto Novo, 41 anos",
+      "color": "#8FC7D6",
+      "appearance": {"skin": "#C99A74", "hair": "curly", "hair_color": "#2A1B12", "outfit": "casual",
+        "top": "#33587C", "bottom": "#33587C", "shoes": "#2A211B", "height": 0.98, "build": 1.04,
+        "facial_hair": "beard", "extras": ["belt"],
+        "face": {"width": 1.0, "jaw": 1.04, "chin": 1.02, "nose_w": 1.06, "nose_len": 1.0, "lips": 1.02, "cheek": 1.0, "brow": 1.05,
+          "eyes": "#3B2416", "age": 0.35}}
+    },
     "caue": {
       "name": "Cauê",
       "full_name": "Cauê Couto",

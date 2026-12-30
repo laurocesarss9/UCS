@@ -149,8 +149,6 @@ A primeira missão que usa a cidade inteira: começa no pátio da base, atravess
 
 ### F4.6c Economia
 
-Em andamento: falta só a oficina de rua.
-
 - **Soldo por turno**, conforme a patente: cada doze minutos de serviço fecham um turno, e a Central avisa pelo rádio.
   Nenhuma prisão, multa ou disparo põe dinheiro na carteira, e há teste para isso.
 - **Comércio**: compra-se conversando com quem já trabalha ali, em mais de cem balcões de padaria, botequim e farmácia,
@@ -164,6 +162,9 @@ Em andamento: falta só a oficina de rua.
   tempo não conta para o soldo, e Pacheco espera na base. Uma missão o chama de farda.
 - **O carro de Ventura**: um hatch usado que só ele dirige, e só de folga. Espera na vaga do pátio da base em que ele
   trocou de roupa. Suja andando, amassa, e a base não conserta: isso vai com a carreira.
+- **Oficina do Pilha**, na descida do elevado, no Porto Novo: o rapaz do rádio de pilha, que custou o joelho de Pacheco,
+  conserta e lava o carro de Ventura. O orçamento sai do estrago, vem antes da escolha, e o serviço toma horas do
+  relógio da cidade. De farda, ele manda procurar a base, que não cobra.
 - **Batida de folga sai do bolso**: assumir a culpa é pagar o conserto do outro, pela força da batida, com o preço à vista
   antes da escolha. Quem ouve Ventura na folga não ouve falar de viatura, e a Central atende pelo celular. Quem larga
   alguém ferido fica sem o carro até a folga seguinte.

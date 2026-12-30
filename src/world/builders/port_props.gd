@@ -435,6 +435,63 @@ static func car_lift(b: CellBatcher, xf: Transform3D, col: Color) -> void:
 	YardProps.shell(b, xf * Transform3D(Basis.IDENTITY, Vector3(0, 1.48, 0)), col, Util.pos_rng(xf.origin, 31))
 
 
+## Bancada de mecânico, com a frente em −Z: gaveteiro, torno, painel de ferramentas na parede e um rádio de pilha.
+static func tool_bench(b: CellBatcher, xf: Transform3D, col: Color) -> void:
+	var p := _p(b, xf)
+	var red := Color(col.r, col.g, col.b, Materials.K_PAINT)
+	var wood := Color(0.44, 0.33, 0.22, Materials.K_MATTE)
+	var board := Color(0.72, 0.66, 0.52, Materials.K_MATTE)
+	p.box(Vector3(0, 0.88, 0), Vector3(3.0, 0.07, 0.8), wood)
+	p.box(Vector3(0, 0.26, 0), Vector3(2.9, 0.04, 0.7), wood.darkened(0.25))
+	for sx: float in [-1.42, 1.42]:
+		for sz: float in [-0.33, 0.33]:
+			p.box(Vector3(sx, 0.42, sz), Vector3(0.08, 0.84, 0.08), STEEL.darkened(0.35))
+	# gaveteiro, latas e uma caixa de ferramentas na prateleira de baixo
+	p.box(Vector3(-0.98, 0.45, 0.02), Vector3(0.74, 0.78, 0.66), red)
+	for k in 5:
+		p.box(Vector3(-0.98, 0.15 + k * 0.15, -0.318), Vector3(0.66, 0.012, 0.02), red.darkened(0.55))
+		p.box(Vector3(-0.98, 0.21 + k * 0.15, -0.325), Vector3(0.3, 0.02, 0.03), STEEL)
+	p.box(Vector3(0.1, 0.4, 0.0), Vector3(0.52, 0.22, 0.26), Color(0.14, 0.3, 0.5, Materials.K_PAINT))
+	p.tube(Vector3(-0.08, 0.55, 0.0), Vector3(0.28, 0.55, 0.0), 0.016, 0.016, 5, STEEL)
+	for k in 3:
+		p.cyl(Vector3(0.62 + k * 0.24, 0.28, 0.06 * (k % 2)), 0.09, 0.09, 0.24, 10, [YELLOW, Color(0.2, 0.42, 0.3, Materials.K_PAINT), STEEL][k])
+	# em cima: o torno, estopa, uma lata de óleo e o rádio, com a antena esticada
+	p.box(Vector3(1.08, 0.97, -0.22), Vector3(0.18, 0.12, 0.26), Color(0.2, 0.34, 0.42, Materials.K_PAINT))
+	p.box(Vector3(1.08, 1.06, -0.3), Vector3(0.22, 0.08, 0.05), STEEL)
+	p.box(Vector3(1.08, 1.06, -0.2), Vector3(0.22, 0.08, 0.05), STEEL)
+	p.tube(Vector3(1.08, 0.99, -0.33), Vector3(1.08, 0.99, -0.5), 0.014, 0.014, 6, STEEL)
+	p.tube(Vector3(0.98, 0.99, -0.49), Vector3(1.18, 0.99, -0.49), 0.01, 0.01, 5, STEEL)
+	p.box_r(Vector3(0.45, 0.935, -0.12), Vector3(0.3, 0.04, 0.22), Basis(Vector3.UP, 0.4), Color(0.78, 0.74, 0.66, Materials.K_MATTE))
+	p.cyl(Vector3(0.12, 0.915, 0.1), 0.055, 0.055, 0.13, 10, Color(0.75, 0.2, 0.14, Materials.K_PAINT))
+	p.tube(Vector3(0.12, 1.045, 0.1), Vector3(0.05, 1.17, 0.02), 0.02, 0.006, 6, STEEL)
+	var radio := Vector3(-0.42, 0.915, 0.08)
+	p.box(radio + Vector3(0, 0.08, 0), Vector3(0.27, 0.16, 0.08), Color(0.16, 0.16, 0.17, Materials.K_PLASTIC))
+	p.disc(radio + Vector3(-0.06, 0.075, -0.042), Vector3.FORWARD, 0.052, 14, STEEL.darkened(0.2))
+	p.box(radio + Vector3(0.065, 0.11, -0.042), Vector3(0.1, 0.035, 0.006), Color(0.93, 0.88, 0.7, Materials.K_PLASTIC))
+	p.tube(radio + Vector3(0.12, 0.16, 0.02), radio + Vector3(0.34, 0.52, 0.02), 0.004, 0.003, 4, STEEL)
+	# painel na parede: chaves da maior para a menor, martelo, alicates e um cabo enrolado
+	p.box(Vector3(0, 1.62, 0.37), Vector3(2.8, 0.95, 0.04), board)
+	for k in 8:
+		var tall := 0.42 - k * 0.032
+		var at := Vector3(-1.2 + k * 0.15, 1.95 - tall * 0.5, 0.335)
+		p.box(at, Vector3(0.03, tall, 0.014), STEEL)
+		p.box(at + Vector3(0, tall * 0.5, 0), Vector3(0.062, 0.05, 0.016), STEEL)
+		p.box(at - Vector3(0, tall * 0.5, 0), Vector3(0.055, 0.04, 0.016), STEEL)
+	p.box(Vector3(0.22, 1.74, 0.33), Vector3(0.035, 0.4, 0.03), wood)
+	p.box(Vector3(0.22, 1.95, 0.32), Vector3(0.2, 0.06, 0.05), STEEL.darkened(0.3))
+	for k in 3:
+		var at := Vector3(0.46 + k * 0.16, 1.72, 0.335)
+		for s: float in [-1.0, 1.0]:
+			p.tube(at + Vector3(s * 0.04, -0.13, 0), at + Vector3(-s * 0.012, 0.06, 0), 0.012, 0.01, 5, [red, YELLOW, Color(0.14, 0.3, 0.5, Materials.K_PLASTIC)][k])
+		p.box(at + Vector3(0, 0.1, 0), Vector3(0.035, 0.09, 0.016), STEEL)
+	for k in 12:
+		var a0 := TAU * k / 12.0
+		var a1 := TAU * (k + 1) / 12.0
+		p.tube(Vector3(1.12 + cos(a0) * 0.17, 1.68 + sin(a0) * 0.17, 0.32), Vector3(1.12 + cos(a1) * 0.17, 1.68 + sin(a1) * 0.17, 0.32), 0.022, 0.022, 5, Color(0.85, 0.42, 0.1, Materials.K_PLASTIC))
+	b.box_shape(xf * Vector3(0, 0.46, 0), Vector3(3.0, 0.92, 0.8), xf.basis)
+	b.box_shape(xf * Vector3(0, 1.5, 0.37), Vector3(2.8, 1.2, 0.08), xf.basis)
+
+
 ## Guarita de portão: por cima do balcão, na janela aberta para −Z, o telefone da portaria; ao lado dele fica o bloco.
 static func gatehouse(b: CellBatcher, xf: Transform3D, col: Color) -> void:
 	var p := _p(b, xf)

@@ -6,6 +6,9 @@ extends Node
 ##
 ## Roupa, corte e barba se escolhem vendo: a conversa leva à tela do Wardrobe, que é quem cobra.
 ##
+## Na oficina do Pilha se compra serviço: de folga, com o carro de Ventura (OwnCar) parado ali, o conserto custa e demora
+## conforme o estrago, e a lavagem tem preço fixo. A viatura, quem conserta é a base, de graça.
+##
 ## O que se come deixa o disparo mais leve por alguns minutos a pé (GameState.fed_time), e o curativo da farmácia vai no
 ## bolso, além dos que a base repõe (GameState.spare_kits). Ninguém vende fiado.
 
@@ -16,6 +19,8 @@ const REACH := 4.5                 # até onde quem atende responde como vendedo
 const LOOK := 0.2                  # de quanto em quanto tempo se procura quem atende por perto (s)
 const FED_MAX := 1200.0            # o máximo que o que se comeu rende (s a pé)
 const FULL := 60.0                 # faltando menos que isto para o máximo, Ventura não quer mais nada (s)
+const COINS := 10.0                # o preço do conserto é redondo (R$)
+const HALF := 0.5                  # e o tempo dele, de meia em meia hora
 const FED_EFFORT := 0.7            # bem alimentado, o disparo cansa isto do que cansaria
 const POCKET := 2                  # curativos que cabem no bolso
 const NOTICED := 25                # reputação, para mais ou para menos, que muda a recepção no balcão e a manchete
@@ -142,8 +147,23 @@ func offers(key: String) -> Array[Dictionary]:
 			continue
 		item.id = o.item
 		item.preco = 0 if _on_the_house(key) else int(o.preco)
-		out.append(item)
+		if not item.has("servico") or _quote(key, item, o):
+			out.append(item)
 	return out
+
+
+## O orçamento de um serviço da oficina: quanto mais houver para fazer, mais caro e mais demorado. Falso: não há o que fazer.
+func _quote(key: String, item: Dictionary, o: Dictionary) -> bool:
+	var need := session.own_car.needs(item.servico) if _car_is_by(key) else 0.0
+	item.preco = maxi(item.preco, int(snappedf(need * float(o.get("por_ponto", 0)), COINS)))
+	if item.pausa is Array:
+		item.pausa = snappedf(lerpf(item.pausa[0], item.pausa[1], need / (100.0 - OwnCar.LIMP)), HALF)
+	return need > 0.0
+
+
+## De folga, com o carro dele parado perto de quem atende neste balcão.
+func _car_is_by(key: String) -> bool:
+	return GameState.off_duty and session.own_car.is_by((WorldRegistry.get_entity(String(stall(key).npc)) as NPC).global_position)
 
 
 func _on_the_house(key: String) -> bool:
@@ -202,10 +222,22 @@ func _title(key: String, f: PersonFile) -> String:
 func _welcome(key: String, f: PersonFile) -> String:
 	if _on_the_house(key):
 		return PoliceText.line("comercio/balcoes/%s/chega_gratis" % key, f)
+	if stall(key).has("chega_sem"):
+		return PoliceText.line("comercio/balcoes/%s/%s" % [key, _about_the_car(key)])
 	var rep := int(GameState.reputation.get("comunidade", 0))
 	if f != null and absi(rep) >= NOTICED and randf() < 0.5:
 		return PoliceText.line("comercio/falas/" + ("chega_bem" if rep > 0 else "chega_mal"), f)
 	return PoliceText.line("comercio/balcoes/%s/chega" % key, f)
+
+
+## O que o mecânico diz ao ver Ventura chegar: de farda, que ali não é a base; sem o carro, que o traga; e, com ele ali, se há
+## o que fazer.
+func _about_the_car(key: String) -> String:
+	if not GameState.off_duty:
+		return "chega_farda"
+	if not _car_is_by(key):
+		return "chega_sem"
+	return "chega_novo" if offers(key).is_empty() else "chega"
 
 
 ## Do mais barato ao mais caro do que se vai ver.
@@ -221,7 +253,16 @@ func _offer_text(item: Dictionary) -> String:
 		parts.append("%d min de fôlego" % int(item.folego))
 	elif item.has("kit"):
 		parts.append("no bolso: %d de %d" % [GameState.spare_kits, POCKET])
+	elif item.has("servico"):
+		parts.append("leva " + _lasts(item.pausa))
 	return " · ".join(parts)
+
+
+static func _lasts(hours: float) -> String:
+	var minutes := roundi(hours * 60.0)
+	if minutes < 60:
+		return "%d min" % minutes
+	return "%dh%02d" % [minutes / 60, minutes % 60] if minutes % 60 > 0 else "%d h" % (minutes / 60)
 
 
 ## A fala que responde ao pedido: só "vende" fecha negócio.
@@ -243,6 +284,8 @@ func _on_choice(id: String, c: Dictionary) -> void:
 	_bought = c.offer
 	GameState.fed_time = minf(FED_MAX, GameState.fed_time + float(_bought.get("folego", 0)) * 60.0)
 	GameState.spare_kits += int(_bought.get("kit", 0))
+	if _bought.has("servico"):
+		session.own_car.mend(_bought.servico)
 
 
 # ------------------------------------------------------------------ depois da compra
@@ -261,7 +304,9 @@ func _on_talked(id: String) -> void:
 		return
 	var item := _settle()
 	await get_tree().process_frame             # o fim da conversa devolve o controle e a pose a Ventura
-	if item.has("pausa"):
+	if item.has("servico"):
+		await _wait_for_it(item)
+	elif item.has("pausa"):
 		_busy = true
 		await session.pass_time(float(item.pausa))
 		_busy = false
@@ -270,6 +315,15 @@ func _on_talked(id: String) -> void:
 		DialogueManager.bark_as("Primeira página", headline())
 	elif item.has("mao"):
 		_hold(item.mao, "snack", float(item.segundos))
+
+
+## O serviço da oficina, no escuro: a tela volta com o carro pronto, e quem fez o serviço avisa.
+func _wait_for_it(item: Dictionary) -> void:
+	var key := stall_of(_who)
+	_busy = true
+	await session.pass_time(float(item.pausa), session.own_car.restore)
+	_busy = false
+	DialogueManager.bark_as(DialogueManager.speaker_name(_who.character_key), PoliceText.line("comercio/balcoes/%s/pronto" % key), _who)
 
 
 ## A loja (layout.shops) em que esta pessoa atende.
@@ -288,8 +342,8 @@ func _on_bought(_kind: String) -> void:
 
 ## Conversa cortada no meio: o que já foi pago está comprado.
 func _on_stopped(id: String) -> void:
-	if id == TALK and not _bought.is_empty():
-		_settle()
+	if id == TALK and not _bought.is_empty() and _settle().has("servico"):
+		session.own_car.restore()
 
 
 ## Fecha a conta: aviso na tela e carreira salva (numa missão, quem salva é ela). Devolve o que se comprou.

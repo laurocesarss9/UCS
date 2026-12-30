@@ -202,6 +202,13 @@ carro.limite,jogo.economia,12,de estado,"Pior que isto o carro de Ventura não f
 carro.sujeira,jogo.economia,0.2,por km,"Quanto suja no asfalto seco (0, lavado; 1, coberto de poeira)",src/gameplay/own_car.gd:PER_KM
 carro.lama,jogo.economia,3,×,... e no molhado ou fora do asfalto,src/gameplay/own_car.gd:MUD
 carro.perto,jogo.economia,60,m,"Mais perto que isto do vestiário, o carro não muda de lugar",src/gameplay/own_car.gd:HERE
+oficina.minimo,jogo.economia,40,R$,O conserto mais barato,data/economy/comercio.json:balcoes.oficina.itens.0.preco
+oficina.ponto,jogo.economia,4,R$,Cada ponto de estado (de 100) que o carro perdeu,data/economy/comercio.json:balcoes.oficina.itens.0.por_ponto
+oficina.lavagem,jogo.economia,35,R$,A lavagem,data/economy/comercio.json:balcoes.oficina.itens.1.preco
+oficina.tempo_menor,jogo.economia,0.5,h,Quanto o relógio da cidade anda no conserto mais simples,data/economy/comercio.json:itens.conserto.pausa.0
+oficina.tempo_maior,jogo.economia,3,h,... e no carro no pior estado (de meia em meia hora),data/economy/comercio.json:itens.conserto.pausa.1
+oficina.patio,jogo.economia,18,m,"Mais longe que isto do mecânico, o carro não está na oficina",src/gameplay/own_car.gd:BAY
+oficina.lembrete,jogo.economia,60,de estado,"Pior que isto, a tela lembra onde se conserta",src/gameplay/own_car.gd:WORN
 propina.de,jogo.economia,120,R$,O menos que um motorista oferece,data/economy/propina.json:valor.de
 propina.ate,jogo.economia,250,R$,O máximo,data/economy/propina.json:valor.ate
 propina.plateia,jogo.economia,3,pessoas,"Com tanta gente olhando a parada, a Corregedoria fica sabendo",src/police/witnesses.gd:AUDIENCE
