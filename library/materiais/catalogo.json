@@ -5,7 +5,7 @@
   "recursos": [
     {"id": "veiculo_pintura", "nome": "Pintura de veículo", "descricao": "Lataria que recebe a cor da frota, com verniz.", "fonte": "shaders/vehicle_surface.gdshaderinc"},
     {"id": "veiculo_opaco", "nome": "Partes opacas do veículo", "descricao": "Borracha, plástico, tecido, cromado e metal, pela paleta.", "fonte": "shaders/vehicle_surface.gdshaderinc"},
-    {"id": "veiculo_adesivo", "nome": "Pintura com adesivo", "descricao": "Lataria com o adesivo do modelo por cima.", "fonte": "shaders/vehicle_surface.gdshaderinc", "depende": ["texturas/adesivo_viatura", "texturas/adesivo_moto_policia", "texturas/adesivo_ambulancia", "texturas/adesivo_taxi", "texturas/adesivo_onibus"]},
+    {"id": "veiculo_adesivo", "nome": "Pintura com adesivo", "descricao": "Lataria com o adesivo do modelo por cima.", "fonte": "shaders/vehicle_surface.gdshaderinc", "depende": ["texturas/adesivo_viatura", "texturas/adesivo_picape_policia", "texturas/adesivo_moto_policia", "texturas/adesivo_ambulancia", "texturas/adesivo_taxi", "texturas/adesivo_onibus"]},
     {"id": "veiculo_vidro", "nome": "Vidro de veículo", "descricao": "Vidro escurecido, transparente.", "fonte": "shaders/vehicle_surface.gdshaderinc"},
     {"id": "veiculo_luzes", "nome": "Luzes do veículo", "descricao": "Lentes de farol, lanterna e sirene. A segunda coordenada diz o canal que acende.", "fonte": "shaders/vehicle_surface.gdshaderinc"},
     {"id": "veiculo_placa", "nome": "Placa", "descricao": "Quadro da folha de placas.", "fonte": "shaders/vehicle_surface.gdshaderinc", "depende": ["texturas/placas"]},

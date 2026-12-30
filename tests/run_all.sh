@@ -20,7 +20,7 @@
 #      avaliacao    o teste de desempenho que o jogo traz: as contas do relatório, do menu à volta e ao resultado
 #      evidencias   anotar, ligar, exame em cada formato de tela, caderno por todos os controles
 #      veiculos_*   malha das ruas, entrar e descer, gente de todo tamanho debaixo do teto, robô ao volante, batida,
-#                   estacionados, salvamento;
+#                   estacionados, salvamento; na pista, cada modelo anda e freia como diz a ficha dele;
 #                   gente que sai da frente, atropelamento com e sem socorro, carro parado na calçada
 #      motos_*      malha em cada nível de detalhe, o descanso, a curva que sai da inclinação, freio, meio-fio, a queda e
 #                   levantar do chão; Ventura nela: montar, descer, cair junto, ser interrompido, rodar a cidade; o
@@ -176,6 +176,7 @@ teste historia_fuga          story _alcanca _encurrala _deixa_ir _perde _no_meio
 teste capitulo_queda         chapter _rushed _falls _walks_away _saved
 teste capitulo_volta         chapter _replayed _offered _stage
 teste chamados_denuncia      calls denuncia
+junto veiculos_pista         "$GODOT" --headless --fixed-fps 60 --path . res://tools/vehicle_bench.tscn -- conferir
 junto dados                  "$GODOT" --headless --path . res://tests/validate_data.tscn
 teste personagens            characters
 teste multidao               crowd

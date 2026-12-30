@@ -297,7 +297,7 @@
 			"nome": "Carrocerias",
 			"estado": "pronto",
 			"responsavel": "ucs-art",
-			"resumo": "Onze modelos esculpidos por curvas, com três níveis de detalhe, salão, gente dentro e adesivos.",
+			"resumo": "Treze modelos esculpidos por curvas, com três níveis de detalhe, salão, gente dentro e adesivos.",
 			"codigo": ["src/vehicles/body/*.gd"],
 			"dados": ["data/vehicles/modelos.json"],
 			"testes": ["motos_fisica", "veiculos_uso"],
@@ -460,7 +460,7 @@
 				"src/vehicles/skid_marks.gd"
 			],
 			"dados": ["data/vehicles/modelos.json"],
-			"testes": ["veiculos_passeio", "veiculos_uso", "veiculos_gente"],
+			"testes": ["veiculos_passeio", "veiculos_uso", "veiculos_gente", "veiculos_pista"],
 			"documentos": [
 				"docs/01_ARQUITETURA.md#o-carro-que-se-dirige",
 				"docs/01_ARQUITETURA.md#gente-nos-bancos",
@@ -496,7 +496,7 @@
 				"src/vehicles/vehicle_catalog.gd"
 			],
 			"dados": ["data/vehicles/modelos.json", "data/vehicles/placas.json"],
-			"testes": ["veiculos_uso", "dados"],
+			"testes": ["veiculos_uso", "veiculos_pista", "dados"],
 			"documentos": ["docs/01_ARQUITETURA.md#a-frota"]
 		},
 		{
@@ -674,7 +674,7 @@
 				"Documentation/GAMEPLAY_SYSTEMS.md#10-planejado-garagem",
 				"Documentation/DEVELOPMENT_ROADMAP.md#f46b--garagem-e-escolha-de-veículo"
 			],
-			"falta": "O quadro de chaves nas bases, a tela, os dois veículos novos e o plantão que começa com o escolhido."
+			"falta": "O quadro de chaves nas bases, a tela e o plantão que começa com o escolhido."
 		},
 		{
 			"id": "jogo.economia",

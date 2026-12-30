@@ -202,6 +202,29 @@ def viatura():
     return base
 
 
+def picape_policia():
+    """Picape do Grupamento Carcará: a mesma faixa da viatura, esticada pela caçamba."""
+    base, right, left, top, rear = sheet("picape_policia", 0.36)
+    length, width = left.w, top.y_top
+    upper = curve([(0.3, 0.9), (1.0, 0.965), (2.0, 1.02), (3.3, 1.045), (length, 1.055)])
+    lower = curve([(0.3, 0.888), (1.0, 0.835), (1.8, 0.765), (2.7, 0.7), (3.6, 0.66), (length, 0.635)])
+    for r in (right, left):
+        r.poly(upper + lower[::-1], NAVY)
+        stripe = [(u, y - 0.02) for u, y in lower]
+        r.poly(stripe + [(u, y - 0.055 * min(1.0, u / 1.6)) for u, y in stripe][::-1], ORANGE)
+        r.text("POLÍCIA", 2.77, 0.875, 0.2, WHITE, slant=0.12, track=0.02)
+        r.text("C-21", 4.7, 0.86, 0.13, WHITE, track=0.02)
+        paste_crest(r, 1.86, 0.895, 0.27)
+    # capô: lido por quem está na frente; teto: número para quem vê de cima
+    top.text("POLÍCIA", 0.86, width / 2, 0.21, NAVY, width=1.0, turn=90, track=0.02)
+    top.text("C-21", 2.98, width / 2, 0.4, NAVY, width=0.95, turn=90)
+    rear.poly([(0, 0.93), (width, 0.93), (width, 1.09), (0, 1.09)], NAVY)
+    rear.poly([(0, 0.9), (width, 0.9), (width, 0.917), (0, 0.917)], ORANGE)
+    rear.text("POLÍCIA", width / 2, 1.0, 0.1, WHITE, track=0.06)
+    rear.text("GRUPAMENTO CARCARÁ", width / 2, 0.79, 0.055, NAVY, track=0.05)
+    return base
+
+
 def taxi():
     base, right, left, top, rear = sheet("taxi", 0.2)
     blue = (24, 62, 150)
@@ -384,7 +407,7 @@ def placas(codes):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    arts = {"viatura": viatura, "taxi": taxi, "ambulancia": ambulancia, "onibus": onibus, "moto_policia": moto_policia}
+    arts = {"viatura": viatura, "picape_policia": picape_policia, "taxi": taxi, "ambulancia": ambulancia, "onibus": onibus, "moto_policia": moto_policia}
     want = sys.argv[1:] or list(arts) + ["placas", "letreiros"]
     for name in want:
         if name == "placas":

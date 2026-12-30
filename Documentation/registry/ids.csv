@@ -643,8 +643,12 @@ veiculo,suv,Jandaia 1.6,data/vehicles/modelos.json,ativo
 veiculo,onibus,Três Morros 1722,data/vehicles/modelos.json,ativo
 veiculo,moto_policia,Siriema 300,data/vehicles/modelos.json,ativo
 veiculo,moto,Maritaca 160,data/vehicles/modelos.json,ativo
+veiculo,descaracterizada,Marola 1.6,data/vehicles/modelos.json,ativo
+veiculo,picape_policia,Boiadeiro 4x4,data/vehicles/modelos.json,ativo
 frota,viatura,Viatura,data/vehicles/garagem.json,ativo
 frota,moto,Moto,data/vehicles/garagem.json,ativo
+frota,descaracterizada,Descaracterizada,data/vehicles/garagem.json,ativo
+frota,picape,Picape,data/vehicles/garagem.json,ativo
 oficio,estivador,estivadora / estivador,data/narrative/oficios.json,ativo
 oficio,conferente,conferente de carga,data/narrative/oficios.json,ativo
 oficio,operador,operadora de empilhadeira / operador de empilhadeira,data/narrative/oficios.json,ativo

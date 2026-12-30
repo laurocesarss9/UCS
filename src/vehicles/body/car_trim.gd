@@ -395,6 +395,7 @@ static func _top(b: CarBody, t: Dictionary) -> void:
 		"viatura": _light_bar(b, float(t.beacon_z), 1.24, true)
 		"ambulancia": _light_bar(b, float(t.beacon_z), 1.4, false)
 		"taxi": _taxi_sign(b, float(t.beacon_z))
+		"oculta": _hidden_siren(b, t.grille)
 
 
 ## Giroflex: base preta, módulos de luz dos dois lados e o miolo com luzes de cena.
@@ -422,6 +423,20 @@ static func _light_bar(b: CarBody, z: float, wide: float, two_colors: bool) -> v
 	if fine:
 		for x: float in [-0.09, 0.0, 0.09]:
 			box(b, Transform3D(Basis.IDENTITY, Vector3(x, y + 0.07, z - 0.121)), Vector3(0.075, 0.04, 0.006), 0.0, Mat.WHITE)
+
+
+## Sirene escondida: um módulo de cada lado da grade, atrás das lâminas, e outros por dentro dos vidros: no alto do
+## para-brisa e no de trás.
+static func _hidden_siren(b: CarBody, grille: Array) -> void:
+	var fine := b.detail <= Detail.NEAR
+	patch(b, sub(grille, 0.36, 0.2, 0.84, 0.8), Mat.STROBE_B, {"nu": 6, "nv": 1, "lift": 0.0045 if fine else 0.012})
+	if not fine:
+		return
+	var f := b.form
+	for front: bool in [true, false]:
+		var at := f.glass_top(0.3, true) + Vector3(0, -0.055, 0.045) if front else f.glass_base(0.3, false) + Vector3(0, 0.035, -0.12)
+		pair_box(b, Vector3(0.24, at.y, at.z), Vector3(0.27, 0.05, 0.04), 0.012, Mat.TRIM)
+		pair_box(b, Vector3(0.24, at.y, at.z + (-0.021 if front else 0.021)), Vector3(0.23, 0.028, 0.006), 0.002, Mat.STROBE_B)
 
 
 ## Letreiro de táxi, aceso à noite (canal SIGN sem placa: classe LAMP).

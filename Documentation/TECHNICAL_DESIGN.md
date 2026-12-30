@@ -122,7 +122,7 @@ Todo arquivo de `data/`, com o sistema que o lê e o quanto dele serve às outra
 | `data/police/postos.json` | Entrega na base e atendimento no hospital | total |  |
 | `data/police/transito.json` | Conversa com quem é parado no trânsito, chances e consequências | total |  |
 | `data/police/vigias.json` | Vigia: relógio, falas e fatos na hora de cada um | converter | Posições no mapa |
-| `data/vehicles/modelos.json` | Onze modelos: nome, massa, motor, marchas, aderência e a forma da carroceria | parcial | `mechanics` vale nas três; `form`, `trim` e `cabin` geram a malha no Godot |
+| `data/vehicles/modelos.json` | Treze modelos: nome, massa, motor, marchas, aderência, o que cada um faz na pista e a forma da carroceria | parcial | `mechanics` vale nas três; `form`, `trim` e `cabin` geram a malha no Godot |
 | `data/vehicles/placas.json` | Textos das placas fictícias, na ordem em que estão na imagem | total |  |
 | `data/vehicles/garagem.json` | Quadro de chaves das bases: que veículos há, a patente que libera cada um e o texto da ficha | total |  |
 | `data/performance/cenas.json` | A volta do teste de desempenho: lugar, hora, clima, câmera e duração de cada cena | converter | Posições no mapa; a mesma volta nas três engines |

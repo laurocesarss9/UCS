@@ -174,6 +174,8 @@ float lamp_glow(int channel, int on, float t, float x) {
 	if (channel == 10) return (on & L_ON) != 0 ? 2.0 + 3.0 * night_factor : 0.0;
 	if (channel == 11) return 0.9 * night_factor;
 	if (channel == 12) return (on & L_ON) != 0 ? night_factor : 0.0;
+	if (channel == 13) return (on & L_SIREN) != 0 ? 600.0 * siren_flash(t, 0.0) : 0.0;      // lente fumê, 85 vezes mais escura
+	if (channel == 14) return (on & L_SIREN) != 0 ? 600.0 * siren_flash(t, 1.0) : 0.0;
 	return 0.0;
 }
 

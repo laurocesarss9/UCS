@@ -19,8 +19,9 @@ const GLASS := 0.8
 const LENS := 0.9
 const LAMP := 1.0
 
-## Canais de luz (UV2.x). INSIDE: o que a luz do salão do ônibus clareia à noite.
-enum Lamp { NONE, HEAD, DAY, TAIL, STOP, REVERSE, LEFT, RIGHT, SIREN_A, SIREN_B, DASH, SIGN, INSIDE }
+## Canais de luz (UV2.x). INSIDE: o que a luz do salão do ônibus clareia à noite. STROBE_A e B: a sirene escondida, de
+## lente fumê, que apagada não se vê; o sombreador compensa o escuro da lente.
+enum Lamp { NONE, HEAD, DAY, TAIL, STOP, REVERSE, LEFT, RIGHT, SIREN_A, SIREN_B, DASH, SIGN, INSIDE, STROBE_A, STROBE_B }
 
 ## O que se mexe dentro da malha (UV2.y; ver move_part em shaders/vehicle.gdshaderinc). As folhas das portas de
 ## ônibus giram em volta da borda da frente (LEAF_FRONT) ou da de trás.
@@ -29,7 +30,7 @@ enum Moves { NO, WHEEL_REAR, WHEEL_FRONT, PERSON, LEAF_FRONT, LEAF_BACK, FORK, S
 ## Materiais prontos: [cor + classe, canal].
 enum Mat { PAINT, GAP, TRIM, RUBBER, GLASS, CHROME, METAL, DARK, FABRIC, PANEL, LENS, TAIL_LENS, HEAD, DAY, TAIL, STOP,
 	REVERSE, TURN_L, TURN_R, WHITE, SIREN_A, SIREN_B, DASH, PAINT_IN, AMBER, SILVER, LINER,
-	IN_WALL, IN_FLOOR, IN_SEAT, IN_SHELL, IN_POLE, IN_LAMP, PANE }
+	IN_WALL, IN_FLOOR, IN_SEAT, IN_SHELL, IN_POLE, IN_LAMP, PANE, STROBE_A, STROBE_B }
 
 const LOOK := {
 	Mat.PAINT: [Color(1, 1, 1, PAINT), Lamp.NONE],
@@ -67,13 +68,15 @@ const LOOK := {
 	Mat.IN_POLE: [Color(0.94, 0.7, 0.07, PLASTIC), Lamp.INSIDE],
 	Mat.IN_LAMP: [Color(0.93, 0.97, 1.0, LAMP), Lamp.INSIDE],
 	Mat.PANE: [Color(0.1, 0.12, 0.125, GLASS), Lamp.INSIDE],
+	Mat.STROBE_A: [Color(0.105, 0.004, 0.004, LAMP), Lamp.STROBE_A],
+	Mat.STROBE_B: [Color(0.004, 0.012, 0.105, LAMP), Lamp.STROBE_B],
 }
 
 ## Peças: as da direita espelham nas da esquerda.
 enum Part { BODY, DOOR_FR, DOOR_RR, DOOR_FL, DOOR_RL, FORK, LEGS, SWING, STAND }
 const PART_NAMES := ["corpo", "porta_dd", "porta_td", "porta_de", "porta_te", "garfo", "canelas", "balanca", "descanso"]
 const MIRROR_PART := {Part.BODY: Part.BODY, Part.DOOR_FR: Part.DOOR_FL, Part.DOOR_RR: Part.DOOR_RL}
-const MIRROR_MAT := {Mat.TURN_R: Mat.TURN_L}
+const MIRROR_MAT := {Mat.TURN_R: Mat.TURN_L, Mat.STROBE_B: Mat.STROBE_A}
 
 const WELD := 4096.0
 const HOLE := -1

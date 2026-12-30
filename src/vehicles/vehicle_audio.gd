@@ -28,7 +28,7 @@ func setup(car: Vehicle) -> void:
 	name = "Som"
 	_car = car
 	var nose := Vector3(0, 0.7, -car.dims.z * 0.3)
-	var diesel := car.kind in ["van", "ambulancia", "picape"]
+	var diesel := car.kind in ["van", "ambulancia", "picape", "picape_policia"]
 	_moto = VehicleCatalog.is_moto(car.kind)
 	if _moto:
 		_made = MOTO

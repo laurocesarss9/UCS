@@ -408,7 +408,13 @@ func set_siren_mode(mode: int) -> void:
 
 
 func has_siren() -> bool:
-	return String((model.get("trim", {}) as Dictionary).get("beacon", "")) in ["viatura", "ambulancia", "moto"]
+	return String((model.get("trim", {}) as Dictionary).get("beacon", "")) in ["viatura", "ambulancia", "moto", "oculta"]
+
+
+## Quem o vê sabe que é da polícia? Com a sirene escondida, só depois que as luzes acendem. Quem reage à viatura (quem
+## erra, quem foge) pergunta aqui.
+func is_recognized() -> bool:
+	return has_siren() and (siren != Siren.OFF or String(model.trim.beacon) != "oculta")
 
 
 func refresh_lights() -> void:
@@ -884,7 +890,7 @@ func is_down() -> bool:
 ## Pega de "dirigir" nas duas portas da frente. `available`: (veículo) -> bool.
 func add_handles(available: Callable, on_use: Callable) -> void:
 	for i in 2:
-		var it := Interactable.create("", "Dirigir %s" % ("a viatura" if kind == "viatura" else "o " + String(model.name)), 0.7)
+		var it := Interactable.create("", "Dirigir %s" % ("%s %s" % [model.ending, model.type] if has_siren() else "o " + String(model.name)), 0.7)
 		it.position = _door_local(i) + Vector3(0, 0.9, 0)
 		it.max_angle_deg = 110.0
 		it.broadcast = false

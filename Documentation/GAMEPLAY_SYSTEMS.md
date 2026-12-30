@@ -124,22 +124,27 @@ acontecer** com verbo e nome: "Conversar com Dona Rosa", "Examinar o DVR", "Assu
 
 ### Catálogo
 
-Onze modelos inventados em `data/vehicles/modelos.json`. Comportamento medido na pista de provas
-(`python3 tools/studio/ucs.py medir vehicle`), que serve de alvo para as outras engines, com tolerância de 10%:
+Treze modelos inventados em `data/vehicles/modelos.json`. A ficha de cada um (`tested`) é o que ele faz na pista de
+provas (`python3 tools/studio/ucs.py medir vehicle`): a tela da garagem a mostra, a bateria a confere
+(`veiculos_pista`) e ela serve de alvo para as outras engines, com tolerância de 10%.
 
-| Modelo | Massa (kg) | 0–50 km/h (s) | 0–100 km/h (s) | Máxima (km/h) | Freada de 50 (m) |
-|---|---|---|---|---|---|
-| Cerrado 4x4 (viatura) | 1.680 | 2,9 | 8,7 | 167 | 10,2 |
-| Tiê 1.0 | 1.040 | 4,3 | 15,1 | 122 | 11,2 |
-| Marola 1.6 | 1.190 | 4,0 | 12,4 | 139 | 11,0 |
-| Marola Táxi | 1.210 | 4,0 | 12,7 | 138 | 11,1 |
-| Carreto Furgão | 1.900 | 3,9 | 16,5 | 126 | 11,5 |
-| Carreto Resgate (ambulância) | 2.450 | 3,8 | 14,9 | 136 | 11,3 |
-| Boiadeiro CD (picape) | 1.780 | 3,2 | 10,2 | 149 | 10,7 |
-| Jandaia 1.6 (SUV) | 1.290 | 4,0 | 11,8 | 142 | 11,0 |
-| Três Morros 1722 (ônibus) | 11.800 | 9,0 | — | 94 | 13,0 |
-| Siriema 300 (moto da polícia) | 212 | 2,5 | 8,5 | 130 | 9,2 |
-| Maritaca 160 | 128 | 2,6 | 10,2 | 114 | 9,4 |
+<!-- gerado: catalogo_veiculos -->
+| Modelo | ID | Massa (kg) | 0–50 km/h (s) | 0–100 km/h (s) | Máxima (km/h) | Freada de 50 (m) |
+|---|---|---|---|---|---|---|
+| Cerrado 4x4 (viatura) | `viatura` | 1.680 | 2,9 | 8,7 | 167 | 10,2 |
+| Tiê 1.0 (hatch) | `hatch` | 1.040 | 4,3 | 15,1 | 122 | 11,2 |
+| Marola 1.6 (sedã) | `sedan` | 1.190 | 4,0 | 12,4 | 139 | 11,0 |
+| Marola Táxi (táxi) | `taxi` | 1.210 | 4,0 | 12,7 | 138 | 11,1 |
+| Carreto Furgão (furgão) | `van` | 1.900 | 3,9 | 16,5 | 126 | 11,5 |
+| Carreto Resgate (ambulância) | `ambulancia` | 2.450 | 3,8 | 14,9 | 136 | 11,3 |
+| Boiadeiro CD (picape) | `picape` | 1.780 | 3,2 | 10,2 | 149 | 10,7 |
+| Jandaia 1.6 (SUV) | `suv` | 1.290 | 4,0 | 11,8 | 142 | 11,0 |
+| Três Morros 1722 (ônibus) | `onibus` | 11.800 | 9,0 | — | 94 | 13,0 |
+| Siriema 300 (moto) | `moto_policia` | 212 | 2,5 | 8,5 | 130 | 9,2 |
+| Maritaca 160 (moto) | `moto` | 128 | 2,6 | 10,2 | 114 | 9,4 |
+| Marola 1.6 (descaracterizada) | `descaracterizada` | 1.190 | 4,0 | 12,4 | 139 | 11,0 |
+| Boiadeiro 4x4 (picape) | `picape_policia` | 2.120 | 2,9 | 9,1 | 161 | 10,5 |
+<!-- fim -->
 
 <!-- gerado: valores frota. -->
 | O quê | Valor | ID | Fonte |
@@ -502,8 +507,8 @@ O caminho até o destino segue as ruas e a mão para quem dirige; calçadas, bec
 
 ## 10. Planejado: garagem
 
-*Requisito VEI-07 · tarefa F4.6b · nada implementado ainda.* O pedido original fala em "garagens e seleção de veículos"
-e em "carros, motos, viaturas e veículos civis".
+*Requisito VEI-07 · tarefa F4.6b · em andamento: a frota em dados e os dois veículos novos existem.* O pedido original
+fala em "garagens e seleção de veículos" e em "carros, motos, viaturas e veículos civis".
 
 **O que já existe e continua como está:** a viatura no meio-fio no começo do plantão, as viaturas e a moto do pátio que
 se podem assumir, o conserto no pátio do Carcará. **Nada disso passa a depender de patente.**

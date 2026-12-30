@@ -17,7 +17,7 @@ Tudo o que o jogo usa e não é código: de onde veio, com que licença, em que 
 | som | 5 | 1.4 MB | tools/audio/gen_audio.py | do projeto | provisorio |
 | fonte | 4 | 87 KB | Barlow, de Jeremy Tribby | SIL OFL 1.1 (assets/fonts/OFL-Barlow.txt) | final |
 | licença | 1 | 6 KB | texto da licença da fonte | — | final |
-| textura | 7 | 2.4 MB | tools/vehicles/gen_liveries.py | do projeto | final |
+| textura | 8 | 2.5 MB | tools/vehicles/gen_liveries.py | do projeto | final |
 | imagem | 1 | 1 KB | desenhado no projeto | do projeto | final |
 | sombreador | 24 | 75 KB | escrito no projeto | do projeto | só na versão Godot |
 <!-- fim -->
@@ -30,9 +30,9 @@ A biblioteca, por categoria:
 <!-- gerado: biblioteca -->
 | Categoria | Pasta | Recursos | Origem | Estado | Triângulos (nível completo) |
 |---|---|---|---|---|---|
-| Texturas | `texturas` | 35 | 28 codigo, 7 autoral | 35 final | — |
+| Texturas | `texturas` | 36 | 28 codigo, 8 autoral | 36 final | — |
 | Materiais | `materiais` | 44 | 44 codigo | 44 final | — |
-| Veículos | `veiculos` | 11 | 11 codigo | 11 final | 19704 a 31250 |
+| Veículos | `veiculos` | 13 | 13 codigo | 13 final | 19704 a 31250 |
 | Personagens | `personagens` | 40 | 40 codigo | 40 final | 4742 a 28030 |
 | Animações | `animacoes` | 56 | 56 codigo | 56 final | — |
 | Construções | `construcoes` | 10 | 10 codigo | 10 final | 10 a 2686 |

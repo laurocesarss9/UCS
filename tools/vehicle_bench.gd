@@ -1,20 +1,50 @@
 extends Node3D
 ## Pista de provas (ferramenta): mede cada modelo de veículo num terreno plano, sem o resto do jogo.
-##   godot --headless --fixed-fps 60 --path . res://tools/vehicle_bench.tscn -- [modelo...]
-## Mostra arrancada, velocidade máxima, frenagem, raio de curva, freio de mão, meio-fio, ladeira e batida.
+##   godot --headless --fixed-fps 60 --path . res://tools/vehicle_bench.tscn -- [conferir] [modelo...]
+## Mostra arrancada, velocidade máxima, frenagem, raio de curva, freio de mão, meio-fio, ladeira e batida (no muro e num
+## sedã parado). Com `conferir`, só arranca e freia, e reprova o modelo que saiu do que a ficha dele promete ("tested", em
+## modelos.json: o que a tela da garagem mostra e o alvo das outras engines).
+
+const SLACK := 0.1               # quanto a medida pode sair da ficha
 
 var car: Vehicle
 var driver := Node3D.new()
+var got: Dictionary = {}         # o que foi medido, com os nomes da ficha
+var checks := 0
+var failures := 0
 
 
 func _ready() -> void:
 	add_child(driver)
 	_ground()
 	var ids := OS.get_cmdline_user_args()
+	var only_card := "conferir" in ids
+	if only_card:
+		ids.remove_at(ids.find("conferir"))
 	for id: String in (ids if not ids.is_empty() else PackedStringArray(VehicleCatalog.models().keys())):
-		await _measure(id)
+		if only_card:
+			await _check_card(id)
+		else:
+			await _measure(id)
 	VehicleCatalog.clear_cache()
-	get_tree().quit()
+	if only_card:
+		print("[pista] %d verificações, %d falhas" % [checks, failures])
+	get_tree().quit(1 if failures > 0 else 0)
+
+
+func _check_card(id: String) -> void:
+	await _bring(id)
+	await _sprint()
+	await _brakes()
+	var card: Dictionary = car.model.get("tested", {})
+	for what: String in ["to_50", "to_100", "top", "stop_50"]:
+		checks += 1
+		if not got.has(what) and not card.has(what):
+			continue                       # o ônibus não chega a 100
+		if absf(float(got.get(what, INF)) - float(card.get(what, 0.0))) > SLACK * float(card.get(what, 0.0)):
+			failures += 1
+			print("  FALHA: %s: '%s' na ficha é %s; na pista deu %s" % [id, what, card.get(what, "—"), got.get(what, "—")])
+	await _take_away()
 
 
 func _slab(at: Vector3, size: Vector3, basis: Basis = Basis.IDENTITY) -> StaticBody3D:
@@ -37,10 +67,20 @@ func _ground() -> void:
 	_slab(Vector3(900, 0, 0), Vector3(20, 1, 120), Basis(Vector3.RIGHT, deg_to_rad(12)))  # ladeira de 12°
 
 
-func _measure(id: String) -> void:
+func _bring(id: String) -> void:
+	got = {}
 	car = Vehicle.create(id)
 	car.setup({"kind": id, "pos": Vector3.ZERO, "yaw": 0.0})
 	add_child(car)
+
+
+func _take_away() -> void:
+	car.queue_free()
+	await get_tree().physics_frame
+
+
+func _measure(id: String) -> void:
+	await _bring(id)
 	print("\n== %s (%s) — %.0f kg, %.2f × %.2f × %.2f m" % [id, car.model.name, car.mass, car.dims.x, car.dims.y, car.dims.z])
 	await _settle()
 	await _sprint()
@@ -55,8 +95,8 @@ func _measure(id: String) -> void:
 	await _drop()
 	await _crash(8.0)
 	await _crash(16.0)
-	car.queue_free()
-	await get_tree().physics_frame
+	await _ram(14.0)
+	await _take_away()
 
 
 func _start(at: Vector3, yaw: float, speed: float) -> void:
@@ -107,6 +147,9 @@ func _sprint() -> void:
 			gears += " %d@%.0f" % [last, car.speed * 3.6]
 	print("0–50 em %.1f s, 0–100 em %.1f s, máxima %.0f km/h, desvio %.2f m, marchas%s" % [marks.get(50.0, INF), marks.get(100.0, INF),
 		car.speed * 3.6, car.global_position.x, gears])
+	got.top = car.speed * 3.6
+	for k: float in marks:
+		got["to_%d" % int(k)] = marks[k]
 
 
 func _brakes() -> void:
@@ -120,6 +163,7 @@ func _brakes() -> void:
 			await get_tree().physics_frame
 			t += 1.0 / 60.0
 		print("freia de %.0f km/h em %.1f m (%.1f s), torto %.2f m" % [v * 3.6, from.distance_to(car.global_position), t, absf(car.global_position.x - from.x)])
+		got["stop_%d" % roundi(v * 3.6)] = from.distance_to(car.global_position)
 
 
 func _circle(v: float) -> void:
@@ -220,6 +264,21 @@ func _drop() -> void:
 		await get_tree().physics_frame
 		low = minf(low, car.global_position.y)
 	print("queda de 1,2 m: afunda até %.3f, para em %.3f, inteiro %.0f%%" % [low, car.global_position.y, car.condition])
+
+
+## Na traseira de um sedã parado: o mais pesado perde menos e empurra o outro para mais longe.
+func _ram(v: float) -> void:
+	var at := Vector3(700, 0, 60)
+	var other := Vehicle.create("sedan")
+	other.setup({"kind": "sedan", "pos": at, "yaw": 0.0})
+	add_child(other)
+	await _start(at + Vector3(0, 0, 20), 0.0, v)
+	await _wait(0.8)
+	other.release()               # na rua, é a frota que solta o carro parado que vai levar a batida
+	await _wait(5.0)
+	print("sedã parado, a %.0f km/h: estado %.0f%%; o outro, %.0f%%, vai a %.1f m" % [v * 3.6, car.condition, other.condition, other.global_position.distance_to(at)])
+	other.queue_free()
+	await get_tree().physics_frame
 
 
 func _crash(v: float) -> void:

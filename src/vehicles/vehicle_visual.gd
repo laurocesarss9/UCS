@@ -116,7 +116,8 @@ func _part(parent: Node3D, part: int, offset: Vector3) -> MeshInstance3D:
 	return pane
 
 
-## Luzes de verdade: um facho pelos dois faróis e, nas viaturas e ambulâncias, os lados do giroflex.
+## Luzes de verdade: um facho pelos dois faróis e, nas viaturas e ambulâncias, os lados do giroflex (escondido na grade,
+## o clarão sai da frente do carro).
 func _add_lamps() -> void:
 	var nose := -_car.dims.z * 0.5
 	_spot = SpotLight3D.new()
@@ -142,7 +143,7 @@ func _add_lamps() -> void:
 		o.omni_attenuation = 1.3
 		o.light_specular = 0.6
 		o.visible = false
-		o.position = Vector3(-0.5 if k == 0 else 0.5, _car.dims.y + 0.32, float(trim.get("beacon_z", 0.0)))
+		o.position = Vector3(-0.5 if k == 0 else 0.5, _car.dims.y + 0.32, float(trim.beacon_z)) if trim.has("beacon_z") else Vector3(-0.45 if k == 0 else 0.45, 0.7, nose - 0.7)
 		add_child(o)
 		_beacons.append(o)
 

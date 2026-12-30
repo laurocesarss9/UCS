@@ -57,7 +57,7 @@ func _clean() -> void:
 ## Da pessoa mais baixa à mais alta, com qualquer cabelo ou de boné, em qualquer banco: a cabeça fica debaixo do forro,
 ## e quem dirige enxerga por cima da porta.
 func _tamanhos() -> void:
-	for id: String in ["hatch", "sedan", "taxi", "suv", "picape", "viatura", "van", "ambulancia"]:
+	for id: String in ["hatch", "sedan", "taxi", "suv", "picape", "viatura", "van", "ambulancia", "descaracterizada", "picape_policia"]:
 		var v := Vehicle.new()
 		v.setup({"id": "tamanhos_" + id, "kind": id, "pos": Vector3.ZERO})
 		world.add_child(v)

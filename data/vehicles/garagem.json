@@ -5,6 +5,10 @@
     {"id": "viatura", "veiculo": "viatura_plantao", "nome": "Viatura", "artigo": "a", "patente": "",
       "texto": "O carro de todo dia: tração nas quatro rodas, barra de luzes e banco de trás para conduzir quem for detido."},
     {"id": "moto", "veiculo": "moto_plantao", "nome": "Moto", "artigo": "a", "patente": "",
-      "texto": "Com o trânsito parado, passa pelo corredor. Leva só você: o parceiro segue de viatura e se junta depois."}
+      "texto": "Com o trânsito parado, passa pelo corredor. Leva só você: o parceiro segue de viatura e se junta depois."},
+    {"id": "descaracterizada", "veiculo": "descaracterizada_plantao", "nome": "Descaracterizada", "artigo": "a", "patente": "Cabo",
+      "texto": "Sedã sem adesivo, com a sirene escondida na grade. Quem erra ou foge só percebe a polícia quando as luzes acendem."},
+    {"id": "picape", "veiculo": "picape_plantao", "nome": "Picape", "artigo": "a", "patente": "3º Sargento",
+      "texto": "A mais pesada das quatro: sente menos as batidas e empurra mais. Em troca, pede mais rua para virar e parar."}
   ]
 }

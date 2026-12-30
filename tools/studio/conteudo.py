@@ -396,6 +396,11 @@ def trecho(tipo, argumentos):
         linhas = ler_csv(base.IDS)
         return _tabela_md(("Tipo", "O que é", "Quantos"), [
             (f"`{t}`", d, sum(1 for l in linhas if l["tipo"] == t and l["estado"] == "ativo")) for t, d in TIPOS.items()])
+    if tipo == "catalogo_veiculos":
+        numero = lambda n, casas=0: "—" if n is None else f"{n:,.{casas}f}".translate(str.maketrans(",.", ".,"))      # noqa: E731
+        return _tabela_md(("Modelo", "ID", "Massa (kg)", "0–50 km/h (s)", "0–100 km/h (s)", "Máxima (km/h)", "Freada de 50 (m)"), [
+            (f"{m['name']} ({m['type']})", f"`{i}`", numero(m["mechanics"]["mass"]), numero(m["tested"]["to_50"], 1), numero(m["tested"].get("to_100"), 1),
+             numero(m["tested"]["top"]), numero(m["tested"]["stop_50"], 1)) for i, m in base.ler_json("data/vehicles/modelos.json").items()])
     if tipo == "conteudo":
         return _tabela_md(("Arquivo", "O que tem", "Portabilidade", "Observação"),
                           [(f"`{l['arquivo']}`", l["conteudo"], l["portabilidade"], l["observacao"]) for l in ler_csv(base.CONTEUDO)])

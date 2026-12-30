@@ -76,7 +76,7 @@ func _place(body: CarBody, id: String) -> void:
 	var model := VehicleCatalog.model(id)
 	var paint := VehicleCatalog.paint_material(id, Util.color(model.get("color", "#f2f2f0")), 5)
 	paint.set_shader_parameter("lights", int(OS.get_environment("LUZES")) if OS.has_environment("LUZES") else 0)
-	paint.set_shader_parameter("clock", 0.1)
+	paint.set_shader_parameter("clock", OS.get_environment("RELOGIO").to_float() if OS.has_environment("RELOGIO") else 0.15)      # 0,15: um lado da sirene; 0,52: o outro
 	paint.set_shader_parameter("leaves", OS.get_environment("PORTAS").to_float())
 	var clear := VehicleCatalog.glass_material()
 	for k: int in body.shell.solid:

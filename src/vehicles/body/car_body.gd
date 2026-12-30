@@ -552,11 +552,11 @@ func _bed() -> void:
 		foot.append(Vector3(minf(p.x, form.belt_x(form.z_side1) - 0.085), floor_y, z1))
 	shell.grid([outer, top], func(_i: int, _j: int) -> int: return CarShell.code(Mat.TRIM), 0, Vector3.UP)
 	shell.grid([top, foot], func(_i: int, _j: int) -> int: return CarShell.code(Mat.PANEL), new_group(), Vector3.FORWARD)
-	# parede de trás da cabine, da cintura ao fundo da caçamba
+	# parede de trás da cabine, da cintura ao fundo da caçamba; com adesivo, de plástico: a arte da tampa apareceria nela
 	var w := form.belt_x(z0) - 0.07
 	shell.grid([PackedVector3Array([Vector3(0, form.belt.at(z0) + 0.02, z0 - 0.02), Vector3(w, form.belt.at(z0) + 0.02, z0 - 0.02)]),
 		PackedVector3Array([Vector3(0, floor_y, z0), Vector3(w, floor_y, z0)])],
-		func(_i: int, _j: int) -> int: return CarShell.code(Mat.PAINT), new_group(), Vector3.BACK)
+		func(_i: int, _j: int) -> int: return CarShell.code(Mat.PANEL if model.has("livery") else Mat.PAINT), new_group(), Vector3.BACK)
 
 
 ## Eixo das dobradiças de cada porta (a borda da frente).
