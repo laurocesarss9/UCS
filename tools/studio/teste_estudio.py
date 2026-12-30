@@ -886,6 +886,14 @@ class Jogo(unittest.TestCase):
         self.assertNotIn("--headless", self.comando[-2])
         self.assertIn("--capturas=" + os.path.join(raiz, "build", "planos"), self.comando[-2])
 
+    def test_foto_de_celular_sem_otimizar(self):
+        ambientes = []
+        godot.rodar = lambda *_, **resto: ambientes.append(resto.get("ambiente"))
+        with tempfile.TemporaryDirectory() as pasta:
+            godot.foto("vehicle", [], pasta=pasta, renderizador="mobile")
+            godot.foto("vehicle", [], pasta=pasta)
+        self.assertEqual(ambientes, [godot.SEM_OTIMIZAR, None])
+
     def test_medir_com_perfil(self):
         godot.medir("crowd", [], "baixo")
         self.assertEqual(self.comando[-1][-1], "baixo")

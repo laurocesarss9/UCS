@@ -296,6 +296,10 @@ def cenas(fim):
     return sorted(c[6:-len(fim)] for c in base.arquivos() if re.fullmatch(rf"tools/\w+{fim}", c))
 
 
+# A placa simulada (lavapipe), quando otimiza, erra as contas de 16 bits do renderizador de celular: parte dos objetos perde o sol.
+SEM_OTIMIZAR = {"GALLIVM_PERF": "nopt"}
+
+
 def foto(nome, argumentos, limite=600, pasta=None, renderizador=""):
     """Roda uma ferramenta de fotos; cada uma diz no próprio cabeçalho que argumentos aceita."""
     cena = FOTOS.get(nome, f"{nome}_shots")
@@ -316,7 +320,7 @@ def foto(nome, argumentos, limite=600, pasta=None, renderizador=""):
     opcoes = (["--rendering-method", renderizador] if renderizador else []) + (["--fixed-fps", ritmo.group(1)] if ritmo else [])
     comando = _jogo(*opcoes, "--path", ".", f"res://tools/{cena}.tscn", "--", destino, *argumentos,
                     desenho=nome != "mapa", tela=tela.group(1) if tela else "1280x720x24")
-    return rodar(comando, f"foto_{nome}", limite), pasta
+    return rodar(comando, f"foto_{nome}", limite, ambiente=SEM_OTIMIZAR if renderizador == "mobile" else None), pasta
 
 
 def _le_perfil(nome):

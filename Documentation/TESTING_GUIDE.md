@@ -109,7 +109,8 @@ python3 tools/studio/ucs.py robo --missao=m01_boa_mare
 
 **Abra as imagens.** Procure: coisa cortada, atravessada, flutuando ou afundada; costura; cor estourada; texto que não
 cabe; gente olhando para o nada; igual ao que era antes onde nada devia mudar. Efeito visual novo se confere também com
-`--render mobile` e `--render gl_compatibility`.
+`--render mobile` e `--render gl_compatibility`. No de celular, abra pelo `ucs foto`: ele desliga a otimização da placa
+simulada (`GALLIVM_PERF=nopt`), que tira o sol de parte dos objetos e parece defeito do jogo.
 
 As fotos do README usam a mesma ferramenta, com o jogo em 1920 × 1080 e o perfil Alto.
 

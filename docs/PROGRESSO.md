@@ -309,7 +309,7 @@ Pista de testes (`tools/vehicle_bench.tscn`), pé no fundo e freada em linha ret
 | Gerador de personagens (`characters_test`) | 2.193 verificações, 0 falhas |
 | Comércio, rotina, multidão e mapa por células (`shops_test`, `routine_test`, `crowd_test`, `streaming_test`) | 688 verificações, 0 falhas |
 | Fechar com trabalho em segundo plano (`exit_test`) | o programa encerra |
-| Ferramentas do estúdio e servidor MCP (`tools/studio/teste_estudio.py`) | 92 testes, 0 falhas |
+| Ferramentas do estúdio e servidor MCP (`tools/studio/teste_estudio.py`) | 93 testes, 0 falhas |
 | Servidor MCP com o Claude Code de verdade e com o cliente oficial, nas duas gerações do protocolo | sucesso em todos |
 | Servidor MCP no Python de Windows, pelo Wine 9.0: responder, cancelar, fechar a conversa e matar o servidor com um programa aberto | sucesso em todos |
 | Playwright MCP com o Claude Code de verdade: abrir uma página, clicar e ler o resultado | sucesso |
@@ -455,6 +455,8 @@ Com o estúdio (nos ensaios com o Claude Code):
 - Quem dirige errado não muda de conduta ao ver uma viatura, com ou sem adesivo.
 - As faixas pintadas nas vagas do hospital do Porto e do estacionamento do Elevado não aparecem: ficam sob o asfalto
   ([BUG-001](../Documentation/registry/bugs.json)).
+- No computador, a sombra de um prédio alto clareia perto da câmera, desde a 0.1.0. A causa é conhecida e o conserto, de
+  uma linha, já foi visto em fotos (BUG-003); como escurece o jogo todo à sombra, espera decisão.
 - Uma sessão nova do Claude Code só enxerga as Skills e os agentes no ramo `fase-4`, até ele ir para a `main`.
 - Uma vez em centenas de execuções aceleradas e sem janela, a engine fechou sozinha na sua própria mistura de áudio. Não
   se repetiu, e nunca aconteceu em velocidade normal.
