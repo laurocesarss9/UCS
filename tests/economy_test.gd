@@ -271,11 +271,13 @@ func _balcoes() -> void:
 func _after(where: String, item: Dictionary) -> void:
 	if item.has("pausa"):
 		var h := world.time_of_day.hour
+		world.time_of_day.paused = true                # conta só o que a refeição tomou, e não o tempo de escurecer a tela
 		await _until(func() -> bool: return not player.control_enabled, 1.0)
 		_check(not player.control_enabled, "%s: comeu de pé, andando" % where)
 		await _until(func() -> bool: return player.control_enabled, 4.0)
 		_check(player.control_enabled, "%s: a refeição não acabou" % where)
-		_check(absf(world.time_of_day.hour - h - float(item.pausa)) < 0.02, "%s: o relógio andou %.2f h" % [where, world.time_of_day.hour - h])
+		world.time_of_day.paused = false
+		_check(absf(world.time_of_day.hour - h - float(item.pausa)) < 0.001, "%s: o relógio andou %.3f h" % [where, world.time_of_day.hour - h])
 		await _seconds(1.0)
 		return
 	var prop := "jornal" if item.has("le") else String(item.get("mao", ""))

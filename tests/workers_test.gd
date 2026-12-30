@@ -223,6 +223,10 @@ func _ficha() -> void:
 	_near(n)
 	await _seconds(0.2)
 	n._on_interacted(player)
+	if DialogueManager.active_id == Shopping.TALK:       # quem vende pergunta antes o que vai ser
+		await _advance_to_choice()
+		await _choose(Shopping.HELLO)
+		await _advance_to_end()
 	await _seconds(0.3)
 	EventBus.subtitle_bark.disconnect(ear)
 	_check(heard.any(func(l: String) -> bool: return Trades.lines(trade).has(l)), "falou %s" % [heard])
