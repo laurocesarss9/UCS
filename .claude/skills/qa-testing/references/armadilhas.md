@@ -31,6 +31,19 @@ Todas aconteceram neste projeto. As da linguagem e da engine estão em
 | ficou preso no vermelho | espera de até 21 s na avenida e 28 s na rua | limite maior, ou escolha a hora do sinal |
 | só falha com a máquina cheia | o limite é em segundos de jogo, mas o carregamento é em tempo real | espere pela condição, não pela carga |
 | o sorteio é sempre o mesmo depois de abrir um salvamento | a semente vem com a partida | para variar, passe `semente=` |
+| o veículo do teste nasce empurrado ou debaixo do asfalto | o do plantão já está no mesmo meio-fio | `car.set_present(false)` no do plantão antes |
+| "a pessoa solta não andou" | ela espera a vez de atravessar a rua | `n.is_waiting_to_cross()`, e dê o tempo do sinal |
+| o robô empaca atrás de alguém | quem vai devagar na mesma direção não o deixa parado de todo, e o desvio de `BotStick` não dispara | olhe a gente à frente e passe ao lado, como em `ChaseBot` |
+| a perseguição a pé nunca acaba, com os dois colados | quem saiu de vista anda no meio dos outros, e segurar é decisão de quem joga | aperte o botão de ordem quando `verb()` for "Segurar" |
+| o robô para diante da tela aberta | ela pausa o jogo, e o relógio dele para junto | `create_timer(t, true, true)`, como em `BotHands` |
+
+## Falha uma vez em vinte
+
+Rodar de novo não diz nada. Uma sonda `zz_` que herda do teste e repete **só o trecho que falha**, com semente diferente a
+cada volta, em três jogos ao mesmo tempo, dá umas vinte tentativas em sete minutos. Ela guarda, a cada segundo, onde o
+robô está, quanto andou e no que encosta, e só escreve quando dá errado. A primeira suspeita costuma estar errada: aqui
+parecia a largada, e era um muro que os moradores atravessavam (BUG-002). Achada a causa, procure **todos** os lugares em
+que ela existe, e o teste que devia tê-la visto passa a vê-la.
 
 ## Confunde
 

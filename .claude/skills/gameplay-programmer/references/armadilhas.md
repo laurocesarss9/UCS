@@ -53,8 +53,18 @@ Todas já custaram tempo aqui. Procure pelo sintoma.
 - `cast_motion` ignora o que já estava encostado no começo: pergunte antes com `intersect_shape`.
 - `StaticColliders` precisa estar na árvore antes de `add_body`.
 
+## Comando e menu
+
+- A engine liga só as **direções** do controle às ações `ui_*`. Confirmar (A) e voltar (B) são postos em `InputConfig`;
+  sem isso, nenhum botão de menu responde ao controle.
+- O botão que fecha um menu ainda conta como `just_pressed` no passo de física seguinte: o B que voltava também
+  agachava Ventura. Ação de um toque em `Player` passa por `_tapped()`.
+- Menu aberto pausa a árvore. Espera que precisa andar assim mesmo: `create_timer(t, true, true)`.
+
 ## Desenho
 
+- Câmera ou modelo mexido em `_process`, dentro de um `SubViewport`: sem `physics_interpolation_mode = OFF` no ramo, ele
+  treme ou aparece no lugar de antes. `ModelStudio` já faz isso.
 - Cor: grave `ALBEDO` e `EMISSION` só por `paint_out`, `light_out` ou `added_out`. `to_linear()` direto sai errado no
   renderizador de compatibilidade.
 - `MultiMesh` com dado próprio **e** cor, no de compatibilidade, precisa de `use_colors` ligado, com branco.

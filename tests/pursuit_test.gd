@@ -512,6 +512,8 @@ func _chase(p: Pursuit, limit: float, each: Callable = Callable()) -> Dictionary
 				off += 0 if y != null and absf(float(y) - pos.y) < 0.25 else 1
 		last = pos
 		bot.tick(dt)
+		if p.phase == Pursuit.Phase.SEARCH and p.verb() == "Segurar":
+			police.give_order()                          # no meio dos outros, segurar é com quem joga
 		var me := player.global_position
 		if each.is_valid():
 			each.call()
