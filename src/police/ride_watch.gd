@@ -102,8 +102,7 @@ func _on_sidewalk(at: Vector3) -> bool:
 
 
 func _at_base(at: Vector3) -> bool:
-	var base: Variant = WorldRegistry.get_target_position(PoliceDirector.BASE)
-	return base != null and at.distance_to(base) < YARD
+	return director.yards.any(func(yard: Vector3) -> bool: return at.distance_to(yard) < YARD)
 
 
 func _on_crashed(strength: float, _point: Vector3, _other: Node) -> void:

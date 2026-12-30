@@ -200,8 +200,8 @@ provas (`python3 tools/studio/ucs.py medir vehicle`): a tela da garagem a mostra
 | Sem observar, só quem está perto e à frente | 8 m | `abordagem.sem_olhar` | `src/police/police_director.gd:NEAR_RANGE` |
 | Arma na mão sem motivo assusta quem está a esta distância | 11 m | `abordagem.arma_assusta` | `src/police/police_director.gd:SCARE_RANGE` |
 | Disparos sem motivo até a arma ser recolhida | 2 | `abordagem.disparos_tolerados` | `src/police/police_director.gd:SHOTS_ALLOWED` |
-| Passar pelo pátio do Carcará repõe munição e curativos | 14 m | `base.repor` | `src/police/police_director.gd:BASE_RANGE` |
-| Viaturas a esta distância do pátio do Carcará são consertadas | 45 m | `base.oficina` | `src/police/police_director.gd:WORKSHOP` |
+| Passar a pé pelo pátio de uma base repõe munição e curativos | 14 m | `base.repor` | `src/police/police_director.gd:BASE_RANGE` |
+| Viaturas a esta distância do meio do pátio são consertadas | 45 m | `base.oficina` | `src/police/police_director.gd:WORKSHOP` |
 | Tempo de uma revista | 3.6 s | `abordagem.revista` | `src/police/encounter.gd:SEARCH_TIME` |
 | Tempo para algemar | 3 s | `abordagem.algema` | `src/police/encounter.gd:CUFF_TIME` |
 | Ventura se afastou: a pessoa também vai embora | 17 m | `abordagem.abandono` | `src/police/encounter.gd:LEAVE_RANGE` |

@@ -15,6 +15,7 @@ const GOODS := {
 	"peixe": ["#B9C3C9", "#8E9CA6", "#D59A8B", "#A9B4BB"], "flor": ["#E45C8C", "#F2D544", "#F4F1EA", "#C23A5A", "#9A62C0"],
 	"roupa": ["#D8462F", "#2F6DB5", "#F0C74A", "#3F8F5F", "#F1EEE6"], "pastel": ["#D9A24A", "#C98A34", "#E4B867"],
 }
+const KEY_TAGS := ["#2F6DB5", "#F0C74A", "#C7291E", "#3F8F5F"]            # uma cor de etiqueta por fileira do quadro de chaves
 
 
 static func _p(b: CellBatcher, xf: Transform3D, group: String = "prop") -> PropBuilder.P:
@@ -332,6 +333,14 @@ static func lines(b: CellBatcher, xf: Transform3D, size: Vector2, kind: String, 
 				var x := lerpf(-h.x, h.x, float(i) / n)
 				put.call(x - t, -h.y, x + t, h.y, 0.014, white)
 			put.call(-h.x, h.y - t, h.x, h.y + t, 0.014, white)
+		"exit":                                        # a vaga por onde um veículo sai: a moldura e, na frente, a seta
+			for s: float in [-1.0, 1.0]:
+				put.call(s * h.x - t, -h.y, s * h.x + t, h.y, 0.014, col)
+				put.call(-h.x, s * h.y - t, h.x, s * h.y + t, 0.014, col)
+			put.call(-0.16, -h.y - 1.9, 0.16, -h.y - 0.6, 0.014, col)
+			var tip := [Vector3(-0.5, 0.014, -h.y - 1.9), Vector3(0, 0.014, -h.y - 2.8), Vector3(0.5, 0.014, -h.y - 1.9)].map(
+				func(v: Vector3) -> Vector3: return xf * v)
+			g.add_tri(tip[0], tip[1], tip[2], Vector3.UP, col, Vector2(tip[0].x, tip[0].z), Vector2(tip[1].x, tip[1].z), Vector2(tip[2].x, tip[2].z), paint)
 
 
 static func goal(b: CellBatcher, xf: Transform3D) -> void:
@@ -538,3 +547,30 @@ static func entry(b: CellBatcher, xf: Transform3D, size: Vector2, height: float,
 	if text != "":
 		b.add_sign({"text": text, "pos": xf * Vector3(0, height - 0.3, -d - 0.012), "yaw": xf.basis.get_euler().y, "width": size.x * 0.86, "height": 0.42,
 			"color": Color(0.97, 0.97, 0.95), "bg": Color(0, 0, 0, 0), "kind": "shop"})
+
+
+## Quadro de chaves na parede de uma base: armário de aço com a porta de enrolar recolhida no alto, as chaves penduradas em
+## fileiras com uma etiqueta de cor, pala contra a chuva e a luz embaixo dela. Uma ou outra está sempre fora.
+static func key_board(b: CellBatcher, xf: Transform3D, col: Color, rng: RandomNumberGenerator) -> void:
+	var p := _p(b, xf)
+	var paint := Color(col.r, col.g, col.b, Materials.K_PLASTIC)
+	p.box(Vector3(0, 1.5, -0.015), Vector3(1.5, 1.12, 0.03), WHITE)
+	for s: float in [-1.0, 1.0]:
+		p.box(Vector3(s * 0.77, 1.5, -0.08), Vector3(0.04, 1.2, 0.16), paint)
+	p.box(Vector3(0, 0.92, -0.08), Vector3(1.58, 0.04, 0.16), paint)
+	p.box(Vector3(0, 2.16, -0.11), Vector3(1.58, 0.2, 0.22), paint)
+	p.box_r(Vector3(0, 2.36, -0.24), Vector3(1.9, 0.03, 0.56), Basis(Vector3.RIGHT, -0.2), paint.darkened(0.25))
+	p.box(Vector3(0, 2.29, -0.19), Vector3(1.2, 0.04, 0.07), Color(1.0, 0.97, 0.9, Materials.K_EMISSIVE), Vector2(4.0, 0.6))
+	for row in 4:
+		var y := 1.93 - row * 0.25
+		p.box(Vector3(0, y, -0.04), Vector3(1.44, 0.035, 0.02), STEEL)
+		for k in 9:
+			var x := -0.64 + k * 0.16
+			p.box(Vector3(x, y - 0.005, -0.06), Vector3(0.012, 0.012, 0.03), DARK)
+			if rng.randf() < 0.16:
+				continue
+			p.box(Vector3(x, y - 0.055, -0.066), Vector3(0.05, 0.07, 0.01), _c(KEY_TAGS[row], Materials.K_PLASTIC))
+			p.box(Vector3(x + 0.004, y - 0.125, -0.064), Vector3(0.02, 0.07, 0.006), STEEL)
+	b.add_sign({"text": "QUADRO DE CHAVES", "pos": xf * Vector3(0, 2.16, -0.226), "yaw": xf.basis.get_euler().y, "width": 1.3, "height": 0.14,
+		"color": Color(0.97, 0.97, 0.95), "bg": Color(0, 0, 0, 0), "kind": "street"})
+	b.box_shape(xf * Vector3(0, 1.56, -0.09), Vector3(1.6, 1.32, 0.18), xf.basis)

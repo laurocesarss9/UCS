@@ -17,9 +17,8 @@ const NEAR_RANGE := 8.0           # sem observar: só quem está à frente, pert
 const HINTS := 3                  # primeiras abordagens em que a HUD explica o comando
 const SCARE_RANGE := 11.0         # arma na mão sem motivo: quem está a esta distância se assusta
 const SHOTS_ALLOWED := 2          # disparos sem motivo até a arma ser recolhida
-const BASE := "base_patio"        # passar por aqui repõe munição e curativos
-const BASE_RANGE := 14.0
-const WORKSHOP := 45.0             # viaturas a esta distância do pátio são consertadas
+const BASE_RANGE := 14.0           # a pé, a esta distância do meio do pátio de uma base, repõe munição e curativos (m)
+const WORKSHOP := 45.0             # viaturas a esta distância dele são consertadas (m)
 
 var world: World
 var layout: CityLayout
@@ -40,6 +39,7 @@ var road: RoadDuty                # o que Ventura causa ao volante
 var partner: Partner              # quem patrulha com ele (join), se houver alguém
 var desk: StationDesk             # o balcão da delegacia
 var desks: Array[CustodyDesk] = []     # todos os lugares que recebem alguém sob custódia: ela e as bases
+var yards: Array[Vector3] = []         # o meio do pátio de cada base (Garage)
 var struggle: Struggle            # alguém resistindo à algema agora
 var active := false               # partida em andamento
 var target: NPC                   # quem está na mira do olhar
@@ -63,6 +63,7 @@ func setup(w: World, p: Player, cam: CameraRig, c: Crowd) -> void:
 	camera_rig = cam
 	crowd = c
 	world_root = w.entities_root
+	yards = Garage.yards(layout)
 	radio_net = PoliceRadio.new()
 	add_child(radio_net)
 	radio_net.setup(p)
@@ -625,16 +626,16 @@ func _watch_gun(delta: float) -> void:
 
 
 func _visit_base() -> void:
-	var at: Variant = WorldRegistry.get_target_position(BASE)
-	if at == null or player.global_position.distance_to(at) > BASE_RANGE:
-		return
-	if gunplay.restock():
-		EventBus.notify("Munição e curativos repostos na base.", "info")
-	for m in RoadMover.near(at, WORKSHOP):
-		var car := m.owner as Vehicle
-		if car != null and car.drivable and car.condition < 96.0:
-			car.repair()
-			EventBus.notify("A oficina da base consertou a viatura.", "positive")
+	for at in yards:
+		if player.global_position.distance_to(at) > BASE_RANGE:
+			continue
+		if gunplay.restock():
+			EventBus.notify("Munição e curativos repostos na base.", "info")
+		for m in RoadMover.near(at, WORKSHOP):
+			var car := m.owner as Vehicle
+			if car != null and car.drivable and car.condition < 96.0:
+				car.repair()
+				EventBus.notify("A oficina da base consertou a viatura.", "positive")
 
 
 ## Novo plantão ou partida: equipamento completo e ficha limpa.

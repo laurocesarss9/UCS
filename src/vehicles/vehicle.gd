@@ -935,6 +935,11 @@ func from_dict(d: Dictionary) -> void:
 		visual.set_condition(condition / MAX_CONDITION)
 
 
+## O lugar dele no mapa, para onde reset() o leva.
+func home() -> Vector3:
+	return _car.get("pos", Vector3.ZERO)
+
+
 ## Volta ao lugar e ao estado do mapa (novo jogo).
 func reset() -> void:
 	set_siren_mode(Siren.OFF)

@@ -669,12 +669,12 @@
 			"resumo": "Escolher no quadro de chaves da base com que veículo sair; novos modelos por patente.",
 			"codigo": ["src/gameplay/garage.gd"],
 			"dados": ["data/vehicles/garagem.json"],
-			"testes": ["dados", "salvar"],
+			"testes": ["garagem", "dados", "salvar"],
 			"documentos": [
 				"Documentation/GAMEPLAY_SYSTEMS.md#10-planejado-garagem",
 				"Documentation/DEVELOPMENT_ROADMAP.md#f46b--garagem-e-escolha-de-veículo"
 			],
-			"falta": "O quadro de chaves nas bases, a tela e o plantão que começa com o escolhido."
+			"falta": "A tela do quadro de chaves e a reação de quem não reconhece a descaracterizada."
 		},
 		{
 			"id": "jogo.economia",

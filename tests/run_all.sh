@@ -42,6 +42,8 @@
 #                   o que diz e o que repara
 #      custodia_*   levar o detido no banco de trás: as portas, a viagem, o balcão da delegacia e cada registro; no Porto
 #                   Novo, a entrega na base e o atendimento no hospital
+#      garagem      o quadro de chaves das duas bases: o que sai dele, o que cada patente libera, a vaga ocupada, o plantão que
+#                   começa com o escolhido, a missão que cuida da própria viatura; conserto e munição nas duas bases
 #      lugares      quem cai acorda no atendimento mais perto, o curativo, e a volta de quem cai na baía, a pé ou de carro
 #      apoio_*      viatura de apoio e ambulância pelo trânsito: fila, vermelho, rua sem saída, bloqueio, batida
 #      policia      ficha, reação, revista, custódia, viatura de apoio, folha de serviço
@@ -155,6 +157,7 @@ teste parceiro_fala          partner _conversas _repara _opina _sumico _de_moto
 teste custodia_viagem        custody _viagem _sozinho _busca _quebrada
 teste custodia_balcao        custody _portas _mesa _batida _apoio _volta_atras _interrompe _noticia
 teste custodia_porto         custody _base _hospital _de_moto
+teste garagem                garage
 teste lugares                places
 teste caminhos               paths
 teste chamados_som           calls som_alto discussao central

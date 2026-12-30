@@ -22,6 +22,8 @@ const MAX_LINE := 240                     # acima disso a fala pode não caber n
 const NO_COMMENT := ["derrota", "silencio"]      # desfechos em que o parceiro se cala
 const MAX_NOTE_TITLE := 32      # duas linhas da ficha no mural
 const MAX_CARD := 130           # texto de um veículo na tela da garagem
+const BOARD_TO_SLOT := 20.0     # do quadro de chaves até a vaga de saída (m)
+const SLOT_CLEAR := 4.5         # nada fixo nem de missão a menos que isto do meio dela (m)
 const CAR_TALK := "(?i)(?<![\\w{])(carros?|volante|janela|porta|porta-luvas|console|cinto|vidro|motorista|dirig\\w+)\\b"      # não se diz a um motociclista
 
 var errors: PackedStringArray = []
@@ -74,7 +76,7 @@ func _ready() -> void:
 	_check_call_places(world.layout)
 	_check_buses(world.layout)
 	_check_performance(world.layout)
-	_check_garage(entities)
+	_check_garage(entities, world.layout)
 	for w in warnings:
 		print("  aviso: " + w)
 	for e in errors:
@@ -911,7 +913,7 @@ func _check_driving() -> void:
 
 ## O quadro de chaves (data/vehicles/garagem.json): cada veículo existe, guardado no meio-fio do plantão, e a patente que o
 ## libera também. O padrão é livre para todos: quem nunca escolheu sai com ele.
-func _check_garage(entities: WorldEntities) -> void:
+func _check_garage(entities: WorldEntities, layout: CityLayout) -> void:
 	var ranks := GameState.RANKS.map(func(r: Dictionary) -> String: return r.name)
 	var ids := Garage.fleet().map(func(it: Dictionary) -> String: return it.id)
 	var first := entities.vehicle(str(Garage.item(str(Garage.data().padrao)).get("veiculo", "")))
@@ -926,6 +928,39 @@ func _check_garage(entities: WorldEntities) -> void:
 		if _expect(v != null, "%s: veículo '%s' não está no mapa" % [where, it.veiculo]):
 			_expect(v.drivable and not v.visible and v.has_siren(), "%s: '%s' tem de ser da polícia, de dirigir e começar guardado" % [where, it.veiculo])
 			_expect(v.position.distance_to(first.position) < 0.5, "%s: '%s' não espera no meio-fio do plantão" % [where, it.veiculo])
+	_expect(Garage.yards(layout).size() == Garage.bases().size(), "garagem.json: há base com 'patio' que não está no mapa")
+	for base: Dictionary in Garage.bases():
+		var where := "garagem.json: base '%s'" % base.id
+		_expect(Garage.bases().filter(func(b: Dictionary) -> bool: return b.id == base.id).size() == 1 and str(base.nome) != "", "%s: repetida ou sem nome" % where)
+		if not _expect(layout.anchors.has(base.quadro) and layout.anchors.has(base.saida), "%s: quadro ou vaga de saída não está no mapa" % where):
+			continue
+		var slot: Vector3 = (layout.anchors[base.saida] as Transform3D).origin
+		_expect(slot.distance_to((layout.anchors[base.quadro] as Transform3D).origin) < BOARD_TO_SLOT, "%s: a vaga de saída fica longe do quadro" % where)
+		for id: String in entities.vehicles:
+			_expect(entities.vehicle(id).home().distance_to(slot) > SLOT_CLEAR, "%s: '%s' mora na vaga de saída" % [where, id])
+		for place: Array in _story_places():
+			_expect(Vector2(slot.x, slot.z).distance_to(place[1]) > SLOT_CLEAR, "%s: %s põe algo na vaga de saída" % [where, place[0]])
+
+
+## Tudo o que missões e cinemáticas põem no chão: [[onde está escrito, Vector2(x, z)], …].
+func _story_places() -> Array:
+	var out: Array = []
+	for source: Dictionary in [MissionManager.missions, cinematics]:
+		for id: String in source:
+			_gather_places(source[id], id, out)
+	return out
+
+
+func _gather_places(v: Variant, where: String, out: Array) -> void:
+	if v is Array:
+		for x: Variant in v:
+			_gather_places(x, where, out)
+	elif v is Dictionary:
+		for k: String in v:
+			if k in ["place", "pos"] and v[k] is Array:
+				out.append([where, Vector2(float(v[k][0]), float((v[k] as Array).back()))])
+			else:
+				_gather_places(v[k], where, out)
 
 
 ## Quantos carros há na rua em cada hora, e quais (data/world/transito.json).

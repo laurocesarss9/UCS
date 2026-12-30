@@ -15,7 +15,7 @@ const MENU_SHOTS := [
 
 const SHIFT_START := Vector3(-178.0, 0.0, 20.2)      # plantão livre: calçada da Rua da Conecta Cell
 const SHIFT_HOUR := 9.0
-const SHIFT_CAR := "viatura_plantao"                  # parada em frente; na campanha, fica fora do mapa
+const SHIFT_CAR := "viatura_plantao"                  # a de quem não escolheu outra no quadro de chaves (Garage)
 
 signal mission_summary(summary: Dictionary)
 
@@ -37,6 +37,7 @@ var next_chapter: StoryOffer
 var guide: RouteGuide
 var water: WaterRescue
 var care: HealthCare
+var garage: Garage
 var partner_id := "npc_pacheco"       # com quem Ventura patrulha no plantão livre ("" = sozinho)
 var playing := false
 
@@ -112,6 +113,9 @@ func setup(w: World, u: UIRoot) -> void:
 	care = HealthCare.new()
 	add_child(care)
 	care.setup(self)
+	garage = Garage.new()
+	add_child(garage)
+	garage.setup(self)
 	ambience = Ambience.new()
 	add_child(ambience)
 	ambience.setup(world)
@@ -222,7 +226,7 @@ func new_shift() -> void:
 		GameState.from_dict(career.get("game_state", {}))
 	MissionManager.reset()
 	entities.reset_to_layout(world.layout)
-	entities.vehicle(SHIFT_CAR).set_present(true)
+	var ride := garage.start_shift()
 	world.time_of_day.set_hour(SHIFT_HOUR)
 	world.time_of_day.paused = false
 	world.weather.set_weather("limpo", 0.0)
@@ -236,7 +240,7 @@ func new_shift() -> void:
 	if partner_id != "":
 		police.partner.join(entities.npc(partner_id))
 	EventBus.player_spawned.emit()
-	EventBus.notify("Plantão livre: %s. A viatura está no meio-fio, à sua frente." % GameState.rank_name(), "objective")
+	EventBus.notify("Plantão livre: %s. %s está no meio-fio, à sua frente." % [GameState.rank_name(), Garage.subject(ride)], "objective")
 
 
 func continue_game() -> bool:

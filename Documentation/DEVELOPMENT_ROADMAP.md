@@ -132,7 +132,7 @@ provar está escrito com o motivo; e a conferência reprova conector sem ficha, 
 | 3. Quadro de chaves e vaga de saída nas duas bases | ucs-level | `data/world/` e a planta das bases | sim, com 2 e 4 |
 | 4. Tela da garagem | ucs-gameplay | `src/ui/menus/` | sim, com 2 e 3 |
 | 5. Pegar as chaves, começo do plantão, reação de quem não reconhece | ucs-gameplay, com ucs-npc | `src/gameplay/game_session.gd`, `src/vehicles/`, `src/police/` | não: junta tudo |
-| 6. Teste próprio, telas, fotos e documentação | ucs-qa | `tests/garage_test.gd` (novo), `tests/ui_test.gd` | no fim |
+| 6. Teste próprio, telas, fotos e documentação | ucs-qa | `tests/garage_test.gd`, `tests/ui_test.gd` | no fim |
 
 **Cuidados, já conferidos no código:**
 
@@ -142,8 +142,7 @@ provar está escrito com o motivo; e a conferência reprova conector sem ficha, 
   Ventura dirija perto demais. A descaracterizada pede uma pergunta só, respondida num lugar só.
 - O plantão livre traz de volta apenas a carreira: a escolha do veículo mora em `GameState`, com ela, e é uma só para as
   duas bases.
-- Consertar e repor munição só acontecia no pátio do Carcará (`BASE`, em `src/police/police_director.gd`): passa a valer
-  nas duas bases.
+- Consertar e repor munição só acontecia no pátio do Carcará: vale nas duas bases, pela lista de `Garage.yards()`.
 - O aviso do começo do plantão diz "A viatura está no meio-fio": passa a dizer o veículo certo.
 
 **Pronto quando:**

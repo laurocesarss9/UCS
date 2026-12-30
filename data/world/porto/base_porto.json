@@ -30,7 +30,9 @@
 		{"type": "entry", "id": "plantao", "at": [-8, -3], "size": [5, 1.2], "height": 3.2, "color": "#2A3B52", "text": "PLANTÃO"},
 		{"type": "canopy", "id": "vagas", "at": [30, 12], "size": [20, 18], "height": 3.6, "columns": [3, 2], "color": "#2A3B52"},
 		{"type": "mast", "at": [-32, 12], "lift": 7.8, "height": 17},
-		{"type": "module", "at": [35.4, -18.4], "yaw": 180, "color": "#D9DDE0"}
+		{"type": "module", "at": [35.4, -18.4], "yaw": 180, "color": "#D9DDE0"},
+		{"type": "key_board", "id": "chaves", "at": [3, 6], "yaw": -90, "color": "#2A3B52"},
+		{"type": "lines", "kind": "exit", "id": "saida", "at": [12, 3], "lift": 0.016, "yaw": 0, "size": [3.2, 6.4], "color": "#F5B70A"}
 	],
 	"cars": [
 		{"id": "viatura_porto_1", "kind": "viatura", "color": "#E9ECEF", "at": [23.4, 11], "yaw": 0, "drive": true},

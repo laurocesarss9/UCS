@@ -75,8 +75,10 @@ malha. `skip: [2, 5]` pula alguns. `colors` e `kind` em lista são sorteio.
 | oficina | `press` 3,2 × 5,4 · `conveyor` 2,2 × 18 · `car_lift` 3,4 × 4,6 |
 | praça e feira | `bandstand` 8,6 · `stall` 3 × 1,9 · `food_truck` 5,4 × 2,3 · `samba_table` 5,2 × 3 · `game_table` 1,9 · `planter` 2,4 × 1 · `bush` 1,4 · `obelisk` 2,6 · `board` |
 | esporte | `lines` (quadra pintada) · `goal` · `quarter_pipe` · `funbox` · `gym` |
+| base da polícia | `key_board` 1,6 × 0,3 (quadro de chaves, de costas para a parede) · `lines` com `"kind": "exit"` (vaga de saída: moldura e seta para a frente dela) |
 | construção | `hall` (armazém fechado) · `entry` (portaria encostada na fachada) · `canopy` · `helipad` · `mast` · `stairs` · `terrace` · `module` 6,06 × 2,44 · `float` (carro alegórico) |
 
+Pintura (`lines`) em cima de um piso `asphalt` pede `"lift": 0.016`, a altura dele: sem isso, fica escondida por baixo.
 `levels: [1, 3]` empilha contêineres. `id` numa peça cria a âncora `<quadra>:<id>`, usada por missão e cinemática.
 
 ### Exemplo: praça pequena que funciona

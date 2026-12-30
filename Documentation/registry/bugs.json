@@ -3,5 +3,7 @@
 		"Defeitos do jogo: um por linha, no formato de Documentation/TESTING_GUIDE.md §9. Nenhum sai da lista: muda de estado.",
 		"Quem escreve é a ferramenta registrar_defeito (`ucs chamar registrar_defeito`, ou o servidor MCP do projeto); quem confere, `ucs conferir defeitos`."
 	],
-	"defeitos": []
+	"defeitos": [
+		{"id": "BUG-001", "estado": "aberto", "gravidade": "feio", "sistema": "mundo.mobiliario", "data": "2026-12-30", "o_que": "As faixas das vagas do hospital do Porto e do estacionamento do Elevado 4 não aparecem: ficam sob o asfalto", "repetir": "Plantão livre; ir ao pátio do hospital_porto ou de praca_elevado_4 e olhar o chão entre os carros parados", "esperado": "Faixas brancas de vaga pintadas sobre o asfalto", "desde": "desde que as quadras do Porto existem (4619c89)", "causa": "PlanBuilder.LIFT põe o piso de asfalto a 0,016 m e SquareProps.lines pinta a 0,014 m. Conserto: lift 0.016 nas peças lines desses planos, como em base_porto.json"}
+	]
 }

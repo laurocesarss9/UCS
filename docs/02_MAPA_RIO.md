@@ -84,7 +84,7 @@ das ruas acha o resto, e nas esquinas em que o ônibus vira não fica carro esta
 
 | Ponto | Bairro | Função na Fase 1 |
 |---|---|---|
-| Base do Grupamento Carcará | Centro Velho | início do jogo: muro, portão, guarita, mastros e pátio com viaturas; ao lado do prédio, o Depósito de Bens Apreendidos |
+| Base do Grupamento Carcará | Centro Velho | início do jogo: muro, portão, guarita, mastros e pátio com viaturas, quadro de chaves e vaga de saída; ao lado do prédio, o Depósito de Bens Apreendidos |
 | Conecta Cell | Princesa | loja com interior, cena do furto, DVR da câmera |
 | Área da ocorrência | Princesa | investigação: mochila, depoimento do jornaleiro |
 | Entrada do Morro do Sabiá | Princesa / Sabiá | chegada de viatura, pé da escadaria |
@@ -98,7 +98,7 @@ das ruas acha o resto, e nas esquinas em que o ônibus vira não fica carro esta
 | Arcos | Arcos | marco histórico |
 | Pátio da Boa Maré | Centro Velho | a operação do Capítulo 1 (só aparece no mapa pela missão) |
 | Hospital Municipal do Porto | Porto Novo | pronto-socorro: atende detido ferido e quem precisa de curativo; é onde Ventura acorda se cair por ali |
-| Base Avançada do Porto | Porto Novo | recebe quem é detido no bairro, com vaga de viatura; três viaturas no pátio |
+| Base Avançada do Porto | Porto Novo | recebe quem é detido no bairro, com vaga de viatura; três viaturas e duas motos no pátio, oficina e quadro de chaves |
 | Terminal do Porto | Porto Novo | o ponto final da linha 409 |
 | Feira do Elevado, Pista do Elevado | Porto Novo | barracas e trailers, entre elas a de pastel da Dona Marlene (das 6h às 20h), de frente para o ferro-velho; quadra, pista de skate e academia, debaixo da via |
 | Largo da Estiva, Mirante da Estiva | Porto Novo | praça com casario, coreto e roda de samba; vista do porto |
