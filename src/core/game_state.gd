@@ -33,6 +33,7 @@ var items_db: Dictionary = {}
 var service: Dictionary = {}
 ## Missão concluída → como tudo estava ao fim dela. Quem rejoga um capítulo parte do fim do anterior.
 var milestones: Dictionary = {}
+var garagem := ""                      # último veículo escolhido no quadro de chaves (Garage); vazio: a viatura
 
 const SERVICE_COUNTERS := {
 	"abordagens": "Abordagens", "sem_motivo": "Abordagens sem motivo", "revistas": "Revistas",
@@ -71,6 +72,7 @@ func reset() -> void:
 	play_time = 0.0
 	service = {"contadores": {}, "registros": [], "pessoas": {}, "promessas": []}
 	milestones = {}
+	garagem = ""
 
 
 # --- Marcos da campanha ---
@@ -142,6 +144,14 @@ func rank_name() -> String:
 	return current
 
 
+## Ventura já chegou a esta patente? Vazia: não se pede nenhuma.
+func has_rank(rank: String) -> bool:
+	for r: Dictionary in RANKS:
+		if r["name"] == rank:
+			return xp >= int(r["xp"])
+	return rank == ""
+
+
 func next_rank_xp() -> int:
 	for r: Dictionary in RANKS:
 		if int(r["xp"]) > xp:
@@ -207,6 +217,7 @@ func to_dict() -> Dictionary:
 		"play_time": play_time,
 		"service": service.duplicate(true),
 		"milestones": milestones.duplicate(true),
+		"garagem": garagem,
 	}
 
 
@@ -231,6 +242,7 @@ func from_dict(d: Dictionary) -> void:
 	play_time = float(d.get("play_time", 0.0))
 	if d.get("milestones") is Dictionary:
 		milestones = (d["milestones"] as Dictionary).duplicate(true)
+	garagem = str(d.get("garagem", ""))
 	# salvamentos anteriores à 0.3.0 não têm folha de serviço
 	var s: Variant = d.get("service", {})
 	if s is Dictionary:

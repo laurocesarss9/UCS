@@ -5,7 +5,8 @@ extends "res://tests/game_test.gd"
 ##      não muda nada;
 ##   2. com o prólogo concluído numa versão antiga, o Capítulo 1 é oferecido e parte daquelas escolhas; as
 ##      duas partes do Capítulo 1 abrem em qualquer objetivo, e a carreira do plantão continua;
-##   3. um arquivo cortado ou de uma versão mais nova não derruba o jogo nem se perde.
+##   3. a escolha do quadro de chaves vai e volta com a carreira; partida anterior a ela abre com a viatura;
+##   4. um arquivo cortado ou de uma versão mais nova não derruba o jogo nem se perde.
 ##
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/save_test.tscn
 
@@ -38,6 +39,7 @@ func _ready() -> void:
 	for v: String in SHIFTS:
 		await _shifts(v)
 	_renumbered()
+	_garage()
 	_broken()
 	OS.remove_logger(_errors)
 	for e in _errors.errors:
@@ -151,7 +153,7 @@ func _shifts(v: String) -> void:
 		_check(GameState.service_total("chamados") == int(g.service.contadores.chamados), "%s, plantão %s: folha de serviço" % [v, k])
 		for r: String in g.reputation:
 			_check(int(GameState.reputation[r]) == int(g.reputation[r]), "%s, plantão %s: reputação %s" % [v, k, r])
-		_check(session.entities.vehicle(GameSession.SHIFT_CAR).visible, "%s, plantão %s: a viatura espera na rua" % [v, k])
+		_check(GameState.garagem == "" and session.entities.vehicle(GameSession.SHIFT_CAR).visible, "%s, plantão %s: a viatura espera na rua" % [v, k])
 	SaveSystem.delete_save(SaveSystem.SHIFT)
 
 
@@ -170,7 +172,23 @@ func _objective() -> String:
 	return str(MissionManager.current_objective().get("id", ""))
 
 
-# 3. arquivos com problema --------------------------------------------------------------------------
+# 3. a escolha do quadro de chaves -----------------------------------------------------------------
+func _garage() -> void:
+	GameState.reset()
+	_check(GameState.garagem == "" and Garage.chosen().id == "viatura", "quem nunca escolheu sai com a viatura")
+	for id: String in ["moto", "viatura"]:
+		GameState.garagem = id
+		SaveSystem.save_game(SaveSystem.SHIFT)
+		GameState.reset()
+		GameState.from_dict(SaveSystem.read_save(SaveSystem.SHIFT).game_state)
+		_check(GameState.garagem == id and Garage.chosen().id == id, "a escolha '%s' voltou como '%s'" % [id, GameState.garagem])
+	GameState.garagem = "carroca"
+	_check(Garage.chosen().id == "viatura", "escolha que não existe mais: a viatura")
+	GameState.reset()
+	SaveSystem.delete_save(SaveSystem.SHIFT)
+
+
+# 4. arquivos com problema --------------------------------------------------------------------------
 func _broken() -> void:
 	var slot := SaveSystem.CAMPAIGN
 	var main := SaveSystem.slot_path(slot)

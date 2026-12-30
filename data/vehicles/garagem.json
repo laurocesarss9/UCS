@@ -1,0 +1,10 @@
+{
+  "_doc": "Garagem das bases (src/gameplay/garage.gd): os veículos do quadro de chaves. Em 'frota', 'veiculo' é o ID dele no mapa, onde espera guardado, no meio-fio em que o plantão começa; 'patente' é a que o libera (vazia: livre desde o começo); 'artigo' monta as frases (\"a viatura\", \"da moto\"). 'padrao' é o veículo de quem nunca escolheu. O 'id' vai para a partida salva: não muda.",
+  "padrao": "viatura",
+  "frota": [
+    {"id": "viatura", "veiculo": "viatura_plantao", "nome": "Viatura", "artigo": "a", "patente": "",
+      "texto": "O carro de todo dia: tração nas quatro rodas, barra de luzes e banco de trás para conduzir quem for detido."},
+    {"id": "moto", "veiculo": "moto_plantao", "nome": "Moto", "artigo": "a", "patente": "",
+      "texto": "Com o trânsito parado, passa pelo corredor. Leva só você: o parceiro segue de viatura e se junta depois."}
+  ]
+}

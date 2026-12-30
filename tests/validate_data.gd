@@ -21,6 +21,7 @@ const AUDIO_DIR := "res://assets/audio"
 const MAX_LINE := 240                     # acima disso a fala pode não caber na caixa
 const NO_COMMENT := ["derrota", "silencio"]      # desfechos em que o parceiro se cala
 const MAX_NOTE_TITLE := 32      # duas linhas da ficha no mural
+const MAX_CARD := 130           # texto de um veículo na tela da garagem
 const CAR_TALK := "(?i)(?<![\\w{])(carros?|volante|janela|porta|porta-luvas|console|cinto|vidro|motorista|dirig\\w+)\\b"      # não se diz a um motociclista
 
 var errors: PackedStringArray = []
@@ -73,6 +74,7 @@ func _ready() -> void:
 	_check_call_places(world.layout)
 	_check_buses(world.layout)
 	_check_performance(world.layout)
+	_check_garage(entities)
 	for w in warnings:
 		print("  aviso: " + w)
 	for e in errors:
@@ -905,6 +907,25 @@ func _check_driving() -> void:
 	var words := RegEx.create_from_string(CAR_TALK)
 	for part: String in ["esbarrao", "queda", "plateia", "ventura", "central", "vitima", "vitima_f", "fuga", "caiu", "batida", "consequencias"]:
 		_check_both(PoliceText.node("direcao/" + part), "direcao.json: " + part, words)
+
+
+## O quadro de chaves (data/vehicles/garagem.json): cada veículo existe, guardado no meio-fio do plantão, e a patente que o
+## libera também. O padrão é livre para todos: quem nunca escolheu sai com ele.
+func _check_garage(entities: WorldEntities) -> void:
+	var ranks := GameState.RANKS.map(func(r: Dictionary) -> String: return r.name)
+	var ids := Garage.fleet().map(func(it: Dictionary) -> String: return it.id)
+	var first := entities.vehicle(str(Garage.item(str(Garage.data().padrao)).get("veiculo", "")))
+	if not _expect(first != null and Garage.item(Garage.data().padrao).patente == "", "garagem.json: o padrão não existe ou pede patente"):
+		return
+	for it: Dictionary in Garage.fleet():
+		var where := "garagem.json: '%s'" % it.id
+		_expect(ids.count(it.id) == 1, "%s: repetido" % where)
+		_expect(it.patente == "" or it.patente in ranks, "%s: patente '%s' não existe" % [where, it.patente])
+		_expect(str(it.nome) != "" and it.artigo in ["o", "a"] and str(it.texto) != "" and str(it.texto).length() <= MAX_CARD, "%s: nome, artigo ou texto" % where)
+		var v := entities.vehicle(it.veiculo)
+		if _expect(v != null, "%s: veículo '%s' não está no mapa" % [where, it.veiculo]):
+			_expect(v.drivable and not v.visible and v.has_siren(), "%s: '%s' tem de ser da polícia, de dirigir e começar guardado" % [where, it.veiculo])
+			_expect(v.position.distance_to(first.position) < 0.5, "%s: '%s' não espera no meio-fio do plantão" % [where, it.veiculo])
 
 
 ## Quantos carros há na rua em cada hora, e quais (data/world/transito.json).

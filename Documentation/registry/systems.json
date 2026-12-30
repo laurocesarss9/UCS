@@ -664,15 +664,17 @@
 		{
 			"id": "jogo.garagem",
 			"nome": "Garagem e escolha de veículo",
-			"estado": "planejado",
+			"estado": "parcial",
 			"responsavel": "ucs-gameplay",
 			"resumo": "Escolher no quadro de chaves da base com que veículo sair; novos modelos por patente.",
+			"codigo": ["src/gameplay/garage.gd"],
+			"dados": ["data/vehicles/garagem.json"],
+			"testes": ["dados", "salvar"],
 			"documentos": [
 				"Documentation/GAMEPLAY_SYSTEMS.md#10-planejado-garagem",
 				"Documentation/DEVELOPMENT_ROADMAP.md#f46b--garagem-e-escolha-de-veículo"
 			],
-			"depende": ["jogo.frota", "jogo.direcao", "jogo.motos", "nucleo.carreira", "nucleo.salvar", "ui.menus"],
-			"falta": "Tudo: ainda não há tela, dados nem estado salvo."
+			"falta": "O quadro de chaves nas bases, a tela, os dois veículos novos e o plantão que começa com o escolhido."
 		},
 		{
 			"id": "jogo.economia",

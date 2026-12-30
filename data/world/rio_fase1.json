@@ -221,6 +221,7 @@
     {"type": "viatura", "pos": [-171.5, 22.65], "yaw": 90, "id": "viatura_plantao", "hidden": true, "drive": true},
     {"type": "coffee_cart", "pos": [-487.5, -486.35], "yaw": 180, "name": "CAFÉ DA CIDA"},
     {"type": "viatura", "pos": [-473.0, -494.4], "yaw": 0, "id": "viatura_boa_mare", "hidden": true},
-    {"type": "viatura", "pos": [-522.8, -504.2], "yaw": 0, "id": "viatura_major", "hidden": true}
+    {"type": "viatura", "pos": [-522.8, -504.2], "yaw": 0, "id": "viatura_major", "hidden": true},
+    {"type": "carro", "pos": [-171.5, 22.5], "yaw": 141, "id": "moto_plantao", "kind": "moto_policia", "hidden": true, "drive": true}
   ]
 }

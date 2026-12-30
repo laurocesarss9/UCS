@@ -127,7 +127,7 @@ provar está escrito com o motivo; e a conferência reprova conector sem ficha, 
 | Parte | Quem | Arquivos novos ou tocados | Pode ir em paralelo |
 |---|---|---|---|
 | 0. Uma partida da 0.4.0-dev guardada, para provar que ela continua abrindo | ucs-qa | `tests/saves/`, `tests/save_test.gd` | não: antes de mexer no salvamento |
-| 1. Dados da frota e estado salvo | ucs-gameplay, com ucs-architect no estado salvo | `data/vehicles/garagem.json` (novo), `src/core/game_state.gd`, `tests/save_test.gd` | não: vem logo depois |
+| 1. Dados da frota e estado salvo | ucs-gameplay, com ucs-architect no estado salvo | `data/vehicles/garagem.json`, `src/core/game_state.gd`, `tests/save_test.gd` | não: vem logo depois |
 | 2. Descaracterizada e picape com adesivo | ucs-art | `src/vehicles/body/`, `tools/vehicles/gen_liveries.py` | sim, com 3 e 4 |
 | 3. Quadro de chaves e vaga de saída nas duas bases | ucs-level | `data/world/` e a planta das bases | sim, com 2 e 4 |
 | 4. Tela da garagem | ucs-gameplay | `src/ui/menus/` | sim, com 2 e 3 |

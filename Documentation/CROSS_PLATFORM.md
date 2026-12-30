@@ -64,6 +64,7 @@ O ID é a única coisa que as três versões têm em comum em tempo de execuçã
 | `chamado` | Tipo de chamado da Central | 10 |
 | `equipamento` | Equipamento de mão | 5 |
 | `veiculo` | Modelo de veículo | 11 |
+| `frota` | Veículo do quadro de chaves (fica na partida salva) | 2 |
 | `oficio` | Ofício de quem trabalha na rua | 13 |
 | `lugar` | Lugar no mapa | 30 |
 | `bairro` | Bairro | 6 |

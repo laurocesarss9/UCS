@@ -513,7 +513,7 @@ se podem assumir, o conserto no pátio do Carcará. **Nada disso passa a depende
 1. **Quadro de chaves** na parede das duas bases: um objeto de verdade, com interação.
 2. **Tela da garagem:** lista de veículos, modelo girando, ficha (velocidade, arranque, freio, lugares, leva detido, usa
    o corredor), estado e onde ele está. "Pegar as chaves" põe o veículo na vaga de saída do pátio.
-3. **Frota em dados**, em `data/vehicles/garagem.json` (novo): viatura e moto, livres desde o começo;
+3. **Frota em dados**, em `data/vehicles/garagem.json`: viatura e moto, livres desde o começo;
    **descaracterizada** (carro comum com sirene escondida) e **picape com adesivo**, liberadas por patente.
 4. **Começo de plantão** com o último veículo escolhido. É uma escolha só, que vale para as duas bases.
 5. **Descaracterizada:** quem erra ou foge não a reconhece até as luzes acenderem.
