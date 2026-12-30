@@ -13,6 +13,8 @@ const REST := [12.0, 35.0]             # no ponto final, fora do mapa (s)
 const DECIDE := 75.0                   # a esta distância do ponto resolve se para (m)
 const GIVE_UP := 11.0                  # perto assim e ainda na outra faixa: perdeu o ponto
 const PASSED := 1.5
+const LEAD := 0.67                     # vira o volante com esta antecedência, que é o que o ônibus demora a responder (s)
+const LATE := 3.0                      # e freia mais cedo se, mesmo assim, está atrasado para encostar: metros de rua por metro de lado
 const DOOR_TIME := 0.9
 const STAY := [4.5, 8.5]               # portas abertas, no mínimo (s)
 const LONGEST := 28.0                  # e no máximo
@@ -150,12 +152,12 @@ func think() -> float:
 		if left < GIVE_UP and not coming:
 			_stops = false
 		return left if coming or car.route.has(st.lane) else INF
-	_ease_in(left, st.pull)
+	_ease_in(left - car.v * LEAD, st.pull)      # senão, quem chega depressa para com a traseira longe do meio-fio
 	if _is_there(left):
 		car.v = 0.0
 		_open()
 		return 0.0
-	return maxf(left, 0.0)
+	return maxf(left - minf(absf(car.side_to - car.side) * LATE, left * 0.5), 0.0)
 
 
 func turn_at(l: Lane) -> Lane:

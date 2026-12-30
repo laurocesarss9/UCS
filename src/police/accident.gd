@@ -155,6 +155,7 @@ func _lay(n: NPC, speed: float, how: Dictionary) -> void:
 	n.hold()
 	grave = grave or speed > GRAVE
 	victims.append({"npc": n, "person": director.person_for(n), "from": n.global_position, "t": 0.0, "helped": false}.merged(how))
+	n.interactable.interact_priority = 1         # antes de qualquer porta de carro ali do lado
 	n.rig.look_target = null
 	n.rig.mood = "dor"
 	AudioManager.play_sfx_3d("batida_leve", n.global_position + Vector3(0, 0.6, 0), clampf(-10.0 + speed * 0.7, -10.0, 0.0), 0.72, 60.0)
@@ -334,6 +335,8 @@ func _close() -> void:
 	director.witnesses.release()
 	set_physics_process(false)
 	for d in victims:
+		if is_instance_valid(d.npc):
+			(d.npc as NPC).interactable.interact_priority = 0
 		if d.has("bike"):
 			(d.bike as TrafficCar).tended = false        # o guincho leva, quando ninguém estiver vendo
 			(d.bike as TrafficCar).calm_t = 0.0

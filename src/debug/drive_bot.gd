@@ -17,8 +17,8 @@ const PASSING := 4.5                    # a que velocidade passa ao lado de quem
 const GIVE_UP := 2.5                    # encostado em alguma coisa, ou sem brecha, por mais que isto (s): dá ré
 const BACK := 1.7                       # por quanto tempo (s)
 const LEAN := 0.32                      # moto: quanto ela leva para deitar, e só então virar (s)
-const PATIENCE := 40.0                  # atrás de quem só espera a vez dele, antes de procurar por onde passar (s)
 const NOSE := 2.6                       # a que distância para de quem está na frente (m)
+const STEP_ASIDE := 1.5                 # e a que velocidade cruza a calçada com gente nela, que assim tem tempo de sair (m/s)
 
 var driving: Driving
 var cruise := 13.0                      # m/s
@@ -28,6 +28,7 @@ var path := PackedVector3Array()
 var done := true
 var stuck := 0.0                        # segundos tentando andar sem sair do lugar
 var careful := false
+var patience := 40.0                    # atrás de quem só espera a vez dele, antes de procurar por onde passar (s)
 
 var _leader: TrafficCar = null           # quem ele segue (tail), e a quantos metros
 var _gap := 9.0
@@ -266,7 +267,7 @@ func _look(car: Vehicle) -> void:
 		_slip(near, car, far)
 		return
 	var top := INF
-	if hit.who == null or absf((hit.who as RoadMover).speed) < 1.0 and not (_is_waiting(hit.who, car) and _queue_t < PATIENCE):
+	if hit.who == null or absf((hit.who as RoadMover).speed) < 1.0 and not (_is_waiting(hit.who, car) and _queue_t < patience):
 		# por onde dá para ir mais longe, com o menor desvio
 		var reach := maxf(PASS, float(hit.at) + 7.0)
 		for i in int(SIDE_MOST / SIDE_STEP) * 2 + 1:
@@ -281,7 +282,7 @@ func _look(car: Vehicle) -> void:
 				_shift_to = side
 				hit = way
 				top = PASSING
-		_shut = float(hit.at) < (NOSE if _queue_t > PATIENCE else 1.5)
+		_shut = float(hit.at) < (NOSE if _queue_t > patience else 1.5)
 	var m: RoadMover = hit.who
 	var along := maxf(m.velocity().dot(-car.global_transform.basis.z), 0.0) if m != null else 0.0
 	_free = minf(along + sqrt(maxf(float(hit.at) - NOSE, 0.0) * 5.0), maxf(top, along))
@@ -304,6 +305,12 @@ func _for_people(car: Vehicle) -> float:
 		var gap := at.y - car.mover.half.y
 		if gap > -0.5 and gap < 4.0 + car.speed * 2.2 and absf(at.x - car.mover.bend(at.y)) < car.mover.half.x + 0.9:
 			out = minf(out, sqrt(maxf(gap - 2.0, 0.0) * 9.0))
+	# ao cruzar a calçada (portão, oficina), quem está no caminho não está na pista
+	var way := path.slice(_i, _i + 10)
+	for n: NPC in driving.police.crowd.people_near(car.global_position, car.mover.half.y + 4.0 + car.speed * 2.2):
+		var at := n.global_position
+		if n.seating == null and Array(way).any(func(p: Vector3) -> bool: return _flat(p - at) < car.mover.half.x + 0.6):
+			out = minf(out, maxf(sqrt(maxf(_flat(at - car.global_position) - car.mover.half.y - 2.0, 0.0) * 9.0), STEP_ASIDE))
 	return out
 
 

@@ -7,13 +7,8 @@ extends "res://tests/road_test.gd"
 const CASES := ["_vaga", "_volante", "_perto", "_estado", "_poeira", "_salvo", "_batida", "_socorre", "_vai_embora",
 	"_oficina", "_orcamento", "_conserto", "_lavagem", "_recusa", "_lembrete"]
 const CIVIL := "camiseta_jeans"
-## Da vaga particular à rua, pelo portão de cada base.
-const WAYS := {
-	"carcara": [Vector3(-222, 0, -188), Vector3(-236, 0, -183), Vector3(-244, 0, -175), Vector3(-245, 0, -164), Vector3(-243, 0, -152)],
-	"porto": [Vector3(867, 0, -341), Vector3(863.5, 0, -346), Vector3(863.6, 0, -353), Vector3(859, 0, -361), Vector3(846, 0, -363)],
-}
 const SHOP := "oficina"
-const PORTAL := Vector3(880.0, 0.0, -529.5)          # o pátio dela, entre a calçada e o vão do meio
+const PORTAL := LeaveBot.SHOP          # o pátio dela, entre a calçada e o vão do meio
 ## O que ninguém diz de Ventura no carro dele: isto é da viatura.
 const ON_DUTY_WORDS := "(?i)viatura|farda|corporação|prefixo|carcará 14|sirene|plantão"
 
@@ -102,7 +97,7 @@ func _vaga() -> void:
 		await _until(func() -> bool: return session.driving.is_driving(), 8.0)
 		_check(player.ride == own.car, "%s: não entrou no carro (%s)" % [base.id, session.driving.why_not(own.car)])
 		_check(not WorldRegistry.markers.has(OwnCar.MARKER), "%s: a marca do carro ficou no mapa com Ventura nele" % base.id)
-		bot.follow(PackedVector3Array([own.car.global_position] + WAYS[base.id]))
+		bot.follow(PackedVector3Array([own.car.global_position] + LeaveBot.GATES[base.id]))
 		var t := 0.0
 		while not bot.done and t < 40.0 and bot.stuck < 8.0:
 			await get_tree().physics_frame
@@ -332,8 +327,15 @@ func _socorre() -> void:
 	session.driving.autopilot = {}
 	session.driving.leave()
 	await _until(func() -> bool: return session.driving.phase == Driving.Phase.ON_FOOT, 9.0)
-	player.global_position = n.global_position + Vector3(0, 0.05, 1.3)
+	# caída junto da porta por onde ele desceu: quem se feriu vem antes de voltar ao volante
+	var out := -own.car.global_basis.x
+	n.global_position = own.car.door_point(0) + out * 1.1
+	player.global_position = own.car.door_point(0) + Vector3(0, 0.05, 0)
+	player.rotation.y = CityLayout.yaw_from_dir(out)
 	await _seconds(0.4)
+	player.interactor.refresh()
+	var offer := player.interactor.current
+	_check(offer == n.interactable, "entre a porta do carro e quem se feriu, o botão diz '%s'" % (offer.get_prompt() if offer != null else ""))
 	police.road.accident.npc_interacted(n, player)
 	var phoned := false
 	var t := 0.0
@@ -419,11 +421,11 @@ func _oficina() -> void:
 	_check(poi.position.distance_to(PORTAL) < 3.0, "a marca do mapa está em %s" % poi.position)
 	var hits: Array = []
 	var note := func(strength: float, _p: Vector3, what: Node) -> void: hits.append("%s (%.1f m/s)" % [what, strength])
-	own.car.place(PORTAL + Vector3(-22.0, 0.1, -10.0), -PI * 0.5)
+	own.car.place(PORTAL + LeaveBot.STREET + Vector3(0, 0.1, 0), PI * 0.5)          # a rua é de mão única, para oeste
 	session.driving.start_at_wheel(own.car, 0.0)
 	own.car.crashed.connect(note)
 	bot.cruise = 4.0
-	bot.follow(PackedVector3Array([own.car.global_position, PORTAL + Vector3(-8.0, 0, -10.0), PORTAL + Vector3(-1.8, 0, -8.0), PORTAL + Vector3(-0.2, 0, -3.0), PORTAL + Vector3(-0.2, 0, 3.6)]))
+	bot.follow(PackedVector3Array([own.car.global_position]) + LeaveBot.way_in())
 	var t := 0.0
 	while not bot.done and t < 30.0 and bot.stuck < 6.0:
 		await get_tree().physics_frame

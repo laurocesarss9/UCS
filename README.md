@@ -14,7 +14,8 @@ resolvidos com abordagem, rendição e prisão, sem conteúdo operacional real.
 > quando não há outro jeito, enfrentar. Da Fase 4, já dá para patrulhar de viatura, com um parceiro ao lado, numa cidade
 > com trânsito, sinais e ônibus: mandar um carro encostar, perseguir quem não para, atender chamados mais longe e levar o
 > detido até a delegacia. As **motos** chegaram, a da polícia e as da rua, e o mapa ganhou um bairro inteiro, o
-> **Porto Novo**, do outro lado de um túnel.
+> **Porto Novo**, do outro lado de um túnel. As bases têm **garagem**, com quadro de chaves, e o soldo de cada turno
+> move a **economia**: comércio, roupa, barbearia e, de folga, o carro de Ventura e a oficina que o conserta.
 > Detalhes em [`docs/PROGRESSO.md`](docs/PROGRESSO.md).
 
 ## Capturas
@@ -341,8 +342,10 @@ projeto e compila todos os scripts; depois:
 Por fim, um bot joga o Prólogo três vezes (uma para cada desfecho) e cada parte do Capítulo 1 outras três (um plano em
 cada), com escolhas diferentes no caminho, e termina uma partida salva na 0.1.0. No plantão, assume a viatura,
 atravessa o trânsito até o Centro, para um carro furtado, conversa, detém quem dirigia, leva no banco de trás e entrega na
-delegacia; depois pega as chaves da moto no quadro da base e vai até a orla (`--bot --missao=plantao`). Ele testa também movimento, menus,
-caderno, resumo da missão e salvar/continuar. Qualquer erro de engine ou de script durante a partida reprova o teste.
+delegacia; depois pega as chaves da moto no quadro da base e vai até a orla (`--bot --missao=plantao`). De folga, troca
+de roupa no vestiário, atravessa a cidade no carro de Ventura e paga o conserto e a lavagem na oficina do Pilha
+(`--bot --missao=folga`). Ele testa também movimento, menus, caderno, resumo da missão e salvar/continuar. Qualquer erro
+de engine ou de script durante a partida reprova o teste.
 
 Um teste também roda sozinho; os de chamados, perseguição, confronto e capítulo aceitam o nome de um caso:
 

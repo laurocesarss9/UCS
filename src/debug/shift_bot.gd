@@ -95,13 +95,8 @@ func _take_keys(id: String) -> Vehicle:
 		hands.fail("o quadro de chaves não abriu a tela")
 		return null
 	moment.emit("plantao_chaves")
-	for i in Garage.fleet().size():
-		if screen.shown != id:
-			await hands.press("ui_down")
-	await hands.press("ui_accept")
-	await hands.press("ui_accept")
 	var car := session.garage.vehicle(Garage.item(id))
-	if not await hands.until(func() -> bool: return car.visible and not session.ui.has_menu(), 2.0):
-		hands.fail("as chaves de '%s' não saíram do quadro (na tela, '%s': %s)" % [id, screen.shown, session.garage.why_not(Garage.item(id), base)])
+	if not await hands.pick(screen, id) or not car.visible:
+		hands.fail("as chaves de '%s' não saíram do quadro: %s" % [id, session.garage.why_not(Garage.item(id), base)])
 		return null
 	return car

@@ -81,6 +81,18 @@ func use(verb: String, wait: float = 2.0) -> bool:
 	return true
 
 
+## Numa tela em que se escolhe vendo, com os botões do menu: desce até a linha `id`, confirma, e confirma de novo no botão.
+func pick(screen: ShowroomMenu, id: String) -> bool:
+	if not await until(screen.is_visible_in_tree, 2.0):
+		return fail("a tela em que se escolhe '%s' não abriu" % id)
+	for i in screen.row_count():
+		if screen.shown != id:
+			await press("ui_down")
+	await press("ui_accept")
+	await press("ui_accept")
+	return await until(func() -> bool: return not session.ui.has_menu(), 2.0) or fail("'%s' não foi escolhido (na tela, '%s')" % [id, screen.shown])
+
+
 # ------------------------------------------------------------------ a pé
 
 ## Vai andando até `near` metros de `to`, aqui perto, contornando o que estiver no meio.
@@ -202,7 +214,7 @@ func drive_to(to: Vector3, limit: float, patience: float = 8.0) -> Dictionary:
 	return trip
 
 
-## Passa pelos pontos, um a um: para sair de um pátio, onde não há faixa a seguir.
+## Passa pelos pontos, um a um: para sair de um pátio, onde não há faixa a seguir. Também socorre quem derrubar.
 func drive_along(points: PackedVector3Array, limit: float) -> Dictionary:
 	var way := PackedVector3Array()
 	var from := player.ride.global_position
@@ -212,9 +224,12 @@ func drive_along(points: PackedVector3Array, limit: float) -> Dictionary:
 			way.append(from.lerp(to, float(i) / n))
 		from = to
 	way.append(from)
-	wheel.follow(way)
 	var trip := _trip()
-	await _drive(trip, limit, 20.0)
+	while true:
+		wheel.follow(way)
+		await _drive(trip, limit, 20.0)
+		if not owes_help() or not await rescue():
+			return trip
 	return trip
 
 

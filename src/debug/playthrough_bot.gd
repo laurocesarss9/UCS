@@ -15,6 +15,8 @@ extends Node
 ##               [--entrega=algemado|sem_algema|sozinho] [--folha=contou|entregue|guardada] [--cida=sim|nao]
 ##   Plantão:    --missao=plantao assume a viatura, atravessa a cidade, atende uma ocorrência inteira e anda de moto
 ##               (ShiftBot)
+##   Folga:      --missao=folga [--base=carcara|porto] troca de roupa no vestiário, sai no carro de Ventura e o conserta na
+##               oficina do Pilha (LeaveBot)
 ##   Capítulos:  [--analise=sim|nao] examina as provas no caderno e liga as anotações, clicando nos detalhes
 ##   Jogo salvo: --salvo=<arquivo.json>#<chave> abre um dos salvamentos do arquivo (tests/saves) pelo menu
 ##               e joga o resto da missão
@@ -25,6 +27,7 @@ extends Node
 
 const PROLOGUE := "m00_primeiro_plantao"
 const SHIFT := "plantao"
+const LEAVE := "folga"
 const DESFECHOS := {"algemado": 0, "conduzido": 1, "liberado": 2}
 const PLANOS := {"cerco": 0, "silencio": 1, "frente": 2, "portao": 0, "lateral": 1, "feira": 2}
 const CARIMBOS := {"relatorio": 0, "major": 1, "guardado": 2}
@@ -48,7 +51,7 @@ var shots_dir := ""
 var plan: Dictionary = {}
 var opts := {"desfecho": "conduzido", "carona": "sim", "conceicao": "sim", "abordagem": "associacao",
 	"missao": PROLOGUE, "plano": "", "carimbo": "", "cida": "sim", "analise": "sim", "planos": "nao", "ate": "",
-	"recibo": "entrega", "entrega": "algemado", "folha": "contou", "salvo": "", "desde": ""}
+	"recibo": "entrega", "entrega": "algemado", "folha": "contou", "salvo": "", "desde": "", "base": "carcara"}
 var _logger := ErrorCounter.new()
 var _t0 := 0
 var _shots_taken: Dictionary = {}
@@ -124,7 +127,7 @@ func _play() -> void:
 		main.call("_on_ui_action", "continue", null)
 	elif opts.missao == PROLOGUE:
 		main.call("_on_ui_action", "new_game", null)
-	elif opts.missao == SHIFT:
+	elif opts.missao in [SHIFT, LEAVE]:
 		main.call("_on_ui_action", "free_shift", null)
 	else:
 		main.call("_on_ui_action", "play_chapter", opts.missao)
@@ -133,7 +136,7 @@ func _play() -> void:
 		_fail("o jogo não entrou no estado JOGANDO")
 	if opts.missao == "m02_dois_pesos" and opts.salvo == "" and opts.carimbo != "":
 		GameState.set_flag("carimbo", opts.carimbo)          # o que ficou decidido na parte 1
-	if opts.missao == SHIFT:
+	if opts.missao in [SHIFT, LEAVE]:
 		await _shift()
 		_finish()
 		return
@@ -220,14 +223,20 @@ func _place_save(which: String) -> bool:
 	return true
 
 
-## O plantão livre: assumir a viatura, atravessar a cidade, parar um carro furtado e entregar quem dirigia na delegacia.
+## O plantão livre: assumir a viatura, atravessar a cidade, parar um carro furtado e entregar quem dirigia na delegacia. Ou um
+## dia de folga, no carro de Ventura.
 func _shift() -> void:
-	var b := ShiftBot.new(session)
-	b.moment.connect(func(id: String) -> void: await _shot(id))
-	await b.play()
-	for f in b.hands.failures:
+	var shift := ShiftBot.new(session)
+	var leave := LeaveBot.new(session)
+	for told: Signal in [shift.moment, leave.moment]:
+		told.connect(func(id: String) -> void: await _shot(id))
+	if opts.missao == LEAVE:
+		await leave.play(Garage.bases().filter(func(b: Dictionary) -> bool: return b.id == opts.base)[0])
+	else:
+		await shift.play()
+	for f in shift.hands.failures + leave.hands.failures:
 		_fail(f)
-	notes.append_array(Array(b.notes + b.hands.notes))
+	notes.append_array(Array(shift.notes + shift.hands.notes + leave.notes + leave.hands.notes))
 
 
 func _movement_test() -> void:
@@ -826,7 +835,7 @@ func _finish() -> void:
 	if not errs.is_empty():
 		failures.append("%d erros de engine/script durante o teste" % errs.size())
 	if failures.is_empty():
-		var what: String = {PROLOGUE: opts.desfecho, SHIFT: SHIFT}.get(opts.missao, "%s, %s" % [opts.missao, opts.plano])
+		var what: String = {PROLOGUE: opts.desfecho, SHIFT: SHIFT, LEAVE: LEAVE}.get(opts.missao, "%s, %s" % [opts.missao, opts.plano])
 		_log("RESULTADO: SUCESSO (%s)" % what)
 	else:
 		_log("RESULTADO: %d FALHA(S)" % failures.size())

@@ -107,6 +107,10 @@ func clear_rows() -> void:
 	shown = ""
 
 
+func row_count() -> int:
+	return _rows.size()
+
+
 ## Mais uma linha na lista: o nome e a situação, arrumados em `box` (um embaixo do outro ou lado a lado).
 func add_row(id: String, height: float, box: BoxContainer, title: Label, status: Label) -> void:
 	var b := Button.new()

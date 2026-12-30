@@ -604,9 +604,11 @@ espera.
   abrigo vai para onde o ônibus consegue encostar: longe da esquina, sem árvore nem poste na frente das portas. Nas
   esquinas em que ele vira, sai o carro estacionado em que a carroceria encostaria (`_clear_corners`).
 - Um ônibus longe do jogador é só uma conta (`BusTrip.drift`); perto, vira um `TrafficCar` que consulta a viagem para
-  saber a faixa e o ponto. Ele para com a porta junto do totem, abre, espera quem sobe e quem desce, fecha e sai
-  quando há brecha: ninguém vem pela faixa nem passa ao lado, a viatura de quem joga inclusive (`RoadTrip._way_out`, a
-  mesma regra de quem a polícia mandou encostar e das viaturas de apoio).
+  saber a faixa e o ponto. O motorista começa a virar antes, na medida da velocidade, e segura mais se ainda lhe falta
+  rua para encostar (`LEAD`, `LATE`): assim a traseira entra junto, mesmo no ponto logo depois da esquina. Para com a
+  porta junto do totem, abre, espera quem sobe e quem desce, fecha e sai quando há brecha: ninguém vem pela faixa nem
+  passa ao lado, a viatura de quem joga inclusive (`RoadTrip._way_out`, a mesma regra de quem a polícia mandou encostar
+  e das viaturas de apoio).
 - Quem embarca e desembarca é gente da rotina: moradores que trabalham em outro bairro vão e voltam de ônibus.
 
 ### Quem vem com pressa
@@ -1013,14 +1015,14 @@ Ver as seções "Testes" e "Ferramentas" do [`README.md`](../README.md). Tudo ro
 | `garage_test` | o quadro de chaves das duas bases, o que cada patente libera, a vaga ocupada, o plantão com o escolhido, a missão que cuida da própria viatura, quem reconhece a descaracterizada; conserto e munição |
 | `economy_test` | o soldo de cada patente, e nenhum desfecho policial que renda dinheiro; a compra em cada balcão e em cada loja de roupa, o corte e a barba; a propina, o que ela custa e a devolução |
 | `wardrobe_test` | a porta do vestiário nas duas bases, a troca de roupa, o que a folga desliga e a farda liga de volta, cabelo e barba, partida salva, a missão que chama Ventura de farda |
-| `workshop_test` | o carro de Ventura: a vaga nas duas bases, a saída para a rua, quem dirige o quê, amassados, sujeira, partida salva e partida antiga; de folga na rua, a batida paga do bolso, o socorro pelo celular e o carro retido de quem foi embora |
+| `workshop_test` | o carro de Ventura: a vaga nas duas bases, a saída para a rua, quem dirige o quê, amassados, sujeira, partida salva e partida antiga; de folga na rua, a batida paga do bolso, o socorro pelo celular e o carro retido de quem foi embora; a oficina: entrar de carro, o orçamento, o conserto, a lavagem, quando não há serviço e o lembrete |
 | `moto_test` | a moto deita para o lado certo, para no descanso, cai e é levantada; montar pelos dois lados, pilotar, o tombo de Ventura, o que interrompe cada gesto, a moto salva onde ficou |
 | `fall_test` | motociclista derrubado: quem caiu e por culpa de quem, socorro e ambulância, a moto no chão com gente e trânsito em volta, quem se levanta e segue |
 | `traffic_test` | ninguém bate, fura o vermelho nem fica preso, nem atrás de uma batida com a outra faixa cheia; quem chegou antes ao cruzamento passa antes; pedestre espera a vez; sirene, tiro e rua fechada; a moto no corredor, até a frente da fila e de volta à faixa |
 | `bus_test` | as quatro linhas inteiras, parando em cada ponto; embarque, a saída do ponto com a viatura passando, moradores que vêm de ônibus, batida com passageiros |
 | `evidence_test` | exame, anotação e ligação, por mouse, teclado, controle e toque |
 | `ui_test` | menus, HUD e botões de toque em cada formato de tela: nada cortado, nada sobreposto, tudo responde |
-| `--bot` | o Prólogo e as duas partes do Capítulo 1 jogados do menu ao fim, com escolhas diferentes, um jogo salvo na 0.1.0 e, no plantão, uma ocorrência de viatura do começo ao fim |
+| `--bot` | o Prólogo e as duas partes do Capítulo 1 jogados do menu ao fim, com escolhas diferentes, um jogo salvo na 0.1.0, no plantão, uma ocorrência de viatura do começo ao fim, e um dia de folga até a oficina |
 
 - `tests/game_test.gd` é a base dos testes que jogam de verdade: monta o mundo, começa um plantão e traz os
   gestos de quem testa; `road_test`, em cima dela, é a dos que mandam um carro encostar. `ErrorCounter` reprova qualquer
@@ -1032,8 +1034,9 @@ Ver as seções "Testes" e "Ferramentas" do [`README.md`](../README.md). Tudo ro
   seguir, como o jogo espera: quem vai embora tem a viatura bloqueada.
 - No plantão, o `ShiftBot` leva a viatura até o Centro e o `DutyBot` alcança um carro com queixa de furto, manda encostar,
   conversa, detém, leva e entrega na delegacia. Depois o `ShiftBot` monta na moto do pátio da base, sai pelo portão, vai
-  até a orla parando nos sinais e desce. Como esses robôs vão no jogo exportado, os pacotes prontos também são conferidos
-  assim.
+  até a orla parando nos sinais e desce. O `LeaveBot` joga a folga: troca de roupa no vestiário, atravessa a cidade no
+  carro de Ventura, entra na oficina e paga o conserto e a lavagem. Como esses robôs vão no jogo exportado, os pacotes
+  prontos também são conferidos assim.
 - Na campanha, o `PlaythroughBot` joga cada tipo de objetivo e entrega o que é de rua ao `StoryBot` (dirigir até o lugar,
   sair de um pátio pelo portão, manter o olhar no que a vigia pede, seguir o carro que foge) e ao `OperationBot` (o plano
   combinado, a porta fechada em que se espera a hora de entrar, o botão da prensa, o impasse). `--desde=<objetivo>` começa

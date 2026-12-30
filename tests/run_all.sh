@@ -72,7 +72,8 @@
 #   5. joga as duas partes do Capítulo 1 inteiras com o bot, com planos diferentes, investigando ou não: na segunda, de
 #      viatura até o Porto Novo, a vigia, a operação com a prensa ligada, a perseguição e o cais, por cada escolha
 #   6. no plantão, o bot assume a viatura, atravessa a cidade, para um carro furtado e entrega quem dirigia na delegacia;
-#      depois pega as chaves da moto no quadro da base e vai até a orla
+#      depois pega as chaves da moto no quadro da base e vai até a orla; de folga, troca de roupa, vai no carro de Ventura
+#      até a oficina e paga o conserto e a lavagem
 #   7. a esteira de recursos: peças do jogo e arquivos de fora viram as versões das três engines e são conferidos por
 #      outro leitor, e os scripts dos projetos da Unreal e da Unity os leem sem o editor (os da Unity, com o SDK do
 #      .NET). Só onde ela está instalada (ucs instalar-pipeline); onde não está, a etapa diz PULADO
@@ -221,6 +222,7 @@ robo  bot_algemado_direta    --desfecho=algemado --carona=nao --conceicao=nao --
 robo  bot_liberado           --desfecho=liberado --carona=sim --conceicao=nao
 robo  bot_salvo_antigo       --salvo=res://tests/saves/0.1.0.json#04
 robo  bot_plantao            --missao=plantao
+robo  bot_folga              --missao=folga
 robo  bot_cap1_cerco         --missao=m01_boa_mare --plano=cerco
 robo  bot_cap1_silencio      --missao=m01_boa_mare --plano=silencio --carimbo=major --cida=nao --analise=nao
 robo  bot_cap1_frente        --missao=m01_boa_mare --plano=frente --carimbo=guardado

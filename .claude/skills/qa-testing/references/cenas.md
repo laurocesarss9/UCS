@@ -41,6 +41,7 @@ todas as opções.
 | Capítulo 1 | `ucs robo --missao=m01_boa_mare --plano=silencio --carimbo=major` |
 | segunda parte | `ucs robo --missao=m02_dois_pesos --plano=feira --entrega=sozinho` |
 | plantão, com viatura e moto | `ucs robo --missao=plantao` |
+| folga: vestiário, o carro de Ventura e a oficina | `ucs robo --missao=folga` · `--base=porto`, mais perto |
 | sem investigar | acrescente `--analise=nao` |
 | do meio da missão | `--desde=<objetivo> --analise=nao` (não refaz escolhas) |
 | de uma partida antiga | `--salvo=res://tests/saves/0.1.0.json#<chave>` |
