@@ -104,8 +104,8 @@ O que cada grupo oferece ao jogador. A especificação, com regras e números, e
 
 ## 8. Progressão
 
-- **XP e patente:** de Soldado a Subtenente, por serviço feito, missão e conduta. *Hoje a patente aparece nas telas, mas
-  ainda não libera nada* (POL-09). O plano é ela abrir veículos na garagem (F4.6b) e pesar no soldo (F4.6c).
+- **XP e patente:** de Soldado a Subtenente, por serviço feito, missão e conduta. A patente libera veículos no quadro de
+  chaves das bases: o sedã descaracterizado no Cabo, a picape no 3º Sargento. *Falta pesar no soldo* (POL-09, F4.6c).
 - **Reputação** com **comunidade**, **corporação** e **imprensa**, de −100 a 100. Muda o jeito como as pessoas recebem
   Ventura, nunca fecha a campanha.
 - **Folha de serviço:** registro do que foi feito, com promessas cumpridas ou não.
@@ -162,7 +162,7 @@ todos eles estão. `python3 tools/studio/ucs.py conferir planejamento` reprova s
 | MAP-05 | Regiões portuárias e industriais | `mundo.mapa`, `arte.construcoes` | pronto | — |
 | MAP-06 | Avenidas, túneis, viadutos e estradas | `mundo.ruas`, `mundo.regioes` | parcial | Avenidas, um túnel e um elevado prontos; faltam vias expressas e a estrada da serra. |
 | MAP-07 | Morros, vegetação tropical, florestas e mirantes | `mundo.relevo`, `mundo.regioes` | parcial | Morros e dois mirantes prontos; falta a mata em que se anda, com trilhas. |
-| MAP-08 | Delegacias, hospitais, bases, oficinas e comércio | `mundo.lojas`, `jogo.economia` | parcial | Falta a oficina que atende o jogador: hoje o conserto é só no pátio da base do Carcará. |
+| MAP-08 | Delegacias, hospitais, bases, oficinas e comércio | `mundo.lojas`, `jogo.economia` | parcial | Falta a oficina que atende o jogador: hoje o conserto é só no pátio das duas bases. |
 | MAP-09 | Comunidades fictícias de diferentes regiões | `mundo.comunidade`, `mundo.regioes` | parcial | Só o Morro do Sabiá; faltam a comunidade da beira da baía e as da Zona Norte. |
 | MAP-10 | Identidade carioca na arquitetura, na vegetação, na sinalização e nos veículos | `arte.construcoes`, `mundo.mobiliario`, `arte.carrocerias` | pronto | — |
 | MAP-11 | Mundo conectado, sem carregamento entre bairros | `mundo.streaming`, `mundo.mapa` | pronto | — |
@@ -211,7 +211,7 @@ todos eles estão. `python3 tools/studio/ucs.py conferir planejamento` reprova s
 | VEI-04 | Trânsito urbano | `ia.transito`, `ia.onibus` | pronto | — |
 | VEI-05 | Pedestres e motoristas controlados por IA | `ia.transito`, `ia.npc` | pronto | — |
 | VEI-06 | Perseguições | `jogo.fuga_carro`, `jogo.fuga_pe` | pronto | — |
-| VEI-07 | Garagens e seleção de veículos | `jogo.garagem` | planejado | Tudo: é a próxima tarefa (F4.6b). |
+| VEI-07 | Garagens e seleção de veículos | `jogo.garagem` | pronto | — |
 
 ### Trabalho policial
 
@@ -225,7 +225,7 @@ todos eles estão. `python3 tools/studio/ucs.py conferir planejamento` reprova s
 | POL-06 | Prisões | `jogo.custodia`, `jogo.abordagem` | pronto | — |
 | POL-07 | Patrulhamento | `jogo.chamados`, `jogo.parceiro` | pronto | — |
 | POL-08 | Operações fictícias | `historia.operacao` | pronto | — |
-| POL-09 | Progressão profissional do protagonista | `nucleo.carreira` | parcial | A patente sobe, mas não libera nada. |
+| POL-09 | Progressão profissional do protagonista | `nucleo.carreira`, `jogo.garagem` | parcial | A patente libera veículos; falta pesar no soldo (F4.6c). |
 
 ### Combate
 

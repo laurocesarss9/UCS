@@ -4,7 +4,7 @@ O que falta, em que ordem e quando cada coisa conta como pronta. Quem mantém é
 com detalhe, está em [docs/PROGRESSO.md](../docs/PROGRESSO.md).
 
 **Pergunta do dia:** `python3 tools/studio/ucs.py situacao` mostra a próxima tarefa livre;
-`python3 tools/studio/ucs.py tarefa F4.6b` junta tudo sobre ela.
+`python3 tools/studio/ucs.py tarefa F4.6c` junta tudo sobre ela.
 
 ## 1. Onde estamos
 
@@ -13,7 +13,7 @@ com detalhe, está em [docs/PROGRESSO.md](../docs/PROGRESSO.md).
 | 1. Fundação | 0.1.0 | feita |
 | 2. Primeiro bairro | 0.2.0 | feita |
 | 3. Gameplay policial | 0.3.0 | feita |
-| 4. Mundo aberto | 0.4.0-dev | viatura, trânsito, trabalho de viatura, Porto Novo, Capítulo 1 completo e motos prontos; faltam garagem, economia, atividades e o fechamento |
+| 4. Mundo aberto | 0.4.0-dev | viatura, trânsito, trabalho de viatura, Porto Novo, Capítulo 1 completo, motos e garagem prontos; faltam economia, atividades e o fechamento |
 | 5. Modo história | — | Prólogo e Capítulo 1 prontos; faltam os Capítulos 2, 3 e 4 |
 | 6. Polimento | — | por fazer, dividido entre a base e as versões finais |
 
@@ -50,7 +50,7 @@ fichas de `library/`. O pacote que leva tudo isso a elas (CP-01) é parte desta 
 | IA-01 | Estúdio com IA: documentação, Skills, agentes e conferências | feito | — | qa.estudio | — | ucs-director |
 | IA-02 | Ecossistema de ferramentas: matriz, biblioteca de recursos, pipeline, avaliação de desempenho e preparo das outras engines | feito | IA-01 | qa.estudio, entrega.recursos | ARQ-05 | ucs-architect, ucs-art, ucs-performance |
 | IA-03 | Conectores MCP: servidor do projeto, conectores a pedido, segurança e registro de defeitos | feito | IA-02 | qa.estudio | — | ucs-architect, ucs-qa |
-| F4.6b | Garagem e escolha de veículo | em andamento | — | jogo.garagem, nucleo.carreira | VEI-07, POL-09 | ucs-gameplay |
+| F4.6b | Garagem e escolha de veículo | feito | — | jogo.garagem, nucleo.carreira | VEI-07, POL-09 | ucs-gameplay |
 | F4.6c | Economia | aguarda decisão | F4.6b | jogo.economia, nucleo.carreira | ECO-01, ECO-02, MAP-08, POL-09 | ucs-gameplay |
 | F4.6d | Atividades secundárias | aguarda decisão | F4.6c | jogo.atividades | ATV-01, HIS-05 | ucs-gameplay |
 | F4.7 | Fechar a 0.4.0 | a fazer | F4.6b, F4.6c, F4.6d | qa.bateria, entrega.windows, entrega.android | — | ucs-qa |
@@ -124,26 +124,25 @@ provar está escrito com o motivo; e a conferência reprova conector sem ficha, 
 - **Decidido por quem dirige o projeto, em dezembro de 2026:** a descaracterizada é liberada no Cabo (400 XP); a
   picape, no 3º Sargento (1.000 XP); e a base do Porto também conserta e repõe munição, como a do Carcará.
 
-| Parte | Quem | Arquivos novos ou tocados | Pode ir em paralelo |
-|---|---|---|---|
-| 0. Uma partida da 0.4.0-dev guardada, para provar que ela continua abrindo | ucs-qa | `tests/saves/`, `tests/save_test.gd` | não: antes de mexer no salvamento |
-| 1. Dados da frota e estado salvo | ucs-gameplay, com ucs-architect no estado salvo | `data/vehicles/garagem.json`, `src/core/game_state.gd`, `tests/save_test.gd` | não: vem logo depois |
-| 2. Descaracterizada e picape com adesivo | ucs-art | `src/vehicles/body/`, `tools/vehicles/gen_liveries.py` | sim, com 3 e 4 |
-| 3. Quadro de chaves e vaga de saída nas duas bases | ucs-level | `data/world/` e a planta das bases | sim, com 2 e 4 |
-| 4. Tela da garagem | ucs-gameplay | `src/ui/menus/` | sim, com 2 e 3 |
-| 5. Pegar as chaves, começo do plantão, reação de quem não reconhece | ucs-gameplay, com ucs-npc | `src/gameplay/game_session.gd`, `src/vehicles/`, `src/police/` | não: junta tudo |
-| 6. Teste próprio, telas, fotos e documentação | ucs-qa | `tests/garage_test.gd`, `tests/ui_test.gd` | no fim |
+| Parte | O que entrega | Estado |
+|---|---|---|
+| 0. Partida guardada | uma partida da 0.4.0-dev de antes da garagem, que a bateria abre a cada vez | feita |
+| 1. Dados e estado salvo | a frota em `data/vehicles/garagem.json`; a escolha vai com a carreira na partida salva | feita |
+| 2. Veículos | a descaracterizada e a picape com adesivo, em todos os níveis de detalhe | feita |
+| 3. Bases | quadro de chaves e vaga de saída nas duas; a do Porto passa a consertar e a repor munição | feita |
+| 4. Tela | a lista, o veículo girando e a ficha, por teclado, controle e toque | feita |
+| 5. Uso | pegar as chaves, começar o plantão com o escolhido, e ninguém reconhecer a descaracterizada sem as luzes | feita |
+| 6. Prova | `garage_test`, o trabalho de rua com cada veículo novo, telas, fotos e documentação | feita |
 
-**Cuidados, já conferidos no código:**
+**Como ficou:**
 
 - A viatura do plantão (`viatura_plantao`) é a mesma da missão "Dois Pesos", que a põe, tranca e espera em lugares
-  certos. A garagem não a troca enquanto uma missão a usa.
-- "Reconhecer a polícia" está em vários lugares: no assalto, por exemplo, quem está armado corre de qualquer carro que
-  Ventura dirija perto demais. A descaracterizada pede uma pergunta só, respondida num lugar só.
+  certos. O quadro não a troca enquanto uma missão cuida dela.
+- "Reconhecer a polícia" é uma pergunta só, `Vehicle.is_recognized()`. O que for reagir à viatura pergunta ali.
 - O plantão livre traz de volta apenas a carreira: a escolha do veículo mora em `GameState`, com ela, e é uma só para as
   duas bases.
-- Consertar e repor munição só acontecia no pátio do Carcará: vale nas duas bases, pela lista de `Garage.yards()`.
-- O aviso do começo do plantão diz "A viatura está no meio-fio": passa a dizer o veículo certo.
+- **Uma ideia que ficou de fora, por mudar o trânsito:** hoje quem dirige errado não muda de conduta ao ver uma viatura,
+  com ou sem adesivo. Se passasse a se comportar perto dela, a descaracterizada serviria também para flagrar.
 
 **Pronto quando:**
 

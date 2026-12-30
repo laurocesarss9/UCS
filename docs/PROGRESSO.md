@@ -16,7 +16,7 @@ estabelecimentos.* O trabalho está no ramo `fase-4`, e o jogo se identifica com
 | Estúdio com IA: documentação central, registro, Skills, agentes e o UCS Director | **pronto** |
 | Ecossistema de ferramentas: matriz, biblioteca de recursos, esteira para as três engines, teste de desempenho, laboratório de plugins e projetos de partida da Unreal e da Unity | **pronto** |
 | Conectores MCP: o servidor que dá ao Claude Code as ferramentas do projeto, os que entram a pedido, segurança e registro de defeitos | **pronto** |
-| F4.6b Garagem e escolha de veículos | a seguir ([plano](../Documentation/DEVELOPMENT_ROADMAP.md#f46b--garagem-e-escolha-de-veículo)) |
+| F4.6b Garagem: o quadro de chaves das bases, e a patente que libera veículos | **pronta** |
 | F4.6c Economia e estabelecimentos | espera uma decisão |
 | F4.6d Atividades secundárias | espera uma decisão |
 | F4.7 Fechamento: medição, builds e versão 0.4.0 | não iniciada |
@@ -131,6 +131,22 @@ A primeira missão que usa a cidade inteira: começa no pátio da base, atravess
 - **Motos paradas**: 279, em 85 grupos, perto das portas mais movimentadas do comércio. Se alguém bate nelas, vão ao
   chão; depois, longe da vista, voltam para a vaga.
 
+### F4.6b Garagem
+
+- **Quadro de chaves** na parede das duas bases, que se usa a pé. A tela mostra cada veículo girando num prato e a ficha
+  dele: velocidade, arranque, freio, lugares, se leva detido, se passa no corredor, o estado e onde está. Quem pega as
+  chaves encontra o veículo na vaga de saída do pátio, consertado.
+- **A patente libera veículos**, pela primeira vez: o sedã descaracterizado no Cabo e a picape com adesivo no 3º
+  Sargento. A viatura, a moto e tudo o que fica no pátio continuam livres para qualquer patente.
+- **Descaracterizada**: pintura comum, sem barra no teto, com a sirene escondida na grade. Num assalto, quem está armado
+  corre ao ver uma viatura chegar; dela, só depois que as luzes acendem. Em troca, anda e arranca menos.
+- **Picape**: tração nas quatro rodas e mais peso. Perde menos velocidade numa batida e empurra mais longe o que está na
+  frente. Em troca, pede mais rua para virar e para parar.
+- **Uma escolha só**, que vale para as duas bases, vai na partida salva e volta no carregamento. O plantão seguinte
+  começa com o escolhido no meio-fio. Partida antiga abre com a viatura.
+- **A base do Porto** também conserta e repõe munição.
+- Enquanto uma missão cuida da viatura, o quadro não a troca, e diz por quê.
+
 ### Estúdio com IA
 
 Não é uma funcionalidade do jogo: é o jeito de desenvolvê-lo daqui para a frente. Nenhum arquivo do jogo mudou.
@@ -211,8 +227,7 @@ não traz dependência: usa só o Python que o estúdio já pede.
   um lugar no mapa e rodar código no Blender perguntam sempre; a trava das áreas vale aqui também; antes de escrever,
   uma cópia. `ucs conferir` reprova conector sem ficha, sem versão fixa, com senha no arquivo ou exposto na rede.
 - **Defeitos com número** ([registry/bugs.json](../Documentation/registry/bugs.json)): o que se acha fica registrado
-  com o modo de repetir, a gravidade, a causa e o teste que o segura. Está vazio: nenhum defeito foi inventado para
-  enchê-lo.
+  com o modo de repetir, a gravidade, a causa e o teste que o segura.
 - **Peso na conversa**: cerca de 520 tokens com o servidor ligado e sem uso. A descrição de cada ferramenta só entra
   quando ela é usada, e a resposta vem curta.
 
@@ -255,6 +270,8 @@ Pista de testes (`tools/vehicle_bench.tscn`), pé no fundo e freada em linha ret
 | Ônibus (Três Morros 1722) | 11.800 kg | 9,0 s | não chega | 94 km/h | 13,0 m |
 | Moto da polícia (Siriema 300) | 212 kg | 2,5 s | 8,5 s | 130 km/h | 9,2 m |
 | Moto (Maritaca 160) | 128 kg | 2,6 s | 10,2 s | 114 km/h | 9,4 m |
+| Descaracterizada (Marola 1.6) | 1.190 kg | 4,0 s | 12,4 s | 139 km/h | 11,0 m |
+| Picape da polícia (Boiadeiro 4x4) | 2.120 kg | 2,9 s | 9,1 s | 161 km/h | 10,5 m |
 
 ### Testes desta etapa
 
@@ -309,9 +326,9 @@ Pista de testes (`tools/vehicle_bench.tscn`), pé no fundo e freada em linha ret
 O jogo e a esteira rodam com `tests/run_all.sh`: 87 etapas em cerca de 30 minutos, sem janela. O robô também dirige: no
 `vehicle_test`, leva a viatura da base ao Centro Velho e de lá à orla com as ruas vazias. No plantão, faz uma ocorrência
 inteira: atravessa o trânsito da tarde de sirene ligada, acha um carro com queixa de furto, manda encostar, conversa,
-detém, leva no banco de trás e entrega na delegacia, só com os comandos de quem joga; depois monta na moto do pátio da
-base, põe o capacete, vai até a orla parando nos sinais e desce. As cenas foram conferidas em imagens feitas com
-`tools/drive_shots`, `tools/traffic_shots`, `tools/call_shots` e `tools/custody_shots`.
+detém, leva no banco de trás e entrega na delegacia, só com os comandos de quem joga; depois pega as chaves da moto no
+quadro da base, põe o capacete, vai até a orla parando nos sinais e desce. As cenas foram conferidas em imagens feitas
+com `tools/drive_shots`, `tools/traffic_shots`, `tools/call_shots`, `tools/custody_shots` e `tools/garage_shots`.
 
 ### Problemas encontrados e corrigidos
 
@@ -407,6 +424,14 @@ Com as motos (só os três últimos são delas; os outros já existiam e aparece
 - Moto empurrada no descanso deslizava em pé por até nove metros; agora cai.
 - Quem descia da moto antes de ela parar de todo a deixava cair.
 
+Com a garagem:
+
+- **No controle, os botões de confirmar e de voltar não faziam nada** nos menus nem nas escolhas de um diálogo (desde a
+  0.1.0): só as direções. Agora A confirma e B volta, como o README já dizia.
+- **Um muro fechava o pé do Beco da Pipa** (desde a 0.1.0): os moradores e quem foge o atravessavam, e Ventura ficava
+  para trás. Agora há uma passagem, com uma rampa curta. Achado por um teste de perseguição que falhava uma vez em vinte
+  ([BUG-002](../Documentation/registry/bugs.json)); dos trechos por onde se anda a pé, era o único em que isso acontecia.
+
 Com o estúdio (nos ensaios com o Claude Code):
 
 - Nas sessões na nuvem, um agente não abre outro, e o Diretor ficava sem equipe. Agora ele devolve ordens de serviço
@@ -419,13 +444,16 @@ Com o estúdio (nos ensaios com o Claude Code):
 - No Windows, o texto que os comandos `ucs` passam a outro programa saía sem os acentos certos, e a trava das áreas lia
   torto um caminho com acento. Achado ao rodar o servidor MCP num Python de Windows.
 - O Diretor achou cinco contradições no plano da garagem, já corrigidas, e uma falta: só o pátio da base do Carcará
-  conserta e repõe munição. Se a base do Porto também deve fazer isso, está entre as decisões pendentes do roteiro.
+  consertava e repunha munição. Hoje a do Porto também faz isso.
 
 ### Limitações conhecidas desta etapa
 
 - Na campanha, a viatura e o parceiro só aparecem na parte 2 do Capítulo 1; o Prólogo e a parte 1 continuam a pé.
 - Uma placa ou uma copa de árvore ainda pode ficar entre a câmera e quem fala.
-- Não há garagem para escolher o veículo, e Ventura ainda não anda de ônibus.
+- Ventura ainda não anda de ônibus.
+- Quem dirige errado não muda de conduta ao ver uma viatura, com ou sem adesivo.
+- As faixas pintadas nas vagas do hospital do Porto e do estacionamento do Elevado não aparecem: ficam sob o asfalto
+  ([BUG-001](../Documentation/registry/bugs.json)).
 - Uma sessão nova do Claude Code só enxerga as Skills e os agentes no ramo `fase-4`, até ele ir para a `main`.
 - Uma vez em centenas de execuções aceleradas e sem janela, a engine fechou sozinha na sua própria mistura de áudio. Não
   se repetiu, e nunca aconteceu em velocidade normal.
@@ -787,7 +815,7 @@ Tudo roda com `tests/run_all.sh` (cerca de 3 minutos, sem janela).
 | F1 Fundação | personagem, câmera, mapa inicial, interação, missão demonstrativa, UI base | **concluída** |
 | F2 Primeiro bairro | carregamento do mapa por células (streaming), interiores extras, rotinas de NPC (trabalho, casa, comércio), trânsito de pedestres mais denso, arte final dos personagens principais | **concluída** (versão 0.2.0) |
 | F3 Gameplay policial | abordagem e rendição, algemas e condução, rádio e chamados aleatórios, perseguição a pé, combate cinematográfico não operacional, ferimentos e socorro, evidências com análise | **concluída** (versão 0.3.0) |
-| F4 Mundo aberto | veículos dirigíveis, viatura, trânsito com IA, túneis e avenidas, Porto Novo, Zona Oeste, mata, hospitais e bases, atividades secundárias, economia | **em andamento**: viatura, motos, trânsito, trabalho policial de viatura, Porto Novo e a parte 2 do Capítulo 1 prontos |
+| F4 Mundo aberto | veículos dirigíveis, viatura, trânsito com IA, túneis e avenidas, Porto Novo, Zona Oeste, mata, hospitais e bases, atividades secundárias, economia | **em andamento**: viatura, motos, garagem, trânsito, trabalho policial de viatura, Porto Novo e a parte 2 do Capítulo 1 prontos |
 | F5 Modo história | Capítulos 1 a 4, cinemáticas, escolhas com efeito entre capítulos, imprensa, dublagem | Prólogo e Capítulo 1 completo (duas partes) prontos; o resto só como sinopse |
 | F6 Polimento | otimização medida em aparelhos, acessibilidade, localização, arte e áudio finais, lojas | não iniciada |
 
@@ -796,9 +824,8 @@ Tudo roda com `tests/run_all.sh` (cerca de 3 minutos, sem janela).
 A ordem, o que cada tarefa pede e o que ainda depende de decisão ficam no
 [roteiro de desenvolvimento](../Documentation/DEVELOPMENT_ROADMAP.md). Em resumo:
 
-1. **Garagem com escolha de veículo** (F4.6b), que pode começar.
-2. **Economia e atividades secundárias** (F4.6c e d), que esperam a aprovação do desenho.
-3. **Fechar a versão 0.4.0** (F4.7).
-4. **Medir desempenho em hardware real** (PC médio e um Android intermediário) com o painel F3 e ajustar os
+1. **Economia e atividades secundárias** (F4.6c e d), que esperam a aprovação do desenho.
+2. **Fechar a versão 0.4.0** (F4.7).
+3. **Medir desempenho em hardware real** (PC médio e um Android intermediário) com o painel F3 e ajustar os
    perfis de qualidade, agora também com trânsito.
-5. **Gerar e testar o APK Android** e ajustar os controles de toque em aparelho.
+4. **Gerar e testar o APK Android** e ajustar os controles de toque em aparelho.

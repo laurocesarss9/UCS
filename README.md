@@ -293,7 +293,7 @@ projeto e compila todos os scripts; depois:
 | Teste | O que confere |
 |---|---|
 | `validate_data` | integridade dos dados: cerca de 18.600 verificações entre missões, diálogos, cinemáticas, itens, exames, chamados, operações, sons, expressões e o mapa montado; toda fala é alcançável e todo alvo existe |
-| `save_test` | partidas salvas na 0.1.0, na 0.2.0 e na 0.3.0 abrem nesta versão; arquivo cortado no meio não perde o progresso |
+| `save_test` | partidas salvas na 0.1.0, na 0.2.0, na 0.3.0 e nesta versão antes da garagem continuam abrindo; arquivo cortado no meio não perde o progresso |
 | `exit_test` | fechar o jogo com trabalho em segundo plano não deixa o programa preso |
 | `streaming_test` | mapa por células: montagem igual em qualquer ordem e em segundo plano, teleporte, descarga |
 | `shops_test` | lojas com interior: salas dentro dos lotes, horários, passagem livre com a porta aberta |

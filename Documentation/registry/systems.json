@@ -38,7 +38,7 @@
 			"dados": ["data/items.json"],
 			"testes": ["policia", "salvar"],
 			"documentos": ["docs/01_ARQUITETURA.md#2-núcleo-autoloads", "Documentation/GAMEPLAY_SYSTEMS.md#9-progressão-e-carreira"],
-			"falta": "A patente sobe e aparece nas telas, mas ainda não libera nada no jogo."
+			"falta": "A patente já libera veículos no quadro de chaves; falta pesar no soldo (F4.6c)."
 		},
 		{
 			"id": "nucleo.salvar",
@@ -664,7 +664,7 @@
 		{
 			"id": "jogo.garagem",
 			"nome": "Garagem e escolha de veículo",
-			"estado": "parcial",
+			"estado": "pronto",
 			"responsavel": "ucs-gameplay",
 			"resumo": "Escolher no quadro de chaves da base com que veículo sair; novos modelos por patente.",
 			"codigo": ["src/gameplay/garage.gd", "src/ui/menus/garage_menu.gd", "src/ui/menus/turntable.gd"],
@@ -674,8 +674,7 @@
 				"Documentation/GAMEPLAY_SYSTEMS.md#10-garagem",
 				"docs/01_ARQUITETURA.md#a-garagem",
 				"Documentation/DEVELOPMENT_ROADMAP.md#f46b--garagem-e-escolha-de-veículo"
-			],
-			"falta": "A reação de quem não reconhece a descaracterizada."
+			]
 		},
 		{
 			"id": "jogo.economia",
