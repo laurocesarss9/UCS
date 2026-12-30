@@ -277,28 +277,29 @@ Pista de testes (`tools/vehicle_bench.tscn`), pé no fundo e freada em linha ret
 
 | Teste | Resultado |
 |---|---|
-| Compilação dos 377 scripts | 0 erros |
-| Validação de dados (`validate_data`) | 18.680 verificações, 0 falhas |
-| Viatura: física, entrar e descer, batidas, atropelamento, socorro e rota (`vehicle_test`) | 58.946 verificações, 0 falhas |
+| Compilação dos 383 scripts | 0 erros |
+| Validação de dados (`validate_data`) | 18.979 verificações, 0 falhas |
+| Viatura: física, entrar e descer, batidas, atropelamento, socorro e rota (`vehicle_test`) | 59.077 verificações, 0 falhas |
 | Moto: deitar, descanso, montar, pilotar, cair e levantar (`moto_test`) | 509 verificações, 0 falhas |
-| Motociclista que cai: causa, socorro e quem está em volta (`fall_test`) | 704 verificações, 0 falhas |
-| Trânsito: fluxo de um dia, sinais, travessias, reações e motos no corredor (`traffic_test`) | 8.019 verificações, 0 falhas |
+| Garagem: quadro de chaves, vaga de saída, patente, oficina nas duas bases e o carro que ninguém reconhece (`garage_test`) | 255 verificações, 0 falhas |
+| Motociclista que cai: causa, socorro e quem está em volta (`fall_test`) | 722 verificações, 0 falhas |
+| Trânsito: fluxo de um dia, sinais, travessias, reações e motos no corredor (`traffic_test`) | 8.031 verificações, 0 falhas |
 | Ônibus: linhas inteiras, pontos e embarque (`bus_test`) | 1.267 verificações, 0 falhas |
 | Viatura de apoio e ambulância pela malha das ruas (`support_test`) | 114 verificações, 0 falhas |
-| Mandar encostar, de carro e de moto: ordem, conversa e desfechos (`stop_test`) | 3.015 verificações, 0 falhas |
-| Perseguição de carro e de moto (`chase_test`) | 6.396 verificações, 0 falhas |
-| Parceiro de patrulha (`partner_test`) | 163 verificações, 0 falhas |
-| Do banco de trás ao balcão da delegacia (`custody_test`) | 496 verificações, 0 falhas |
-| Chamados de viatura: carro furtado e batida (`road_calls_test`) | 1.076 verificações, 0 falhas |
-| Tudo o que se anda a pé, percorrido (`paths_test`), e quem se cruza na calçada (`manners_test`) | 222.686 verificações, 0 falhas |
+| Mandar encostar, de carro e de moto: ordem, conversa e desfechos (`stop_test`) | 3.082 verificações, 0 falhas |
+| Perseguição de carro e de moto (`chase_test`) | 6.408 verificações, 0 falhas |
+| Parceiro de patrulha (`partner_test`) | 216 verificações, 0 falhas |
+| Do banco de trás ao balcão da delegacia (`custody_test`) | 778 verificações, 0 falhas |
+| Chamados de viatura: carro furtado e batida (`road_calls_test`) | 1.321 verificações, 0 falhas |
+| Tudo o que se anda a pé, percorrido (`paths_test`), e quem se cruza na calçada (`manners_test`) | 223.342 verificações, 0 falhas |
 | Quem trabalha no porto: turnos, carga, chuva, ficha (`workers_test`) | 520 verificações, 0 falhas |
 | Pronto-socorro, curativo e quem cai na água (`places_test`) | 69 verificações, 0 falhas |
 | O som de cada lugar (`sounds_test`) | 30 verificações, 0 falhas |
-| Partidas da 0.1.0, da 0.2.0 e da 0.3.0, arquivo cortado (`save_test`) | 1.289 verificações, 0 falhas |
-| Telas, HUD e toque em seis tamanhos (`ui_test`) | 12.422 verificações, 0 falhas |
+| Partidas da 0.1.0, da 0.2.0, da 0.3.0 e da 0.4.0 antes da garagem, arquivo cortado (`save_test`) | 2.017 verificações, 0 falhas |
+| Telas, HUD e toque em seis tamanhos (`ui_test`) | 12.844 verificações, 0 falhas |
 | Teste de desempenho: passeio, contas, metas e relatório (`benchmark_test`) | 69 verificações, 0 falhas |
 | Trabalho policial (`police_test`) | 83 verificações, 0 falhas |
-| Chamados, por todos os caminhos (`calls_test`) | 1.317 verificações, 0 falhas |
+| Chamados, por todos os caminhos (`calls_test`) | 1.315 verificações, 0 falhas |
 | Perseguição a pé (`pursuit_test`) | 200 verificações, 0 falhas |
 | Confronto (`combat_test`) | 388 verificações, 0 falhas |
 | Capítulo 1 (`chapter_test`) | 269 verificações, 0 falhas |
@@ -314,16 +315,16 @@ Pista de testes (`tools/vehicle_bench.tscn`), pé no fundo e freada em linha ret
 | Playwright MCP com o Claude Code de verdade: abrir uma página, clicar e ler o resultado | sucesso |
 | Esteira de recursos, com arquivos de verdade (`tools/pipeline/teste_esteira.py`) | 17 testes, 0 falhas |
 | Plugins da Godot, cada um no seu projeto (`ucs laboratorio testar`) | 6 de 6 passam |
-| Projeto da Unreal num editor simulado (`ucs projeto-ensaiar unreal`) | 2.951 verificações, 0 falhas |
+| Projeto da Unreal num editor simulado (`ucs projeto-ensaiar unreal`) | 2.973 verificações, 0 falhas |
 | Nomes da Unreal que o projeto usa, na referência da Epic (`ucs projeto-ensaiar unreal --documentacao`) | 399 nomes, todos certos na 5.8 e na 5.9 |
-| Projeto da Unity numa engine simulada (`ucs projeto-ensaiar unity`) | 83.735 verificações, 0 falhas |
+| Projeto da Unity numa engine simulada (`ucs projeto-ensaiar unity`) | 83.801 verificações, 0 falhas |
 | Estúdio numa cópia nova do projeto: importar, compilar, portão de qualidade, fotos, medição, robô e a bateria, pelo `ucs` | sucesso em todos |
 | Diretor e especialistas em sessões de verdade do Claude Code: planejar, distribuir, executar, conferir, e a trava de áreas | sucesso, depois dos consertos abaixo |
 | Bot: Prólogo nos três desfechos, partida da 0.1.0 continuada, as duas partes do Capítulo 1 nos três planos de cada uma e plantão com a viatura e a moto | sucesso em 12 de 12, 0 erros de engine |
 | Prévia 6 exportada para Linux: Prólogo, as duas partes do Capítulo 1 e plantão com a viatura e a moto, jogados pelo bot, e o teste de desempenho com a tela desenhada | sucesso em todos |
 | Prévia 6 exportada para Windows: Prólogo, a parte 2 do Capítulo 1, plantão com a viatura e a moto e o teste de desempenho, no Wine 9.0, sem janela | sucesso em todos; a cópia de teste recebeu o mesmo ajuste da 0.1.0 que contorna uma falha do Wine, o arquivo entregue é o original |
 
-O jogo e a esteira rodam com `tests/run_all.sh`: 87 etapas em cerca de 30 minutos, sem janela. O robô também dirige: no
+O jogo e a esteira rodam com `tests/run_all.sh`: 98 etapas em cerca de 35 minutos, sem janela. O robô também dirige: no
 `vehicle_test`, leva a viatura da base ao Centro Velho e de lá à orla com as ruas vazias. No plantão, faz uma ocorrência
 inteira: atravessa o trânsito da tarde de sirene ligada, acha um carro com queixa de furto, manda encostar, conversa,
 detém, leva no banco de trás e entrega na delegacia, só com os comandos de quem joga; depois pega as chaves da moto no

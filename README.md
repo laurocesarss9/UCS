@@ -287,7 +287,7 @@ tests/run_all.sh
 ```
 
 A bateria roda sem janela (serve para servidor de integração contínua), com alguns testes ao mesmo tempo
-(`JOBS=1` roda um de cada vez), e leva uns 30 minutos num computador de 4 núcleos. Primeiro importa o
+(`JOBS=1` roda um de cada vez), e leva uns 35 minutos num computador de 4 núcleos. Primeiro importa o
 projeto e compila todos os scripts; depois:
 
 | Teste | O que confere |
