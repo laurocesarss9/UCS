@@ -1,7 +1,7 @@
 extends "res://tools/shot_stage.gd"
 ## Fotos da garagem (validação visual): cada veículo do quadro de chaves na rua, de dia e à noite com a sirene acesa, e o
-## quadro e a vaga de saída nas duas bases.
-##   xvfb-run godot --fixed-fps 20 --path . res://tools/garage_shots.tscn -- <pasta> frota noite patio
+## quadro e a vaga de saída nas duas bases; e a tela do quadro, em monitor, celular e 4:3.
+##   xvfb-run -s "-screen 0 2400x1200x24" godot --fixed-fps 20 --path . res://tools/garage_shots.tscn -- <pasta> frota noite patio tela
 ## HORA (variável de ambiente) muda a cena.
 
 var cam: Camera3D
@@ -82,6 +82,39 @@ func _patio() -> void:
 		car.set_present(true)
 		await _seconds(0.5)
 		await _shot("patio_%s_carro" % yard)
+
+
+## A tela com cada veículo no prato; depois um bloqueado, um avariado na rua e a vaga ocupada.
+func _tela() -> void:
+	ui.hud_hidden = false
+	var base: Dictionary = Garage.bases()[0]
+	GameState.xp = 1000
+	for s: String in ["1600x900", "2400x1080", "1200x900"]:
+		get_window().size = Vector2i(s.get_slice("x", 0).to_int(), s.get_slice("x", 1).to_int())
+		await _seconds(0.4)
+		for it: Dictionary in Garage.fleet() if s == "1600x900" else Garage.fleet().slice(0, 1):
+			await _board("%s_%s" % [s, it.id], base, it.id)
+	get_window().size = Vector2i(1600, 900)
+	GameState.xp = 0
+	await _board("bloqueada", base, "picape")
+	var moto := session.garage.vehicle(Garage.item("moto"))
+	moto.set_present(true)
+	moto.condition = 41.0
+	await _board("na_rua", base, "moto")
+	session.entities.vehicle("viatura_base_1").place(world.layout.anchors[base.saida].origin, 0.6)
+	session.entities.vehicle("viatura_base_2").place(session.entities.vehicle("viatura_base_1").home(), 0.0)
+	await _board("vaga_ocupada", base, "moto")
+
+
+func _board(id: String, base: Dictionary, vehicle_id: String) -> void:
+	ui.garage.show_board(base, session.garage.sheets(base))
+	ui.push(ui.garage)
+	await _seconds(0.3)
+	(ui.garage._rows[vehicle_id] as Button).grab_focus()
+	await _seconds(0.5)
+	await _shot("tela_" + id)
+	ui.clear_menus()
+	await _seconds(0.1)
 
 
 func _frame(at: Transform3D, from: Vector3, look: Vector3) -> void:

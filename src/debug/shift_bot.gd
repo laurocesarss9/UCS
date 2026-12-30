@@ -1,15 +1,15 @@
 class_name ShiftBot
 extends RefCounted
 ## Joga um pedaço do plantão livre com os comandos do jogador: vai até a viatura, assume o volante, atravessa o trânsito
-## de sirene ligada até o Centro Velho, desce, volta para o carro e atende uma ocorrência inteira (DutyBot). Depois, sai
-## de moto do pátio da base até a orla. Serve ao robô que confere o jogo exportado.
+## de sirene ligada até o Centro Velho, desce, volta para o carro e atende uma ocorrência inteira (DutyBot). Depois, pega
+## as chaves da moto no quadro da base e vai com ela até a orla. Serve ao robô que confere o jogo exportado.
 
 signal moment(id: String)        # hora boa para uma foto
 
 const GOAL := Vector3(-400, 0, -404)
 const LIMIT := 150.0
-const BIKE := "moto_base_1"
-const GATE: Array[Vector3] = [Vector3(-258, 0, -196), Vector3(-247, 0, -178), Vector3(-245, 0, -164), Vector3(-243, 0, -152)]
+const BIKE := "moto"
+const GATE: Array[Vector3] = [Vector3(-236, 0, -190), Vector3(-244, 0, -176), Vector3(-245, 0, -164), Vector3(-243, 0, -152)]
 const SEASIDE := Vector3(-60, 0, 26)
 const UNHURRIED := 240.0                # sem sirene, ela espera nos sinais (s)
 
@@ -61,11 +61,8 @@ func _drive(car: Vehicle) -> void:
 
 ## De moto: põe o capacete no pátio, sai pelo portão, vai no meio do trânsito e desce, com ela de pé no descanso.
 func _ride() -> void:
-	var bike := session.entities.vehicle(BIKE) as Motorcycle
-	if bike == null or not bike.visible:
-		hands.fail("não há moto no pátio da base")
-		return
-	if not await hands.take_wheel(bike):
+	var bike := await _take_keys(BIKE) as Motorcycle
+	if bike == null or not await hands.take_wheel(bike):
 		return
 	if not session.player.rig.has_helmet():
 		hands.fail("Ventura saiu de moto sem capacete")
@@ -83,3 +80,28 @@ func _ride() -> void:
 	if session.player.rig.has_helmet() or not await hands.until(func() -> bool: return bike.stand > 0.9, 3.0):
 		hands.fail("a moto não ficou no descanso, ou Ventura não tirou o capacete")
 	moment.emit("plantao_moto_parada")
+
+
+## No quadro de chaves da base, com os botões do menu: desce até a linha do veículo, confirma, e confirma de novo no botão
+## das chaves. Devolve o veículo, já na vaga de saída.
+func _take_keys(id: String) -> Vehicle:
+	var base: Dictionary = Garage.bases()[0]
+	var board: Transform3D = session.world.layout.anchors[base.quadro]
+	await hands.stand(board * Vector3(0, 0, -1.2), board.origin)
+	if not await hands.use("Abrir"):
+		return null
+	var screen := session.ui.garage
+	if not await hands.until(screen.is_visible_in_tree, 2.0):
+		hands.fail("o quadro de chaves não abriu a tela")
+		return null
+	moment.emit("plantao_chaves")
+	for i in Garage.fleet().size():
+		if screen.shown != id:
+			await hands.press("ui_down")
+	await hands.press("ui_accept")
+	await hands.press("ui_accept")
+	var car := session.garage.vehicle(Garage.item(id))
+	if not await hands.until(func() -> bool: return car.visible and not session.ui.has_menu(), 2.0):
+		hands.fail("as chaves de '%s' não saíram do quadro (na tela, '%s': %s)" % [id, screen.shown, session.garage.why_not(Garage.item(id), base)])
+		return null
+	return car

@@ -14,6 +14,7 @@ const BOARD := Vector3(0.0, 1.4, -0.36)  # onde se mexe no quadro, visto da pare
 const REACH := 0.9                       # tamanho dessa pega (m)
 const BESIDE := 0.3                      # folga em volta de quem está na vaga de saída (m)
 const AT_HOME := 1.5                     # um carro a menos que isto da vaga de outro está nela (m)
+const FINE := 96.0                       # estado daqui para cima: não há o que consertar (de 100)
 const PARTNER := 25.0                    # o parceiro a menos que isto se junta a Ventura na hora da troca (m)
 const MARK_NEAR := 60.0                  # a esta distância, a marca do veículo aparece também na tela (m)
 
@@ -35,7 +36,7 @@ func setup(s: GameSession) -> void:
 		it.interacted.connect(func(_by: Node) -> void: opened.emit(base))
 		add_child(it)
 	EventBus.rank_changed.connect(_on_rank_changed)
-	EventBus.player_spawned.connect(func(_player: Node3D) -> void: _unmark())
+	EventBus.player_spawned.connect(_unmark)
 	MissionManager.mission_started.connect(func(_id: String) -> void: _unmark())
 	session.driving.entered.connect(func(_car: Vehicle) -> void: _unmark())
 
@@ -113,6 +114,24 @@ func place_of(it: Dictionary) -> String:
 		if at.distance_to(_anchor(base.saida).origin) < AT_HOME:
 			return "Na vaga de saída da %s" % base.nome
 	return "Na rua: " + session.police.place_name(at)
+
+
+## A ficha de cada veículo do quadro desta base, na ordem dele: é o que a tela mostra (GarageMenu).
+func sheets(base: Dictionary) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for it: Dictionary in fleet():
+		var v := vehicle(it)
+		var note := "Vai para a vaga de saída do pátio." if not is_out(it) else "Volta para a vaga de saída do pátio."
+		if v.condition < FINE:
+			note = note.replace(".", ", já consertad%s." % it.artigo)
+		for other: Dictionary in fleet():
+			if other != it and is_out(other):
+				note += " %s volta para a garagem." % subject(other)
+		out.append({"id": it.id, "name": it.nome, "text": it.texto, "kind": v.kind, "color": v.color, "plate": v.plate,
+			"seats": range(4).filter(v.has_seat).size(), "prisoner": v.has_rear(), "lanes": VehicleCatalog.is_moto(v.kind),
+			"condition": v.condition, "place": place_of(it), "chosen": it == chosen(),
+			"rank": "" if is_open(it) else str(it.patente), "why_not": why_not(it, base), "note": note})
+	return out
 
 
 # ------------------------------------------------------------------ pegar as chaves

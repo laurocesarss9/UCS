@@ -4,7 +4,7 @@ extends "res://tests/game_test.gd"
 ##
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/garage_test.tscn [-- _quadro _chaves ...]
 
-const CASES := ["_quadro", "_oficina", "_chaves", "_vaga", "_patente", "_plantao", "_missao"]
+const CASES := ["_quadro", "_oficina", "_fichas", "_chaves", "_vaga", "_patente", "_plantao", "_missao"]
 const FREE := ["viatura", "moto"]                   # sempre livres; os outros pedem patente
 const YARD_CAR := "viatura_base_2"
 
@@ -144,6 +144,31 @@ func _oficina() -> void:
 	car.reset()
 
 
+## A ficha diz a verdade: lugares, detido, corredor, estado, onde está, o que muda se as chaves saírem.
+func _fichas() -> void:
+	_rank(400)
+	GameState.garagem = "descaracterizada"
+	var base := _base("porto")
+	for it: Dictionary in Garage.fleet():
+		_ride(it.id).reset()
+	var moto := _ride("moto")
+	moto.set_present(true)
+	moto.condition = 50.0
+	var by := {}
+	for s in garage.sheets(base):
+		by[s.id] = s
+	_check(by.viatura.seats == 4 and by.viatura.prisoner and not by.viatura.lanes, "viatura: %s" % by.viatura)
+	_check(by.moto.seats == 1 and not by.moto.prisoner and by.moto.lanes, "moto: %s" % by.moto)
+	_check(by.descaracterizada.chosen and by.descaracterizada.rank == "" and by.descaracterizada.place == "Na garagem", "descaracterizada: %s" % by.descaracterizada)
+	_check(by.descaracterizada.note.contains("A moto volta para a garagem"), "a ficha não avisa que a moto é recolhida: '%s'" % by.descaracterizada.note)
+	_check(by.picape.rank == "3º Sargento" and by.picape.why_not != "", "picape, para um Cabo: %s" % by.picape)
+	_check(by.moto.place.begins_with("Na rua: ") and by.moto.condition == 50.0 and by.moto.note.contains("consertada"), "moto na rua e avariada: %s" % by.moto)
+	garage.take("moto", base)
+	for s in garage.sheets(base):
+		if s.id == "moto":
+			_check(s.place == "Na vaga de saída da Base Avançada do Porto" and s.condition == 100.0 and s.chosen, "moto na vaga: %s" % s)
+
+
 # ------------------------------------------------------------------ pegar as chaves
 
 ## De cada base sai cada veículo: na vaga, inteiro, virado para o portão, com o caminho livre. O anterior volta para a garagem,
@@ -244,11 +269,14 @@ func _patente() -> void:
 ## não existe mais, é a viatura.
 func _plantao() -> void:
 	for step: Array in [["picape", 1000, "picape"], ["moto", 0, "moto"], ["picape", 0, "viatura"], ["", 0, "viatura"], ["carroca", 0, "viatura"]]:
+		_rank(1000)
+		garage.take("moto", _base("carcara"))         # chaves na mão e o plantão acaba antes de entrar nela
 		_rank(step[1])
 		GameState.garagem = step[0]
 		SaveSystem.save_game()
 		notices.clear()
 		session.new_shift()
+		_check(not WorldRegistry.markers.has(Garage.MARKER), "a marca do veículo ficou no mapa de um plantão para o outro")
 		police.calls.enabled = false
 		var want: Dictionary = Garage.item(step[2])
 		var v := garage.vehicle(want)

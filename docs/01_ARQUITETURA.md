@@ -30,8 +30,8 @@ Main (src/main.gd)            estados: CARREGANDO → MENU → JOGANDO ⇄ PAUSA
 │   └── CicloDiaNoite · Clima
 └── GameSession                câmera (CameraRig), cinemáticas, diretores de missão, de diálogo e da
                                polícia (abordagem, chamados, perseguição, confronto), direção da
-                               viatura, caminho no mapa, oferta do próximo capítulo, ambiente sonoro e o
-                               ciclo de vida da partida
+                               viatura, garagem das bases, caminho no mapa, oferta do próximo capítulo,
+                               ambiente sonoro e o ciclo de vida da partida
 ```
 
 `Main` monta a UI, depois o mundo (com barra de progresso na tela de carregamento, cerca de 4,5 s) e
@@ -459,9 +459,9 @@ passageiros do ônibus fazem parte da malha (`CarPeople`): o sombreador decide, 
 - `Vehicle` é um corpo rígido com quatro rodas próprias: cada `WheelSim` procura o chão com um cilindro fino, que sobe
   o meio-fio sem tranco, e soma mola, amortecedor e pneu. `Drivetrain` é o motor com câmbio automático. O piso muda
   a aderência (asfalto, calçada, terra, areia). Quem dirige só mexe em `accel`, `steer_input` e `handbrake`.
-- `Driving` leva Ventura à porta, senta, dirige e desce num lugar livre. A cada plantão, a viatura espera no meio-fio;
-  lugar, estado e amassados entram no salvamento, para quando ela vier também na campanha. Capotada ou fora do mapa,
-  volta para o último lugar em que esteve de pé.
+- `Driving` leva Ventura à porta, senta, dirige e desce num lugar livre. A cada plantão, o veículo escolhido na garagem
+  espera no meio-fio; lugar, estado e amassados entram no salvamento, para quando ele vier também na campanha. Capotado
+  ou fora do mapa, volta para o último lugar em que esteve de pé.
 - `DriveCamera` tem três vistas: perto, longe e de dentro, com painel, volante e retrovisor. De dentro, a coluna
   dianteira é mais fina que a chapa de fora, e olhar para trás esconde o corpo de quem dirige.
 - Batida amassa a lataria no lugar do choque (`vehicle_dents.gdshaderinc`) e baixa o estado do carro: ele perde
@@ -500,6 +500,16 @@ passageiros do ônibus fazem parte da malha (`CarPeople`): o sombreador decide, 
   (`FleetCar.home`); se há alguém nela, espera onde está.
 - `MotoBays` estaciona as motos: em grupos de até cinco, em ângulo, com a roda de trás no meio-fio, perto das portas
   mais movimentadas do comércio e só onde sobra vaga entre os carros. São 279, em 85 grupos.
+
+### A garagem
+
+- `Garage`, filha da `GameSession`, lê `data/vehicles/garagem.json` e põe um `Interactable` no quadro de chaves de cada
+  base. Aberto, ele emite `opened(base)`; `Main` pede as fichas dos veículos (`sheets`) e as entrega à `GarageMenu`, que
+  só mostra e devolve `take_keys`. `take()` recolhe o veículo que estava escolhido, põe o novo na vaga de saída,
+  consertado, e o marca no mapa.
+- A escolha é um texto só, `GameState.garagem`, e `start_shift()` decide com que veículo o plantão começa. Enquanto uma
+  missão dirige a viatura (`mission_drives`), o quadro mostra tudo e não troca nada.
+- Conserto e munição são do `PoliceDirector`, no pátio de qualquer base da lista (`Garage.yards`).
 
 ### A malha das ruas
 
@@ -797,7 +807,7 @@ vira **anotação** e duas anotações que se respondem viram **conclusão**. Tu
   detalhe. O papel usa o material `exam`: não molha com a chuva e tem fibra de papel.
 - `RecordingScene` refaz a gravação da loja com os personagens de verdade, em 14 s. Cada detalhe só pode
   ser notado enquanto aparece (`WINDOWS`), e a imagem passa pelo `cctv.gdshader`.
-- Na interface (`src/ui/notebook`): `EvidenceViewer` gira, aproxima e toca a gravação num `SubViewport`
+- Na interface (`src/ui/notebook`): `EvidenceViewer` gira, aproxima e toca a gravação numa `ModelStudio`,
   que só redesenha quando algo muda; `TestimonyView` é a folha do bloco; `EvidenceTab` e `LinksTab` são as
   abas do `MissionLog`. Mouse, teclado, controle e toque chegam a tudo.
 - **O que muda na história**: as conclusões acendem flags, e os diálogos têm desvios para elas. Quem
@@ -823,8 +833,12 @@ vira **anotação** e duas anotações que se respondem viram **conclusão**. Tu
 - Durante cinemáticas e conversas (letterbox), o HUD some e ficam só legendas; o cartão de evidência
   espera a cena acabar.
 - Telas: menu principal, capítulos, configurações (vídeo, áudio, controles, jogo), pausa, mapa,
-  caderno de ocorrências, resumo da missão, créditos, confirmação, carregamento, teste de desempenho e painel de
-  desempenho (F3).
+  caderno de ocorrências, quadro de chaves da garagem, resumo da missão, créditos, confirmação, carregamento, teste de
+  desempenho e painel de desempenho (F3).
+- No controle, A confirma e B volta em qualquer menu: a engine só traz as direções, e o `InputConfig` acrescenta os
+  dois. O mesmo B é o de agachar, e por isso o `Player` ignora o toque que acabou de tirar o jogo da pausa.
+- `ModelStudio` é a bancada das telas que mostram um objeto de perto, com mundo, luz e câmera próprios: serve ao exame
+  de evidências e ao `Turntable`, o prato em que gira o veículo da garagem. Só desenha quando pedem.
 - **HUD de direção** (`DriveHud`): velocidade, giro, marcha, sirene, farol, estado do carro e a próxima conversão da
   rota; nas primeiras vezes, também os comandos. No toque, os botões de andar dão lugar aos pedais.
 - **HUD do trabalho policial**: quatro painéis que só leem o `PoliceDirector` e não decidem nada. `PoliceHud`

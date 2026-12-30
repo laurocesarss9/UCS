@@ -24,11 +24,10 @@ var zoom := 1.0
 var playing := false
 var recording: RecordingScene        # nula quando se examina um objeto
 
-var _vp: SubViewport
+var _vp: ModelStudio
 var _image: TextureRect
 var _marks: Control
 var _camera: Camera3D
-var _studio: Node3D                  # luzes dos objetos (a gravação tem as dela)
 var _pivot: Node3D
 var _radius := 0.3
 var _pan := Vector2.ZERO             # deslocamento do olhar quando aproximado, em raios do objeto
@@ -58,18 +57,10 @@ func _ready() -> void:
 	back.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UITheme.fill(back)
 	add_child(back)
-	_vp = SubViewport.new()
-	_vp.own_world_3d = true
-	_vp.msaa_3d = Viewport.MSAA_4X
-	_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+	_vp = ModelStudio.new()
 	add_child(_vp)
-	_build_studio()
-	_image = TextureRect.new()
-	_image.texture = _vp.get_texture()
-	_image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-	_image.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	UITheme.fill(_image)
-	add_child(_image)
+	_camera = _vp.camera
+	_image = _vp.image_in(self)
 	_marks = Control.new()
 	_marks.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	UITheme.fill(_marks)
@@ -84,48 +75,6 @@ func _ready() -> void:
 
 
 # ------------------------------------------------------------------ montagem
-
-func _build_studio() -> void:
-	var sky := ProceduralSkyMaterial.new()
-	sky.sky_top_color = Color(0.78, 0.83, 0.92)
-	sky.sky_horizon_color = Color(0.5, 0.5, 0.5)
-	sky.ground_horizon_color = Color(0.32, 0.3, 0.27)
-	sky.ground_bottom_color = Color(0.09, 0.085, 0.08)
-	sky.sun_angle_max = 0.0
-	var env := Environment.new()
-	env.background_mode = Environment.BG_COLOR
-	env.background_color = Color(0.075, 0.09, 0.115)
-	env.sky = Sky.new()
-	env.sky.sky_material = sky
-	env.sky.radiance_size = Sky.RADIANCE_SIZE_64
-	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
-	env.ambient_light_energy = 0.55
-	env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
-	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
-	env.tonemap_white = 1.6
-	var we := WorldEnvironment.new()
-	we.environment = env
-	_vp.add_child(we)
-	_studio = Node3D.new()
-	_vp.add_child(_studio)
-	for l: Array in [[Vector3(-42, -34, 0), 1.15, Color(1.0, 0.96, 0.9), true], [Vector3(-12, 58, 0), 0.32, Color(0.72, 0.84, 1.0), false],
-			[Vector3(-28, 168, 0), 0.5, Color(1.0, 0.86, 0.66), false]]:
-		var light := DirectionalLight3D.new()
-		light.rotation_degrees = l[0]
-		light.light_energy = l[1]
-		light.light_color = l[2]
-		light.shadow_enabled = l[3]
-		light.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-		light.directional_shadow_max_distance = 6.0
-		light.shadow_bias = 0.02
-		light.shadow_normal_bias = 0.6
-		light.shadow_opacity = 0.75
-		_studio.add_child(light)
-	_camera = Camera3D.new()
-	_camera.near = 0.02
-	_camera.far = 30.0
-	_vp.add_child(_camera)
-
 
 func _build_timeline() -> void:
 	_bar = UITheme.hbox(16)
@@ -169,7 +118,7 @@ func show_exam(id: String) -> void:
 	_pan = Vector2.ZERO
 	var e := CaseFiles.exam(id)
 	var video := str(e.get("tipo", "")) == "video"
-	_studio.visible = not video
+	_vp.lights.visible = not video       # a gravação tem as luzes dela
 	_bar.visible = video
 	_image.material = null
 	_pivot = Node3D.new()
@@ -239,12 +188,10 @@ func redraw() -> void:
 
 # ------------------------------------------------------------------ câmera
 
-## Tamanho da imagem em pixels de verdade: o texto do objeto precisa continuar legível em qualquer janela.
 func _fit() -> void:
 	if _vp == null or size.x < 8.0 or size.y < 8.0:
 		return
-	var px := size * Vector2(get_window().size) / get_viewport_rect().size
-	_vp.size = Vector2i(px.clamp(Vector2(64, 64), Vector2(1920, 1440)).round())
+	_vp.fit(self)
 	if recording != null:
 		_camera.fov = rad_to_deg(2.0 * atan(tan(deg_to_rad(RecordingScene.CAMERA_WIDE * 0.5)) * size.y / size.x))
 	redraw()
@@ -437,7 +384,7 @@ func _click(at: Vector2) -> void:
 
 func _process(delta: float) -> void:
 	if not is_visible_in_tree() or evidence == "":
-		_vp.render_target_update_mode = SubViewport.UPDATE_DISABLED
+		_vp.rest()
 		return
 	_time += delta
 	var turn := Input.get_vector("look_left", "look_right", "look_up", "look_down")
@@ -454,7 +401,7 @@ func _process(delta: float) -> void:
 	if _dirty > 0:
 		_dirty -= 1
 		_place_camera()
-		_vp.render_target_update_mode = SubViewport.UPDATE_ONCE
+		_vp.shoot()
 	_marks.queue_redraw()
 
 

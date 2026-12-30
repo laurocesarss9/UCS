@@ -108,6 +108,10 @@ func register_actions() -> void:
 	_keys("drive_lights", [KEY_L])
 	_buttons("drive_lights", [JOY_BUTTON_DPAD_DOWN])
 
+	# Nos menus, as direções do controle já vêm da engine. Confirmar e voltar, não: sem isto, nenhum botão fazia nada.
+	_buttons("ui_accept", [JOY_BUTTON_A])
+	_buttons("ui_cancel", [JOY_BUTTON_B])
+
 	_keys("toggle_perf", [KEY_F3])
 	_keys("toggle_hud", [KEY_F1])
 

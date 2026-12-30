@@ -26,6 +26,7 @@ var mission_log: MissionLog
 var map_screen: MapScreen
 var summary: MissionSummary
 var benchmark: BenchmarkScreen
+var garage: GarageMenu
 var confirm_dialog: ConfirmDialog
 
 var _stack: Array[MenuScreen] = []
@@ -65,6 +66,7 @@ func _ready() -> void:
 	map_screen = _screen(MapScreen.new(), "Mapa")
 	summary = _screen(MissionSummary.new(), "Resumo")
 	benchmark = _screen(BenchmarkScreen.new(), "TesteDeDesempenho")
+	garage = _screen(GarageMenu.new(), "Garagem")
 	confirm_dialog = _screen(ConfirmDialog.new(), "Confirmacao")
 	perf = PerfOverlay.new()
 	perf.name = "Desempenho"

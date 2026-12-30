@@ -71,6 +71,7 @@ var _tumble := -1.0                  # segundos desde que caiu da moto (−1: n�
 var _rise := 0.0                     # ... e desde que começou a se levantar
 var _fell_with: Vehicle              # ... da moto que caiu com ele
 var _doff := -1.0                    # segundos do gesto de tirar o capacete (−1: nenhum)
+var _woke := -1                      # passo da física em que a pausa acabou
 
 
 func _ready() -> void:
@@ -325,6 +326,16 @@ func head_position() -> Vector3:
 	return rig.head_position() if rig != null else global_position + Vector3(0, 1.62, 0)
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_UNPAUSED:
+		_woke = Engine.get_physics_frames()
+
+
+## Um toque no botão, agora. O que acabou de fechar um menu não conta: no controle, o B que volta também é o de agachar.
+func _tapped(action: StringName) -> bool:
+	return Input.is_action_just_pressed(action) and Engine.get_physics_frames() > _woke + 1      # o toque só vale no passo seguinte
+
+
 func _physics_process(delta: float) -> void:
 	if ride != null:
 		_ride_along(delta)
@@ -337,7 +348,7 @@ func _physics_process(delta: float) -> void:
 		input = input_override
 	elif control_enabled:
 		input = Input.get_vector("move_left", "move_right", "move_forward", "move_back")
-		if Input.is_action_just_pressed("crouch"):
+		if _tapped("crouch"):
 			if cover.active:
 				crouching = not cover.high
 				cover.leave()
@@ -345,7 +356,7 @@ func _physics_process(delta: float) -> void:
 				crouching = not crouching
 				if not crouching and not _can_stand():
 					crouching = true
-		if Input.is_action_just_pressed("walk"):
+		if _tapped("walk"):
 			walking = not walking
 	var cam_yaw := camera_rig.yaw if camera_rig != null else rotation.y
 	var wish := Basis(Vector3.UP, cam_yaw) * Vector3(input.x, 0.0, input.y)
@@ -391,7 +402,7 @@ func _physics_process(delta: float) -> void:
 	if not on_floor:
 		velocity.y -= GRAVITY * delta
 		_max_fall_speed = maxf(_max_fall_speed, -velocity.y)
-	elif control_enabled and not use_input_override and Input.is_action_just_pressed("jump") and not crouching:
+	elif control_enabled and not use_input_override and _tapped("jump") and not crouching:
 		velocity.y = JUMP_VELOCITY
 		on_floor = false
 	# Subir meios-fios/degraus antes de deslizar

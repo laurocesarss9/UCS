@@ -6,7 +6,7 @@ extends "res://tests/game_test.gd"
 
 const BenchmarkTest := preload("res://tests/benchmark_test.gd")
 
-const CASES := ["_behind_menus", "_buttons", "_panels", "_cutout", "_touches", "_wheel", "_menus", "_board", "_ways_out", "_map", "_mark"]
+const CASES := ["_behind_menus", "_buttons", "_panels", "_cutout", "_touches", "_wheel", "_menus", "_board", "_ways_out", "_key_board", "_map", "_mark"]
 ## Em unidades da interface: monitor, 4:3, celular comprido, e os três com a escala no máximo (130%).
 const SIZES := [Vector2i(1920, 1080), Vector2i(1920, 1440), Vector2i(2400, 1080), Vector2i(1477, 831), Vector2i(1477, 1108), Vector2i(1846, 831)]
 
@@ -338,9 +338,10 @@ func _menus() -> void:
 		GameState.add_evidence(ev)
 	_fill_summary()
 	_fill_benchmark()
+	_fill_garage()
 	for s: Vector2i in SIZES:
 		await _resize(s)
-		for m: MenuScreen in [ui.main_menu, ui.pause_menu, ui.map_screen, ui.settings, ui.chapters, ui.credits, ui.mission_log, ui.summary, ui.benchmark, ui.confirm_dialog]:
+		for m: MenuScreen in [ui.main_menu, ui.pause_menu, ui.map_screen, ui.settings, ui.chapters, ui.credits, ui.mission_log, ui.summary, ui.benchmark, ui.garage, ui.confirm_dialog]:
 			ui.push(m)
 			await _frames(3)
 			var tabs := m.find_children("*", "TabContainer", true, false)
@@ -368,6 +369,18 @@ func _fill_benchmark() -> void:
 	var report := BenchmarkTest.sample(25.0, 20.0)
 	ui.benchmark.show_report(report, Benchmark.advice(report),
 		"C:/Users/Nome Comprido/AppData/Roaming/Godot/app_userdata/UCS Rio Underworld/desempenho/desempenho_alto_2026-01-01T00-00-00.json")
+
+
+## As fichas mais compridas do quadro de chaves: nome de rua longo, avaria, e o motivo de não dar para trocar.
+func _fill_garage() -> void:
+	var base: Dictionary = Garage.bases()[0]
+	var sheets := session.garage.sheets(base)
+	for s in sheets:
+		s.text = "Uma ficha do tamanho máximo, com cento e trinta letras, para saber se tudo o que ela diz cabe na tela sem empurrar o resto dela."
+		s.condition = 12.0
+		s.place = "Na rua: Avenida Presidente Comprido de Oliveira, Centro Velho"
+		s.why_not = "A missão em andamento conta com a viatura: a troca fica para depois dela"
+	ui.garage.show_board(base, sheets)
 
 
 ## O mural com o caso inteiro resolvido: em todo formato, nenhuma ficha sai cortada nem fica em cima de outra.
@@ -406,26 +419,192 @@ func _ways_out() -> void:
 	ui.action.connect(watch)
 	_fill_summary()
 	_fill_benchmark()
-	for m: MenuScreen in [ui.pause_menu, ui.map_screen, ui.settings, ui.chapters, ui.credits, ui.mission_log, ui.summary, ui.benchmark, ui.confirm_dialog]:
-		for by_gesture: bool in [false, true]:
+	_fill_garage()
+	for m: MenuScreen in [ui.pause_menu, ui.map_screen, ui.settings, ui.chapters, ui.credits, ui.mission_log, ui.summary, ui.benchmark, ui.garage,
+			ui.confirm_dialog]:
+		for how: String in ["um toque", "o gesto", "o botão B do controle"]:
 			asked.clear()
 			ui.push(m)
 			await _frames(3)
-			if by_gesture:
+			if how == "o gesto":
 				_check(ui.go_back(), "%s: o gesto de voltar não faz nada" % m.name)
+			elif how != "um toque":
+				InputConfig.last_device = "gamepad"
+				await _button("gamepad", KEY_NONE, JOY_BUTTON_B)
+				InputConfig.last_device = "keyboard"
 			else:
 				var exits := m.find_children("*", "Button", true, false).filter(func(b: Button) -> bool:
 					return b.is_visible_in_tree() and b.text in ["VOLTAR", "CONTINUAR", "CONTINUAR EXPLORANDO", "CANCELAR"])
 				if _check(not exits.is_empty(), "%s: não há botão para sair" % m.name):
 					_tap((exits[0] as Button).get_global_rect().get_center())
 			await _frames(2)
-			_check(not ui.has_menu() or asked.has("resume"), "%s: não dá para sair com %s" % [m.name, "o gesto" if by_gesture else "um toque"])
+			_check(not ui.has_menu() or asked.has("resume"), "%s: não dá para sair com %s" % [m.name, how])
 			ui.clear_menus()
 	_check(not ui.go_back(), "sem menu aberto, o gesto fica para quem controla a partida")
 	ui.push(ui.main_menu)
 	_check(not ui.go_back(), "no menu principal, também")
 	ui.clear_menus()
+	# o A do controle confirma o que tem o foco: num menu e nas escolhas de uma conversa
+	asked.clear()
+	ui.push(ui.pause_menu)
+	await _frames(3)
+	await _button("gamepad", KEY_NONE, JOY_BUTTON_A)
+	_check(asked.has("resume") or not ui.has_menu(), "o botão A do controle não confirma no menu de pausa")
+	ui.clear_menus()
 	ui.action.disconnect(watch)
+	await _same_button()
+	await _choice_by_pad()
+
+
+## No controle, o B que fecha um menu também é o de agachar: fechado o menu, Ventura continua de pé.
+func _same_button() -> void:
+	var wake := func(_a: String, _d: Variant) -> void:      # como Main, ao continuar o jogo
+		ui.clear_menus()
+		get_tree().paused = false
+	ui.action.connect(wake)
+	for in_menu: bool in [true, false]:
+		if in_menu:
+			ui.push(ui.pause_menu)
+			get_tree().paused = true
+			await _frames(3)
+		var e := InputEventJoypadButton.new()
+		e.button_index = JOY_BUTTON_B
+		e.pressed = true
+		Input.parse_input_event(e)
+		Input.flush_buffered_events()
+		vp.push_input(e)
+		await get_tree().physics_frame
+		await get_tree().physics_frame
+		_check(not get_tree().paused and not ui.has_menu(), "o B não fechou o menu")
+		_check(player.crouching != in_menu, "Ventura se agachou com o botão que fechou o menu" if in_menu else "jogando, o B não agacha mais")
+		e = e.duplicate()
+		e.pressed = false
+		Input.parse_input_event(e)
+		await _frames(2)
+	player.crouching = false
+	ui.action.disconnect(wake)
+
+
+## Uma conversa de verdade, com escolhas: o direcional desce até a segunda e o A a escolhe.
+func _choice_by_pad() -> void:
+	var n: NPC = police.crowd.people_near(player.global_position, 60.0)[0]
+	var e := await _stop(n)
+	if e == null or not _check(DialogueManager.is_awaiting_choice() and _acts().size() > 1, "a abordagem não chegou às escolhas"):
+		return
+	await _frames(3)
+	var second: String = _acts()[1]
+	var chosen: Array[String] = []
+	var note := func(_id: String, choice: Dictionary) -> void: chosen.append(str(choice.get("act", "")))
+	DialogueManager.choice_made.connect(note)
+	await _button("gamepad", KEY_NONE, JOY_BUTTON_DPAD_DOWN)
+	await _button("gamepad", KEY_NONE, JOY_BUTTON_A)
+	_check(chosen.size() == 1 and chosen[0] == second, "com o controle, a escolha '%s' da conversa virou %s" % [second, chosen])
+	DialogueManager.choice_made.disconnect(note)
+	DialogueManager.stop()
+	e.cancel()
+
+
+## O quadro de chaves por todos os controles: escolher uma linha troca o veículo do prato e a ficha, o que a patente não libera
+## não sai, e as chaves pedidas são as do veículo que se vê.
+func _key_board() -> void:
+	var asked: Array = []
+	var watch := func(a: String, d: Variant) -> void: asked.append([a, d])
+	ui.action.connect(watch)
+	GameState.xp = 400
+	GameState.garagem = ""
+	var base: Dictionary = Garage.bases()[1]
+	var screen := ui.garage
+	for device: String in ["keyboard", "gamepad", "touch"]:
+		asked.clear()
+		InputConfig.last_device = device
+		screen.show_board(base, session.garage.sheets(base))
+		ui.push(screen)
+		await _frames(3)
+		_check(screen.shown == "viatura", "%s: o quadro devia abrir no veículo do plantão, e abriu em '%s'" % [device, screen.shown])
+		await _pick_keys(device, "picape")
+		_check(screen._name.text == "PICAPE" and screen._note.text.contains("3º Sargento"), "%s: a ficha da picape não diz de que patente precisa ('%s', '%s')" % [
+			device, screen._name.text, screen._note.text])
+		await _take_keys(device)
+		_check(asked.is_empty(), "%s: um Cabo pediu as chaves da picape: %s" % [device, asked])
+		await _pick_keys(device, "descaracterizada")
+		_check(screen._name.text == "DESCARACTERIZADA", "%s: a ficha não acompanhou a lista ('%s')" % [device, screen._name.text])
+		await _take_keys(device)
+		_check(asked == [["take_keys", {"id": "descaracterizada", "base": base}]], "%s: pedido errado: %s" % [device, asked])
+		if device != "touch":
+			await _button(device, KEY_LEFT, JOY_BUTTON_DPAD_LEFT)
+			_check(screen.shown == "descaracterizada" and screen._rows.descaracterizada.has_focus(), "%s: do botão das chaves, a volta devia ser para a mesma linha" % device)
+			await _button(device, KEY_ESCAPE, JOY_BUTTON_B)
+			_check(not ui.has_menu(), "%s: não dá para sair do quadro" % device)
+		ui.clear_menus()
+	GameState.garagem = "descaracterizada"
+	screen.show_board(base, session.garage.sheets(base))
+	ui.push(screen)
+	await _frames(3)
+	_check(screen.shown == "descaracterizada" and screen._rows.descaracterizada.has_focus(), "o quadro não abre no veículo escolhido, e sim em '%s'" % screen.shown)
+	GameState.garagem = ""
+	# o prato: arrastar vira o veículo; largado, ele volta a girar sozinho
+	var table := screen._table
+	var at := table.get_global_rect().get_center()
+	_press(at, true)
+	var yaw := table.yaw
+	for i in 6:
+		var m := InputEventMouseMotion.new()
+		m.button_mask = MOUSE_BUTTON_MASK_LEFT
+		m.relative = Vector2(20, 0)
+		m.position = at + Vector2(20.0 * i, 0)
+		m.global_position = m.position
+		vp.push_input(m)
+	_press(at + Vector2(100, 0), false)
+	_check(absf(angle_difference(deg_to_rad(yaw), deg_to_rad(table.yaw))) > 0.5, "arrastar não vira o veículo (%.0f° → %.0f°)" % [yaw, table.yaw])
+	await _frames(2)
+	yaw = table.yaw
+	await _frames(20)
+	_check(absf(table.yaw - yaw) < 0.01, "o prato voltou a girar com a mão ainda perto dele")
+	await _seconds(Turntable.PATIENCE + 0.5)
+	_check(absf(table.yaw - yaw) > 1.0, "largado, o prato não voltou a girar")
+	InputConfig.last_device = "keyboard"
+	ui.clear_menus()
+	ui.action.disconnect(watch)
+
+
+## Vai até a linha de um veículo: pelas setas, pelo direcional ou tocando nela.
+func _pick_keys(device: String, id: String) -> void:
+	if device == "touch":
+		_tap((ui.garage._rows[id] as Button).get_global_rect().get_center())
+		await _frames(2)
+		return
+	var order: Array = ui.garage._rows.keys()
+	for i in order.size():
+		if ui.garage.shown == id:
+			return
+		var down := order.find(id) > order.find(ui.garage.shown)
+		await _button(device, KEY_DOWN if down else KEY_UP, JOY_BUTTON_DPAD_DOWN if down else JOY_BUTTON_DPAD_UP)
+	_check(ui.garage.shown == id, "%s: não dá para chegar à linha de '%s'" % [device, id])
+
+
+## Confirma na linha e no botão das chaves; no toque, só no botão.
+func _take_keys(device: String) -> void:
+	if device == "touch":
+		_tap(ui.garage._take.get_global_rect().get_center())
+		await _frames(2)
+		return
+	for i in 2:
+		await _button(device, KEY_ENTER, JOY_BUTTON_A)
+
+
+func _button(device: String, key: Key, pad: JoyButton) -> void:
+	for down: bool in [true, false]:
+		var e: InputEvent
+		if device == "gamepad":
+			e = InputEventJoypadButton.new()
+			(e as InputEventJoypadButton).button_index = pad
+		else:
+			e = InputEventKey.new()
+			(e as InputEventKey).keycode = key
+			(e as InputEventKey).physical_keycode = key
+		e.set("pressed", down)
+		vp.push_input(e)
+	await _frames(2)
 
 
 ## Mapa no celular: um dedo arrasta, dois aproximam em volta do ponto entre eles.

@@ -251,6 +251,36 @@ static func _sculpt_moto(m: Dictionary, detail: int) -> Dictionary:
 	return out
 
 
+## O modelo completo parado, para olhar de perto numa tela: sem física, portas que abram nem luz de verdade. A moto fica no
+## descanso.
+static func display(id: String, color: Color, plate: int) -> Node3D:
+	var k := kit(id, Detail.HERO)
+	var out := Node3D.new()
+	var paint := paint_material(id, color, plate)
+	for pair: Array in [[k.solid, paint], [k.glass, glass_material()]]:
+		for part: int in pair[0]:
+			var at: Vector3 = k.joints[part][0] if k.has("joints") and k.joints.has(part) else k.hinges.get(part, Vector3.ZERO)
+			_stand(out, pair[0][part], pair[1], Transform3D(Basis.IDENTITY, at)).set_instance_shader_parameter("part_offset", at)
+	var plain := ShaderMaterial.new()
+	plain.shader = paint.shader
+	for hub: Vector3 in k.hubs:
+		_stand(out, k.wheel, plain, Transform3D(Basis(Vector3.UP, PI if hub.x < 0.0 else 0.0), hub))
+	if k.has("steering"):
+		_stand(out, k.steering, plain, k.steering_xf)
+	if is_moto(id):
+		out.transform = Motorcycle.leaned(Motorcycle.REST, float(model(id).form.wheel[1]) * 0.5)
+	return out
+
+
+static func _stand(into: Node3D, mesh: Mesh, material: Material, xf: Transform3D) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = material
+	mi.transform = xf
+	into.add_child(mi)
+	return mi
+
+
 # ------------------------------------------------------------------ materiais
 
 ## Pintura de um carro dirigível: cópia própria (cor, luzes e amassados são só dele).

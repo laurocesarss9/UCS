@@ -56,6 +56,7 @@ func _ready() -> void:
 	session.setup(world, ui)
 	await HumanoidMesh.prebuild(session.crowd.looks(), get_tree())
 	session.mission_summary.connect(_on_mission_summary)
+	session.garage.opened.connect(_on_garage_opened)
 	ui.overlay.set_black(true)
 	ui.loading.visible = false
 	_loaded_s = Time.get_ticks_msec() / 1000.0
@@ -206,6 +207,9 @@ func _on_ui_action(action_name: String, data: Variant) -> void:
 			_resume()
 		"quit_to_menu":
 			_quit_to_menu()
+		"take_keys":
+			_resume()
+			session.garage.take(data.id, data.base)
 		"benchmark":
 			_evaluate()
 		"benchmark_stop":
@@ -220,6 +224,11 @@ func _on_mission_summary(summary: Dictionary) -> void:
 		return
 	ui.summary.show_summary(summary)
 	_pause(ui.summary)
+
+
+func _on_garage_opened(base: Dictionary) -> void:
+	ui.garage.show_board(base, session.garage.sheets(base))
+	_pause(ui.garage)
 
 
 # ------------------------------------------------------------------ entrada

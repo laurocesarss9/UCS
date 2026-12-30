@@ -47,11 +47,11 @@ func until(cond: Callable, limit: float) -> bool:
 
 # ------------------------------------------------------------------ botões
 
+## O botão pode abrir uma tela, e a tela para o jogo: a espera entre apertar e soltar corre mesmo com ele parado.
 func press(action: String) -> void:
-	_send(action, true)
-	await seconds(0.1)
-	_send(action, false)
-	await seconds(0.1)
+	for down: bool in [true, false]:
+		_send(action, down)
+		await session.get_tree().create_timer(0.1, true, true).timeout
 
 
 ## Aperta e solta de uma vez, sem esperar: para quem está com as mãos no volante.

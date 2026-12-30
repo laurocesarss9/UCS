@@ -633,7 +633,7 @@ func _visit_base() -> void:
 			EventBus.notify("Munição e curativos repostos na base.", "info")
 		for m in RoadMover.near(at, WORKSHOP):
 			var car := m.owner as Vehicle
-			if car != null and car.drivable and car.condition < 96.0:
+			if car != null and car.drivable and car.condition < Garage.FINE:
 				car.repair()
 				EventBus.notify("A oficina da base consertou a viatura.", "positive")
 

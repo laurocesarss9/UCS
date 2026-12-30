@@ -46,6 +46,9 @@ func _ready() -> void:
 		var report := BenchmarkTest.sample()
 		ui.benchmark.show_report(report, Benchmark.advice(report), "")
 		await _screen(s + "_10_resultado", ui.benchmark)
+		var base: Dictionary = Garage.bases()[0]
+		ui.garage.show_board(base, session.garage.sheets(base))
+		await _screen(s + "_11_garagem", ui.garage)
 	get_tree().quit(0)
 
 
