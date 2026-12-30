@@ -15,6 +15,8 @@ extends "res://tests/game_test.gd"
 ## (--fixed-fps 60: o tempo do jogo corre tão rápido quanto a máquina aguentar)
 ## Sai com código 0 se tudo estiver certo e 1 se houver falha.
 
+const WEST_END := Vector3(-620, 0, 225)      # ponta do calçadão: a avenida ali nasce na beira do mapa
+
 
 func _ready() -> void:
 	tag = "policia"
@@ -439,16 +441,19 @@ func _test_stops() -> void:
 	var beach := 0
 	var on_beach := 0
 	var hill := 0
-	var n := 500
+	# quem escolhe é a posição de cada lugar, não a ordem dele: loja nova do outro lado da cidade não troca a amostra
+	var places := range(g.node_count()).map(func(i: int) -> Vector3: return g.position(i))
+	places.sort_custom(func(a: Vector3, b: Vector3) -> bool: return hash(a) < hash(b))
+	places = places.slice(0, 500) + [WEST_END]
+	var n := places.size()
 	var cam := get_viewport().get_camera_3d()
 	var before := cam.global_transform
-	for i in n:
-		var p := g.position(rng.randi() % g.node_count())
+	for p: Vector3 in places:
 		# como no jogo: a câmera está ao lado de quem chamou, olhando para qualquer lado
 		cam.global_transform = Transform3D(Basis(Vector3.UP, rng.randf() * TAU), p + Vector3(0, 2.2, 0))
 		var u := SupportUnit.new()
 		u.request(world.layout, police.crowd, p)
-		if not world.layout.is_carriageway(u.stop_point.x, u.stop_point.z):
+		if not world.layout.is_road(u.stop_point):                 # a rampa do elevado também é rua
 			off += 1
 		var path := u._on_foot(p, u.meeting_point())
 		var walk := p.distance_to(path[0]) + PedGraph.length_of(path)

@@ -345,8 +345,9 @@ func _folga() -> void:
 ## para quando Ventura voltar.
 func _visual() -> void:
 	var closet := session.wardrobe
-	var said := partner.talk.said
 	GameState.reset()
+	partner.join(partner.npc)                        # partida nova: nem lembra que já largou a patrulha
+	var said := partner.talk.said
 	GameState.money = 500
 	said.clear()
 	await closet.buy(Wardrobe.BEARD, "cheia")

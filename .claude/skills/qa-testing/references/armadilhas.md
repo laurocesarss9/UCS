@@ -34,6 +34,9 @@ Todas aconteceram neste projeto. As da linguagem e da engine estão em
 | o veículo do teste nasce empurrado ou debaixo do asfalto | o do plantão já está no mesmo meio-fio | `car.set_present(false)` no do plantão antes |
 | "a pessoa solta não andou" | ela espera a vez de atravessar a rua | `n.is_waiting_to_cross()`, e dê o tempo do sinal |
 | o robô empaca atrás de alguém | quem vai devagar na mesma direção não o deixa parado de todo, e o desvio de `BotStick` não dispara | olhe a gente à frente e passe ao lado, como em `ChaseBot` |
+| `player.velocity` diz que ele anda, e ele não sai do lugar | encostado em duas pessoas, treme e volta | meça quanto ele saiu do lugar numa janela de tempo, como `BotStick` |
+| falhou num lugar que ninguém mudou | a amostra era pela ordem dos lugares, e uma loja nova troca a amostra inteira | escolha pela posição (`hash` do ponto); antes de fechar, passe uma vez por todos eles |
+| de madrugada ainda há gente na praça | o sorteio da rua deixa até oito pessoas por perto | para um lugar vazio, `session.crowd.enabled = false` |
 | a perseguição a pé nunca acaba, com os dois colados | quem saiu de vista anda no meio dos outros, e segurar é decisão de quem joga | aperte o botão de ordem quando `verb()` for "Segurar" |
 | o robô para diante da tela aberta | ela pausa o jogo, e o relógio dele para junto | `create_timer(t, true, true)`, como em `BotHands` |
 

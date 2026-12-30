@@ -88,9 +88,11 @@ func _burburinho() -> void:
 	await _go(FAIR, 10.0, "limpo", 6.0)
 	print("  feira, 10 h: ", _mix())
 	_check(amb.level("amb_gente") > 0.4, "a feira cheia não tem burburinho (%s)" % _mix())
+	session.crowd.enabled = false                 # vazia de verdade: de madrugada, o sorteio ainda deixa até oito pessoas ali
 	await _go(FAIR, 3.0, "limpo", 5.0)
 	print("  feira, 3 h: ", _mix())
-	_check(amb.level("amb_gente") < 0.02, "burburinho na feira vazia (%s)" % _mix())
+	_check(amb.level("amb_gente") < 0.001, "burburinho na feira vazia (%s)" % _mix())
+	session.crowd.enabled = true
 
 
 func _gaivotas() -> void:

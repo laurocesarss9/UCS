@@ -454,12 +454,20 @@ Com a garagem:
 - **Um muro fechava o pé do Beco da Pipa** (desde a 0.1.0): os moradores e quem foge o atravessavam, e Ventura ficava
   para trás. Agora há uma passagem, com uma rampa curta. Achado por um teste de perseguição que falhava uma vez em vinte
   ([BUG-002](../Documentation/registry/bugs.json)); dos trechos por onde se anda a pé, era o único em que isso acontecia.
+
+Com a economia:
+
 - **A sombra dos prédios clareava em volta da câmera** (desde a 0.1.0): num horário ruim, até 40% da imagem ficava ao sol
   onde devia estar à sombra e, no renderizador de compatibilidade, ruas e encostas inteiras. Agora os três renderizadores
   mostram a mesma sombra, do nascer ao pôr do sol ([BUG-003](../Documentation/registry/bugs.json)).
 - **Pacheco às vezes ia embora sem se despedir**, comentando a rua em vez disso. A despedida agora passa na frente.
 - Na farmácia mais estreita, quem comprava atravessava a gôndola. O teste das lojas agora percorre o caminho de cada um, da
   porta ao lugar.
+- **O apoio pedido na ponta oeste do calçadão parava a 72 metros**, porque desistia da avenida que nasce na beira do mapa.
+  E, com Ventura atrás de um muro, parava do outro lado dele, longe do portão. Agora encosta no lugar certo, conferido nos
+  9.353 pontos por onde se anda a pé na cidade.
+- Cinco testes dependiam do acaso ou da ordem dos lugares e falhavam de vez em quando. Um deles era o robô que anda por
+  Ventura: entre duas pessoas paradas, ele achava que estava andando.
 
 Com o estúdio (nos ensaios com o Claude Code):
 

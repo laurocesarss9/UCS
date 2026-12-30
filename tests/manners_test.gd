@@ -7,10 +7,11 @@ extends "res://tests/road_test.gd"
 ##   _beco        de frente num beco estreito do morro
 ##   _meio_fio    contornar alguém na calçada sem pisar na rua
 ##   _centro      a rua cheia do Centro: ninguém passa muito tempo por dentro de outro, nem trava
+##   _robo        Ventura guiado por um robô (BotStick) encosta em duas pessoas paradas ao mesmo tempo, e sai dali
 ##
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/manners_test.tscn -- [casos] [detalhes]
 
-const CASES := ["_frente", "_parado", "_ao_lado", "_beco", "_meio_fio", "_centro"]
+const CASES := ["_frente", "_parado", "_ao_lado", "_beco", "_meio_fio", "_centro", "_robo"]
 const PIER := Vector3(-60.0, 0.0, 225.0)      # no calçadão, que é largo
 const CROWDED := Vector3(-245.0, 0.0, -418.0)
 const TOUCH := 0.42                          # mais perto que isto, um corpo entra no outro (m, de meio a meio)
@@ -212,3 +213,23 @@ func _centro() -> void:
 	_check(walking > 400 * 8, "pouca gente na rua (%.1f por vez)" % (walking / 400.0))
 	_check(share < 1.0, "%.2f%% do tempo por dentro de outra pessoa" % share)
 	_check(pace / maxf(strolling, 1.0) > 0.85, "a rua anda devagar demais (%.0f%%)" % (100.0 * pace / maxf(strolling, 1.0)))
+
+
+## Encostado em duas pessoas, o motor ainda diz que ele anda (0,7 m/s), sem sair do lugar: quem mede é a distância andada.
+func _robo() -> void:
+	var p := await _stage_at(PIER, Vector3.ZERO)
+	for side: float in [1.0, -1.0]:
+		player.teleport(p + Vector3(0, 0.05, 0), 0.0)
+		_person(p + Vector3(-0.055, 0.0, -0.61 * side))
+		_person(p + Vector3(0.52, 0.0, 0.32 * side))
+		await _seconds(0.3)
+		var stick := BotStick.new(player)
+		var t := 0.0
+		while t < 8.0 and player.global_position.x < p.x + 3.0:
+			player.camera_rig.yaw = -PI * 0.5
+			stick.push(Vector3(1.0, 0.0, -0.05 * side), STEP)
+			await get_tree().physics_frame
+			t += STEP
+		stick.drop()
+		_check(player.global_position.x >= p.x + 3.0, "preso entre duas pessoas, em %s, com o motor a %.2f m/s" % [player.global_position - p, player.velocity.length()])
+		_dismiss()

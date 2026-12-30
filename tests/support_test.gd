@@ -183,7 +183,9 @@ func _leva() -> void:
 	var who := n.person_seed
 	_check(unit.phase == SupportUnit.Phase.LEAVING and unit.vehicle.manned and unit.vehicle.siren == Vehicle.Siren.OFF, "não saiu, ou saiu de sirene")
 	await _until(func() -> bool: return gone[1], SupportUnit.LINGER + 5.0)
-	_check(gone[1] and car.position().distance_to(at) > SupportUnit.GONE_AT - 1.0, "não foi embora (%.0f m)" % car.position().distance_to(at))
+	var way := car.position().distance_to(at)
+	var held := way > SupportUnit.GONE_AT * 0.4 and car.why != ""       # no sinal ou na fila: basta ter saído dali (LINGER)
+	_check(gone[1] and (way > SupportUnit.GONE_AT - 1.0 or held), "não foi embora (%.0f m, %.1f m/s, '%s')" % [way, car.v, car.why])
 	_check(_is_gone(n, who) and n.seating == null, "a pessoa ficou no carro")
 	_check(car.trip == null and traffic.cars.has(car) and not car.is_urgent(), "não virou um carro do trânsito")
 	await _until(func() -> bool: return not traffic.cars.has(car) or car.v > 2.0 or car.why != "", 8.0)

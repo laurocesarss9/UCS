@@ -20,6 +20,7 @@ const SEARCH := 130.0                  # ruas a até esta distância de quem cha
 const CHOICES := 8                     # quantas ruas em volta compara antes de escolher onde parar
 const ENTRANCE := 10.0                 # quanto a caminhada pode ser maior que a reta: além disso nem compara (m)
 const FAR_WALK := 14.0                 # além disso, a pé vai pela calçada em vez de reto
+const REACH_STEP := 4.0                # de quanto em quanto procura, numa rua, onde já consegue chegar (m)
 const LATE := 75.0                     # presa em algum lugar há tanto tempo (s): vem outra
 const HURT := 12.0                     # bateu e não volta para a rua em tanto tempo (s)
 const GONE_AT := 26.0                  # indo embora, já se afastou isto (m)...
@@ -120,15 +121,22 @@ func _choose_stop(base: Vector3) -> bool:
 		for left: bool in [false, true] if l.count == 1 and l.road.has("oneway") else [false]:
 			var low := half.y + 1.0
 			var high := maxf(l.length - half.y - 1.0, low)
-			var stop := Curb.find(traffic, l, clampf(RoadNetwork.project(l, base), low, high), half, low, high, left)
-			var path := _on_foot(base, stop.beside)
-			var cost := stop.cost + base.distance_to(path[0]) + PedGraph.length_of(path)
-			if cost < best and ServiceTrip.has_way_in(layout.streets, l, stop.at):
-				best = cost
-				_lane = l
-				_at = stop.at
-				_pull = stop.pull
-				_meet = stop.beside
+			while low < high and not ServiceTrip.has_way_in(layout.streets, l, low):
+				low = minf(low + REACH_STEP, high)          # na rua que nasce na beira do mapa, só dali em diante
+			var want := RoadNetwork.project(l, base)
+			for again in 2:
+				var stop := Curb.find(traffic, l, clampf(want, low, high), half, low, high, left)
+				var path := _on_foot(base, stop.beside)
+				var cost := stop.cost + base.distance_to(path[0]) + PedGraph.length_of(path)
+				if cost < best and ServiceTrip.has_way_in(layout.streets, l, stop.at):
+					best = cost
+					_lane = l
+					_at = stop.at
+					_pull = stop.pull
+					_meet = stop.beside
+				want = _way_out(path, stop)
+				if absf(want - stop.at) < FAR_WALK:
+					break          # senão há um muro entre os dois: para onde a pessoa sai na rua, não do outro lado dele
 	if best == INF:
 		return false
 	street = _lane.street(_at)
@@ -137,6 +145,16 @@ func _choose_stop(base: Vector3) -> bool:
 	_side = right if _pull >= 0.0 else -right
 	stop_point = _lane.at(_at) + right * _pull
 	return true
+
+
+## Em que altura da faixa de `stop` o caminho a pé `path` chega à calçada dela.
+func _way_out(path: PackedVector3Array, stop: Curb) -> float:
+	var reach := RoadNetwork.flat_gap(stop.beside, stop.lane.at(stop.at)) + 1.5
+	for p in path:
+		var s := RoadNetwork.project(stop.lane, p)
+		if RoadNetwork.flat_gap(p, stop.lane.at(s)) < reach:
+			return s
+	return stop.at
 
 
 ## Onde o policial espera: na calçada, ao lado da viatura.
