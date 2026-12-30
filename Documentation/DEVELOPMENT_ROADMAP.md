@@ -21,6 +21,10 @@ com detalhe, está em [docs/PROGRESSO.md](../docs/PROGRESSO.md).
 Unity (celular). Por isso, daqui em diante a base prioriza regras, missões e mapa, e o acabamento visual vai para as
 finais.
 
+**A ordem das versões, decidida por quem dirige o projeto em dezembro de 2026:** primeiro se conclui a versão Godot. A da
+Unity (celular) e a da Unreal (PC) vêm depois, lendo o banco de dados que nasce aqui: os JSON de `data/`, os IDs e as
+fichas de `library/`. O pacote que leva tudo isso a elas (CP-01) é parte desta versão.
+
 ## 2. Como ler a tabela
 
 - **A ordem das linhas é a prioridade.** A primeira tarefa livre é a próxima.
@@ -45,15 +49,13 @@ finais.
 | F4.6a | Motos | feito | — | jogo.motos | — | ucs-gameplay |
 | IA-01 | Estúdio com IA: documentação, Skills, agentes e conferências | feito | — | qa.estudio | — | ucs-director |
 | IA-02 | Ecossistema de ferramentas: matriz, biblioteca de recursos, pipeline, avaliação de desempenho e preparo das outras engines | feito | IA-01 | qa.estudio, entrega.recursos | ARQ-05 | ucs-architect, ucs-art, ucs-performance |
-| IA-03 | Conectores MCP: servidor do projeto, conectores a pedido, segurança e registro de defeitos | em andamento | IA-02 | qa.estudio | — | ucs-architect, ucs-qa |
+| IA-03 | Conectores MCP: servidor do projeto, conectores a pedido, segurança e registro de defeitos | feito | IA-02 | qa.estudio | — | ucs-architect, ucs-qa |
 | F4.6b | Garagem e escolha de veículo | a fazer | — | jogo.garagem, nucleo.carreira | VEI-07, POL-09 | ucs-gameplay |
 | F4.6c | Economia | aguarda decisão | F4.6b | jogo.economia, nucleo.carreira | ECO-01, ECO-02, MAP-08, POL-09 | ucs-gameplay |
 | F4.6d | Atividades secundárias | aguarda decisão | F4.6c | jogo.atividades | ATV-01, HIS-05 | ucs-gameplay |
 | F4.7 | Fechar a 0.4.0 | a fazer | F4.6b, F4.6c, F4.6d | qa.bateria, entrega.windows, entrega.android | — | ucs-qa |
 | CP-02 | Modelos e mapa em arquivo de intercâmbio | feito | — | entrega.recursos | — | ucs-art |
 | CP-01 | Exportador do pacote de conteúdo | aguarda decisão | F4.7, CP-02 | entrega.conteudo | ARQ-05, PLA-12, PLA-13 | ucs-architect |
-| UE-01 | Unreal: projeto, leitura do pacote e um quarteirão andável | aguarda decisão | CP-01 | entrega.unreal, entrega.recursos | PLA-12 | ucs-architect |
-| UN-01 | Unity: projeto, leitura do pacote e um quarteirão andável no celular | aguarda decisão | CP-01 | entrega.unity, entrega.recursos | PLA-13 | ucs-architect |
 | F5.1 | Zona Oeste no mapa | aguarda decisão | F4.7 | mundo.regioes | MAP-06, MAP-08 | ucs-level |
 | F5.2 | Capítulo 2: A Firma | aguarda decisão | F5.1 | historia.campanha | HIS-01, HIS-15 | ucs-missions |
 | F5.3 | Segunda comunidade, na beira da baía | aguarda decisão | F5.2 | mundo.regioes | MAP-09 | ucs-level |
@@ -66,6 +68,8 @@ finais.
 | AP-01 | Provar num PC com Windows de verdade | adiado | — | entrega.windows | PLA-01, FIN-01, FIN-05 | ucs-qa |
 | AP-02 | Provar num celular Android de verdade | adiado | — | entrega.android, ui.toque | PLA-06, PLA-08, PLA-09, PLA-11, FIN-01, FIN-05 | ucs-qa |
 | VOZ-01 | Gravação das vozes e trilha final | adiado | F5.6 | historia.dublagem | FIN-03 | ucs-missions |
+| UE-01 | Unreal: projeto, leitura do pacote e um quarteirão andável | adiado | CP-01, F5.6, F5.8 | entrega.unreal, entrega.recursos | PLA-12 | ucs-architect |
+| UN-01 | Unity: projeto, leitura do pacote e um quarteirão andável no celular | adiado | CP-01, F5.6, F5.8 | entrega.unity, entrega.recursos | PLA-13 | ucs-architect |
 | UE-02 | Unreal: arte final, sistemas e campanha completa | adiado | UE-01 | entrega.unreal | PLA-12, FIN-02 | ucs-architect |
 | UN-02 | Unity: arte final, sistemas e campanha completa no celular | adiado | UN-01 | entrega.unity, entrega.ios | PLA-13, PLA-07, FIN-02 | ucs-architect |
 | FR-01 | Franquia: provar a base com outro protagonista ou outra cidade | adiado | F5.6 | mundo.mapa, historia.missoes | EXP-01 | ucs-architect |
@@ -104,7 +108,7 @@ marcado assim, a documentação diz como usar cada uma, e a bateria inteira cont
 |---|---|---|
 | 1. Auditoria e escolha | o que há na máquina e na documentação oficial; um motivo escrito para cada conector que entra ou fica de fora | feita |
 | 2. Servidor do projeto | 13 ferramentas sobre os comandos que já existiam, testadas com o Claude Code de verdade | feita |
-| 3. Conectores a pedido | navegador (Playwright), Blender e documentação (Context7), cada um num arquivo | Playwright e Blender testados; o Context7 liga, e a consulta espera uma conta grátis |
+| 3. Conectores a pedido | navegador (Playwright), Blender e documentação (Context7), cada um num arquivo | feita: Playwright e Blender testados. O Context7 liga, e a consulta espera uma chave válida, que é grátis |
 | 4. Segurança | permissão por ferramenta, trava por área, versão fixa, nenhuma senha no Git, cópia antes de escrever; tudo cobrado pela conferência | feita |
 | 5. Editores | Unreal, Unity e Blender com ficha, configuração e passo a passo | feita deste lado; falta usar com a janela do programa aberta (UE-01, UN-01) |
 
@@ -179,17 +183,12 @@ se joga com teclado, controle e toque, se larga no meio e tem teste.
 
 ### CP-01 — Exportador do pacote de conteúdo
 
-Modelos, sons, terreno e cidade montada já saem pela [esteira de recursos](ASSET_PIPELINE.md) (CP-02, feita na IA-02).
-Falta juntar os dados de história, polícia e mundo, e gravar o que hoje nasce no código: agenda dos moradores, postos
-de trabalho, calçadas, faixas e semáforos. Aprovar a [estratégia](CROSS_PLATFORM.md#4-o-pacote-de-conteúdo) e decidir se
-a Unreal e a Unity ficam em repositórios próprios (recomendação: sim). **Pronto quando:** um comando gera o pacote com
-versão e somas; ele sai igual duas vezes; e um leitor independente, sem Godot, confere IDs, posições e números.
-
-### UE-01 e UN-01 — O primeiro quarteirão nas versões finais
-
-Precisam de máquina com a engine instalada: este ambiente não tem Unreal nem Unity. **Prontas quando:** Ventura anda
-pelo mesmo quarteirão, com as medidas e velocidades da [especificação](GAMEPLAY_SYSTEMS.md), lendo o pacote sem digitar
-nenhum número à mão. A Unity, rodando num celular.
+É o banco de dados que as duas versões finais vão ler: por isso se faz aqui, antes de elas começarem. Modelos, sons,
+terreno e cidade montada já saem pela [esteira de recursos](ASSET_PIPELINE.md) (CP-02, feita na IA-02). Falta juntar os
+dados de história, polícia e mundo, e gravar o que hoje nasce no código: agenda dos moradores, postos de trabalho,
+calçadas, faixas e semáforos. Aprovar a [estratégia](CROSS_PLATFORM.md#4-o-pacote-de-conteúdo) e decidir se a Unreal e a
+Unity ficam em repositórios próprios (recomendação: sim). **Pronto quando:** um comando gera o pacote com versão e
+somas; ele sai igual duas vezes; e um leitor independente, sem Godot, confere IDs, posições e números.
 
 ### F5.1 a F5.8 — Regiões e capítulos
 
@@ -211,8 +210,13 @@ texto do jogo mora no código.
 | AP-01 | um PC com Windows 10 ou 11 e placa de vídeo | abrir a prévia mais nova e fazer o [teste de desempenho](TESTING_GUIDE.md#o-teste-de-desempenho-em-qualquer-aparelho); mandar o relatório e os problemas vistos |
 | AP-02 | Android SDK, chave de assinatura e um aparelho | manter o perfil Baixo dentro do orçamento e as seis telas em dia; no aparelho, o mesmo teste de desempenho |
 | VOZ-01 | roteiro fechado e elenco | não mudar ID de fala; ver [Vozes](ASSET_DATABASE.md#5-vozes) |
+| UE-01, UN-01 | a versão Godot concluída, com o pacote de conteúdo, e uma máquina com a engine | manter especificação, IDs e fichas em dia; os projetos de partida já estão em `engines/` |
 | UE-02, UN-02 | o primeiro quarteirão aprovado em cada engine | manter especificação e IDs em dia |
 | FR-01 | campanha principal completa | não escrever nome de cidade nem de protagonista no código |
+
+**UE-01 e UN-01, o primeiro quarteirão nas versões finais.** Prontas quando Ventura anda pelo mesmo quarteirão, com as
+medidas e velocidades da [especificação](GAMEPLAY_SYSTEMS.md), lendo o pacote sem digitar nenhum número à mão. A Unity,
+rodando num celular.
 
 ## 7. Decisões pendentes
 

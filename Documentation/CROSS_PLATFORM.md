@@ -3,8 +3,8 @@
 | Versão | Papel | Estado |
 |---|---|---|
 | **Godot 4.8** (este repositório) | base: prototipar, validar mecânicas, produzir conteúdo | jogável, 0.4.0-dev |
-| **Unreal Engine 5** | versão principal, para PC | não começou |
-| **Unity 6** | versão para celular, Android primeiro e iOS depois | não começou |
+| **Unreal Engine 5** | versão principal, para PC | começa depois de concluída a versão Godot |
+| **Unity 6** | versão para celular, Android primeiro e iOS depois | começa depois de concluída a versão Godot |
 
 ## 1. O princípio
 

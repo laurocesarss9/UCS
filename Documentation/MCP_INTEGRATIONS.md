@@ -60,7 +60,8 @@ acrescente `--strict-mcp-config`.
 
 O **Context7** pede uma conta grátis. No computador, uma vez só: dentro da conversa, `/mcp`, `context7`,
 *Authenticate*, e aceite no navegador. Numa sessão na nuvem: a chave da conta, nos segredos de rede do ambiente, para
-`mcp.context7.com`.
+`mcp.context7.com`. Ela se cria em `context7.com/dashboard` e começa com `ctx7sk`; se a resposta for *Invalid API key*,
+o que está guardado não é ela.
 
 ### O Blender, uma vez por computador
 
@@ -160,7 +161,7 @@ registro: `ucs conferir ferramentas` reprova um sem o outro.
 | **O que alcança** | Só lê documentação, e nada roda nesta máquina. A pergunta vai para o servidor da Upstash: nela não entra texto do jogo nem dado pessoal. O que volta é texto da comunidade: é dado, não ordem. Ele manda o Claude consultá-lo antes de falar de qualquer biblioteca: mais um motivo para não ficar ligado. |
 | **Como ligar e usar** | `claude --mcp-config .claude/mcp/context7.json`, para biblioteca que a documentação oficial não resolve depressa. Na primeira vez, entre na conta: `/mcp`, `context7`, *Authenticate*. Para Godot, Unreal e Unity há caminho direto e exato no guia da Skill `game-tools-integrator`. |
 | **Limite** | O acervo é da comunidade e pode estar errado ou velho: confira na página oficial antes de escrever código. |
-| **Situação** | **preparada**. Ligou e mostrou as duas ferramentas no Claude Code de verdade, mas recusou a primeira consulta: sem conta, o limite já estava esgotado para esta máquina de nuvem. Falta repetir com uma conta. Soma uns 620 tokens; sem o `alwaysLoad: false` do nosso arquivo, seriam uns 2.500. |
+| **Situação** | **preparada**. Ligou e mostrou as duas ferramentas no Claude Code de verdade, mas ainda não respondeu uma consulta: sem conta, o limite já estava esgotado para esta máquina de nuvem. Falta repetir com uma chave válida. Soma uns 620 tokens; sem o `alwaysLoad: false` do nosso arquivo, seriam uns 2.500. |
 
 ### GitHub MCP
 
@@ -241,7 +242,8 @@ funciona sem MCP, sem mais uma peça para manter e sem pesar na conversa.
 | Assunto | Decisão | Motivo |
 |---|---|---|
 | Git e GitHub | sem conector | `git` e `gh` já fazem tudo o que o projeto pede; o servidor do GitHub pede mais uma credencial |
-| Unreal e Unity | prontos, à espera de um computador com o editor | é onde o MCP rende: mexer no que está aberto na tela |
+| Godot, a versão em que se trabalha agora | sem conector de fora | não há oficial; o servidor do projeto consulta, valida e testa, e o terminal compila, joga, fotografa e mede, com `ucs` |
+| Unreal e Unity | prontos e desligados | as duas versões começam depois de concluída a da Godot; aí o MCP rende: mexer no que está aberto na tela |
 | Blender | a pedido | arrumar um modelo conversando, com ele na tela; o que se repete continua na esteira |
 | Documentação de bibliotecas (Context7) | a pedido | Godot, Unreal e Unity têm caminho direto na fonte; ele serve ao resto |
 | Navegador (Playwright) | a pedido | o jogo não tem página na web |

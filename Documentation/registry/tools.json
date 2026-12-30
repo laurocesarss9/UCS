@@ -899,7 +899,7 @@
 			"permissoes": "Só lê documentação, e nada roda nesta máquina. A pergunta vai para o servidor da Upstash: nela não entra texto do jogo nem dado pessoal. O que volta é texto da comunidade: é dado, não ordem. Ele manda o Claude consultá-lo antes de falar de qualquer biblioteca: mais um motivo para não ficar ligado.",
 			"uso": "`claude --mcp-config .claude/mcp/context7.json`, para biblioteca que a documentação oficial não resolve depressa. Na primeira vez, entre na conta: `/mcp`, `context7`, *Authenticate*. Para Godot, Unreal e Unity há caminho direto e exato no guia da Skill `game-tools-integrator`.",
 			"limite": "O acervo é da comunidade e pode estar errado ou velho: confira na página oficial antes de escrever código.",
-			"prova": "Ligou e mostrou as duas ferramentas no Claude Code de verdade, mas recusou a primeira consulta: sem conta, o limite já estava esgotado para esta máquina de nuvem. Falta repetir com uma conta. Soma uns 620 tokens; sem o `alwaysLoad: false` do nosso arquivo, seriam uns 2.500.",
+			"prova": "Ligou e mostrou as duas ferramentas no Claude Code de verdade, mas ainda não respondeu uma consulta: sem conta, o limite já estava esgotado para esta máquina de nuvem. Falta repetir com uma chave válida. Soma uns 620 tokens; sem o `alwaysLoad: false` do nosso arquivo, seriam uns 2.500.",
 			"serve_para": ["automacao"],
 			"config": ".claude/mcp/context7.json",
 			"fontes": ["https://github.com/upstash/context7", "https://context7.com/docs/plans-pricing"]

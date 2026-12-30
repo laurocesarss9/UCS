@@ -5,8 +5,8 @@ patrulha, dirige, investiga e decide. Realista e maduro, sem estereótipo de com
 procedimento policial de verdade, sem copiar outro jogo.
 
 - **Esta pasta é a versão Godot 4.8**, a base jogável: aqui regra, missão e mapa nascem e são provados.
-- As versões finais serão em **Unreal (PC)** e **Unity (celular)**, em repositórios próprios, lendo os mesmos dados.
-- A prioridade aqui é regra, missão e mapa. O visual fica no padrão que já existe: o acabamento é das outras duas.
+- **Primeiro se conclui esta versão.** As finais, **Unity (celular)** e **Unreal (PC)**, vêm depois, em repositórios
+  próprios, lendo os dados que nascem aqui. A prioridade é regra, missão e mapa; o acabamento visual é das outras duas.
 - Texto do jogo, documento, comentário e commit em português do Brasil. Nome no código, em inglês.
 
 `ucs` neste arquivo quer dizer `python3 tools/studio/ucs.py`, rodado da raiz do projeto.
