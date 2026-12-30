@@ -42,6 +42,7 @@ func setup(s: GameSession) -> void:
 		if GameState.off_duty:
 			GameState.off_duty = false
 			session.police.change_duty()
+			session.own_car.mark()
 			dress())
 
 
@@ -237,6 +238,10 @@ func _put_on(clothes: String) -> void:
 	dress()
 	if GameState.off_duty != was_off:
 		session.police.change_duty()
+		if GameState.off_duty:
+			session.own_car.come()
+		else:
+			session.own_car.mark()
 	_save()
 
 
@@ -246,5 +251,6 @@ func _announce() -> void:
 	session.police.radio("roupa", [[WHO, PoliceText.line("roupa/%s/ventura" % part)], ["central", PoliceText.line("roupa/%s/central" % part)]])
 	if GameState.off_duty:
 		EventBus.notify("De folga: a cidade continua, e o serviço espera a farda", "info")
+		EventBus.notify("O carro de Ventura está na vaga do pátio", "objective")
 	else:
 		EventBus.notify("De serviço", "positive")

@@ -65,6 +65,8 @@ func is_driving() -> bool:
 func why_not(v: Vehicle) -> String:
 	if v.has_siren() and not police.on_duty():
 		return "De folga, a viatura fica na base."
+	if not v.has_siren() and police.on_duty():
+		return "De serviço, Ventura roda de viatura."
 	if v.locked != "":
 		return v.locked
 	if v.condition <= 0.0:

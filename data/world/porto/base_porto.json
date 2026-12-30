@@ -33,7 +33,8 @@
 		{"type": "module", "at": [35.4, -18.4], "yaw": 180, "color": "#D9DDE0"},
 		{"type": "key_board", "id": "chaves", "at": [3, 6], "yaw": -90, "color": "#2A3B52"},
 		{"type": "entry", "id": "vestiario", "at": [3, 1.4], "yaw": -90, "size": [3.2, 1.0], "height": 3.0, "color": "#2A3B52", "text": "VESTIÁRIO"},
-		{"type": "lines", "kind": "exit", "id": "saida", "at": [12, 3], "lift": 0.016, "yaw": 0, "size": [3.2, 6.4], "color": "#F5B70A"}
+		{"type": "lines", "kind": "exit", "id": "saida", "at": [12, 3], "lift": 0.016, "yaw": 0, "size": [3.2, 6.4], "color": "#F5B70A"},
+		{"type": "lines", "kind": "bay", "id": "particular", "at": [27, -14], "lift": 0.016, "yaw": 90, "size": [2.6, 5.2]}
 	],
 	"cars": [
 		{"id": "viatura_porto_1", "kind": "viatura", "color": "#E9ECEF", "at": [23.4, 11], "yaw": 0, "drive": true},

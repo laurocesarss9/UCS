@@ -163,6 +163,7 @@ func take(id: String, base: Dictionary) -> bool:
 		vehicle(other).reset()
 	for v in _on_slot(it, base):
 		v.reset()
+	session.own_car.restore()                    # se era o carro dele que estava na vaga, foi para casa sem conserto
 	var slot := _anchor(base.saida)
 	var car := vehicle(it)
 	car.locked = ""
@@ -194,12 +195,16 @@ func start_shift() -> Dictionary:
 
 ## Quem ocupa, na vaga de saída, o lugar em que este ficaria. Os do quadro não contam: saem de lá de qualquer jeito.
 func _on_slot(it: Dictionary, base: Dictionary) -> Array[Vehicle]:
+	return occupants(_anchor(base.saida), VehicleCatalog.half_size(vehicle(it).kind)).filter(func(v: Vehicle) -> bool:
+		return not fleet().any(func(f: Dictionary) -> bool: return vehicle(f) == v))
+
+
+## Os veículos em cima de uma vaga, para quem tem estas meias medidas.
+static func occupants(slot: Transform3D, half: Vector3) -> Array[Vehicle]:
 	var out: Array[Vehicle] = []
-	var slot := _anchor(base.saida)
-	var half := VehicleCatalog.half_size(vehicle(it).kind)
 	for m in RoadMover.near(slot.origin, half.z):
 		var v := m.owner as Vehicle
-		if v == null or fleet().any(func(f: Dictionary) -> bool: return vehicle(f) == v):
+		if v == null:
 			continue
 		for k in 15:
 			if m.covers(slot * Vector3((k % 3 - 1) * half.x, 0.0, (k / 3 - 2) * 0.5 * half.z), BESIDE):

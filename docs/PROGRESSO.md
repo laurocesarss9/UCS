@@ -149,7 +149,7 @@ A primeira missão que usa a cidade inteira: começa no pátio da base, atravess
 
 ### F4.6c Economia
 
-Em andamento: falta só a oficina de rua, com o carro próprio de Ventura.
+Em andamento: falta só a oficina de rua.
 
 - **Soldo por turno**, conforme a patente: cada doze minutos de serviço fecham um turno, e a Central avisa pelo rádio.
   Nenhuma prisão, multa ou disparo põe dinheiro na carteira, e há teste para isso.
@@ -162,6 +162,8 @@ Em andamento: falta só a oficina de rua, com o carro próprio de Ventura.
   vez, Pacheco larga a patrulha; no Capítulo 1, Aguiar e a Major cobram. Dá para contar à Telma, na Distrital, e devolver.
 - **Folga**: no vestiário das bases, Ventura troca a farda pela roupa dele. De folga não há chamado, arma nem viatura, o
   tempo não conta para o soldo, e Pacheco espera na base. Uma missão o chama de farda.
+- **O carro de Ventura**: um hatch usado que só ele dirige, e só de folga. Espera na vaga do pátio da base em que ele
+  trocou de roupa. Suja andando, amassa, e a base não conserta: isso vai com a carreira.
 - **Roupa, corte e barba**: cinquenta fachadas da cidade abriram a porta, 16 barbearias e 34 lojas de roupa (brechó, surf
   e alfaiataria), com quem atende e com freguesia. A tela mostra Ventura com cada coisa antes de ele pagar, e Pacheco
   repara no corte novo.

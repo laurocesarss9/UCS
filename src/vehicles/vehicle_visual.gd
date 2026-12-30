@@ -398,6 +398,10 @@ func set_condition(k: float) -> void:
 	fx.set_condition(k)
 
 
+func set_dirt(k: float) -> void:
+	_paint.set_shader_parameter("dirt", k)
+
+
 func dents_to_array() -> Array:
 	var out: Array = []
 	for d in _dents:

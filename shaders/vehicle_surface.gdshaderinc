@@ -8,7 +8,8 @@ void fragment() {
 	float spec = 0.4;
 	float coat = 0.0;
 	vec3 emit = vec3(0.0);
-	float grime = smoothstep(0.85, 0.2, v_pos.y) * dirt;
+	float film = smoothstep(0.35, 1.0, dirt);        // além da poeira de todo carro: um véu, que sobe até o teto
+	float grime = smoothstep(0.85 + film * 0.7, 0.2, v_pos.y) * dirt + film * 0.3;
 	float speck = vnoise(vec2(v_pos.z * 3.1 + v_pos.x * 1.7, v_pos.y * 5.3) + 7.0) * 0.6 + vnoise(v_pos.zy * 17.0 + v_pos.x * 11.0) * 0.4;
 	if (k < 0.05) {
 		rough = 0.92;
@@ -31,7 +32,7 @@ void fragment() {
 		metal = flake * (1.0 - art.a);
 		spec = 0.55;
 		coat = 1.0;
-		float dust = grime * speck;
+		float dust = min(grime * mix(speck, 0.35 + speck, film), 1.0);
 		col = mix(col, vec3(0.3, 0.255, 0.2), dust * 0.55);
 		rough = mix(rough, 0.8, dust);
 		coat *= 1.0 - dust;

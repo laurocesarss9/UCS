@@ -34,7 +34,7 @@ var _speed := 0.0                        # mostrada, já suavizada
 var _rpm := 0.0
 var _time := 0.0
 var _device := ""
-var _hints_moto := false               # os comandos à mostra são os de uma moto
+var _hints_kind := ""                  # os comandos à mostra são os deste modelo
 
 
 func setup(d: Driving) -> void:
@@ -205,13 +205,15 @@ func _update_hints() -> void:
 		return
 	_hints.modulate.a = clampf(driving.hint_t / 0.8, 0.0, 1.0)
 	var moto := driving.car is Motorcycle
-	if _device != InputConfig.last_device or _hints_moto != moto:
+	if _device != InputConfig.last_device or _hints_kind != driving.car.kind:
 		_device = InputConfig.last_device
-		_hints_moto = moto
+		_hints_kind = driving.car.kind
 		for c in _hints.get_children():
 			c.queue_free()
 		for pair: Array in [["drive_handbrake", "freio de trás" if moto else "freio de mão"], ["drive_siren", "sirene"], ["drive_horn", "buzina"], ["drive_camera", "câmera"],
 				["drive_look_back", "olhar para trás"], ["interact", "descer"]]:
+			if pair[0] == "drive_siren" and not driving.car.has_siren():
+				continue
 			var h := UITheme.hbox(7)
 			var key := PanelContainer.new()
 			key.add_theme_stylebox_override("panel", UITheme.box(UITheme.ACCENT, 4, 0, Vector2(8, 1)))

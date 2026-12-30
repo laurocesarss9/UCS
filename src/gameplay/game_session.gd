@@ -44,6 +44,7 @@ var payroll: Payroll
 var shopping: Shopping
 var affairs: InternalAffairs
 var wardrobe: Wardrobe
+var own_car: OwnCar
 var partner_id := "npc_pacheco"       # com quem Ventura patrulha no plantão livre ("" = sozinho)
 var playing := false
 
@@ -125,6 +126,9 @@ func setup(w: World, u: UIRoot) -> void:
 	payroll = Payroll.new()
 	add_child(payroll)
 	payroll.setup(self)
+	own_car = OwnCar.new()
+	add_child(own_car)
+	own_car.setup(self)
 	wardrobe = Wardrobe.new()
 	add_child(wardrobe)
 	wardrobe.setup(self)
@@ -320,6 +324,7 @@ func _begin() -> void:
 	_respawning = false
 	player.revive()
 	wardrobe.dress()
+	own_car.restore()
 	player.set_control(true)
 	camera_rig.snap_behind(player.rotation.y)
 	GameState.counting_time = true

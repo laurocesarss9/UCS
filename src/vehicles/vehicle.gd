@@ -60,6 +60,10 @@ var condition := MAX_CONDITION        # 0 = não anda mais
 var least := 0.0                      # menos que isto não fica (viatura em serviço: amassa, mas não quebra)
 var brake_light := false              # quem leva o carro por roteiro acende o freio
 var dead_lamp := false                # a lanterna esquerda queimou
+var dirt := 0.35:                     # poeira na lataria (0 = acabou de ser lavado, 1 = coberta)
+	set(v):
+		dirt = v
+		visual.set_dirt(v)
 var manned := false:                  # há gente dentro sem personagem próprio (motorista do trânsito, passageiros)
 	set(v):
 		manned = v
@@ -697,6 +701,13 @@ func repair() -> void:
 	condition_changed.emit(condition)
 
 
+## O estado em que ele estava: quanto o motor aguenta e onde está amassado (VehicleVisual.dents_to_array).
+func set_wear(p_condition: float, dents: Array) -> void:
+	condition = p_condition
+	visual.dents_from_array(dents)
+	visual.set_condition(condition / MAX_CONDITION)
+
+
 ## Capotou, ficou pendurado, afundou ou saiu do mapa: volta em pé para o último lugar bom.
 func _rescue(delta: float) -> bool:
 	var up := global_transform.basis.y.y
@@ -930,9 +941,7 @@ func from_dict(d: Dictionary) -> void:
 	set_siren(bool(d.get("siren", false)))
 	if drivable and d.has("pos"):
 		place(Util.vec3(d.pos), float(d.get("yaw", 0.0)))
-		condition = float(d.get("condition", MAX_CONDITION))
-		visual.dents_from_array(d.get("dents", []))
-		visual.set_condition(condition / MAX_CONDITION)
+		set_wear(float(d.get("condition", MAX_CONDITION)), d.get("dents", []))
 
 
 ## O lugar dele no mapa, para onde reset() o leva.

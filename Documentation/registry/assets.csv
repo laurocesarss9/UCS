@@ -111,5 +111,5 @@ shaders/vehicle.gdshaderinc,sombreador,10.1,205 linhas,escrito no projeto,do pro
 shaders/vehicle_dents.gdshaderinc,sombreador,0.8,21 linhas,escrito no projeto,do projeto,só na versão Godot,
 shaders/vehicle_fleet.gdshader,sombreador,1.2,25 linhas,escrito no projeto,do projeto,só na versão Godot,
 shaders/vehicle_glass.gdshader,sombreador,1.1,31 linhas,escrito no projeto,do projeto,só na versão Godot,
-shaders/vehicle_surface.gdshaderinc,sombreador,3.5,108 linhas,escrito no projeto,do projeto,só na versão Godot,
+shaders/vehicle_surface.gdshaderinc,sombreador,3.6,109 linhas,escrito no projeto,do projeto,só na versão Godot,
 shaders/water.gdshader,sombreador,3.7,95 linhas,escrito no projeto,do projeto,só na versão Godot,

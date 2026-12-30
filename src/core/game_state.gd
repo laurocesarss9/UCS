@@ -42,6 +42,7 @@ var fed_time := 0.0                    # por quanto tempo o que Ventura comeu ai
 var spare_kits := 0                    # curativos comprados, no bolso, além dos que a base repõe (ver Gunplay)
 var look: Dictionary = {}              # roupa, cabelo e barba em uso e as roupas compradas (Wardrobe)
 var off_duty := false                  # de folga, à paisana (Wardrobe)
+var own_car: Dictionary = {}           # o carro dele: estado (0 a 100), sujeira (0 a 1) e amassados (OwnCar)
 
 const SERVICE_COUNTERS := {
 	"abordagens": "Abordagens", "sem_motivo": "Abordagens sem motivo", "revistas": "Revistas",
@@ -87,6 +88,7 @@ func reset() -> void:
 	spare_kits = 0
 	look = {"roupas": "", "cabelos": "", "barbas": "", "armario": []}      # vazio: como Ventura começou
 	off_duty = false
+	own_car = {"condition": 100.0, "dirt": 0.5, "dents": []}
 
 
 # --- Marcos da campanha ---
@@ -260,6 +262,7 @@ func to_dict() -> Dictionary:
 		"spare_kits": spare_kits,
 		"look": look.duplicate(true),
 		"off_duty": off_duty,
+		"own_car": own_car.duplicate(true),
 	}
 
 
@@ -294,6 +297,9 @@ func from_dict(d: Dictionary) -> void:
 			if typeof(d["look"].get(k)) == typeof(look[k]):
 				look[k] = d["look"][k].duplicate() if look[k] is Array else d["look"][k]
 	off_duty = bool(d.get("off_duty", false))
+	if d.get("own_car") is Dictionary:
+		own_car = {"condition": clampf(float(d.own_car.get("condition", 100.0)), 0.0, 100.0), "dirt": clampf(float(d.own_car.get("dirt", 0.5)), 0.0, 1.0),
+			"dents": d.own_car.dents.duplicate(true) if d.own_car.get("dents") is Array else []}
 	# salvamentos anteriores à 0.3.0 não têm folha de serviço
 	var s: Variant = d.get("service", {})
 	if s is Dictionary:

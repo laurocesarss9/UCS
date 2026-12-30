@@ -87,8 +87,8 @@ acontecer** com verbo e nome: "Conversar com Dona Rosa", "Examinar o DVR", "Assu
 - **Avaria:** amassa onde bateu e baixa o estado (de 100 a 0). Com pouco estado, perde força, solta vapor e para. **Nada
   explode.** O pátio de qualquer uma das duas bases conserta.
 - **Sirene e luzes** abrem caminho no trânsito e fazem gente olhar.
-- **Só se dirige o que é da polícia:** os veículos do pátio e os do quadro de chaves ([garagem](#10-garagem)). Carro de
-  morador não se pega.
+- **De serviço, só se dirige o que é da polícia:** os veículos do pátio e os do quadro de chaves
+  ([garagem](#10-garagem)). De folga, só o [carro de Ventura](#o-carro-de-ventura). Carro de morador não se pega.
 
 <!-- gerado: valores veiculo. -->
 | O quê | Valor | ID | Fonte |
@@ -533,8 +533,8 @@ não passam por ele: seguem livres para quem chegar nelas, com qualquer patente.
 | Descaracterizada | chega sem que ninguém saiba quem é | anda e arranca menos |
 | Picape | sente menos as batidas e empurra mais | pede mais rua para virar e parar |
 
-O desempenho de cada uma está no [catálogo](#catálogo). **Fora do escopo:** pintura, peças, compra de veículo, garagem
-particular.
+O desempenho de cada uma está no [catálogo](#catálogo). **Fora do escopo:** pintura, peças, compra de veículo. O carro
+de Ventura é um só, desde o começo, e não passa pelo quadro.
 
 ## 11. Economia
 
@@ -633,7 +633,8 @@ valendo o que valiam. Aceitar põe o valor na carteira, na hora, e abre uma cont
 - **Vestiário:** uma porta em cada base, que se usa a pé e fora de ocorrência. A tela mostra Ventura girando num prato
   com cada roupa do armário. Trocar leva uns minutos do relógio da cidade.
 - **À paisana, Ventura está de folga.** Não há chamado, ordem, arma, viatura nem chaves; a base não repõe munição, e o
-  tempo não conta para o soldo. Andar, conversar, comprar e cuidar da saúde continuam.
+  tempo não conta para o soldo. Andar, conversar, comprar e cuidar da saúde continuam, e há o
+  [carro dele](#o-carro-de-ventura).
 - **De farda outra vez, tudo volta.** Quem patrulhava com ele fica na base durante a folga e volta junto, a não ser que
   tenha sido dispensado antes ou largado a patrulha.
 - **Ninguém o trata pior nem melhor pela roupa.** Só some da boca de quem passa o "policial" de quem não o conhece.
@@ -653,6 +654,27 @@ valendo o que valiam. Aceitar põe o valor na carteira, na hora, e abre uma cont
 |---|---|---|---|
 | Quanto o relógio da cidade anda numa troca de roupa | 0.1 h | `roupa.troca` | `src/gameplay/wardrobe.gd:CHANGE` |
 | ... e na cadeira da barbearia | 0.5 h | `roupa.cadeira` | `src/gameplay/wardrobe.gd:CHAIR` |
+<!-- fim -->
+
+### O carro de Ventura
+
+- **Um hatch usado, vinho,** que só ele dirige, e só de folga. De serviço, ele roda de viatura.
+- **Onde está:** quando a folga começa, na vaga pintada do pátio em que ele trocou de roupa (ocupada, ao lado dela). Se o
+  carro já estava por perto, não sai do lugar. Dali em diante fica onde for deixado, com a marca "Seu carro" no mapa.
+- **Suja andando,** e mais depressa no molhado e fora do asfalto. Sem lavar, fica coberto de poeira.
+- **Amassa e perde força** como os outros, e a base não conserta carro de ninguém. Por pior que esteja, ainda anda,
+  devagar: dá sempre para chegar à oficina.
+- Sujeira, amassados e estado vão com a carreira. Partida antiga abre com ele inteiro. A folga recomeça sempre com o
+  carro na vaga, do jeito que ele ficou.
+- Sem sirene, sem rádio e sem parceiro. Uma missão chama Ventura de farda, e o carro espera onde está.
+
+<!-- gerado: valores carro. -->
+| O quê | Valor | ID | Fonte |
+|---|---|---|---|
+| Pior que isto o carro de Ventura não fica: anda, devagar | 12 de estado | `carro.limite` | `src/gameplay/own_car.gd:LIMP` |
+| Quanto suja no asfalto seco (0, lavado; 1, coberto de poeira) | 0.2 por km | `carro.sujeira` | `src/gameplay/own_car.gd:PER_KM` |
+| ... e no molhado ou fora do asfalto | 3 × | `carro.lama` | `src/gameplay/own_car.gd:MUD` |
+| Mais perto que isto do vestiário, o carro não muda de lugar | 60 m | `carro.perto` | `src/gameplay/own_car.gd:HERE` |
 <!-- fim -->
 
 ### O que falta

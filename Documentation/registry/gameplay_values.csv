@@ -197,6 +197,10 @@ comercio.kit,jogo.economia,45,R$,Kit de curativos na farmácia,data/economy/come
 comercio.prato,jogo.economia,28,R$,Prato feito no botequim,data/economy/comercio.json:balcoes.botequim.itens.3.preco
 roupa.troca,jogo.economia,0.1,h,Quanto o relógio da cidade anda numa troca de roupa,src/gameplay/wardrobe.gd:CHANGE
 roupa.cadeira,jogo.economia,0.5,h,... e na cadeira da barbearia,src/gameplay/wardrobe.gd:CHAIR
+carro.limite,jogo.economia,12,de estado,"Pior que isto o carro de Ventura não fica: anda, devagar",src/gameplay/own_car.gd:LIMP
+carro.sujeira,jogo.economia,0.2,por km,"Quanto suja no asfalto seco (0, lavado; 1, coberto de poeira)",src/gameplay/own_car.gd:PER_KM
+carro.lama,jogo.economia,3,×,... e no molhado ou fora do asfalto,src/gameplay/own_car.gd:MUD
+carro.perto,jogo.economia,60,m,"Mais perto que isto do vestiário, o carro não muda de lugar",src/gameplay/own_car.gd:HERE
 propina.de,jogo.economia,120,R$,O menos que um motorista oferece,data/economy/propina.json:valor.de
 propina.ate,jogo.economia,250,R$,O máximo,data/economy/propina.json:valor.ate
 propina.plateia,jogo.economia,3,pessoas,"Com tanta gente olhando a parada, a Corregedoria fica sabendo",src/police/witnesses.gd:AUDIENCE

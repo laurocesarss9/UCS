@@ -444,7 +444,7 @@ static func patrol_car(p: Vector3, r: float) -> Vehicle:
 	var best: Vehicle = null
 	for m in RoadMover.near(p, r):
 		var car := m.owner as Vehicle
-		if car == null or not car.drivable or not car.visible or car.locked != "" or car.condition <= 0.0 or not car.has_rear():
+		if car == null or not car.drivable or not car.has_siren() or not car.visible or car.locked != "" or car.condition <= 0.0 or not car.has_rear():
 			continue
 		if best == null or car.global_position.distance_squared_to(p) < best.global_position.distance_squared_to(p):
 			best = car
@@ -667,7 +667,7 @@ func _visit_base() -> void:
 			EventBus.notify("Munição e curativos repostos na base.", "info")
 		for m in RoadMover.near(at, WORKSHOP):
 			var car := m.owner as Vehicle
-			if car != null and car.drivable and car.condition < Garage.FINE:
+			if car != null and car.drivable and car.has_siren() and car.condition < Garage.FINE:
 				car.repair()
 				EventBus.notify("A oficina da base consertou a viatura.", "positive")
 
