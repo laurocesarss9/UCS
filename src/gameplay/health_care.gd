@@ -9,8 +9,6 @@ const NOTE := "postos/socorreu_detido"  # o que fica na custódia (postos.json/c
 const RANGE := 5.5                     # a pessoa sob custódia está junto de quem atende (m)
 const HURT := 0.96                     # abaixo desta fração da saúde, Ventura tem o que tratar
 const HOURS := 0.4                     # quanto o relógio anda num atendimento (h)
-const DARK := 0.5
-const REST := 0.9
 const LOOK := 0.2
 
 var session: GameSession
@@ -140,23 +138,13 @@ func _on_talked(id: String) -> void:
 	if id != TALK or _busy:
 		return
 	_busy = true
-	var player := session.player
 	var c := _case
-	EventBus.fade_requested.emit(true, DARK)
-	await get_tree().process_frame
-	await get_tree().process_frame         # o fim da conversa devolve o controle: só depois ele fica parado
-	player.set_control(false)
-	await get_tree().create_timer(DARK + REST).timeout
-	if session.playing and player.health > 0.0:
-		var clock := session.world.time_of_day
-		clock.set_hour(fposmod(clock.hour + HOURS, 24.0))
+	await session.pass_time(HOURS, func() -> void:
 		served += 1
 		if c == null:
-			player.heal()
+			session.player.heal()
 		elif is_instance_valid(c) and session.police.custody == c:
-			c.treated()
-		player.set_control(not DialogueManager.is_active() and not session.cinematics.is_playing())
-	EventBus.fade_requested.emit(false, DARK * 1.6)
+			c.treated())
 	_busy = false
 	_goodbye(c)
 

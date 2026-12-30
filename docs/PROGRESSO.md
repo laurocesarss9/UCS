@@ -147,6 +147,18 @@ A primeira missão que usa a cidade inteira: começa no pátio da base, atravess
 - **A base do Porto** também conserta e repõe munição.
 - Enquanto uma missão cuida da viatura, o quadro não a troca, e diz por quê.
 
+### F4.6c Economia
+
+Em andamento: o soldo e o comércio estão prontos.
+
+- **Soldo por turno**, conforme a patente: cada doze minutos de serviço fecham um turno, e a Central avisa pelo rádio.
+  Nenhuma prisão, multa ou disparo põe dinheiro na carteira, e há teste para isso.
+- **Comércio**: compra-se conversando com quem já trabalha ali, em mais de cem balcões de padaria, botequim e farmácia,
+  nos trailers, na feira e na banca do Porto Novo, nas biroscas do Sabiá e com Seu Nonato, Cida e Marlene.
+- **O que se come** deixa o disparo mais leve por alguns minutos. O kit da farmácia vai no bolso, além dos que a base
+  entrega. O jornal traz a manchete que a reputação de Ventura merece.
+- A reputação muda a recepção no balcão, nunca o preço. Ninguém vende fiado, e ninguém passa fome.
+
 ### Estúdio com IA
 
 Não é uma funcionalidade do jogo: é o jeito de desenvolvê-lo daqui para a frente. Nenhum arquivo do jogo mudou.

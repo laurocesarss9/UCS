@@ -165,7 +165,8 @@ Capturas feitas com renderização por software (sem placa de vídeo), no perfil
   vigia, soldador, aderecista, pescador e outros), que param na chuva quando o serviço para, e falam do que fazem.
 - Ciclo de 24 horas, clima tropical (céu limpo, nublado, garoa, chuva, tempestade com raios, neblina),
   chão molhado e ambiente sonoro que muda com o lugar, a hora e a chuva.
-- 105 lojas com interior (padaria, botequim, farmácia) que abrem e fecham no horário; cerca de 1.500
+- 105 lojas com interior (padaria, botequim, farmácia) que abrem e fecham no horário, onde se compra
+  conversando com quem atende, como nos trailers, na feira, nas bancas e nas biroscas; cerca de 1.500
   moradores com casa, trabalho e agenda diária; multidão com nível de detalhe (até 220 figurantes no
   perfil Alto e 50 no Baixo), que desvia de quem vem, se assusta, abre caminho e para para olhar.
 

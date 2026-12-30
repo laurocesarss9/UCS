@@ -10,6 +10,7 @@ const MAX_CHOICES := 5
 var _panel: PanelContainer
 var _head: HBoxContainer
 var _speaker: Label
+var _note: Label                 # ao lado do nome, o que se precisa saber para escolher ("note"): quanto há na carteira
 var _text: RichTextLabel
 var _choices: VBoxContainer
 var _hint: Label
@@ -30,6 +31,10 @@ func _ready() -> void:
 	_head.add_child(UITheme.accent_bar(5, 26))
 	_speaker = UITheme.title("", 30, UITheme.ACCENT)
 	_head.add_child(_speaker)
+	_note = UITheme.label("", 21, UITheme.POSITIVE, UITheme.FONT_SEMIBOLD)
+	_note.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_note.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_head.add_child(_note)
 	v.add_child(_head)
 	_text = RichTextLabel.new()
 	_text.bbcode_enabled = false
@@ -57,6 +62,7 @@ func _on_line(line: Dictionary) -> void:
 	_head.visible = not narration
 	_text.add_theme_color_override("default_color", UITheme.MUTED if narration else UITheme.TEXT)
 	_speaker.text = str(line.get("speaker_name", "")).to_upper()
+	_note.text = str(line.get("note", ""))
 	_speaker.add_theme_color_override("font_color", Util.color(line.get("color", "#F5B70A"), UITheme.ACCENT))
 	var scale := float(Settings.get_value("game/subtitle_size"))
 	_text.add_theme_font_size_override("normal_font_size", int(27 * scale))

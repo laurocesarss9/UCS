@@ -42,6 +42,7 @@ var use_input_override := false
 var district_id := ""
 var speed_cap := INF                 # escoltando alguém: não dá para correr
 var effort := 1.0                    # quanto o disparo cansa (menor na adrenalina de uma perseguição)
+var breath := 1.0                    # ... e em quem comeu há pouco (Shopping)
 var aiming := false                  # observando ou mirando: anda devagar, corpo virado para a câmera
 var alert := false                   # confronto ou arma na mão: "agachar" encosta na cobertura
 var urgent := false                  # perseguição, confronto ou arma na mão: não é hora de cumprimentar ninguém
@@ -512,7 +513,7 @@ func _land_check(delta: float) -> void:
 func _update_stamina(delta: float) -> void:
 	var before := stamina
 	if sprinting and Vector3(velocity.x, 0, velocity.z).length() > 4.0:
-		stamina = maxf(0.0, stamina - 17.0 * effort * delta)
+		stamina = maxf(0.0, stamina - 17.0 * effort * breath * delta)
 		_stamina_delay = 1.1
 	else:
 		_stamina_delay -= delta

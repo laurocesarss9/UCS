@@ -275,7 +275,7 @@ func _update_ammo() -> void:
 	_ammo_count.text = str(w.loaded)
 	_ammo_count.add_theme_color_override("font_color", UITheme.DANGER if w.loaded <= int(w.def.carregador) / 4 else UITheme.TEXT)
 	_ammo_reserve.text = "/ %d" % w.reserve if not w.is_reloading() else "recarregando"
-	_kit.text = "%s · kit de socorro: %d" % [InputConfig.glyph("heal"), g.kits]
+	_kit.text = "%s · kit de socorro: %d" % [InputConfig.glyph("heal"), g.kit_count()]
 	_kit.visible = director.player.health < Player.MAX_HEALTH - 1.0 or g.healing > 0.0
 
 
@@ -322,7 +322,7 @@ func _update_touch() -> void:
 	touch.set_shown("reload", on)
 	touch.set_shown("weapon_swap", on)
 	touch.set_shown("jump", not on)
-	touch.set_shown("heal", director.player.health < 75.0 and g.kits > 0 and (on or director.confrontation != null))
+	touch.set_shown("heal", director.player.health < 75.0 and g.kit_count() > 0 and (on or director.confrontation != null))
 	touch.set_label("weapon_toggle", "GUARDAR" if on else "ARMA")
 	if on:
 		# o canto do painel de munição é dos botões: aqui os números vão escritos neles
@@ -330,7 +330,7 @@ func _update_touch() -> void:
 		touch.set_label("fire", "FOGO\n%d" % w.loaded)
 		touch.set_label("reload", "RECARGA\n%s" % ("..." if w.is_reloading() else str(w.reserve)))
 		touch.set_label("weapon_swap", "TROCAR\n%s" % String(w.def.nome).to_upper())
-	touch.set_label("heal", "KIT\n%d" % g.kits)
+	touch.set_label("heal", "KIT\n%d" % g.kit_count())
 
 
 # ------------------------------------------------------------------ desenho

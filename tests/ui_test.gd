@@ -6,7 +6,7 @@ extends "res://tests/game_test.gd"
 
 const BenchmarkTest := preload("res://tests/benchmark_test.gd")
 
-const CASES := ["_behind_menus", "_buttons", "_panels", "_cutout", "_touches", "_wheel", "_menus", "_board", "_ways_out", "_key_board", "_map", "_mark"]
+const CASES := ["_behind_menus", "_buttons", "_panels", "_cutout", "_touches", "_wheel", "_menus", "_board", "_ways_out", "_key_board", "_counter", "_map", "_mark"]
 ## Em unidades da interface: monitor, 4:3, celular comprido, e os três com a escala no máximo (130%).
 const SIZES := [Vector2i(1920, 1080), Vector2i(1920, 1440), Vector2i(2400, 1080), Vector2i(1477, 831), Vector2i(1477, 1108), Vector2i(1846, 831)]
 
@@ -605,6 +605,30 @@ func _button(device: String, key: Key, pad: JoyButton) -> void:
 		e.set("pressed", down)
 		vp.push_input(e)
 	await _frames(2)
+
+
+## A conversa de compra: em cada balcão e formato de tela, a caixa cabe inteira, a carteira fica ao lado de quem fala sem o
+## cobrir, e cada mercadoria ocupa uma linha.
+func _counter() -> void:
+	var box := ui.dialogue_box
+	for key: String in PoliceText.node("comercio/balcoes"):
+		var menu: Array = session.shopping.menu(key)
+		DialogueManager.start_inline("teste_balcao", {"speakers": {"x": {"name": "Cozinheira de trailer", "color": "#C9CED6"}}, "start": "a", "lines": {
+			"a": {"speaker": "x", "text": "Hoje tá tudo no capricho. O que vai querer?", "note": "Na carteira: " + Util.money(1234567), "choices": menu}}},
+			{"x": WorldRegistry.get_entity("npc_nonato"), "ventura": player})
+		await _advance_to_choice()
+		for s: Vector2i in SIZES:
+			await _resize(s)
+			var where := "%s, balcão '%s'" % [s, key]
+			_check(Rect2(Vector2.ZERO, Vector2(s)).encloses(box._panel.get_global_rect()), "%s: a conversa sai da tela (%s)" % [where, box._panel.get_global_rect()])
+			_check(ui.touch.modulate.a == 0.0, "%s: os botões de toque aparecem por cima da conversa" % where)
+			_check(box._note.is_visible_in_tree() and box._panel.get_global_rect().encloses(box._note.get_global_rect()) \
+				and not box._note.get_global_rect().intersects(box._speaker.get_global_rect()), "%s: a carteira cobre quem fala ou sai da caixa" % where)
+			_check(box._choice_buttons.size() == menu.size(), "%s: %d botões para %d escolhas" % [where, box._choice_buttons.size(), menu.size()])
+			for b in box._choice_buttons:
+				_check(b.size.y < 60.0 and box._panel.get_global_rect().encloses(b.get_global_rect()), "%s: '%s' quebrou a linha ou saiu da caixa" % [where, b.text])
+		DialogueManager.stop()
+		await _frames(2)
 
 
 ## Mapa no celular: um dedo arrasta, dois aproximam em volta do ponto entre eles.

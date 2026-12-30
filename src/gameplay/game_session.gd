@@ -16,6 +16,8 @@ const MENU_SHOTS := [
 const SHIFT_START := Vector3(-178.0, 0.0, 20.2)      # plantão livre: calçada da Rua da Conecta Cell
 const SHIFT_HOUR := 9.0
 const SHIFT_CAR := "viatura_plantao"                  # a de quem não escolheu outra no quadro de chaves (Garage)
+const DARK := 0.5                                     # quando o tempo passa num corte, a tela leva isto para escurecer...
+const REST := 0.9                                     # ... e fica isto no escuro (s)
 
 signal mission_summary(summary: Dictionary)
 
@@ -39,6 +41,7 @@ var water: WaterRescue
 var care: HealthCare
 var garage: Garage
 var payroll: Payroll
+var shopping: Shopping
 var partner_id := "npc_pacheco"       # com quem Ventura patrulha no plantão livre ("" = sozinho)
 var playing := false
 
@@ -120,6 +123,9 @@ func setup(w: World, u: UIRoot) -> void:
 	payroll = Payroll.new()
 	add_child(payroll)
 	payroll.setup(self)
+	shopping = Shopping.new()
+	add_child(shopping)
+	shopping.setup(self)
 	ambience = Ambience.new()
 	add_child(ambience)
 	ambience.setup(world)
@@ -279,6 +285,22 @@ func prepare() -> void:
 	world.fleet.reset()
 	crowd.clear()
 	crowd.enabled = true
+
+
+## A tela escurece, o relógio anda `hours` e Ventura volta onde estava: um atendimento, uma refeição. `meanwhile` é o que
+## acontece no escuro.
+func pass_time(hours: float, meanwhile: Callable = Callable()) -> void:
+	EventBus.fade_requested.emit(true, DARK)
+	await get_tree().process_frame
+	await get_tree().process_frame         # o fim da conversa devolve o controle: só depois ele fica parado
+	player.set_control(false)
+	await get_tree().create_timer(DARK + REST).timeout
+	if playing and player.health > 0.0:
+		world.time_of_day.set_hour(fposmod(world.time_of_day.hour + hours, 24.0))
+		if meanwhile.is_valid():
+			meanwhile.call()
+		player.set_control(not DialogueManager.is_active() and not cinematics.is_playing())
+	EventBus.fade_requested.emit(false, DARK * 1.6)
 
 
 func _begin() -> void:

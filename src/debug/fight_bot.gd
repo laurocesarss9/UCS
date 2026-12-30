@@ -207,7 +207,7 @@ func _hide(delta: float) -> void:
 	_look_at_foe()
 	_t -= delta
 	var w := gunplay.weapon()
-	if player.health < 50.0 and gunplay.kits > 0 and gunplay.healing <= 0.0:
+	if player.health < 50.0 and gunplay.kit_count() > 0 and gunplay.healing <= 0.0:
 		gunplay.heal()
 	if gunplay.healing > 0.0 or w.is_reloading():
 		return

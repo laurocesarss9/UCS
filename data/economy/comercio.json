@@ -1,0 +1,133 @@
+{
+  "_doc": "Comércio (src/gameplay/shopping.gd): o que se compra conversando com quem atende, por quanto, e o que se diz no balcão. 'itens' é o catálogo: 'folego', por quantos minutos a pé o disparo cansa menos; 'mao' e 'segundos', o que Ventura fica segurando e por quanto tempo; 'pausa', as horas do relógio da cidade que uma refeição leva; 'kit', curativo que vai no bolso; 'le', a manchete do dia. 'balcoes' diz quem vende: um tipo de loja, um ofício de rua, 'birosca' ou gente da história ('npc'), com até quatro itens e o preço em reais. 'quem' é como a conversa chama quem atende; o ofício de rua já traz o seu título em oficios.json. 'gratis' é a condição em que o que se come sai por conta da casa. 'falas' serve a todos os balcões, e quem fala em 'cheio' e 'bolso' é Ventura.",
+  "itens": {
+    "cafe": {"nome": "Café", "folego": 3, "mao": "cafe", "segundos": 6},
+    "cafe_com_leite": {"nome": "Café com leite", "folego": 4, "mao": "cafe", "segundos": 7},
+    "suco_de_laranja": {"nome": "Suco de laranja", "folego": 6, "mao": "suco", "segundos": 7},
+    "refresco_de_caju": {"nome": "Refresco de caju", "folego": 4, "mao": "suco", "segundos": 7},
+    "agua_mineral": {"nome": "Água mineral", "folego": 3, "mao": "garrafa", "segundos": 5},
+    "isotonico": {"nome": "Isotônico", "folego": 7, "mao": "garrafa", "segundos": 6},
+    "pao_na_chapa": {"nome": "Pão na chapa", "folego": 6, "mao": "pao", "segundos": 8},
+    "misto_quente": {"nome": "Misto-quente", "folego": 9, "mao": "pao", "segundos": 9},
+    "pao_com_mortadela": {"nome": "Pão com mortadela", "folego": 7, "mao": "pao", "segundos": 8},
+    "bolo_de_fuba": {"nome": "Bolo de fubá", "folego": 4, "mao": "salgado", "segundos": 7},
+    "bolinho_de_bacalhau": {"nome": "Bolinho de bacalhau", "folego": 5, "mao": "salgado", "segundos": 6},
+    "bolinho_de_aipim": {"nome": "Bolinho de aipim", "folego": 4, "mao": "salgado", "segundos": 6},
+    "pastel_de_queijo": {"nome": "Pastel de queijo", "folego": 6, "mao": "salgado", "segundos": 8},
+    "pastel_de_carne": {"nome": "Pastel de carne", "folego": 7, "mao": "salgado", "segundos": 8},
+    "caldo_de_feijao": {"nome": "Caldo de feijão", "folego": 9, "mao": "cafe", "segundos": 9},
+    "caldo_de_mandioca": {"nome": "Caldo de mandioca", "folego": 11, "mao": "cafe", "segundos": 9},
+    "prato_feito": {"nome": "Prato feito", "folego": 20, "pausa": 0.5},
+    "banana": {"nome": "Banana", "folego": 2, "mao": "fruta", "segundos": 6},
+    "abacaxi_no_palito": {"nome": "Abacaxi no palito", "folego": 4, "mao": "doce", "segundos": 7},
+    "goiabada_cascao": {"nome": "Goiabada cascão", "folego": 3, "mao": "doce", "segundos": 6},
+    "barra_de_cereal": {"nome": "Barra de cereal", "folego": 4, "mao": "doce", "segundos": 6},
+    "pacoca": {"nome": "Paçoca", "folego": 2, "mao": "doce", "segundos": 5},
+    "jornal_do_dia": {"nome": "Jornal do dia", "le": true, "segundos": 8},
+    "curativo_de_bolso": {"nome": "Kit de curativos", "kit": 1}
+  },
+  "balcoes": {
+    "padaria": {
+      "quem": {"f": "Balconista", "m": "Balconista"},
+      "pedir": "Pedir no balcão",
+      "itens": [{"item": "cafe_com_leite", "preco": 5}, {"item": "pao_na_chapa", "preco": 7}, {"item": "suco_de_laranja", "preco": 9}, {"item": "misto_quente", "preco": 12}],
+      "chega": ["{periodo}! O pão saiu agora. Vai querer o quê?", "Pode falar, que a chapa tá quente.", "{periodo}. É pra comer aqui ou pra viagem?"],
+      "vende": ["Saindo!", "Tá na mão. O guardanapo é ali no canto.", "Prontinho. Bom serviço."]
+    },
+    "botequim": {
+      "quem": {"f": "Balconista", "m": "Balconista"},
+      "pedir": "Pedir no balcão",
+      "itens": [{"item": "agua_mineral", "preco": 5}, {"item": "bolinho_de_bacalhau", "preco": 8}, {"item": "caldo_de_feijao", "preco": 12}, {"item": "prato_feito", "preco": 28}],
+      "chega": ["Encosta aí. O que vai ser?", "{periodo}. Cozinha aberta. Cerveja, só quando largar o serviço.", "Hoje o feijão tá de respeito. Vai querer?"],
+      "vende": ["Tá na mão.", "Saindo da cozinha.", "Esse é o melhor da casa. Não que a casa tenha muitos."]
+    },
+    "farmacia": {
+      "quem": {"f": "Atendente", "m": "Atendente"},
+      "pedir": "Comprar na farmácia",
+      "itens": [{"item": "barra_de_cereal", "preco": 6}, {"item": "isotonico", "preco": 9}, {"item": "curativo_de_bolso", "preco": 45}],
+      "chega": ["{periodo}. Posso ajudar?", "{periodo}. É receita ou é pra já?", "Pois não. O genérico, eu já vou avisando, é igualzinho."],
+      "vende": ["Aqui está. Precisa de sacola?", "Pronto. Qualquer coisa, a gente está aqui.", "Obrigad{o}. Se cuida na rua."]
+    },
+    "trailer": {
+      "pedir": "Pedir no trailer",
+      "itens": [{"item": "cafe_com_leite", "preco": 4}, {"item": "pao_na_chapa", "preco": 6}, {"item": "pastel_de_queijo", "preco": 8}, {"item": "caldo_de_mandioca", "preco": 14}],
+      "chega": ["Sai um pastel no capricho! Vai querer?", "Caldo de mandioca, receita do meu pai. Ou um café, pra acordar?", "{periodo}! Aqui tem de tudo, menos pressa."],
+      "vende": ["Cuidado que tá pelando.", "No capricho, como prometido.", "Tá aí. Sopra antes."]
+    },
+    "feirante": {
+      "pedir": "Comprar na barraca",
+      "itens": [{"item": "banana", "preco": 2}, {"item": "goiabada_cascao", "preco": 4}, {"item": "abacaxi_no_palito", "preco": 5}],
+      "chega": ["Pode escolher, freguês! Hoje tá tudo docinho.", "{periodo}! Prova antes. Quem prova, leva.", "Olha a banana, olha o abacaxi! O que vai ser?"],
+      "vende": ["Separei o melhor da barraca pra você.", "Vai com Deus, freguês. E volta.", "Tá na mão. No fim da feira eu faço mais barato, mas aí já acabou."]
+    },
+    "cafezinho": {
+      "pedir": "Pedir um café",
+      "itens": [{"item": "cafe", "preco": 2}, {"item": "bolo_de_fuba", "preco": 5}],
+      "chega": ["Café passado agora, olha o cheiro.", "{periodo}! Com açúcar ou sem?", "Chega mais. O primeiro gole é que acorda."],
+      "vende": ["Tá aí. Sopra antes.", "Obrigad{o}. O porto acorda comigo.", "Tá na mão."]
+    },
+    "jornaleiro": {
+      "pedir": "Comprar na banca",
+      "itens": [{"item": "pacoca", "preco": 2}, {"item": "agua_mineral", "preco": 4}, {"item": "jornal_do_dia", "preco": 4}],
+      "chega": ["{periodo}. Jornal, água, paçoca: a banca se vira.", "Pode olhar à vontade. Folhear é que custa.", "{periodo}. Informação é de graça. O resto tá com o preço."],
+      "vende": ["Obrigad{o}. Troco certinho.", "Tá na mão. Até amanhã.", "Vai lá. Bom serviço."]
+    },
+    "birosca": {
+      "quem": {"f": "Dona da birosca", "m": "Dono da birosca"},
+      "pedir": "Comprar na birosca",
+      "itens": [{"item": "refresco_de_caju", "preco": 4}, {"item": "bolinho_de_aipim", "preco": 5}, {"item": "pao_com_mortadela", "preco": 7}],
+      "chega": ["Chega mais. O bolinho saiu agora.", "{periodo}. Subiu a ladeira toda? Então toma alguma coisa.", "A casa é pequena, mas o tempero é da minha mãe."],
+      "vende": ["Tá aí. E descansa essa perna.", "Prontinho. Leva o guardanapo.", "Obrigad{o}, viu? Bom resto de dia."]
+    },
+    "nonato": {
+      "npc": "npc_nonato",
+      "pedir": "Comprar com Seu Nonato",
+      "itens": [{"item": "cafe", "preco": 2}, {"item": "pacoca", "preco": 2}, {"item": "jornal_do_dia", "preco": 4}],
+      "chega": ["Jornal de hoje, chefia? O café tá na garrafa.", "O mundo não acaba antes do café, menino. O que vai ser?"],
+      "vende": ["Leva. E depois me conta o final.", "Tá na mão, chefia."]
+    },
+    "cida": {
+      "npc": "npc_cida",
+      "pedir": "Pedir um café para Cida",
+      "itens": [{"item": "cafe", "preco": 2}, {"item": "bolo_de_fuba", "preco": 5}],
+      "chega": ["Café coado agora, ó! Dois reais.", "Bolo de fubá, moço? É o último pedaço. É sempre o último."],
+      "vende": ["Tá aí, moço. Sopra antes.", "Bom proveito. Eu não vi nada, viu? Nem perguntei."]
+    },
+    "marlene": {
+      "npc": "npc_marlene",
+      "pedir": "Pedir um pastel para Marlene",
+      "gratis": {"flag": "cap1_parte2"},
+      "itens": [{"item": "cafe", "preco": 2}, {"item": "pastel_de_queijo", "preco": 8}, {"item": "pastel_de_carne", "preco": 8}],
+      "chega": ["Pastel da Marlene: carne, queijo ou os dois?", "Eu frito agora. Se queimar a língua, a culpa é da pressa."],
+      "chega_gratis": ["Pastel do senhor é por conta da casa. Não discute, que eu também sei ser autoridade."],
+      "vende": ["Quentinho. E o de vento é brinde.", "Come aí, moço. Saco vazio não para em pé."]
+    }
+  },
+  "falas": {
+    "chega_bem": ["Olha ele aí! {periodo}, Ventura. O que vai ser?", "{periodo}, Ventura! Gosto quando é você no plantão.", "Pode chegar, Ventura. Aqui você é de casa."],
+    "chega_mal": ["Pois não.", "O que vai querer? É que a freguesia some quando vocês param aqui.", "Pode pedir. É pagamento adiantado."],
+    "caro": ["Tá faltando. Deixa pra próxima, tudo bem?", "Fiado eu não faço nem pro meu irmão.", "Com isso aí não dá. Volta quando cair o soldo."],
+    "cheio": ["Pensando bem, não desce mais nada agora.", "Deixa. Se eu comer mais, não corro nem da chuva."],
+    "bolso": ["Já levo dois no bolso. Não cabe mais.", "Deixa. O bolso já tá cheio de gaze."]
+  },
+  "manchetes": {
+    "sempre": [
+      "Sabiá FC empata a quinta seguida, e técnico fala em reação",
+      "Obra do elevado ganha novo prazo, o terceiro deste ano",
+      "Plantão extra corta pela metade a fila do Hospital do Porto",
+      "Maré alta leva areia ao calçadão, e garis trabalham de madrugada",
+      "Feira do Elevado faz trinta anos com bolo de três metros",
+      "Banda da escola do Sabiá vai tocar no teatro do Centro",
+      "Pescadores devolvem ao mar tartaruga presa em rede",
+      "Pesquisa mostra: ônibus demora menos de manhã e mais à noite"
+    ],
+    "bem": [
+      "“Agora eles perguntam antes”: moradores falam do Carcará",
+      "Mais conversa e menos disparo: o que mudou no Grupamento Carcará"
+    ],
+    "mal": [
+      "Vídeo de abordagem divide a cidade, e Carcará não comenta",
+      "Ouvidoria tem recorde de queixas contra o Grupamento Carcará"
+    ]
+  }
+}

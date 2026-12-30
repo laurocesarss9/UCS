@@ -537,7 +537,8 @@ particular.
 
 ## 11. Economia
 
-*Requisitos ECO-01 e ECO-02 · tarefa F4.6c · em andamento: o soldo está pronto, e o resto entra na ordem abaixo.*
+*Requisitos ECO-01 e ECO-02 · tarefa F4.6c · em andamento: o soldo e o comércio estão prontos, e o resto entra na ordem
+abaixo.*
 
 As regras, aprovadas por quem dirige o projeto:
 
@@ -572,12 +573,41 @@ As regras, aprovadas por quem dirige o projeto:
 | Na carteira de quem começa ou abre uma partida de antes do dinheiro | 320 R$ | `dinheiro.inicial` | `src/core/game_state.gd:OPENING_MONEY` |
 <!-- fim -->
 
+### Comércio
+
+- **Compra-se conversando com quem já trabalha ali:** no balcão de toda padaria, botequim e farmácia, nos trailers, na
+  feira, na banca e no cafezinho do Porto Novo, nas biroscas do Sabiá, e com Seu Nonato, Cida e Marlene. Loja fechada ou
+  sem ninguém no posto não vende: quem atende é gente da rotina, no turno dela.
+- A conversa mostra o preço, o que cada coisa faz e quanto há na carteira. A última escolha é só dar um alô.
+- **Comida e bebida** deixam o disparo mais leve por alguns minutos a pé, e um lanche soma com o outro até o limite. O
+  tempo não corre ao volante, em conversa nem em cena. Ninguém passa fome: comer é vantagem, não obrigação.
+- **Prato feito** rende mais e toma meia hora do relógio da cidade: não se senta para almoçar numa missão nem com
+  chamado na linha.
+- **Farmácia:** o kit de curativos vai no bolso, além dos que a base entrega de graça, e só é usado depois deles.
+- **Jornal:** uma manchete da cidade, que muda com a reputação de Ventura na imprensa.
+- **A reputação na comunidade** muda a recepção no balcão, e nada mais: preço e o que se vende são os mesmos para todos.
+- Os preços seguem o que a história já dizia: o café da Cida custa dois reais, e depois do Capítulo 1 o pastel da Marlene
+  é por conta da casa.
+- **Ocupado, não se compra:** em abordagem, perseguição, confronto, de arma na mão ou comendo.
+- Os quiosques da praia têm freguês, mas ainda não têm quem atenda, e por isso não vendem.
+
+<!-- gerado: valores comercio. -->
+| O quê | Valor | ID | Fonte |
+|---|---|---|---|
+| De barriga cheia, o disparo gasta menos | 0.7 × | `comercio.folego` | `src/gameplay/shopping.gd:FED_EFFORT` |
+| O máximo que o que se comeu rende a pé | 1200 s | `comercio.maximo` | `src/gameplay/shopping.gd:FED_MAX` |
+| Curativos da farmácia que cabem no bolso | 2 | `comercio.bolso` | `src/gameplay/shopping.gd:POCKET` |
+| Reputação, para mais ou para menos, que muda a recepção no balcão e a manchete | 25 | `comercio.recepcao` | `src/gameplay/shopping.gd:NOTICED` |
+| Quanto o relógio da cidade anda num prato feito | 0.5 h | `comercio.refeicao` | `data/economy/comercio.json:itens.prato_feito.pausa` |
+| Kit de curativos na farmácia | 45 R$ | `comercio.kit` | `data/economy/comercio.json:balcoes.farmacia.itens.2.preco` |
+| Prato feito no botequim | 28 R$ | `comercio.prato` | `data/economy/comercio.json:balcoes.botequim.itens.3.preco` |
+<!-- fim -->
+
 ### O que falta, em ordem
 
-1. **Comércio que funciona:** padaria, botequim, farmácia (o kit), carrinhos e barracas da feira.
-2. **Propina** com valor e com custo na história.
-3. **Roupa e barbearia:** aparência de folga. Não muda como ninguém trata Ventura.
-4. **Oficina na rua**, para carro civil: conserta e lava.
+1. **Propina** com valor e com custo na história.
+2. **Roupa e barbearia:** aparência de folga. Não muda como ninguém trata Ventura.
+3. **Oficina na rua**, para carro civil: conserta e lava.
 
 ## 12. Interface e controles
 

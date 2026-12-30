@@ -45,7 +45,8 @@
 #      garagem      o quadro de chaves das duas bases: o que sai dele, o que cada patente libera, a vaga ocupada, o plantão que
 #                   começa com o escolhido, a missão que cuida da própria viatura, quem reconhece a polícia num carro sem
 #                   marca; conserto e munição nas duas bases
-#      economia     a carteira que vai com a carreira, o soldo que só depende do tempo e da patente, e quando ele entra
+#      economia     a carteira que vai com a carreira, o soldo que só depende do tempo e da patente, quando ele entra, e as
+#                   compras em cada tipo de balcão
 #      descaracterizada_*, picape_*  o trabalho de rua com cada veículo que a patente libera: o parceiro no banco, o detido
 #                   atrás, mandar encostar, a perseguição e os chamados de carro
 #      lugares      quem cai acorda no atendimento mais perto, o curativo, e a volta de quem cai na baía, a pé ou de carro

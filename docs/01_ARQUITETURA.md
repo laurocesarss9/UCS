@@ -524,6 +524,14 @@ passageiros do ônibus fazem parte da malha (`CarPeople`): o sombreador decide, 
   deu para pagar. Vai com a carreira na partida salva; sem o campo, vale `OPENING_MONEY`.
 - `Payroll`, filho da `GameSession`, soma o tempo de serviço (`GameState.duty_time`) e, a cada turno fechado, paga o que
   diz a patente em `GameState.RANKS`. Nada mais entra nessa conta. O pagamento espera Ventura estar livre (`_is_free`).
+- `Shopping`, também filho dela, põe-se como `scene` de quem está atendendo por perto (`stall_of`: o balcão de uma loja,
+  o posto de um ofício, uma birosca ou alguém da história) e larga a pessoa quando Ventura se ocupa. A conversa é montada
+  na hora a partir de `data/economy/comercio.json`, e cada escolha leva a mercadoria em `offer`: a chave `item` de um
+  diálogo já quer dizer "ganhar um objeto da história".
+- O que se comeu é `GameState.fed_time`, que vira `Player.breath` no gasto do disparo; o curativo comprado é
+  `GameState.spare_kits`, e quem quer saber quantos há pergunta a `Gunplay.kit_count()`.
+- Refeição e curativo do hospital passam o relógio pelo mesmo caminho: `GameSession.pass_time()`.
+- `StallFinder` (`src/debug/`) leva Ventura a qualquer balcão, para testes e fotos.
 
 ### A malha das ruas
 

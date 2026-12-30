@@ -662,6 +662,41 @@ oficio,fiscal,fiscal de linha,data/narrative/oficios.json,ativo
 oficio,soldador,soldadora do barracão / soldador do barracão,data/narrative/oficios.json,ativo
 oficio,aderecista,aderecista,data/narrative/oficios.json,ativo
 oficio,pescador,pescadora / pescador,data/narrative/oficios.json,ativo
+mercadoria,cafe,Café,data/economy/comercio.json,ativo
+mercadoria,cafe_com_leite,Café com leite,data/economy/comercio.json,ativo
+mercadoria,suco_de_laranja,Suco de laranja,data/economy/comercio.json,ativo
+mercadoria,refresco_de_caju,Refresco de caju,data/economy/comercio.json,ativo
+mercadoria,agua_mineral,Água mineral,data/economy/comercio.json,ativo
+mercadoria,isotonico,Isotônico,data/economy/comercio.json,ativo
+mercadoria,pao_na_chapa,Pão na chapa,data/economy/comercio.json,ativo
+mercadoria,misto_quente,Misto-quente,data/economy/comercio.json,ativo
+mercadoria,pao_com_mortadela,Pão com mortadela,data/economy/comercio.json,ativo
+mercadoria,bolo_de_fuba,Bolo de fubá,data/economy/comercio.json,ativo
+mercadoria,bolinho_de_bacalhau,Bolinho de bacalhau,data/economy/comercio.json,ativo
+mercadoria,bolinho_de_aipim,Bolinho de aipim,data/economy/comercio.json,ativo
+mercadoria,pastel_de_queijo,Pastel de queijo,data/economy/comercio.json,ativo
+mercadoria,pastel_de_carne,Pastel de carne,data/economy/comercio.json,ativo
+mercadoria,caldo_de_feijao,Caldo de feijão,data/economy/comercio.json,ativo
+mercadoria,caldo_de_mandioca,Caldo de mandioca,data/economy/comercio.json,ativo
+mercadoria,prato_feito,Prato feito,data/economy/comercio.json,ativo
+mercadoria,banana,Banana,data/economy/comercio.json,ativo
+mercadoria,abacaxi_no_palito,Abacaxi no palito,data/economy/comercio.json,ativo
+mercadoria,goiabada_cascao,Goiabada cascão,data/economy/comercio.json,ativo
+mercadoria,barra_de_cereal,Barra de cereal,data/economy/comercio.json,ativo
+mercadoria,pacoca,Paçoca,data/economy/comercio.json,ativo
+mercadoria,jornal_do_dia,Jornal do dia,data/economy/comercio.json,ativo
+mercadoria,curativo_de_bolso,Kit de curativos,data/economy/comercio.json,ativo
+balcao,padaria,Pedir no balcão,data/economy/comercio.json,ativo
+balcao,botequim,Pedir no balcão,data/economy/comercio.json,ativo
+balcao,farmacia,Comprar na farmácia,data/economy/comercio.json,ativo
+balcao,trailer,Pedir no trailer,data/economy/comercio.json,ativo
+balcao,feirante,Comprar na barraca,data/economy/comercio.json,ativo
+balcao,cafezinho,Pedir um café,data/economy/comercio.json,ativo
+balcao,jornaleiro,Comprar na banca,data/economy/comercio.json,ativo
+balcao,birosca,Comprar na birosca,data/economy/comercio.json,ativo
+balcao,nonato,Comprar com Seu Nonato,data/economy/comercio.json,ativo
+balcao,cida,Pedir um café para Cida,data/economy/comercio.json,ativo
+balcao,marlene,Pedir um pastel para Marlene,data/economy/comercio.json,ativo
 lugar,hospital_porto,Hospital Municipal do Porto,data/world/porto_novo.json,ativo
 lugar,base_porto,Base Avançada do Porto,data/world/porto_novo.json,ativo
 lugar,terminal_porto,Terminal do Porto,data/world/porto_novo.json,ativo

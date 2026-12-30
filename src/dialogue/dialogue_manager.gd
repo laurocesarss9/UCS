@@ -239,6 +239,7 @@ func _goto(line_id: String) -> void:
 		"hold": float(line.get("hold", 0.0)),
 		"shot": str(line.get("shot", "")),
 		"stage": str(line.get("stage", "")),
+		"note": str(line.get("note", "")),
 	}
 	_timer = 0.0
 	var vo := AudioManager.voice_stream(current_line["vo"])

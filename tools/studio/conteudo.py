@@ -41,7 +41,8 @@ TIPOS = {
     "operacao": "Operação da história", "vigia": "Vigia da história", "fuga": "Perseguição da história",
     "chamado": "Tipo de chamado da Central", "equipamento": "Equipamento de mão", "veiculo": "Modelo de veículo",
     "frota": "Veículo do quadro de chaves (fica na partida salva)",
-    "oficio": "Ofício de quem trabalha na rua", "lugar": "Lugar no mapa", "bairro": "Bairro",
+    "oficio": "Ofício de quem trabalha na rua", "mercadoria": "O que se compra no comércio",
+    "balcao": "Quem vende: tipo de loja, ofício de rua ou gente da história", "lugar": "Lugar no mapa", "bairro": "Bairro",
     "linha_onibus": "Linha de ônibus",
 }
 
@@ -141,6 +142,11 @@ def ids_do_projeto():
     for c, d in _json_de("data/vehicles/garagem.json"):
         for x in d["frota"]:
             soma("frota", x["id"], x["nome"], c)
+    for c, d in _json_de("data/economy/comercio.json"):
+        for ident, x in d["itens"].items():
+            soma("mercadoria", ident, x["nome"], c)
+        for ident, x in d["balcoes"].items():
+            soma("balcao", ident, x["pedir"], c)
     for c, d in _json_de("data/narrative/oficios.json"):
         for ident, x in d["oficios"].items():
             titulo = x["titulo"]

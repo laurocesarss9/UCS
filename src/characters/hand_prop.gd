@@ -1,7 +1,8 @@
 class_name HandProp
 extends BoneAttachment3D
 ## Objeto preso ao corpo de um personagem: o que se tem na mão (celular de quem filma, rádio, documento,
-## arma, prancheta) e a carga que se leva nos braços (LOADS, presa ao peito, para a pose "carry"). As
+## arma, prancheta), o que se come e se bebe (FOOD, para a pose "snack") e a carga que se leva nos braços (LOADS, presa
+## ao peito, para as poses "carry" e "read"). As
 ## malhas são geradas em código e ficam em cache por tipo. No referencial da mão (braço em repouso):
 ## −Y aponta para os dedos, −Z para a frente do corpo. Com o braço esticado para a frente, −Y é a
 ## direção da mira e −Z é "para cima".
@@ -9,7 +10,9 @@ extends BoneAttachment3D
 const MUZZLE := Vector3(0.0, -0.27, -0.06)      # boca da arma, no referencial da mão
 
 const HELD := ["celular", "radio", "documento", "pistola", "revolver", "enguia", "prancheta"]
-const LOADS := ["caixa", "saco", "caixote", "placas", "bandeja"]
+const FOOD := ["cafe", "suco", "garrafa", "pao", "salgado", "fruta", "doce"]
+const LOADS := ["caixa", "saco", "caixote", "placas", "bandeja", "jornal"]
+const BITE := Vector3(0.0, -0.092, -0.088)      # o que chega à boca na pose "snack", no referencial da mão
 const IN_ARMS := Vector3(0.0, -0.05, -0.3)      # onde a carga se apoia nos antebraços, a partir do osso do peito
 
 static var _cache: Dictionary = {}
@@ -56,6 +59,22 @@ static func mesh_for(kind: String) -> ArrayMesh:
 			_plates(mb)
 		"bandeja":
 			_tray(mb)
+		"jornal":
+			_newspaper(mb)
+		"cafe":
+			_glass(mb, 0.075, Vector2(0.022, 0.028), Color(0.93, 0.93, 0.9, Materials.K_PLASTIC), Color(0.16, 0.08, 0.04, Materials.K_PLASTIC))
+		"suco":
+			_glass(mb, 0.13, Vector2(0.026, 0.034), Color(0.95, 0.62, 0.16, Materials.K_PLASTIC), Color(0.98, 0.72, 0.24, Materials.K_PLASTIC))
+		"garrafa":
+			_bottle(mb)
+		"pao":
+			_bread(mb)
+		"salgado":
+			_pastry(mb)
+		"fruta":
+			_banana(mb)
+		"doce":
+			_sweet(mb)
 		_:
 			push_warning("[HandProp] objeto desconhecido: %s" % kind)
 			_card(mb)
@@ -161,6 +180,76 @@ static func _tray(mb: MeshBuilder) -> void:
 	for k in 3:
 		mb.add_rounded_box(Transform3D(Basis(Vector3.UP, 0.5 * (k - 1)), c + Vector3(0.12, 0.032 + 0.012 * k, 0.08)), Vector3(0.11, 0.024, 0.062), 0.011,
 			Color(0.82, 0.58, 0.24, Materials.K_MATTE), 2)
+
+
+## Peça redonda de comer ou beber: `profile` vai do fundo à ponta em pares (raio, distância até a boca).
+static func _turned(mb: MeshBuilder, profile: Array, col: Color) -> void:
+	var up := Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), BITE)
+	mb.add_lathe(up, profile.map(func(p: Vector2) -> Vector2: return Vector2(p.x, -p.y)), 14, col)
+
+
+## Copo com a beira na altura da boca: `r` é o raio no fundo e na beira.
+static func _glass(mb: MeshBuilder, tall: float, r: Vector2, cup: Color, drink: Color) -> void:
+	_turned(mb, [Vector2(0.0, tall), Vector2(r.x, tall), Vector2(r.y, 0.0), Vector2(r.y * 0.88, 0.0)], cup)
+	_turned(mb, [Vector2(r.y * 0.88, 0.004), Vector2(0.0, 0.004)], drink)
+
+
+static func _bottle(mb: MeshBuilder) -> void:
+	_turned(mb, [Vector2(0.0, 0.215), Vector2(0.032, 0.215), Vector2(0.032, 0.075), Vector2(0.013, 0.03)], Color(0.62, 0.8, 0.88, Materials.K_PLASTIC))
+	_turned(mb, [Vector2(0.0135, 0.034), Vector2(0.0135, 0.0), Vector2(0.0, 0.0)], Color(0.9, 0.92, 0.94, Materials.K_PLASTIC))
+	_turned(mb, [Vector2(0.0326, 0.165), Vector2(0.0326, 0.105)], Color(0.14, 0.42, 0.78, Materials.K_MATTE))
+
+
+## Pão francês num guardanapo.
+static func _bread(mb: MeshBuilder) -> void:
+	var c := BITE + Vector3(0.0, 0.0, 0.055)
+	mb.add_rounded_box(Transform3D(Basis.IDENTITY, c), Vector3(0.062, 0.05, 0.125), 0.024, Color(0.78, 0.52, 0.24, Materials.K_MATTE), 3)
+	mb.add_box_xf(Transform3D(Basis.IDENTITY, c), Vector3(0.064, 0.012, 0.118), Color(0.94, 0.8, 0.42, Materials.K_MATTE))
+	mb.add_rounded_box(Transform3D(Basis.IDENTITY, c + Vector3(0.0, 0.0, 0.038)), Vector3(0.07, 0.058, 0.062), 0.02, Color(0.93, 0.93, 0.91, Materials.K_MATTE), 2)
+
+
+## Pastel ou bolinho, dourado, com a ponta no papel.
+static func _pastry(mb: MeshBuilder) -> void:
+	var c := BITE + Vector3(0.0, 0.0, 0.052)
+	mb.add_rounded_box(Transform3D(Basis.IDENTITY, c), Vector3(0.082, 0.026, 0.115), 0.012, Color(0.82, 0.58, 0.24, Materials.K_MATTE), 2)
+	mb.add_box_xf(Transform3D(Basis.IDENTITY, c), Vector3(0.09, 0.006, 0.122), Color(0.73, 0.47, 0.17, Materials.K_MATTE))
+	mb.add_rounded_box(Transform3D(Basis.IDENTITY, c + Vector3(0.0, 0.0, 0.036)), Vector3(0.088, 0.034, 0.055), 0.012, Color(0.9, 0.87, 0.79, Materials.K_MATTE), 2)
+
+
+## Banana descascada pela metade.
+static func _banana(mb: MeshBuilder) -> void:
+	var peel := Color(0.93, 0.77, 0.16, Materials.K_PLASTIC)
+	var at := func(z: float) -> Vector3: return BITE + Vector3(0.0, -0.9 * z * (0.13 - z), z)
+	mb.add_tube(at.call(0.045), at.call(0.0), 0.0155, 0.003, 10, Color(0.97, 0.92, 0.74, Materials.K_MATTE))
+	mb.add_tube(at.call(0.09), at.call(0.045), 0.018, 0.0175, 10, peel)
+	mb.add_tube(at.call(0.135), at.call(0.09), 0.003, 0.018, 10, peel)
+	for k in 3:
+		var side := Vector3(cos(k * TAU / 3.0), sin(k * TAU / 3.0), 0.0)
+		mb.add_tube(at.call(0.047) + side * 0.012, at.call(0.075) + side * 0.042, 0.009, 0.003, 6, peel.darkened(0.06))
+
+
+## Paçoca, barra de cereal ou sacolé: um doce na embalagem aberta.
+static func _sweet(mb: MeshBuilder) -> void:
+	var c := BITE + Vector3(0.0, 0.0, 0.05)
+	mb.add_rounded_box(Transform3D(Basis.IDENTITY, c), Vector3(0.034, 0.02, 0.1), 0.008, Color(0.72, 0.53, 0.32, Materials.K_MATTE), 2)
+	mb.add_rounded_box(Transform3D(Basis.IDENTITY, c + Vector3(0.0, 0.0, 0.024)), Vector3(0.04, 0.026, 0.06), 0.008, Color(0.82, 0.22, 0.2, Materials.K_PLASTIC), 2)
+
+
+## Jornal aberto diante do peito: duas folhas em ângulo, com título, foto e colunas.
+static func _newspaper(mb: MeshBuilder) -> void:
+	var paper := Color(0.86, 0.85, 0.8, Materials.K_MATTE)
+	var ink := Color(0.24, 0.24, 0.25, Materials.K_MATTE)
+	var spine := Transform3D(Basis(Vector3.RIGHT, -0.62), Vector3(0.0, 0.02, -0.37))
+	for side: float in [-1.0, 1.0]:
+		var page := spine * Transform3D(Basis(Vector3.UP, 0.2 * side), Vector3.ZERO) * Transform3D(Basis.IDENTITY, Vector3(0.135 * side, 0.0, 0.0))
+		mb.add_box_xf(page, Vector3(0.27, 0.36, 0.003), paper)
+		for face: float in [-1.0, 1.0]:
+			var on := func(x: float, y: float) -> Transform3D: return page * Transform3D(Basis.IDENTITY, Vector3(x, y, 0.002 * face))
+			mb.add_box_xf(on.call(0.0, 0.145), Vector3(0.22, 0.03, 0.001), ink)
+			mb.add_box_xf(on.call(-0.05, 0.065), Vector3(0.12, 0.09, 0.001), Color(0.5, 0.52, 0.55, Materials.K_MATTE))
+			for k in 9:
+				mb.add_box_xf(on.call(0.065, 0.1 - 0.014 * k), Vector3(0.09, 0.005, 0.001), ink.lightened(0.35))
+				mb.add_box_xf(on.call(-0.055 + 0.11 * (k % 2), -0.03 - 0.028 * floori(k / 2.0)), Vector3(0.095, 0.005, 0.001), ink.lightened(0.35))
 
 
 ## Boca da arma no mundo (clarão e rastro do disparo).

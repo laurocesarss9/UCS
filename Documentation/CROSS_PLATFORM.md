@@ -66,6 +66,8 @@ O ID é a única coisa que as três versões têm em comum em tempo de execuçã
 | `veiculo` | Modelo de veículo | 13 |
 | `frota` | Veículo do quadro de chaves (fica na partida salva) | 4 |
 | `oficio` | Ofício de quem trabalha na rua | 13 |
+| `mercadoria` | O que se compra no comércio | 24 |
+| `balcao` | Quem vende: tipo de loja, ofício de rua ou gente da história | 11 |
 | `lugar` | Lugar no mapa | 30 |
 | `bairro` | Bairro | 6 |
 | `linha_onibus` | Linha de ônibus | 4 |

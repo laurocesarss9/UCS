@@ -78,7 +78,7 @@ func _ready() -> void:
 	_check_buses(world.layout)
 	_check_performance(world.layout)
 	_check_garage(entities, world.layout)
-	Economy.new(self).check()
+	Economy.new(self).check(world.layout)
 	for w in warnings:
 		print("  aviso: " + w)
 	for e in errors:

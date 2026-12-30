@@ -12,7 +12,8 @@ signal footstep(left: bool)
 
 const BLEND_RATE := 9.0
 const UPPER_POSES := ["arms_crossed", "phone", "hands_up", "cuffed", "resist", "talk", "point", "radio", "umbrella",
-	"halt", "hands_head", "palms", "film", "search", "cuffing", "peek", "grab", "bandage", "carry", "carry_reach", "window", "work", "wristwatch", "hug"]
+	"halt", "hands_head", "palms", "film", "search", "cuffing", "peek", "grab", "bandage", "carry", "carry_reach", "window", "work", "wristwatch", "hug",
+	"snack", "read"]
 const FULL_POSES := ["sit", "sit_floor", "kneel", "tend", "dance", "tired", "cower", "wounded", "sit_cuffed", "stunned",
 	"drive", "ride", "ride_cuffed", "pilot", "heave", "tumble"]
 const ARM_LAYERS := ["armed", "aim", "aim_one", "ready_high", "reload"]
@@ -520,6 +521,22 @@ func _pose_target(p: String, breathe: float) -> Dictionary:
 				HumanoidMesh.UARM_R: _q(0.46 + 0.14 * b, 0.0, -0.02), HumanoidMesh.LARM_R: _q(0.98 - 0.2 * b, 0.0, -0.3 - 0.12 * b),
 				HumanoidMesh.SPINE: _q(-0.07 * busy), HumanoidMesh.CHEST: _q(-0.05 * busy + breathe, 0.07 * sin(_time * 0.9) * busy),
 				HumanoidMesh.HEAD: _q(-0.3 * busy, 0.1 * sin(_time * 0.7)),
+			}
+		"snack":
+			# comendo ou bebendo: a mão espera na altura do peito, vai à boca e volta. O que ela leva tem a ponta em
+			# HandProp.BITE, que chega aos lábios
+			var up := smoothstep(-0.1, 0.55, sin(_time * 3.1))
+			return {
+				HumanoidMesh.UARM_R: _q(lerpf(-0.19, 0.77, up), lerpf(-0.39, 0.04, up), lerpf(0.16, -0.25, up)),
+				HumanoidMesh.LARM_R: _q(lerpf(1.85, 2.5, up), lerpf(0.2, -0.02, up), lerpf(-0.49, -0.54, up)),
+				HumanoidMesh.HAND_R: _q(lerpf(-0.1, -0.6, up)), HumanoidMesh.CHEST: _q(0.02 + breathe),
+			}
+		"read":
+			# o jornal aberto nas duas mãos (preso ao peito, como as cargas), e a cabeça baixa sobre ele
+			return {
+				HumanoidMesh.UARM_R: _q(0.66, -0.68, 0.41), HumanoidMesh.LARM_R: _q(1.37, 0.83, -0.55), HumanoidMesh.HAND_R: _q(0.6),
+				HumanoidMesh.UARM_L: _q(0.66, 0.68, -0.41), HumanoidMesh.LARM_L: _q(1.37, -0.83, 0.55), HumanoidMesh.HAND_L: _q(0.6),
+				HumanoidMesh.NECK: _q(-0.12), HumanoidMesh.HEAD: _q(-0.24, 0.12 * sin(_time * 0.8)), HumanoidMesh.CHEST: _q(breathe),
 			}
 		"cuffing":
 			var t := sin(_time * 5.0) * 0.05

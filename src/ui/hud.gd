@@ -268,6 +268,8 @@ func _process(delta: float) -> void:
 		var info := world.district_info(world.district_at(player.global_position))
 		_info_district.text = str(info.get("name", "")).to_upper()
 	_rank.text = "%s · %d XP · %s" % [GameState.rank_name().to_upper(), GameState.xp, Util.money(GameState.money)]
+	if GameState.fed_time > 0.0:
+		_rank.text += " · FÔLEGO %d MIN" % ceili(GameState.fed_time / 60.0)
 	minimap.visible = bool(Settings.get_value("game/minimap"))
 	_update_objective_distance(player)
 	_waypoint.queue_redraw()

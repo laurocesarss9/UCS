@@ -38,6 +38,8 @@ var milestones: Dictionary = {}
 var garagem := ""                      # último veículo escolhido no quadro de chaves (Garage); vazio: a viatura
 var money := 0                         # o que Ventura tem na carteira (R$); entra por earn, sai por spend
 var duty_time := 0.0                   # tempo de serviço desde o último soldo (s, ver Payroll)
+var fed_time := 0.0                    # por quanto tempo o que Ventura comeu ainda rende (s a pé, ver Shopping)
+var spare_kits := 0                    # curativos comprados, no bolso, além dos que a base repõe (ver Gunplay)
 
 const SERVICE_COUNTERS := {
 	"abordagens": "Abordagens", "sem_motivo": "Abordagens sem motivo", "revistas": "Revistas",
@@ -79,6 +81,8 @@ func reset() -> void:
 	garagem = ""
 	money = OPENING_MONEY
 	duty_time = 0.0
+	fed_time = 0.0
+	spare_kits = 0
 
 
 # --- Marcos da campanha ---
@@ -248,6 +252,8 @@ func to_dict() -> Dictionary:
 		"garagem": garagem,
 		"money": money,
 		"duty_time": duty_time,
+		"fed_time": fed_time,
+		"spare_kits": spare_kits,
 	}
 
 
@@ -275,6 +281,8 @@ func from_dict(d: Dictionary) -> void:
 	garagem = str(d.get("garagem", ""))
 	money = maxi(0, int(d.get("money", OPENING_MONEY)))
 	duty_time = maxf(0.0, float(d.get("duty_time", 0.0)))
+	fed_time = maxf(0.0, float(d.get("fed_time", 0.0)))
+	spare_kits = maxi(0, int(d.get("spare_kits", 0)))
 	# salvamentos anteriores à 0.3.0 não têm folha de serviço
 	var s: Variant = d.get("service", {})
 	if s is Dictionary:

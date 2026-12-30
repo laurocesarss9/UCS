@@ -1,6 +1,6 @@
 extends "res://tools/shot_stage.gd"
-## Fotos da economia (validação visual): o soldo que entra no fim do turno e a carteira no caderno.
-##   xvfb-run -s "-screen 0 2400x1200x24" godot --fixed-fps 20 --path . res://tools/economy_shots.tscn -- <pasta> soldo
+## Fotos da economia (validação visual): o soldo que entra no fim do turno, a carteira no caderno e as compras.
+##   xvfb-run -s "-screen 0 2400x1200x24" godot --fixed-fps 20 --path . res://tools/economy_shots.tscn -- <pasta> soldo lojas rua historia mao
 ## HORA (variável de ambiente) muda a cena.
 
 const CAREER_TAB := 4
@@ -32,3 +32,58 @@ func _soldo() -> void:
 		await _shot("soldo_caderno_%dx%d" % [s.x, s.y])
 		ui.clear_menus()
 		await _seconds(0.2)
+
+
+func _lojas() -> void:
+	await _buying({"padaria": "pao_na_chapa", "botequim": "agua_mineral", "farmacia": "isotonico"})
+
+
+func _rua() -> void:
+	await _buying({"trailer": "pastel_de_queijo", "feirante": "banana", "birosca": "refresco_de_caju", "jornaleiro": "jornal_do_dia"})
+
+
+func _historia() -> void:
+	await _buying({"nonato": "cafe", "cida": "bolo_de_fuba", "marlene": "pastel_de_carne"})
+
+
+## O que se come, se bebe e se lê, de frente e de perto, na hora em que chega à boca.
+func _mao() -> void:
+	var cam := Camera3D.new()
+	cam.fov = 32.0
+	add_child(cam)
+	cam.make_current()
+	ui.hud.visible = false
+	for kind: String in HandProp.FOOD + ["jornal"]:
+		player.rig.set_prop(kind, true)
+		player.rig.pose = "read" if kind == "jornal" else "snack"
+		await _seconds(1.0)
+		for side: Array in [["frente", Vector3(0.35, 0.0, -1.5)], ["lado", Vector3(1.5, 0.0, -0.35)]]:
+			await _until(func() -> bool: return kind == "jornal" or sin(player.rig._time * 3.1) > 0.97, 4.0)
+			for n in police.crowd.people_near(player.global_position, 6.0):     # ninguém na frente da câmera
+				n.visible = false
+			var reading := kind == "jornal"
+			var at := player.global_position + Vector3(0.0, 1.3 if reading else 1.47, 0.0)
+			cam.global_position = at + player.global_basis * (side[1] as Vector3) * (1.7 if reading else 1.0) + Vector3(0.0, 0.35 if reading else 0.08, 0.0)
+			cam.look_at(at)
+			await _shot("mao_%s_%s" % [kind, side[0]])
+		player.rig.set_prop(kind, false)
+	player.rig.pose = "idle"
+
+
+## Em cada balcão: o convite, a conversa com preço e carteira, e o que fica na mão.
+func _buying(list: Dictionary) -> void:
+	for key: String in list:
+		var n: NPC = await StallFinder.open(session, key)
+		if n == null:
+			print("[fotos] ninguém atendendo em ", key)
+			continue
+		await _shot("compra_%s_convite" % key)
+		session.shopping.npc_interacted(n, player)
+		await _to_choice()
+		await _seconds(0.6)
+		await _shot("compra_%s_conversa" % key)
+		_choose(list[key])
+		await _until(func() -> bool: return not DialogueManager.is_active(), 8.0, true)
+		await _seconds(1.6)
+		await _shot("compra_%s_mao" % key)
+		await _until(func() -> bool: return player.rig.pose == "idle", 12.0)

@@ -78,6 +78,11 @@ func restock() -> bool:
 	return missing
 
 
+## Curativos à mão: os do plantão e os comprados na farmácia, que ficam no bolso e só entram quando os outros acabam.
+func kit_count() -> int:
+	return kits + GameState.spare_kits
+
+
 func weapon() -> Firearm:
 	return weapons[slot]
 
@@ -185,7 +190,7 @@ func reload() -> void:
 func heal() -> bool:
 	if healing > 0.0 or player.health >= Player.MAX_HEALTH - 0.5:
 		return false
-	if kits <= 0:
+	if kit_count() <= 0:
 		EventBus.notify("Os kits de primeiros socorros acabaram.", "negative")
 		return false
 	healing = float(Arsenal.kit().tempo)
@@ -203,7 +208,10 @@ func _stop_healing(done: bool) -> void:
 	if player.rig.pose == "bandage":
 		player.rig.pose = "idle"
 	if done:
-		kits -= 1
+		if kits > 0:
+			kits -= 1
+		else:
+			GameState.spare_kits -= 1
 		player.health = minf(Player.MAX_HEALTH, player.health + float(Arsenal.kit().cura))
 		player.health_changed.emit(player.health, Player.MAX_HEALTH)
 

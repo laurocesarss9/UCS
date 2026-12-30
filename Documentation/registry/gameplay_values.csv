@@ -188,6 +188,13 @@ soldo.sargento1,jogo.economia,550,R$,... 1º Sargento,src/core/game_state.gd:RAN
 soldo.subtenente,jogo.economia,640,R$,... Subtenente,src/core/game_state.gd:RANKS.5.pay
 soldo.turno,jogo.economia,720,s,Tempo de serviço de um turno,src/gameplay/payroll.gd:SHIFT
 dinheiro.inicial,jogo.economia,320,R$,Na carteira de quem começa ou abre uma partida de antes do dinheiro,src/core/game_state.gd:OPENING_MONEY
+comercio.folego,jogo.economia,0.7,×,"De barriga cheia, o disparo gasta menos",src/gameplay/shopping.gd:FED_EFFORT
+comercio.maximo,jogo.economia,1200,s,O máximo que o que se comeu rende a pé,src/gameplay/shopping.gd:FED_MAX
+comercio.bolso,jogo.economia,2,,Curativos da farmácia que cabem no bolso,src/gameplay/shopping.gd:POCKET
+comercio.recepcao,jogo.economia,25,,"Reputação, para mais ou para menos, que muda a recepção no balcão e a manchete",src/gameplay/shopping.gd:NOTICED
+comercio.refeicao,jogo.economia,0.5,h,Quanto o relógio da cidade anda num prato feito,data/economy/comercio.json:itens.prato_feito.pausa
+comercio.kit,jogo.economia,45,R$,Kit de curativos na farmácia,data/economy/comercio.json:balcoes.farmacia.itens.2.preco
+comercio.prato,jogo.economia,28,R$,Prato feito no botequim,data/economy/comercio.json:balcoes.botequim.itens.3.preco
 carreira.registros,nucleo.carreira,40,,Registros guardados na folha de serviço,src/core/game_state.gd:SERVICE_LOG_MAX
 consequencia.conversa_gentil,jogo.abordagem,nada,,Conversa e liberação com educação (reputação),data/police/abordagem.json:consequencias.conversa_gentil.rep
 consequencia.revista_seca,jogo.abordagem,comunidade -3,,Revista sem motivo (reputação),data/police/abordagem.json:consequencias.revista_seca.rep
