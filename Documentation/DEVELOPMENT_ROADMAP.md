@@ -166,7 +166,7 @@ provar está escrito com o motivo; e a conferência reprova conector sem ficha, 
 |---|---|---|
 | 1. Soldo e carteira | o tempo de serviço, o soldo de cada patente, o aviso da Central, a carteira na tela, no caderno e na partida salva | feita |
 | 2. Comércio | comprar de quem já trabalha ali: padaria, botequim, farmácia, trailers, feira, bancas e biroscas | feita |
-| 3. Propina | quanto vale aceitar, e o que custa na história | a fazer |
+| 3. Propina | quanto vale aceitar, o soldo retido, Pacheco que larga a patrulha, a devolução na Distrital e o que Aguiar e a Major dizem | feita |
 | 4. Folga, roupa e barbearia | trocar a farda pela roupa de Ventura, e onde comprar roupa e cortar o cabelo | a fazer |
 | 5. Oficina de rua | conserto e lavagem de carro civil | a fazer |
 | 6. Prova | um teste por compra, telas, fotos, bateria inteira e documentação | a fazer |

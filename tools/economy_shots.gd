@@ -1,6 +1,7 @@
 extends "res://tools/shot_stage.gd"
-## Fotos da economia (validação visual): o soldo que entra no fim do turno, a carteira no caderno e as compras.
-##   xvfb-run -s "-screen 0 2400x1200x24" godot --fixed-fps 20 --path . res://tools/economy_shots.tscn -- <pasta> soldo lojas rua historia mao
+## Fotos da economia (validação visual): o soldo que entra no fim do turno, a carteira no caderno, as compras e a devolução de
+## dinheiro no balcão da Distrital (a oferta em si está em traffic_shots, "suborno").
+##   xvfb-run -s "-screen 0 2400x1200x24" godot --fixed-fps 20 --path . res://tools/economy_shots.tscn -- <pasta> soldo lojas rua historia mao propina
 ## HORA (variável de ambiente) muda a cena.
 
 const CAREER_TAB := 4
@@ -23,15 +24,47 @@ func _soldo() -> void:
 	await _until(func() -> bool: return GameState.money > 1180, 5.0)
 	await _seconds(0.8)
 	await _shot("soldo_turno")
+	await _notebook("soldo_caderno")
+
+
+## A aba da carreira, no caderno.
+func _notebook(id: String) -> void:
 	var tabs: TabContainer = ui.mission_log.find_children("*", "TabContainer", true, false)[0]
 	for s: Vector2i in [Vector2i(1280, 720), Vector2i(2400, 1080), Vector2i(1200, 900)]:
 		get_window().size = s
 		ui.push(ui.mission_log)
 		tabs.current_tab = CAREER_TAB
 		await _seconds(0.4)
-		await _shot("soldo_caderno_%dx%d" % [s.x, s.y])
+		await _shot("%s_%dx%d" % [id, s.x, s.y])
 		ui.clear_menus()
 		await _seconds(0.2)
+	get_window().size = Vector2i(1280, 720)
+
+
+## Dinheiro de motorista, e nem todo ele ainda na carteira: o aviso da Corregedoria, o caderno e a conversa com Telma.
+func _propina() -> void:
+	session.affairs.take(150)
+	session.affairs.take(180)
+	session.affairs._known = 0.0
+	await _seconds(1.2)
+	await _shot("propina_aviso")
+	GameState.money = 210
+	GameState.spare_kits = 1
+	await _notebook("propina_caderno")
+	var telma := police.desk.clerk()
+	_stand(police.desk.at("atendimento"), telma.global_position)
+	await _seconds(1.5)
+	await _shot("propina_convite")
+	telma._on_interacted(player)
+	await _to_choice()
+	await _seconds(0.6)
+	await _shot("propina_quanto")
+	DialogueManager.choose(0)
+	await _seconds(1.2)
+	await _shot("propina_escreve")
+	await _until(func() -> bool: return not DialogueManager.is_active(), 10.0, true)
+	await _seconds(0.8)
+	await _shot("propina_devolvido")
 
 
 func _lojas() -> void:

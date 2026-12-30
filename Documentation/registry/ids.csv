@@ -441,6 +441,11 @@ fala,m02_ven_036,ventura,data/dialogues/m02_dois_pesos.json,ativo
 fala,m02_agu_020,aguiar,data/dialogues/m02_dois_pesos.json,ativo
 fala,m02_agu_021,aguiar,data/dialogues/m02_dois_pesos.json,ativo
 fala,m02_agu_022,aguiar,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_agu_028,aguiar,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_pac_036,pacheco,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_ven_045,ventura,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_agu_029,aguiar,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_agu_030,aguiar,data/dialogues/m02_dois_pesos.json,ativo
 fala,m02_agu_023,aguiar,data/dialogues/m02_dois_pesos.json,ativo
 fala,m02_agu_024,aguiar,data/dialogues/m02_dois_pesos.json,ativo
 fala,m02_pac_030,pacheco,data/dialogues/m02_dois_pesos.json,ativo
@@ -474,6 +479,10 @@ fala,m02_ven_043,ventura,data/dialogues/m02_dois_pesos.json,ativo
 fala,m02_dua_031,duarte,data/dialogues/m02_dois_pesos.json,ativo
 fala,m02_dua_032,duarte,data/dialogues/m02_dois_pesos.json,ativo
 fala,m02_dua_033,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_046,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_047,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_048,duarte,data/dialogues/m02_dois_pesos.json,ativo
+fala,m02_dua_049,duarte,data/dialogues/m02_dois_pesos.json,ativo
 fala,m02_dua_034,duarte,data/dialogues/m02_dois_pesos.json,ativo
 fala,m02_dua_035,duarte,data/dialogues/m02_dois_pesos.json,ativo
 fala,m02_dua_036,duarte,data/dialogues/m02_dois_pesos.json,ativo
@@ -571,6 +580,8 @@ flag,postura,confiante; humilde,data/dialogues/m00_prologo.json,ativo
 flag,prologo_concluido,true,data/missions/m00_primeiro_plantao.json,ativo
 flag,prometeu_ligacao,false,data/missions/m01_boa_mare.json,ativo
 flag,prometeu_marlene,false; true,data/dialogues/m02_dois_pesos.json,ativo
+flag,propina_contou,true,data/dialogues/m02_dois_pesos.json,ativo
+flag,propina_negou,true,data/dialogues/m02_dois_pesos.json,ativo
 flag,rosa_empatia,true,data/dialogues/m00_prologo.json,ativo
 flag,sabe_bira,true,data/dialogues/m01_boa_mare.json,ativo
 flag,wesley_prova,false; true,data/dialogues/m01_boa_mare.json,ativo

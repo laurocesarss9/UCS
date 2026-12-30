@@ -664,8 +664,7 @@ func apply_outcome(outcome: String, person: PersonFile, note: String = "", what:
 ## quem viu.
 func apply(c: Dictionary, person: PersonFile = null, note: String = "") -> void:
 	var rep: Dictionary = (c.rep as Dictionary).duplicate()
-	var seen := witnesses.peak >= 3
-	if seen and c.has("plateia"):
+	if witnesses.had_audience() and c.has("plateia"):
 		_add(rep, c.plateia)
 	if witnesses.filmed and c.has("filmado"):
 		_add(rep, c.filmado)

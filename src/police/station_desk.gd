@@ -310,7 +310,10 @@ func _attend() -> void:
 		d.set_locked(true)
 	_news = _find_news() if director.is_idle() and step == Step.IDLE else {}
 	var busy := director.custody != null and can_receive(director.custody) or not _news.is_empty() and MissionManager.get_dialogue_for(CLERK) == ""
-	who.scene = self if busy else null
+	if busy:
+		who.scene = self
+	elif who.scene == self:
+		who.scene = null
 
 
 func reset() -> void:

@@ -6,7 +6,7 @@ extends "res://tests/road_test.gd"
 ##
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/partner_test.tscn [-- _anda _embarca ... vezes=N detalhes]
 
-const CASES := ["_anda", "_morro", "_embarca", "_encostado", "_esquecido", "_carona", "_pedidos", "_parada", "_abordagem", "_resiste",
+const CASES := ["_anda", "_morro", "_embarca", "_encostado", "_esquecido", "_carona", "_pedidos", "_parada", "_larga", "_abordagem", "_resiste",
 	"_custodia", "_corrida", "_cercou", "_feridos", "_confronto", "_conversas", "_repara", "_opina", "_sumico", "_tunel", "_de_moto"]
 
 var partner: Partner:
@@ -334,6 +334,69 @@ func _parada() -> void:
 
 func car_of(c: TrafficCar) -> Vehicle:
 	return c.body.awake
+
+
+## Vê Ventura aceitar dinheiro. Da primeira vez, diz o que viu e fica. Da segunda, diz que vai embora e, acabada a parada,
+## vai, a pé; na base, não atende enquanto o turno não fechar. De carona, espera o carro parar. Numa missão, não larga.
+func _larga() -> void:
+	var id := _find(func(f: CarFile) -> bool: return f.offers and f.late and f.complaint == "" and not f.slow)
+	for again: bool in [false, true]:
+		GameState.reset()
+		if again:
+			GameState.service_count(InternalAffairs.TIMES)
+		partner.talk.said.clear()
+		var c := await _stage(AVENUE, id)
+		if c == null or not await _pull_over(c) or not await _to_window():
+			return
+		await _say("documentos")
+		await _end_with("multar")
+		await _say("aceitar")
+		var line := "desfecho/" + (Partner.WALKS_OUT if again else "suborno_aceitou")
+		await _until(func() -> bool: return partner.talk.said.has(line), 16.0)
+		_check(partner.talk.said.has(line) and not (again and partner.talk.said.has("desfecho/suborno_aceitou")), "%dª vez: disse %s" % [int(again) + 1, partner.talk.said])
+		await _until(func() -> bool: return police.road.stop == null, 12.0)
+		await _until(_is_state(Partner.State.HOME), 10.0 if again else 3.0)
+		_check((partner.state == Partner.State.HOME) == again and partner.has_walked_out() == again, "%dª vez: %s" % [int(again) + 1, _describe()])
+		if not again:
+			await _clean()
+	player.teleport(_ground(Vector3(40, 0, 150)), 0.0)
+	await _until(_is_state(Partner.State.BASE), 10.0)
+	player.teleport(partner.npc.global_position + Vector3(0, 0.05, 1.6), 0.0)
+	await _seconds(0.5)
+	partner.npc._on_interacted(player)
+	_check((PoliceText.node("parceiro/menu/recusa") as Array).has(DialogueManager.current_line.text), "chamado de volta no mesmo turno, disse '%s'" % DialogueManager.current_line.text)
+	await _advance_to_end()
+	await _seconds(1.0)
+	_check(partner.state == Partner.State.BASE, "recusou, e veio (%s)" % _describe())
+	GameState.service_count("turnos")
+	partner.npc._on_interacted(player)
+	await _advance_to_end()
+	await _check_free("fechado o turno")
+
+	GameState.reset()
+	await _at_wheel(AVENUE)
+	session.driving.autopilot = {"accel": 0.4, "steer": 0.0}
+	session.affairs.take(150)
+	session.affairs.take(150)
+	await _seconds(7.0)
+	_check(partner.is_riding() and partner.talk.said.has("desfecho/" + Partner.WALKS_OUT), "com o carro andando: %s" % _describe())
+	session.driving.autopilot = {"accel": 0.0, "steer": 0.0, "handbrake": true}
+	await _until(_is_state(Partner.State.HOME), 12.0)
+	session.driving.autopilot = {}
+	_check(partner.state == Partner.State.HOME and partner.npc.seating == null and player.ride == car, "com o carro parado, não desceu (%s)" % _describe())
+
+	MissionManager.missions["teste_larga"] = {"id": "teste_larga", "title": "Teste", "chapter": 1, "objectives": [{"id": "fim", "type": "wait", "seconds": 9999.0, "text": "Espere"}]}
+	partner.join(partner.npc)
+	GameState.reset()
+	MissionManager.start_mission("teste_larga")
+	await _until(partner.is_around, 8.0)
+	_check(partner.is_around(), "não acompanhou a missão (%s)" % _describe())
+	session.affairs.take(150)
+	session.affairs.take(150)
+	await _seconds(5.0)
+	_check(partner.is_around() and not partner.has_walked_out(), "largou a missão pela metade (%s)" % _describe())
+	MissionManager.reset()
+	MissionManager.missions.erase("teste_larga")
 
 
 ## Numa abordagem: atrás e de lado, nunca entre os dois, e menos gente resiste à algema.

@@ -217,7 +217,7 @@ func _conclude(act: String) -> void:
 				_lines["dinheiro"] = {"speaker": "", "text": person.format(file.either("{Ele} põe a mão no console e espera.", "{Ele} põe a mão no bolso e espera.")), "choices": _answered([
 					{"text": "Recusar o dinheiro e multar", "act": "recusar"},
 					{"text": "Registrar a oferta junto com a multa", "act": "registrar"},
-					{"text": "Aceitar o dinheiro", "act": "aceitar"},
+					{"text": "Aceitar os %s" % Util.money(file.bribe), "act": "aceitar"},
 				])}
 			else:
 				outcome = "multou"

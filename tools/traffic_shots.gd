@@ -2,7 +2,7 @@ extends "res://tools/shot_stage.gd"
 ## Fotos do trânsito (validação visual): avenidas e ruas com carros, semáforos, gente atravessando, sirene e
 ## batida.
 ##   xvfb-run godot --fixed-fps 20 --path . res://tools/traffic_shots.tscn -- <pasta> ruas sinal travessia ponto batida apoio parada parada_moto fuga
-##   furtado queda_moto batida_moto corredor ...
+##   furtado queda_moto batida_moto corredor suborno ...
 ## HORA e CLIMA (variáveis de ambiente) mudam a cena.
 
 var traffic: Traffic
@@ -153,6 +153,46 @@ func _parada() -> void:
 		await _seconds(0.3)
 		await _shot("parada_9b_parceiro")
 		session.camera_rig.release_shot()
+
+
+## Quem oferece dinheiro: a oferta com o valor, as escolhas, o que entra na carteira e, na segunda vez, Pacheco indo embora.
+func _suborno() -> void:
+	GameState.service_count(InternalAffairs.TIMES)
+	var o := await _behind(CarFile.find(["sedan"], func(f: CarFile) -> bool: return f.offers and f.late and f.complaint == "" and not f.slow and f.flight == "",
+		"porto", world.layout, 0, "suborno"), Motorist.Habit.DEAD_LAMP)
+	await _drive(3.0)
+	var stop := police.road.pull_over(o)
+	while stop.phase == TrafficStop.Phase.ORDERED:
+		await _drive(0.2)
+	await _drive(2.5)
+	bot.stop()
+	session.driving.leave()
+	await _until(func() -> bool: return session.driving.phase == Driving.Phase.ON_FOOT, 8.0)
+	player.global_position = stop.car.to_global(Vector3(-stop.car.dims.x * 0.5 - 0.6, 0.0, 1.6)) + Vector3(0, 0.05, 0)
+	player.velocity = Vector3.ZERO
+	await _seconds(0.6)
+	stop.npc._on_interacted(player)
+	await _until(func() -> bool: return stop.phase == TrafficStop.Phase.TALKING, 5.0)
+	for act: String in ["documentos", "encerrar", "multar"]:
+		await _until_choice()
+		await _pick(act)
+	await _until(func() -> bool: return String(DialogueManager.current_line.get("id", "")) == "oferta" or _skip(), 12.0)
+	await _seconds(0.8)
+	await _shot("suborno_1_oferta")
+	await _until_choice()
+	await _seconds(0.9)
+	await _shot("suborno_2_escolhas")
+	await _pick("aceitar")
+	await _until(func() -> bool: return not DialogueManager.is_active() or _skip(), 12.0)
+	await _seconds(1.0)
+	await _shot("suborno_3_carteira")
+	await _until(func() -> bool: return police.partner.state == Partner.State.HOME, 25.0)
+	await _seconds(1.5)
+	var n := police.partner.npc
+	session.camera_rig.set_shot(n.global_position + Vector3(3.2, 1.9, 4.6), n.global_position + Vector3(0.0, 1.0, 0.0), 0.0, true, 52.0)
+	await _seconds(0.3)
+	await _shot("suborno_4_pacheco")
+	session.camera_rig.release_shot()
 
 
 ## A mesma parada com uma moto: a pessoa desce para a calçada, deixa o capacete no banco, conversa de pé e monta de
@@ -382,6 +422,8 @@ func _behind(id: Dictionary, habit: Motorist.Habit) -> TrafficCar:
 	await _seconds(0.4)
 	session.driving.enter(car)
 	await _until(func() -> bool: return session.driving.phase == Driving.Phase.DRIVING, 6.0)
+	if police.partner.npc != null:
+		await _until(police.partner.is_riding, 8.0)       # senão a viatura muda de lugar sem ele
 	var l: RoadNetwork.Lane = traffic.net.nearest(Vector3(-160, 0, 207)).lane
 	car.place(l.at(6.0) + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir(l.dir))
 	car.release()

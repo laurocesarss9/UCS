@@ -149,7 +149,7 @@ A primeira missão que usa a cidade inteira: começa no pátio da base, atravess
 
 ### F4.6c Economia
 
-Em andamento: o soldo e o comércio estão prontos.
+Em andamento: o soldo, o comércio e a propina estão prontos.
 
 - **Soldo por turno**, conforme a patente: cada doze minutos de serviço fecham um turno, e a Central avisa pelo rádio.
   Nenhuma prisão, multa ou disparo põe dinheiro na carteira, e há teste para isso.
@@ -158,6 +158,8 @@ Em andamento: o soldo e o comércio estão prontos.
 - **O que se come** deixa o disparo mais leve por alguns minutos. O kit da farmácia vai no bolso, além dos que a base
   entrega. O jornal traz a manchete que a reputação de Ventura merece.
 - A reputação muda a recepção no balcão, nunca o preço. Ninguém vende fiado, e ninguém passa fome.
+- **Propina**: aceitar põe dinheiro na carteira e abre uma conta. Visto ou repetido, custa um soldo inteiro; da segunda
+  vez, Pacheco larga a patrulha; no Capítulo 1, Aguiar e a Major cobram. Dá para contar à Telma, na Distrital, e devolver.
 
 ### Estúdio com IA
 

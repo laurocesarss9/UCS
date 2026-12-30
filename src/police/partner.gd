@@ -10,6 +10,7 @@ extends Node
 enum State { NONE, BASE, JOIN, WALK, WAIT, BOARD, RIDE, ALIGHT, POST, CHASE, FIGHT, LOST, LIFT, HOME }
 
 const DIALOGUE := "parceiro"
+const WALKS_OUT := "vai_embora"        # o que ele diz ao largar a patrulha (parceiro.json/desfecho)
 const MARKER := "parceiro"
 const SIDE := -1.4                     # anda a isto de Ventura, para a direita dele (negativo: esquerda) (m)
 const GAP := 0.7                       # meio passo atrás
@@ -56,6 +57,8 @@ var _mic := 0.0                        # segundos que ainda fica com o rádio na
 var _regroup := false
 var _by_bike := false                  # ficou porque Ventura saiu de moto
 var _wish := ""                        # o que Ventura pediu na conversa
+var _leaving := false                  # largou a patrulha e vai embora assim que der...
+var _gone_at := -1                     # ... quando já se tinham fechado tantos turnos: até o próximo, não volta
 
 
 func setup(d: PoliceDirector) -> void:
@@ -87,6 +90,7 @@ func join(n: NPC) -> void:
 	follower.abreast = true
 	follower.max_speed = PACE
 	talk.begin()
+	welcome_back()
 	_regroup = not n.visible or distance() > CLOSE_BY or absf(n.global_position.y - player.global_position.y) > 1.0
 	if not _regroup:
 		_stand_up()
@@ -128,6 +132,23 @@ func _stand_up() -> void:
 	npc.set_low(false)
 	npc.rig.look_target = null
 	npc.set_present(true)
+
+
+## Larga a patrulha até o turno fechar: diz por quê e, acabada a ocorrência, volta a pé para a base.
+func walk_out() -> void:
+	_leaving = true
+	_gone_at = GameState.service_total("turnos")
+	talk.judge(WALKS_OUT)
+
+
+func welcome_back() -> void:
+	_leaving = false
+	_gone_at = -1
+
+
+## Largou a patrulha, e o turno ainda é o mesmo?
+func has_walked_out() -> bool:
+	return _gone_at == GameState.service_total("turnos")
 
 
 ## Desfaz o que ele estiver fazendo e o põe ao lado de Ventura (teletransporte, fim de cena, partida nova).
@@ -211,6 +232,8 @@ func _physics_process(delta: float) -> void:
 		return
 	if state in [State.JOIN, State.WALK, State.POST, State.CHASE] and _joins_fight():
 		return
+	if _leaving:
+		_try_to_go()
 	match state:
 		State.JOIN:
 			_catch_up(delta)
@@ -635,6 +658,19 @@ func _is_seen(p: Vector3) -> bool:
 
 # ------------------------------------------------------------------ dispensado, na base
 
+## Já disse o que tinha para dizer e a ocorrência acabou: vai. Na viatura, desce assim que ela parar.
+func _try_to_go() -> void:
+	if not director.is_idle() or talk.is_speaking() or talk.is_about_to("desfecho/" + WALKS_OUT) or is_sitting_down():
+		return
+	if state == State.RIDE:
+		if npc.ride.linear_velocity.length() < 0.7:
+			alight()
+	elif state in [State.JOIN, State.WALK, State.WAIT, State.BOARD, State.POST, State.LOST]:
+		_leaving = false
+		_enter(State.HOME)
+		EventBus.notify("%s largou a patrulha até o fim do turno" % first_name, "negative")
+
+
 func _go_home(delta: float) -> void:
 	if _path.is_empty():
 		_path = director.layout.ped.route(npc.global_position, _home.pos)
@@ -738,8 +774,9 @@ func npc_interacted(n: NPC, by: Node) -> void:
 	_wish = ""
 	var lines := {}
 	if state == State.BASE:
-		_wish = "vem"
-		lines = {"a": {"speaker": me, "text": talk.line("menu/chama"), "next": "end"}}
+		var no := has_walked_out()
+		_wish = "" if no else "vem"
+		lines = {"a": {"speaker": me, "text": talk.line("menu/" + ("recusa" if no else "chama")), "next": "end"}}
 	else:
 		var waits := state == State.WAIT
 		var choices := [{"text": "“O que você acha?”", "next": "dica"}]

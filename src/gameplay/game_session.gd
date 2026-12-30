@@ -42,6 +42,7 @@ var care: HealthCare
 var garage: Garage
 var payroll: Payroll
 var shopping: Shopping
+var affairs: InternalAffairs
 var partner_id := "npc_pacheco"       # com quem Ventura patrulha no plantão livre ("" = sozinho)
 var playing := false
 
@@ -126,6 +127,9 @@ func setup(w: World, u: UIRoot) -> void:
 	shopping = Shopping.new()
 	add_child(shopping)
 	shopping.setup(self)
+	affairs = InternalAffairs.new()
+	add_child(affairs)
+	affairs.setup(self)
 	ambience = Ambience.new()
 	add_child(ambience)
 	ambience.setup(world)

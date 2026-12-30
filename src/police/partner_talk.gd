@@ -162,6 +162,11 @@ func later(key: String, delay: float, within: float = 10.0, calm: bool = false) 
 	_waiting.append({"key": key, "at": _now + delay, "until": _now + delay + within, "calm": calm, "extra": _about()})
 
 
+## Está esperando a brecha para dizer isto?
+func is_about_to(key: String) -> bool:
+	return _waiting.any(func(w: Dictionary) -> bool: return w.key == key)
+
+
 ## Está perto o bastante para Ventura ouvir?
 func can_speak() -> bool:
 	return partner.npc != null and partner.npc.visible and partner.distance() < EARSHOT \
@@ -318,7 +323,7 @@ func _watch_chase() -> void:
 
 
 ## A opinião sobre o que acabou de acontecer; a mais nova toma o lugar da anterior.
-func _judge(key: String) -> void:
+func judge(key: String) -> void:
 	if director.road.is_scripted():
 		return
 	_waiting = _waiting.filter(func(w: Dictionary) -> bool: return not String(w.key).begins_with("desfecho/"))
@@ -327,12 +332,13 @@ func _judge(key: String) -> void:
 
 
 func _on_judged(outcome: String) -> void:
-	_judge(outcome.get_slice("/", outcome.get_slice_count("/") - 1))
+	if not partner.has_walked_out():
+		judge(outcome.get_slice("/", outcome.get_slice_count("/") - 1))
 
 
 func _on_call_closed(kind: String, outcome: String) -> void:
 	if outcome != "":
-		_judge("chamados/%s/%s" % [kind, outcome])
+		judge("chamados/%s/%s" % [kind, outcome])
 
 
 ## O conselho quando Ventura pergunta: sobre o que está acontecendo ou, se não há nada, sobre a missão ("dica" do

@@ -1,5 +1,5 @@
 {
-  "_doc": "Soldo (src/gameplay/payroll.gd): o que se diz no rádio quando um turno fecha. 'central' anuncia; 'central_varios' é para quem fechou mais de um durante uma missão, que recebe todos no fim dela. O valor aparece no aviso da tela, e quanto vale cada patente está em GameState.RANKS.",
+  "_doc": "Soldo (src/gameplay/payroll.gd): o que se diz no rádio quando um turno fecha. 'central' anuncia; 'central_varios' é para quem fechou mais de um durante uma missão, que recebe todos no fim dela; os 'retido' são para quem tem soldo segurado pela Corregedoria (propina.json). O valor aparece no aviso da tela, e quanto vale cada patente está em GameState.RANKS.",
   "central": [
     "Carcará 14, turno fechado no ponto. O soldo já tá na conta.",
     "Fim de turno, Carcará 14. O soldo caiu. Quem fica na rua começa outro.",
@@ -7,6 +7,14 @@
   ],
   "central_varios": [
     "Carcará 14, você sumiu do ponto. Fechei os turnos atrasados, e o soldo de todos eles tá na conta."
+  ],
+  "central_retido": [
+    "Turno fechado, Carcará 14. O soldo não caiu: tá retido, e não é comigo que se resolve.",
+    "Fechei o seu turno, Carcará 14. No lugar do valor tem um carimbo da Corregedoria."
+  ],
+  "ventura_retido": [
+    "...Copiado, Central.",
+    "Eu sei, Central. Sigo na rua."
   ],
   "ventura": [
     "Copiado, Central. Sigo na rua.",

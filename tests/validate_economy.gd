@@ -16,6 +16,7 @@ func _init(validator: Node) -> void:
 
 func check(layout: CityLayout) -> void:
 	_check_pay()
+	_check_bribe()
 	_check_goods()
 	_check_stalls(layout)
 
@@ -26,8 +27,26 @@ func _check_pay() -> void:
 		v._expect(ranks[i].pay >= ranks[i - 1].pay * MIN_STEP, "soldo de %s (%d) não passa do de %s (%d)" % [
 			ranks[i].name, ranks[i].pay, ranks[i - 1].name, ranks[i - 1].pay])
 	v._expect(ranks.back().pay <= ranks[0].pay * MAX_TOP, "soldo de %s é alto demais perto do de %s" % [ranks.back().name, ranks[0].name])
-	for part: String in ["central", "central_varios", "ventura"]:
+	for part: String in ["central", "central_varios", "central_retido", "ventura", "ventura_retido"]:
 		v._check_lines(PoliceText.node("soldo/" + part), "soldo.json: '%s'" % part, 120)
+
+
+## O dinheiro oferecido numa parada: nunca chega a um soldo, e por isso perde para ele quando a Corregedoria o segura.
+func _check_bribe() -> void:
+	var d: Dictionary = PoliceText.node("propina")
+	v._expect(int(d.valor.de) > 0 and int(d.valor.de) < int(d.valor.ate) and int(d.valor.ate) < int(GameState.RANKS[0].pay),
+		"propina.json: de %s a %s, e o menor soldo é %d" % [d.valor.de, d.valor.ate, GameState.RANKS[0].pay])
+	v._expect(int(d.valor.de) % int(d.valor.passo) == 0 and int(d.valor.ate) % int(d.valor.passo) == 0, "propina.json: valor quebrado")
+	v._check_lines([d.balcao.pedir], "propina.json: convite", MAX_ASK)
+	for part: String in ["central", "ventura"]:
+		v._check_lines(d.corregedoria[part], "propina.json: corregedoria/%s" % part, 120)
+	for part: String in ["chega", "conta", "conta_varias", "quanto", "tudo", "falta", "nada", "escreve", "escreve_falta", "assina", "fim", "desiste"]:
+		v._check_lines(d.balcao.get(part), "propina.json: balcao/%s" % part)
+	for path: String in ["transito/resposta/oferta", "propina/balcao/tudo", "propina/balcao/falta"]:
+		var hole := "{quantia}" if path.begins_with("transito") else "{valor}"
+		v._expect((PoliceText.node(path) as Array).all(func(l: Variant) -> bool:
+			return (l.values() if l is Dictionary else [l]).all(func(t: String) -> bool: return t.contains(hole))), "%s: uma fala não diz o valor" % path)
+	v._check_outcome(d.consequencias.devolveu, "propina.json: devolveu")
 
 
 ## O catálogo do comércio: cada mercadoria serve para alguma coisa, e o que vai na mão existe.

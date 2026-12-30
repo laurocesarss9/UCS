@@ -1,0 +1,82 @@
+{
+  "_doc": [
+    "Dinheiro aceito numa parada e a conta dele (src/gameplay/internal_affairs.gd). A oferta em si, com o que o motorista diz, está em data/police/transito.json.",
+    "valor: quanto um motorista oferece, em reais, sorteado pela identidade do carro. Nem bairro, nem aparência, nem modelo entram na conta.",
+    "flag: a marca que a história lembra enquanto Ventura não contar a ninguém. balcao/flag: a de quem contou e devolveu.",
+    "corregedoria: o que se ouve no rádio quando o soldo é retido. balcao: a conversa com a escrivã da Distrital; {valor} é o que ele recebeu ao todo, e conta_varias vale para quem aceitou mais de uma vez."
+  ],
+  "flag": "propina",
+  "valor": {
+    "de": 120,
+    "ate": 250,
+    "passo": 10
+  },
+  "corregedoria": {
+    "central": [
+      "Carcará 14, a Corregedoria pediu a hora e a rua da sua última parada. E mandou segurar o seu soldo.",
+      "Carcará 14, recado da Corregedoria: o seu próximo soldo fica retido. Não disseram por quê. Eu não perguntei."
+    ],
+    "ventura": [
+      "...Copiado, Central.",
+      "Copiado, Central. Eu sei do que é."
+    ]
+  },
+  "balcao": {
+    "flag": "propina_contou",
+    "pedir": "Contar sobre o dinheiro",
+    "chega": [
+      "Fala, Ventura. Trouxe alguém?",
+      "Boa hora, o balcão tá vazio. Trouxe quem?"
+    ],
+    "conta": [
+      "Eu mesmo. Aceitei dinheiro numa parada, pra não multar.",
+      "Vim por mim, Telma. Peguei dinheiro de motorista."
+    ],
+    "conta_varias": [
+      "Eu mesmo. Aceitei dinheiro pra não multar. Mais de uma vez.",
+      "Vim por mim, Telma. Peguei dinheiro de motorista, e não foi uma vez só."
+    ],
+    "quanto": [
+      "...Quanto foi?",
+      "Espera, deixa eu pegar a folha. ...Quanto?"
+    ],
+    "tudo": [
+      "“{valor}. Está tudo aqui.”"
+    ],
+    "falta": [
+      "“{valor}. Falta uma parte: já gastei.”"
+    ],
+    "nada": [
+      "“Deixa pra lá.”"
+    ],
+    "escreve": [
+      "Vou escrever do jeito que você falou, com a rua e a hora. Depois você lê e assina embaixo.",
+      "O dinheiro vai lacrado, com o seu nome por fora. O relato vai junto, do jeito que você contou."
+    ],
+    "escreve_falta": [
+      "Então eu escrevo isso também. O que falta, a Corregedoria tira do seu próximo soldo."
+    ],
+    "assina": [
+      "Me dá a caneta.",
+      "Pode escrever."
+    ],
+    "fim": [
+      "Dezenove anos de balcão, e você é o segundo que entra por essa porta pra isso. O primeiro veio devolver um guarda-chuva.",
+      "O papel sobe ainda hoje. Vão te perguntar tudo de novo. Responde igual."
+    ],
+    "desiste": [
+      "O balcão não fecha, Ventura.",
+      "Tá. Eu não ouvi nada. Mas também não esqueço."
+    ]
+  },
+  "consequencias": {
+    "devolveu": {
+      "rep": {
+        "corporacao": 3,
+        "comunidade": 2
+      },
+      "xp": 0,
+      "registro": "Contou que tinha aceitado dinheiro, e devolveu"
+    }
+  }
+}

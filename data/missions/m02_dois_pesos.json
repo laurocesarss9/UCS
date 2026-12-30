@@ -310,6 +310,8 @@
   "summary_flags": [
     {"flag": "carimbo_entregue", "labels": {"true": "Você entregou à Major o recibo que tinha guardado."}},
     {"flag": "carimbo_negou", "labels": {"true": "Você negou à Major que tivesse o recibo."}},
+    {"flag": "propina_contou", "labels": {"true": "Você contou que aceitou dinheiro numa parada, e devolveu."}},
+    {"flag": "propina_negou", "labels": {"true": "Você negou à Major que tivesse aceitado dinheiro numa parada."}},
     {"flag": "plano_porto", "labels": {
       "portao": "Você entrou no ferro-velho pelo portão, às claras.",
       "lateral": "Você entrou no ferro-velho pela Rua do Farol, sem ser visto.",

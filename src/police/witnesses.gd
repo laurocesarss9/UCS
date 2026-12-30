@@ -10,6 +10,7 @@ extends Node
 const RADIUS := 15.0
 const TICK := 0.5
 const MAX_WATCHERS := 9
+const AUDIENCE := 3                          # tanta gente olhando ao mesmo tempo já é plateia
 const JOIN := [0.10, 0.30, 0.45, 0.5]        # chance por tique de alguém parar para olhar
 const FILM := [0.0, 0.05, 0.10, 0.08]        # chance por tique de quem olha sacar o celular
 const TALK_EVERY := [14.0, 7.0, 5.0, 6.0]
@@ -47,6 +48,11 @@ func begin() -> void:
 	peak = 0
 	filmed = false
 	_talk = 6.0
+
+
+## A ocorrência chegou a ter plateia?
+func had_audience() -> bool:
+	return peak >= AUDIENCE
 
 
 func release() -> void:

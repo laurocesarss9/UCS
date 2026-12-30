@@ -268,16 +268,26 @@ func _desfechos() -> void:
 		await _clean()
 
 
-## Quem oferece dinheiro: recusar, registrar ou aceitar.
+## Quem oferece dinheiro diz quanto: recusar, registrar ou aceitar. Só quem aceita leva, e exatamente aquilo.
 func _suborno() -> void:
 	var id := _find(func(f: CarFile) -> bool: return f.offers and f.late and f.complaint == "" and not f.slow)
 	for spec: Array in [["recusar", "suborno_recusou", 1], ["registrar", "suborno_registrou", 1], ["aceitar", "suborno_aceitou", -1]]:
 		if await _talk_to(id) != null:
 			var before := int(GameState.reputation.corporacao)
+			var offer := police.road.stop.file.bribe
+			var had := GameState.money
+			var heard: Array[String] = []
+			var ear := func(l: Dictionary) -> void: heard.append(l.text)
+			DialogueManager.line_started.connect(ear)
 			await _say("documentos")
 			await _end_with("multar")
+			DialogueManager.line_started.disconnect(ear)
 			_check(_acts() == ["recusar", "registrar", "aceitar"], "sem oferta: %s" % str(_acts()))
+			_check(offer > 0 and heard.any(func(t: String) -> bool: return t.contains(Util.money(offer)))
+				and String(DialogueManager.current_line.choices[2].text).contains(Util.money(offer)), "oferece %d, e se ouviu %s" % [offer, heard])
 			await _say(spec[0])
+			_check(GameState.money - had == (offer if spec[0] == "aceitar" else 0) and InternalAffairs.owed() == GameState.money - had,
+				"%s: a carteira mudou %d, e a oferta era %d" % [spec[0], GameState.money - had, offer])
 			_check(police.last_outcome == spec[1] and signi(int(GameState.reputation.corporacao) - before) == int(spec[2]),
 				"%s: %s, corporação %d" % [spec[0], police.last_outcome, int(GameState.reputation.corporacao) - before])
 		await _clean()

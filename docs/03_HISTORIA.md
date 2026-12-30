@@ -218,6 +218,7 @@ todas as conversas seguintes. Quem cai, ou vai embora, recomeça da feira.
 | A perseguição | alcançar / perder / desistir | `fuga_aguiar`; no cais, a pasta com quinze anos de cópias está inteira ou pela metade |
 | **Como levar Aguiar** | algemado / sem algema / entra sozinho | `entrega_aguiar`; Pacheco e a Major comparam com o que Ventura fez com Diego, no Prólogo |
 | **A página do Caio** | contar / entregar sem dizer / guardar | `folha_caio`: corporação +3, 0 ou −4. A Major já sabia, e estava esperando |
+| Dinheiro de motorista (só quem aceitou na rua) | contar à Telma, na Distrital, antes / contar à Major / negar | `propina`, `propina_contou`, `propina_negou` (corporação −4). No cais, Aguiar joga isso na cara dele, ou reconhece que ele devolveu; no relatório, a Major pergunta |
 
 ### O que o caderno revela
 

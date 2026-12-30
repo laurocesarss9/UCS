@@ -1,10 +1,11 @@
 extends "res://tests/game_test.gd"
-## Economia: a carteira que vai com a carreira, o soldo que só depende do tempo e da patente, quando ele entra, e o que se
-## compra conversando com quem atende.
+## Economia: a carteira que vai com a carreira, o soldo que só depende do tempo e da patente, quando ele entra, o que se
+## compra conversando com quem atende, e a conta do dinheiro aceito numa parada (a oferta em si é do stop_test).
 ##
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/economy_test.tscn [-- _carteira _turno ...]
 
-const CASES := ["_carteira", "_turno", "_espera", "_honesto", "_balcoes", "_lanche", "_curativo", "_recusas", "_ocupado", "_recepcao"]
+const CASES := ["_carteira", "_turno", "_espera", "_honesto", "_balcoes", "_lanche", "_curativo", "_recusas", "_ocupado", "_recepcao",
+	"_propina", "_retido", "_devolve", "_historia"]
 const CHAPTER := "m01_boa_mare"
 
 var notices: Array[String] = []
@@ -26,9 +27,10 @@ func _ready() -> void:
 	_finish()
 
 
-## Carreira nova, ninguém na conversa nem no rádio, turno recém-começado.
+## Carreira nova, ninguém na conversa nem no rádio, turno recém-começado e o relógio da cidade parado (new_shift o solta).
 func _fresh(xp: int = 0) -> void:
 	police.reset()
+	world.time_of_day.paused = true
 	GameState.reset()
 	GameState.xp = xp
 	notices.clear()
@@ -271,12 +273,10 @@ func _balcoes() -> void:
 func _after(where: String, item: Dictionary) -> void:
 	if item.has("pausa"):
 		var h := world.time_of_day.hour
-		world.time_of_day.paused = true                # conta só o que a refeição tomou, e não o tempo de escurecer a tela
 		await _until(func() -> bool: return not player.control_enabled, 1.0)
 		_check(not player.control_enabled, "%s: comeu de pé, andando" % where)
 		await _until(func() -> bool: return player.control_enabled, 4.0)
 		_check(player.control_enabled, "%s: a refeição não acabou" % where)
-		world.time_of_day.paused = false
 		_check(absf(world.time_of_day.hour - h - float(item.pausa)) < 0.001, "%s: o relógio andou %.3f h" % [where, world.time_of_day.hour - h])
 		await _seconds(1.0)
 		return
@@ -496,6 +496,155 @@ func _recepcao() -> void:
 	_check(await _buy(n, "pastel_de_carne") == "vende" and GameState.money == 0 and GameState.fed_time > 400.0, "o pastel de presente não saiu (%.0f s)" % GameState.fed_time)
 	_check(notices.has("Pastel de carne: por conta da casa"), "a tela avisou %s" % [notices])
 	await _swallow()
+
+
+# ------------------------------------------------------------------ dinheiro aceito numa parada
+
+## Quanto cada carro oferece é dele: muda de placa para placa, e nunca com o bairro. Aceitar uma vez, sem ninguém vendo, só
+## paga; com gente vendo, ou de novo, a Corregedoria segura um soldo, e a Central avisa.
+func _propina() -> void:
+	var range_of: Dictionary = PoliceText.node("propina/valor")
+	var amounts := {}
+	for k in 120:
+		var f := CarFile.make("sedan", k % 5, k * 3, "centro", world.layout)
+		_check(f.bribe >= int(range_of.de) and f.bribe <= int(range_of.ate) and f.bribe % int(range_of.passo) == 0, "a placa %s oferece %d" % [f.plate, f.bribe])
+		_check(CarFile.make("sedan", k % 5, k * 3, "sabia", world.layout).bribe == f.bribe, "a placa %s oferece outro valor em outro bairro" % f.plate)
+		amounts[f.bribe] = true
+	_check(amounts.size() >= 10, "só %d valores diferentes em 120 carros" % amounts.size())
+	var w := police.witnesses
+	for spec: Array in [["ninguém vendo", 0, false, 0, 0], ["pouca gente vendo", Witnesses.AUDIENCE - 1, false, 0, 0],
+			["plateia", Witnesses.AUDIENCE, false, 0, 1], ["filmado", 1, true, 0, 1], ["segunda vez", 0, false, 1, 1], ["terceira vez", 0, false, 2, 2]]:
+		_fresh()
+		w.begin()
+		for k: int in spec[3]:
+			session.affairs.take(130)
+		w.peak = spec[1]
+		w.filmed = spec[2]
+		var before := GameState.money
+		notices.clear()
+		session.affairs.take(150)
+		w.begin()
+		_check(GameState.money == before + 150 and notices == ["Dinheiro da parada: " + Util.money(150)], "%s: a carteira mudou %d, e a tela avisou %s" % [spec[0], GameState.money - before, notices])
+		_check(InternalAffairs.owed() == 130 * int(spec[3]) + 150 and GameState.xp == 0, "%s: deve %d, com %d XP" % [spec[0], InternalAffairs.owed(), GameState.xp])
+		_check(GameState.service_total(InternalAffairs.HELD) == int(spec[4]), "%s: %d soldos retidos" % [spec[0], GameState.service_total(InternalAffairs.HELD)])
+		_check(GameState.get_flag("propina") == true and not GameState.flags.has("propina_contou"), "%s: a história não lembra (%s)" % [spec[0], GameState.flags])
+		await _seconds(1.0)
+		_check(not police.radio_net.is_busy() and notices.size() == 1, "%s: a Corregedoria soube na mesma hora (%s)" % [spec[0], notices])
+		session.affairs._known = 0.3
+		await _seconds(1.0)
+		_check(police.radio_net.is_busy() == (int(spec[4]) > 0) and (notices.size() > 1) == (int(spec[4]) > 0), "%s: no rádio e na tela, %s" % [spec[0], notices])
+	_check(_notebook().contains(Util.money(410)) and _notebook().contains("os próximos 2 soldos"), "o caderno não mostra a conta: %s" % _notebook())
+	GameState.from_dict(GameState.to_dict())
+	_check(InternalAffairs.owed() == 410 and GameState.service_total(InternalAffairs.HELD) == 2, "a conta se perdeu ao salvar")
+
+
+## O soldo retido: o turno fecha e conta na folha, mas não paga, e o seguinte volta a pagar. De três turnos fechados numa
+## missão, com um retido, entram dois.
+func _retido() -> void:
+	GameState.service_count(InternalAffairs.HELD)
+	var before := GameState.money
+	_almost(-1.0)
+	await _until(func() -> bool: return GameState.service_total("turnos") == 1, 4.0)
+	_check(GameState.money == before and GameState.service_total(InternalAffairs.HELD) == 0, "retido, e entraram %d (faltam %d)" % [GameState.money - before, GameState.service_total(InternalAffairs.HELD)])
+	_check(notices == ["Soldo retido pela Corregedoria: " + Util.money(GameState.rank_pay())], "a tela avisou %s" % [notices])
+	_check(police.radio_net.is_busy(), "a Central não falou nada")
+	_almost(-1.0)
+	await _until(func() -> bool: return GameState.money != before, 20.0)
+	_check(GameState.money == before + GameState.rank_pay(), "o turno seguinte pagou %d" % (GameState.money - before))
+	_fresh()
+	GameState.service_count(InternalAffairs.HELD)
+	before = GameState.money
+	_almost(-1.0, 3)
+	await _until(func() -> bool: return GameState.service_total("turnos") == 3, 4.0)
+	_check(GameState.money == before + 2 * GameState.rank_pay() and notices.size() == 2, "três turnos, um retido: entraram %d (%s)" % [GameState.money - before, notices])
+
+
+## A escrivã da Distrital só pergunta a quem tem o que contar. Contando, Ventura devolve o que recebeu, o soldo volta a
+## entrar e a história esquece; se já gastou, o que falta sai do próximo soldo. E dá para desistir no balcão.
+func _devolve() -> void:
+	var telma := police.desk.clerk()
+	player.teleport(police.desk.at("atendimento") + Vector3(0, 0.1, 0), 0.0)
+	await _seconds(1.0)
+	var ask := String(PoliceText.node("propina/balcao/pedir"))
+	_check(telma.scene == null and telma._prompt() != ask, "sem dever nada, Telma já espera (%s)" % telma._prompt())
+	for spec: Array in [["tem tudo", 1, 500, "propina_contou", 350, 0], ["já gastou", 2, 100, "propina_contou", 0, 1], ["desistiu", 1, 500, "", 500, 0]]:
+		_fresh()
+		for k: int in spec[1]:
+			session.affairs.take(150)
+		await _seconds(0.6)
+		_check(telma.scene == session.affairs and telma._prompt() == ask, "%s: no balcão, '%s'" % [spec[0], telma._prompt()])
+		GameState.money = spec[2]
+		var rep := int(GameState.reputation.corporacao)
+		notices.clear()
+		_near(telma)
+		await _seconds(0.3)
+		telma._on_interacted(player)
+		await _advance_to_choice()
+		var choices: Array = DialogueManager.current_line.choices
+		_check(String(choices[0].text).contains(Util.money(150 * int(spec[1]))), "%s: a resposta não diz quanto: '%s'" % [spec[0], choices[0].text])
+		DialogueManager.choose(1 if spec[3] == "" else 0)
+		await _advance_to_end()
+		await _seconds(0.6)
+		_check(GameState.money == int(spec[4]), "%s: ficou com %d" % [spec[0], GameState.money])
+		var told: bool = spec[3] != ""
+		_check((InternalAffairs.owed() == 0) == told and GameState.flags.has("propina") != told and GameState.flags.has("propina_contou") == told,
+			"%s: deve %d (%s)" % [spec[0], InternalAffairs.owed(), GameState.flags])
+		_check(GameState.service_total(InternalAffairs.HELD) == int(spec[5]), "%s: %d soldos retidos" % [spec[0], GameState.service_total(InternalAffairs.HELD)])
+		_check((int(GameState.reputation.corporacao) > rep) == told and (telma.scene == null) == told, "%s: corporação %+d, e Telma %s" % [
+			spec[0], int(GameState.reputation.corporacao) - rep, "livre" if telma.scene == null else "ainda espera"])
+		_check(notices.is_empty() != told, "%s: a tela avisou %s" % [spec[0], notices])
+	# notícia de um caso vem antes, e depois dela Telma volta a esperar
+	GameState.set_flag(StationDesk.FLAG, [{"nome": "Ana", "genero": "f", "tipo": "conducao_justa", "quando": GameState.play_time - StationDesk.LATER - 1.0}])
+	await _seconds(0.5)
+	_check(telma.scene == police.desk and telma._prompt().begins_with("Perguntar"), "com notícia para dar, no balcão: '%s'" % telma._prompt())
+	telma._on_interacted(player)
+	await _advance_to_end()
+	await _seconds(0.6)
+	_check(telma.scene == session.affairs and telma._prompt() == ask, "dada a notícia, no balcão: '%s'" % telma._prompt())
+
+
+## A campanha lembra. No cais, Aguiar fala do dinheiro a quem aceitou, e do balcão a quem contou; no relatório, a Major
+## pergunta. Quem conta a ela devolve ali; quem nega, continua devendo. Quem não deve nada não ouve nada disso.
+func _historia() -> void:
+	for spec: Array in [["", [], ["g1", "g4"], ""], ["propina", ["g1", "g2"], ["g3", "g4"], "Fui eu"], ["propina", ["g1", "g3"], ["g2", "g4"], "Não sei"],
+			["propina_contou", ["g4"], ["g1", "g2", "g3"], ""]]:
+		_fresh()
+		if spec[0] == "propina":
+			session.affairs.take(150)
+		elif spec[0] != "":
+			GameState.set_flag(spec[0])
+		var pier := await _walk("dlg_m02_cais", "")
+		var said: Array = {"": [], "propina": ["p1", "p2", "p3", "p4"], "propina_contou": ["p5"]}[spec[0]]
+		_check(pier.filter(func(l: String) -> bool: return l.begins_with("p")) == said and pier.has("d1"), "'%s', no cais: %s" % [spec[0], pier])
+		var had := GameState.money
+		var report := await _walk("dlg_m02_fim", spec[3])
+		_check(report.has("f4") and spec[1].all(func(l: String) -> bool: return report.has(l)) and not spec[2].any(func(l: String) -> bool: return report.has(l)),
+			"'%s' (%s), no relatório: %s" % [spec[0], spec[3], report])
+		var paid := had - GameState.money
+		_check(paid == (150 if spec[3] == "Fui eu" else 0) and InternalAffairs.owed() == (150 if spec[3] == "Não sei" else 0), "'%s' (%s): devolveu %d e deve %d" % [
+			spec[0], spec[3], paid, InternalAffairs.owed()])
+	for left: String in ["propina_negou", "propina_contou"]:
+		_check(MissionManager.missions.m02_dois_pesos.summary_flags.any(func(e: Dictionary) -> bool: return e.flag == left), "o resumo da missão não conta '%s'" % left)
+
+
+## As falas por que passa a conversa `id` da campanha. Nas perguntas, responde o que começa por `answer`, ou a primeira coisa.
+func _walk(id: String, answer: String) -> Array[String]:
+	var out: Array[String] = []
+	var note := func(l: Dictionary) -> void: out.append(l.id)
+	DialogueManager.line_started.connect(note)
+	DialogueManager.start(id, {"ventura": player})
+	for k in 60:
+		if not DialogueManager.is_active():
+			break
+		if DialogueManager.is_awaiting_choice():
+			var options: Array = DialogueManager.current_line.choices
+			var at := options.find_custom(func(c: Dictionary) -> bool: return answer != "" and String(c.text).begins_with(answer))
+			DialogueManager.choose(maxi(0, at))
+		else:
+			DialogueManager._next()
+	DialogueManager.line_started.disconnect(note)
+	_check(not DialogueManager.is_active(), "%s não acabou: %s" % [id, out])
+	return out
 
 
 # ------------------------------------------------------------------ por caminhos honestos

@@ -19,7 +19,8 @@ var late := false                      # licenciamento atrasado
 var licence := "em_dia"                # habilitação: em_dia | vencida | esquecida
 var owner := "proprio"                 # de quem é o carro: proprio | familia | patrao
 var complaint := ""                    # queixa de furto em aberto, e o que há por trás: engano | parente | comprou | furto
-var offers := false                    # tenta resolver a multa "de outro jeito"
+var offers := false                    # tenta resolver a multa "de outro jeito"...
+var bribe := 0                         # ... e com quanto (R$)
 var slow := false                      # demora a encostar
 var flight := ""                       # por que fugiria de uma ordem de parada: furto | mandado | carteira | medo | propina
 var bails := false                     # e, no fim, larga o carro e corre
@@ -44,6 +45,7 @@ static func make(p_kind: String, paint: int, p_plate: int, district: String, lay
 	f.late = f._chance("licenciamento")
 	f.licence = "vencida" if f._chance("vencida") else ("esquecida" if f._chance("esquecida") else "em_dia")
 	f.offers = f._chance("suborno")
+	f.bribe = _bribe(f.seed)
 	f.slow = f._chance("demora")
 	if f._chance("queixa"):
 		f.complaint = PersonFile.pick(["engano", "parente", "comprou", "furto"], f.seed, "por_tras")
@@ -59,7 +61,7 @@ static func make(p_kind: String, paint: int, p_plate: int, district: String, lay
 		"um_carro": "%s %s" % ["uma" if o == "a" else "um", name], "Um_carro": "%s %s" % ["Uma" if o == "a" else "Um", name], "do_carro": "d%s %s" % [o, name], "placa": f.plate,
 		"veiculo": PoliceText.MOTO if f.bike else PoliceText.CAR}
 	var call: String = PersonFile.pick(["policial", "seu guarda", "policial"], f.seed, "chama")
-	f._words.merge({"policial": call, "policial_c": call.left(1).to_upper() + call.substr(1)})
+	f._words.merge({"policial": call, "policial_c": call.left(1).to_upper() + call.substr(1), "quantia": Util.money(f.bribe)})
 	return f
 
 
@@ -84,6 +86,12 @@ static func _drawn(who: int, topic: String) -> bool:
 
 func _chance(topic: String) -> bool:
 	return _drawn(seed, topic)
+
+
+## Quanto ofereceria, em notas de dez (propina.json/valor).
+static func _bribe(who: int) -> int:
+	var v: Dictionary = PoliceText.node("propina/valor")
+	return snappedi(roundi(lerpf(v.de, v.ate, PersonFile.roll(who, "quantia"))), int(v.passo))
 
 
 ## Fugiria? Quase ninguém, e nem sempre quem deve: tem quem corra só de medo.

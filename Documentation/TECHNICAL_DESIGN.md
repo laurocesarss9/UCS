@@ -126,6 +126,7 @@ Todo arquivo de `data/`, com o sistema que o lê e o quanto dele serve às outra
 | `data/vehicles/placas.json` | Textos das placas fictícias, na ordem em que estão na imagem | total |  |
 | `data/economy/soldo.json` | Soldo: o que a Central e Ventura dizem quando um turno fecha | total |  |
 | `data/economy/comercio.json` | Comércio: o que se compra, por quanto, de quem, e o que se diz no balcão | total |  |
+| `data/economy/propina.json` | Propina: quanto um motorista oferece, o que a Corregedoria diz e a conversa para devolver | total |  |
 | `data/vehicles/garagem.json` | Quadro de chaves das bases: que veículos há, a patente que libera cada um e o texto da ficha | total |  |
 | `data/performance/cenas.json` | A volta do teste de desempenho: lugar, hora, clima, câmera e duração de cada cena | converter | Posições no mapa; a mesma volta nas três engines |
 | `data/performance/aparelhos.json` | Classes de aparelho Android e PC: perfil inicial, tela, quadros, memória e tamanho de cena esperados | total | Proposta de partida: nenhuma medida em aparelho |

@@ -50,10 +50,10 @@ O ID é a única coisa que as três versões têm em comum em tempo de execuçã
 | `missao` | Missão | 3 |
 | `objetivo` | Objetivo de missão (missao/objetivo) | 54 |
 | `dialogo` | Diálogo | 28 |
-| `fala` | Fala com voz (nome do arquivo de áudio) | 397 |
+| `fala` | Fala com voz (nome do arquivo de áudio) | 406 |
 | `cinematica` | Cinemática | 19 |
 | `personagem` | Personagem com nome | 30 |
-| `flag` | Escolha ou fato guardado na partida | 38 |
+| `flag` | Escolha ou fato guardado na partida | 40 |
 | `item` | Item de inventário | 8 |
 | `evidencia` | Prova de um caso | 15 |
 | `caso` | Caso do caderno | 3 |

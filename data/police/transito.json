@@ -528,10 +528,10 @@
     ],
     "oferta": [
       {
-        "carro": "{policial_c}... será que a gente não resolve isso aqui mesmo? Tô com um dinheiro no console.",
-        "moto": "{policial_c}... será que a gente não resolve isso aqui mesmo? Tô com um dinheiro aqui no bolso."
+        "carro": "{policial_c}... será que a gente não resolve isso aqui mesmo? Tô com {quantia} no console.",
+        "moto": "{policial_c}... será que a gente não resolve isso aqui mesmo? Tô com {quantia} aqui no bolso."
       },
-      "Multa leva um mês pra chegar. Um cafezinho chega agora. Que tal?"
+      "Multa leva um mês pra chegar. Um cafezinho de {quantia} chega agora. Que tal?"
     ],
     "recusado": [
       "Não, não! Você entendeu errado. ...Tá. Me dá a multa.",
@@ -542,7 +542,7 @@
       "Pelo amor de Deus, eu tenho família. Foi só jeito de falar..."
     ],
     "aceito": [
-      "Sabia que você era dos bons. Boa noite, parceiro.",
+      "Sabia que você era dos bons. Valeu, parceiro.",
       "Aí sim. É assim que essa cidade anda, né?"
     ]
   },

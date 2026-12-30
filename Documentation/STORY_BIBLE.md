@@ -133,6 +133,8 @@ antes de inventar outra.
 | `entrega_aguiar` | algemado, sem_algema, sozinho | parte 2 | a mesma medida para os dois? |
 | `folha_caio` | contou, entregue, guardada | parte 2 | com que confiança a Major começa o Capítulo 2 |
 | `major_sabe_dentro` | sim | ainda não cobrada | Ventura chegou sozinho à conclusão |
+| `propina` | sim, enquanto não contar | parte 2: o cais e o relatório | aceitou dinheiro de motorista na rua, e alguém sabe |
+| `propina_contou`, `propina_negou` | sim | parte 2 | devolveu, ou mentiu para a Major sobre isso |
 
 As conclusões do caderno também viram fato: `deduziu_` mais o nome da pergunta (em `data/narrative/analise.json`). Quem
 investigou chega à conversa sabendo; quem não investigou ouve de outra pessoa. **Nunca feche a história para quem não
@@ -178,6 +180,8 @@ Todas as flags, com os valores que existem nos dados:
 | `prologo_concluido` | true |
 | `prometeu_ligacao` | false |
 | `prometeu_marlene` | false; true |
+| `propina_contou` | true |
+| `propina_negou` | true |
 | `rosa_empatia` | true |
 | `sabe_bira` | true |
 | `wesley_prova` | false; true |

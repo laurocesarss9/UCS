@@ -46,7 +46,7 @@
 #                   começa com o escolhido, a missão que cuida da própria viatura, quem reconhece a polícia num carro sem
 #                   marca; conserto e munição nas duas bases
 #      economia     a carteira que vai com a carreira, o soldo que só depende do tempo e da patente, quando ele entra, e as
-#                   compras em cada tipo de balcão
+#                   compras em cada tipo de balcão; o dinheiro aceito numa parada, o que ele custa e como se devolve
 #      descaracterizada_*, picape_*  o trabalho de rua com cada veículo que a patente libera: o parceiro no banco, o detido
 #                   atrás, mandar encostar, a perseguição e os chamados de carro
 #      lugares      quem cai acorda no atendimento mais perto, o curativo, e a volta de quem cai na baía, a pé ou de carro
@@ -157,7 +157,7 @@ teste fuga_busca             chase _esconde _sirene _vazio _escapa
 teste fuga_avenidas          chase _avenidas
 teste fuga_ruas              chase _ruas
 teste parceiro_anda          partner _anda _morro _embarca _encostado _esquecido _carona _pedidos _tunel
-teste parceiro_trabalha      partner _parada _abordagem _resiste _custodia _corrida _cercou _feridos _confronto
+teste parceiro_trabalha      partner _parada _abordagem _resiste _custodia _corrida _cercou _feridos _confronto _larga
 teste parceiro_fala          partner _conversas _repara _opina _sumico _de_moto
 teste custodia_viagem        custody _viagem _sozinho _busca _quebrada
 teste custodia_balcao        custody _portas _mesa _batida _apoio _volta_atras _interrompe _noticia

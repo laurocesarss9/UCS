@@ -4,7 +4,7 @@ extends Node
 ## (GameState.RANKS). Só o tempo e a patente entram na conta: prisão, multa, disparo ou chamado nunca mudam o que se recebe.
 ##
 ## O pagamento espera Ventura estar livre, para o rádio não falar por cima de ninguém. Os turnos fechados no meio de uma
-## missão se somam e entram juntos, no fim dela.
+## missão se somam e entram juntos, no fim dela. O que a Corregedoria mandou segurar (InternalAffairs) não entra.
 
 const SHIFT := 720.0               # um turno de serviço (s): 12 horas do relógio da cidade, com o dia no tamanho padrão
 const TICK := 0.5
@@ -28,7 +28,7 @@ func _process(delta: float) -> void:
 	if _accum < TICK:
 		return
 	_accum = 0.0
-	if GameState.duty_time >= SHIFT and _is_free():
+	if GameState.duty_time >= SHIFT and is_free():
 		pay()
 
 
@@ -38,13 +38,18 @@ func pay() -> void:
 	if shifts < 1:
 		return
 	GameState.duty_time -= shifts * SHIFT
-	var amount := GameState.rank_pay() * shifts
-	GameState.earn(amount)
 	GameState.service_count("turnos", shifts)
-	var police := session.police
-	police.radio(TALK, [["central", PoliceText.line("soldo/central_varios" if shifts > 1 else "soldo/central")],
-		["ventura", PoliceText.line("soldo/ventura")]])
-	EventBus.notify("Soldo de %s: %s" % [GameState.rank_name(), Util.money(amount)], "money")
+	var held := mini(shifts, GameState.service_total(InternalAffairs.HELD))
+	GameState.service_count(InternalAffairs.HELD, -held)
+	var amount := GameState.rank_pay() * (shifts - held)
+	GameState.earn(amount)
+	var said := "_varios" if shifts > 1 else ""
+	session.police.radio(TALK, [["central", PoliceText.line("soldo/central" + ("_retido" if held > 0 else said))],
+		["ventura", PoliceText.line("soldo/ventura" + ("_retido" if held > 0 else ""))]])
+	if held > 0:
+		EventBus.notify("Soldo retido pela Corregedoria: %s" % Util.money(GameState.rank_pay() * held), "negative")
+	if amount > 0:
+		EventBus.notify("Soldo de %s: %s" % [GameState.rank_name(), Util.money(amount)], "money")
 	SaveSystem.save_game.call_deferred()
 
 
@@ -54,7 +59,7 @@ static func time_left() -> float:
 
 
 ## Sem missão, conversa, ocorrência, chamado nem outra fala no rádio.
-func _is_free() -> bool:
+func is_free() -> bool:
 	var p := session.police
 	return not MissionManager.is_active() and p.can_talk() and p.is_idle() and p.calls.state == CallDirector.State.QUIET \
 		and not p.radio_net.is_busy() and not session.cinematics.is_playing()

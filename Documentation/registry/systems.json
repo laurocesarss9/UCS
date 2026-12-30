@@ -680,16 +680,16 @@
 			"nome": "Economia",
 			"estado": "parcial",
 			"responsavel": "ucs-gameplay",
-			"resumo": "Soldo por tempo de serviço e patente, nunca por prisão, e onde gastar.",
-			"codigo": ["src/gameplay/payroll.gd", "src/gameplay/shopping.gd", "src/debug/stall_finder.gd"],
-			"dados": ["data/economy/soldo.json", "data/economy/comercio.json"],
-			"testes": ["economia", "dados", "salvar", "telas"],
+			"resumo": "Soldo por tempo de serviço e patente, nunca por prisão, onde gastar, e o que custa aceitar dinheiro de motorista.",
+			"codigo": ["src/gameplay/payroll.gd", "src/gameplay/shopping.gd", "src/gameplay/internal_affairs.gd", "src/debug/stall_finder.gd"],
+			"dados": ["data/economy/soldo.json", "data/economy/comercio.json", "data/economy/propina.json"],
+			"testes": ["economia", "parada_conversa", "parceiro_trabalha", "dados", "salvar", "telas"],
 			"documentos": [
 				"Documentation/GAMEPLAY_SYSTEMS.md#11-economia",
 				"docs/01_ARQUITETURA.md#a-economia",
 				"Documentation/DEVELOPMENT_ROADMAP.md#f46c--economia"
 			],
-			"falta": "Propina com valor, folga com roupa e barbearia, carro próprio e oficina de rua (F4.6c)."
+			"falta": "Folga com roupa e barbearia, carro próprio e oficina de rua (F4.6c)."
 		},
 		{
 			"id": "jogo.atividades",

@@ -203,6 +203,10 @@ func _fill_career() -> void:
 	_career.add_child(UITheme.label(Util.money(GameState.money), 24, UITheme.TEXT, UITheme.FONT_SEMIBOLD))
 	_career.add_child(_wrap("Soldo de %s: %s por turno de serviço. %s Ele depende só do tempo e da patente." % [
 		GameState.rank_name(), Util.money(GameState.rank_pay()), _next_pay()]))
+	if InternalAffairs.owed() > 0:
+		var held := GameState.service_total(InternalAffairs.HELD)
+		_career.add_child(_wrap("Dinheiro de motorista: %s. %sPara fechar a conta, conte à escrivã Telma, na Delegacia Distrital, e devolva." % [
+			Util.money(InternalAffairs.owed()), "" if held == 0 else "A Corregedoria segura %s. " % ("o próximo soldo" if held == 1 else "os próximos %d soldos" % held)]))
 	if GameState.spare_kits > 0:
 		_career.add_child(_wrap("No bolso: %d %s da farmácia, além dos que a base entrega." % [GameState.spare_kits, "curativo" if GameState.spare_kits == 1 else "curativos"]))
 	_career.add_child(UITheme.label("REPUTAÇÃO", 18, UITheme.ACCENT, UITheme.FONT_TITLE))

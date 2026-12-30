@@ -274,6 +274,7 @@ provas (`python3 tools/studio/ucs.py medir vehicle`): a tela da garagem a mostra
   ou sinal de luz, e o motorista **procura um lugar** para parar.
 - Na janela (ou frente a frente, se for moto): papéis, consulta à Central, orientar, multar, recolher o carro, liberar.
 - Queixa de furto pode ser furto, compra de boa-fé, parente que pegou sem avisar ou queixa velha que ninguém baixou.
+- Antes da multa, alguém pode oferecer dinheiro: dá para recusar, registrar a oferta ou aceitar ([Propina](#propina)).
 
 <!-- gerado: valores encostar. motorista. -->
 | O quê | Valor | ID | Fonte |
@@ -537,15 +538,15 @@ particular.
 
 ## 11. Economia
 
-*Requisitos ECO-01 e ECO-02 · tarefa F4.6c · em andamento: o soldo e o comércio estão prontos, e o resto entra na ordem
-abaixo.*
+*Requisitos ECO-01 e ECO-02 · tarefa F4.6c · em andamento: o soldo, o comércio e a propina estão prontos, e o resto entra
+na ordem abaixo.*
 
 As regras, aprovadas por quem dirige o projeto:
 
 - **Soldo por turno, conforme a patente, e nunca por prisão, multa ou disparo.** É a regra mais importante desta seção,
   e há teste que aplica todos os desfechos do trabalho policial e confere que a carteira não se mexe.
 - **O dinheiro serve** para comércio, oficina de carro civil, roupa e barbearia. Na base, o conserto continua de graça.
-- **Aceitar propina** passa a ter valor, e também custo na história.
+- **Aceitar propina** tem valor, e também custo na história.
 - **Melhorias no bairro ficam para depois.** A ideia: ajudar o Projeto Sabiá Social ou uma obra da Associação muda o
   lugar à vista, aos poucos.
 
@@ -603,11 +604,35 @@ As regras, aprovadas por quem dirige o projeto:
 | Prato feito no botequim | 28 R$ | `comercio.prato` | `data/economy/comercio.json:balcoes.botequim.itens.3.preco` |
 <!-- fim -->
 
+### Propina
+
+Quem está para levar multa pode oferecer dinheiro ([Mandar encostar](#mandar-encostar)). Recusar e registrar continuam
+valendo o que valiam. Aceitar põe o valor na carteira, na hora, e abre uma conta:
+
+- **O valor** é dito na oferta e está escrito na escolha. É da pessoa, e não do bairro, da aparência nem do carro.
+- **Se alguém viu, ou se não é a primeira vez**, a Corregedoria segura o pagamento de um turno, e a Central avisa pelo
+  rádio pouco depois. O soldo de um turno é sempre maior do que a maior propina: visto, sai caro.
+- **Pacheco vê.** Da primeira vez, diz o que pensa. Da segunda, larga a patrulha até o fim do turno, a pé, e na base não
+  atende. Numa missão ele fica: a história precisa dele.
+- **Dá para voltar atrás:** contar à escrivã Telma, no balcão da Delegacia Distrital, e devolver. O que já foi gasto sai
+  do próximo soldo, a conta fecha e Pacheco volta a atender. Parte da reputação volta, e nunca toda.
+- **A história cobra** de quem não contou: no Capítulo 1, Aguiar sabe e usa isso, e a Major pergunta. Quem já devolveu
+  ouve outra conversa.
+- O caderno mostra quanto se deve, quantos soldos estão retidos e onde contar.
+
+<!-- gerado: valores propina. -->
+| O quê | Valor | ID | Fonte |
+|---|---|---|---|
+| O menos que um motorista oferece | 120 R$ | `propina.de` | `data/economy/propina.json:valor.de` |
+| O máximo | 250 R$ | `propina.ate` | `data/economy/propina.json:valor.ate` |
+| Com tanta gente olhando a parada, a Corregedoria fica sabendo | 3 pessoas | `propina.plateia` | `src/police/witnesses.gd:AUDIENCE` |
+| Quanto demora até a Central avisar do soldo retido | 40 s | `propina.demora` | `src/gameplay/internal_affairs.gd:WORD_GETS_OUT` |
+<!-- fim -->
+
 ### O que falta, em ordem
 
-1. **Propina** com valor e com custo na história.
-2. **Roupa e barbearia:** aparência de folga. Não muda como ninguém trata Ventura.
-3. **Oficina na rua**, para carro civil: conserta e lava.
+1. **Roupa e barbearia:** aparência de folga. Não muda como ninguém trata Ventura.
+2. **Oficina na rua**, para carro civil: conserta e lava.
 
 ## 12. Interface e controles
 

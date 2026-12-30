@@ -144,6 +144,8 @@ func _collect_flags() -> void:
 					all_actions.append_array(obj.npc_dialogues[n].get("then", []))
 	for q: Dictionary in CaseFiles.data().deducoes:
 		flags_set[str(q.flag)] = true
+	flags_set[str(PoliceText.node("propina/flag"))] = true
+	flags_set[str(PoliceText.node("propina/balcao/flag"))] = true
 	for op: String in _operations():
 		var o: Dictionary = StoryFight.data()[op]
 		flags_set[str(o.flag)] = true
@@ -1075,7 +1077,8 @@ func _check_partner(layout: CityLayout) -> void:
 		districts[String(d.id)] = true
 	for id: String in (p.lugar as Dictionary):
 		_expect(districts.has(id), "parceiro.json: bairro desconhecido '%s'" % id)
-	for file: String in ["", "transito/", "direcao/", "confronto/", "distrital/", "postos/"]:
+	_check_lines(p.desfecho.get(Partner.WALKS_OUT), "parceiro.json: desfecho/" + Partner.WALKS_OUT)
+	for file: String in ["", "transito/", "direcao/", "confronto/", "distrital/", "postos/", "propina/"]:
 		var all: Dictionary = PoliceText.node(file + "consequencias")
 		for key: String in all:
 			if all[key] is Dictionary and not key in NO_COMMENT:

@@ -310,7 +310,7 @@ todos eles estão. `python3 tools/studio/ucs.py conferir planejamento` reprova s
 
 | ID | Requisito | Sistemas | Estado | Falta |
 |---|---|---|---|---|
-| ECO-01 | Sistema de economia | `jogo.economia` | parcial | O soldo entra e se gasta no comércio; faltam propina, roupa, barbearia e oficina (F4.6c). |
+| ECO-01 | Sistema de economia | `jogo.economia` | parcial | O soldo entra e se gasta no comércio, e aceitar propina custa caro; faltam roupa, barbearia e oficina (F4.6c). |
 | ECO-02 | Estabelecimentos que funcionam | `mundo.lojas`, `jogo.economia` | parcial | Compra-se nas 105 lojas com interior, na feira e na rua; faltam roupa, barbearia e oficina (F4.6c). |
 | ATV-01 | Atividades secundárias | `jogo.atividades` | planejado | Tudo. |
 

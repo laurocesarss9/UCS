@@ -18,6 +18,10 @@
       "Tá bom, soldado. Vou pra base. Se precisar, tem rádio. Se não precisar, também.",
       "Sozinho? Tá. Mas volta inteiro, que eu não quero treinar outro."
     ],
+    "recusa": [
+      "Hoje, não. Quando o turno virar, a gente conversa.",
+      "Com você, hoje, eu não saio. Fecha esse turno e volta aqui."
+    ],
     "chama": [
       "Deixa eu só terminar este café. ...Pronto. Vamos.",
       "Achei que não ia chamar. Bora."
@@ -318,6 +322,8 @@
     "suborno_recusou": ["Recusou sem fazer teatro. Gostei."],
     "suborno_registrou": ["Botou no papel. Vai ter gente te olhando torto por isso. Deixa olhar."],
     "suborno_aceitou": ["Eu vi, Ventura. Tô velho demais pra não ver. Do meu lado, não faz mais isso."],
+    "vai_embora": ["Do meu lado, não. Eu volto a pé, que o joelho dói menos que isso.", "Outra vez, Ventura. Eu fico por aqui. Quando o turno virar, a gente conversa."],
+    "devolveu": ["Isso eu também vi, Ventura."],
     "largou": ["Mandou parar e foi embora. A pessoa tá lá até agora, achando que fez alguma coisa."],
     "nao_parou": [
       {
