@@ -3,8 +3,9 @@ extends Node
 ##   1. rede de pedestres: tudo num pedaço só; todo lugar da agenda tem caminho; os caminhos não
 ##      dão voltas absurdas;
 ##   2. moradores: a mesma semente gera as mesmas pessoas; toda agenda cobre as 24 h sem buracos;
-##      nenhum banco, mesa ou balcão com mais gente do que cabe;
-##   3. comércio: toda loja tem atendente em todo o horário em que está aberta;
+##      nenhum banco, mesa ou balcão com mais gente do que cabe; o número de cada um não muda;
+##   3. comércio: toda loja tem atendente em todo o horário em que está aberta, e a barbearia e as
+##      lojas de roupa têm freguesia sem ninguém no lugar de quem chega para ser atendido;
 ##   4. o dia da cidade: de madrugada quase todos em casa; de manhã gente na padaria e na rua;
 ##      à noite gente no botequim;
 ##   5. na rua: perto de uma padaria às 7h30 o atendente aparece atrás do balcão e há moradores
@@ -16,6 +17,9 @@ extends Node
 ##
 ## Uso: godot --headless --path . res://tests/routine_test.tscn
 ## Sai com código 0 se tudo estiver certo e 1 se houver falha.
+
+## Moradores de antes da barbearia e das lojas de roupa. A partida salva guarda o número de cada um.
+const KNOWN := 1493
 
 var failures: PackedStringArray = []
 var checks := 0
@@ -39,6 +43,7 @@ func _ready() -> void:
 	_test_graph(cit, ped)
 	_test_people(cit)
 	_test_shops(layout, cit)
+	_test_newcomers(layout, cit)
 	_test_day(cit)
 	_test_sun_shade(world)
 	await _test_street(world, cit)
@@ -190,6 +195,32 @@ func _test_shops(layout: CityLayout, cit: Citizens) -> void:
 				if gaps <= 3:
 					print("[rotina] %s (%s) sem atendente às %s" % [shop.id, ShopLayout.hours_text(shop), ShopLayout.hour_text(h)])
 	_check(gaps == 0, "%d meias-horas de loja aberta sem atendente" % gaps)
+
+
+# 2 e 3. quem veio com a barbearia e as lojas de roupa: no fim da lista, comprando ali, com o lugar da frente livre
+func _test_newcomers(layout: CityLayout, cit: Citizens) -> void:
+	var wrong := 0
+	var odd := 0
+	var chair := {}                                # loja → horas de cadeira ocupada
+	for i in cit.people.size():
+		var p: Dictionary = cit.people[i]
+		wrong += int(int(p.id) != i)
+		var here := -1
+		for seg: Array in p.plan:
+			var pl: Dictionary = cit.places[int(seg[3])]
+			if int(seg[2]) != Citizens.EM or int(pl.shop) < 0 or not layout.shops[int(pl.shop)].kind in ShopLayout.STYLE:
+				continue
+			here = int(pl.shop)
+			var shop: Dictionary = layout.shops[here]
+			_check((pl.pos as Vector3).distance_to(shop.spots[0][0]) > 0.4, "%s: alguém ocupa o lugar de quem chega ao balcão" % shop.id)
+			if shop.kind == "barbearia" and (pl.pos as Vector3).distance_to(shop.spots[1][0]) < 0.1:
+				chair[here] = float(chair.get(here, 0.0)) + float(seg[1]) - float(seg[0])
+		odd += int((here >= 0) != (i >= KNOWN))
+	_check(wrong == 0, "%d moradores com número diferente do lugar deles na lista" % wrong)
+	_check(odd == 0, "%d moradores fora de ordem: a partida salva guarda o número de cada um, e o de quem já existia não pode mudar" % odd)
+	var shops := layout.shops.filter(func(s: Dictionary) -> bool: return s.kind == "barbearia")
+	_check(chair.size() == shops.size() and chair.values().all(func(h: float) -> bool: return h > 1.0), "%d de %d barbearias com freguês na cadeira: %s" % [
+		chair.size(), shops.size(), chair.values()])
 
 
 # 4. o dia da cidade

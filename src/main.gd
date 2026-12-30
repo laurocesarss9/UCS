@@ -213,7 +213,7 @@ func _on_ui_action(action_name: String, data: Variant) -> void:
 			session.garage.take(data.id, data.base)
 		"take_look":
 			_resume()
-			session.wardrobe.change(data.id)
+			session.wardrobe.take(data.kind, data.id, data.place)
 		"benchmark":
 			_evaluate()
 		"benchmark_stop":

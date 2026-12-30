@@ -1,7 +1,7 @@
 extends "res://tools/shot_stage.gd"
-## Fotos do vestiário (validação visual): a porta nas duas bases, Ventura com cada roupa e de volta à farda na cidade, e a
-## tela do armário em monitor, celular e 4:3.
-##   xvfb-run -s "-screen 0 2400x1200x24" godot --fixed-fps 20 --path . res://tools/wardrobe_shots.tscn -- <pasta> porta roupa tela
+## Fotos do vestiário (validação visual): a porta nas duas bases, Ventura com cada roupa e de volta à farda na cidade, a
+## tela do armário em monitor, celular e 4:3, e as lojas: o convite, a conversa, a tela e Ventura depois da compra.
+##   xvfb-run -s "-screen 0 2400x1200x24" godot --fixed-fps 20 --path . res://tools/wardrobe_shots.tscn -- <pasta> porta roupa tela loja
 ## HORA (variável de ambiente) muda a cena.
 
 const STREET := Vector3(-4, 0, 197)
@@ -77,8 +77,44 @@ func _tela() -> void:
 	await _closet("comeco", ["roupas/camiseta_jeans"])
 
 
+## Nas quatro lojas: quem atende e o convite, a conversa, a tela com a última coisa da lista e Ventura com ela.
+func _loja() -> void:
+	ui.hud_hidden = false
+	ui.hud.visible = true
+	for key in ShopLayout.STYLE:
+		GameState.reset()
+		GameState.money = 900
+		session.wardrobe.dress()
+		player.camera_rig.camera.make_current()
+		var n: NPC = await StallFinder.open(session, key)
+		if n == null:
+			print("[fotos] ninguém atendendo em ", key)
+			continue
+		await _shot("loja_%s_convite" % key)
+		session.shopping.npc_interacted(n, player)
+		await _to_choice()
+		await _seconds(0.6)
+		await _shot("loja_%s_conversa" % key)
+		DialogueManager.stop()
+		for show: Dictionary in PoliceText.node("comercio/balcoes/%s/mostra" % key):
+			var shop := session.shopping._shop_of(n)
+			var place := {"title": shop.title, "where": world.district_info(shop.district).name, "shop": key, "kind": show.o_que}
+			ui.look.show_place(place, session.wardrobe.sheets(place))
+			ui.push(ui.look)
+			await _seconds(0.3)
+			var row: String = ui.look._rows.keys().back()
+			(ui.look._rows[row] as Button).grab_focus()
+			await _seconds(0.8)
+			await _shot("loja_%s_tela_%s" % [key, show.o_que])
+			ui.clear_menus()
+			await session.wardrobe.take(show.o_que, row.get_slice("/", 1), place)
+		await _seconds(1.0)
+		await _shot("loja_%s_depois" % key)
+		await _seconds(1.0)
+
+
 func _closet(id: String, rows: Array) -> void:
-	var place := {"title": "Vestiário", "where": Garage.bases()[0].nome}
+	var place := {"title": "Vestiário", "where": Garage.bases()[0].nome, "hint": session.wardrobe.where_to_buy()}
 	ui.look.show_place(place, session.wardrobe.sheets(place))
 	ui.push(ui.look)
 	await _seconds(0.3)

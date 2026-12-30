@@ -102,8 +102,8 @@ static func resident(cit: Citizens, id: int, a: Dictionary, h: float) -> PersonF
 	var jobs: Dictionary = d.ocupacoes_perfil
 	if profile == "comerciario" and int(p.job) >= 0 and int(cit.places[int(p.job)].shop) >= 0:
 		var shop: Dictionary = cit.layout.shops[int(cit.places[int(p.job)].shop)]
-		f.job = String(jobs.comerciario[f.gender]).format({"loja": "na " + ShopLayout.title_case(String(shop.name))
-			if String(shop.kind) in ["padaria", "farmacia"] else "no " + ShopLayout.title_case(String(shop.name))})
+		var title := ShopLayout.title_case(String(shop.name))            # "na Padaria…", "no Salão…"
+		f.job = String(jobs.comerciario[f.gender]).format({"loja": ("na " if title.get_slice(" ", 0).ends_with("a") else "no ") + title})
 	elif p.has("trade"):
 		f.job = Trades.title(String(p.trade), f.gender)
 	elif jobs.has(profile) and profile != "comerciario":

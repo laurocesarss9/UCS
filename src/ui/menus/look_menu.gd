@@ -1,7 +1,7 @@
 class_name LookMenu
 extends ShowroomMenu
-## Roupa, cabelo e barba de Ventura: a lista do lugar em que ele está, ele no prato com o que está em foco e o botão que
-## confirma. Mostra as fichas que recebe (Wardrobe.sheets) e pede "take_look"; quem cobra, guarda e veste é o Wardrobe.
+## Roupa, cabelo e barba de Ventura, no armário ou na loja: a lista do lugar em que ele está, ele no prato com o que está em
+## foco e o botão que confirma. Mostra as fichas que recebe (Wardrobe.sheets) e pede "take_look"; quem cobra, guarda e veste é o Wardrobe.
 
 const ROW := 62.0
 const CARD := 122.0                      # altura da ficha
@@ -49,6 +49,11 @@ func refresh() -> void:
 		add_row(id, ROW, UITheme.hbox(12), title, status)
 		if first == "" or s.chosen:
 			first = id
+	if _place.get("hint", "") != "":
+		var hint := UITheme.label(_place.hint, 18, UITheme.MUTED)
+		hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hint.custom_minimum_size.x = LIST
+		_list.add_child(hint)
 	set_first_focus(_rows[first])
 	show_item(first)
 	for id: String in _sheets:                    # as outras já ficam prontas para quando chegar a vez delas

@@ -4,7 +4,7 @@ extends "res://tests/game_test.gd"
 ##
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/economy_test.tscn [-- _carteira _turno ...]
 
-const CASES := ["_carteira", "_turno", "_espera", "_honesto", "_balcoes", "_lanche", "_curativo", "_recusas", "_ocupado", "_recepcao",
+const CASES := ["_carteira", "_turno", "_espera", "_honesto", "_balcoes", "_vitrine", "_lanche", "_curativo", "_recusas", "_ocupado", "_recepcao",
 	"_propina", "_retido", "_devolve", "_historia"]
 const CHAPTER := "m01_boa_mare"
 
@@ -241,7 +241,7 @@ func _balcoes() -> void:
 			continue
 		var it := player.interactor.current
 		_check(it != null and it.get_parent() == n and it.get_prompt() == sold[key].pedir, "%s: o botão diz '%s'" % [key, it.get_prompt() if it != null else ""])
-		for o: Dictionary in sold[key].itens:
+		for o: Dictionary in sold[key].get("itens", []):
 			var item: Dictionary = catalog[o.item]
 			var where := "%s, %s" % [key, o.item]
 			GameState.money = 100
@@ -287,6 +287,96 @@ func _after(where: String, item: Dictionary) -> void:
 	_check(player.control_enabled, "%s: ficou preso no balcão" % where)
 	await _swallow()
 	_check(not player.rig.has_prop(prop) and player.rig.pose == "idle", "%s: correu com ele na mão" % where)
+
+
+# ------------------------------------------------------------------ o que se escolhe vendo
+
+## Roupa, corte e barba: a conversa diz de quanto a quanto custam e leva à tela, com o que aquela loja tem. Sem dinheiro
+## não se leva nada. Paga, a roupa vai para o armário da base ou, de folga, no corpo; o corte e a barba, na hora. Quem
+## atende se despede, e nada disso existe no meio de um chamado.
+func _vitrine() -> void:
+	var closet := session.wardrobe
+	var opened: Array[Dictionary] = []
+	var heard: Array[String] = []
+	var note := func(place: Dictionary) -> void: opened.append(place)
+	var ear := func(_who: String, text: String, _s: float) -> void: heard.append(text)
+	closet.opened.connect(note)
+	EventBus.subtitle_bark.connect(ear)
+	for key in ShopLayout.STYLE:
+		_fresh()
+		closet.dress()
+		var stall: Dictionary = PoliceText.node("comercio/balcoes/" + key)
+		var n: NPC = await _open_stall(key)
+		if n == null:
+			continue
+		for show: Dictionary in stall.mostra:
+			var kind: String = show.o_que
+			var where := "%s, %s" % [key, kind]
+			var goods: Array = (Wardrobe.data()[kind] as Array).filter(func(it: Dictionary) -> bool: return it.get("loja", key) == key)
+			opened.clear()
+			_check(player.interactor.try_interact() and DialogueManager.active_id == Shopping.TALK, "%s: o botão não abriu a conversa" % where)
+			await _advance_to_choice()
+			var prices: Array = goods.map(func(it: Dictionary) -> int: return int(it.preco))
+			var said: Array = DialogueManager.current_line.choices.filter(func(c: Dictionary) -> bool: return c.act == kind)
+			_check(said.size() == 1 and str(said[0].text) == "%s · de %s a %s" % [show.texto, Util.money(prices.min()), Util.money(prices.max())], "%s: a escolha diz %s" % [where, said])
+			await _choose(kind)
+			await _advance_to_end()
+			await _seconds(0.1)
+			if not _check(opened.size() == 1 and opened[0].shop == key and opened[0].kind == kind and player.control_enabled, "%s: a tela não abriu (%s)" % [where, opened]):
+				continue
+			var place := opened[0]
+			var sheets := closet.sheets(place)
+			_check(sheets.map(func(s: Dictionary) -> String: return s.id) == goods.map(func(it: Dictionary) -> String: return it.id), "%s: na tela, %s" % [where, sheets.map(func(s: Dictionary) -> String: return s.id)])
+			_check(sheets.all(func(s: Dictionary) -> bool: return s.close == (kind != Wardrobe.CLOTHES) and not (s.look.extras as Array).has("helmet") and s.look.outfit != "tactical"), "%s: a tela não deixa ver o que se compra" % where)
+			# falta um real
+			var want: Dictionary = goods.back()
+			GameState.money = int(want.preco) - 1
+			_check(str(closet.sheets(place).back().why_not).contains(Util.money(1)), "%s: com um real a menos, a tela diz '%s'" % [where, closet.sheets(place).back().why_not])
+			await closet.take(kind, want.id, place)
+			_check(GameState.money == int(want.preco) - 1 and Wardrobe.chosen(kind).id != want.id and not (GameState.look.armario as Array).has(want.id), "%s: levou sem pagar" % where)
+			# de farda, com o dinheiro contado
+			GameState.money = int(want.preco)
+			notices.clear()
+			heard.clear()
+			var hour := world.time_of_day.hour
+			await closet.take(kind, want.id, place)
+			await _seconds(0.2)
+			var spent := fposmod(world.time_of_day.hour - hour, 24.0)
+			_check(GameState.money == 0 and notices.size() == 1 and notices[0].begins_with("%s: %s" % [want.nome, Util.money(-int(want.preco))]), "%s: ficou com %d, e a tela avisou %s" % [where, GameState.money, notices])
+			_check(stall.vende.any(func(t: String) -> bool: return heard.any(func(h: String) -> bool: return h.begins_with(t.get_slice("{", 0)))), "%s: quem atende não se despediu (%s)" % [where, heard])
+			_check(_saved(SaveSystem.SHIFT).get("look", {}) == GameState.look and int(_saved(SaveSystem.SHIFT).money) == 0, "%s: a compra não foi salva" % where)
+			GameState.money = 1000
+			_check(closet.sheets(place).back().why_not != "", "%s: dá para pagar de novo pela mesma coisa" % where)
+			await closet.take(kind, want.id, place)
+			_check(GameState.money == 1000, "%s: pagou de novo pela mesma coisa" % where)
+			if kind == Wardrobe.CLOTHES:
+				_check(GameState.look.armario == [want.id] and Wardrobe.worn() == Wardrobe.UNIFORM and spent == 0.0, "%s: de farda, saiu vestindo '%s' (%s, %.2f h)" % [where, Wardrobe.worn(), GameState.look, spent])
+				_check(closet.sheets({}).any(func(s: Dictionary) -> bool: return s.id == want.id and s.why_not == ""), "%s: não apareceu no armário" % where)
+				# de folga, sai com ela no corpo
+				await closet.change(Wardrobe.data()[kind][0].id)
+				hour = world.time_of_day.hour
+				await closet.take(kind, goods[0].id, place)
+				_check(Wardrobe.worn() == goods[0].id and player.rig.appearance.top == goods[0].veste.top, "%s: de folga, está vestindo '%s'" % [where, Wardrobe.worn()])
+				_check(absf(world.time_of_day.hour - hour - Wardrobe.CHANGE) < 0.001 and GameState.money == 1000 - int(goods[0].preco), "%s: de folga, ficou com %d" % [where, GameState.money])
+				await closet.change(Wardrobe.UNIFORM)
+				police.radio_net.clear()
+			else:
+				var part := "hair" if kind == Wardrobe.HAIR else "facial_hair"
+				_check(Wardrobe.chosen(kind).id == want.id and player.rig.appearance[part] == want.veste[part] and player.rig.appearance.outfit == "tactical", "%s: ficou como antes: %s" % [where, player.rig.appearance])
+				_check(absf(spent - Wardrobe.CHAIR) < 0.001, "%s: o relógio andou %.2f h" % [where, spent])
+				_check(police.partner.talk.is_about_to("visual/" + str(want.id)), "%s: Pacheco não vai reparar" % where)
+			await _seconds(3.0)
+			_check(player.interactor.current == n.interactable and n._prompt() == stall.pedir, "%s: depois da compra, o botão não voltou ('%s')" % [where, n._prompt()])
+		# com um chamado aberto, é só alguém no balcão
+		police.calls.offer()
+		await _seconds(0.4)
+		_check(police.calls.state != CallDirector.State.QUIET and session.shopping.stall_of(n) == "" and n._prompt() != stall.pedir, "%s: com um chamado tocando, o botão diz '%s'" % [key, n._prompt()])
+		police.calls.cancel()
+		police.radio_net.clear()
+	closet.opened.disconnect(note)
+	EventBus.subtitle_bark.disconnect(ear)
+	_fresh()
+	closet.dress()
 
 
 # ------------------------------------------------------------------ o que se come

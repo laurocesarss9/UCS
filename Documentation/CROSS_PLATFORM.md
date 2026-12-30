@@ -67,7 +67,7 @@ O ID é a única coisa que as três versões têm em comum em tempo de execuçã
 | `frota` | Veículo do quadro de chaves (fica na partida salva) | 4 |
 | `oficio` | Ofício de quem trabalha na rua | 13 |
 | `mercadoria` | O que se compra no comércio | 24 |
-| `balcao` | Quem vende: tipo de loja, ofício de rua ou gente da história | 11 |
+| `balcao` | Quem vende: tipo de loja, ofício de rua ou gente da história | 15 |
 | `roupa` | Roupa à paisana de Ventura (fica na partida salva) | 10 |
 | `cabelo` | Corte de cabelo (fica na partida salva) | 4 |
 | `barba` | Barba (fica na partida salva) | 3 |

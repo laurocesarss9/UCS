@@ -1,7 +1,7 @@
 extends Node
-## Capturas das lojas com interior (validação visual): uma de cada tipo, por fora e por dentro,
+## Capturas das lojas com interior (validação visual): uma de cada tipo, por fora, da porta e do fundo,
 ## nas horas pedidas; e a delegacia. Uso: xvfb-run godot --path . res://tools/shop_shots.tscn -- <pasta> [horas separadas por
-## vírgula] [delegacia: só ela]
+## vírgula] [só estes: tipos de loja ou delegacia, separados por vírgula]
 
 func _ready() -> void:
 	var args := OS.get_cmdline_user_args()
@@ -20,9 +20,10 @@ func _ready() -> void:
 	w.time_of_day.paused = true
 	w.weather.set_weather("limpo", 0.0)
 	var picked := {}
-	var only_station := args.size() > 2 and args[2] == "delegacia"
-	for shop: Dictionary in ([] as Array[Dictionary]) if only_station else w.layout.shops:
-		if not picked.has(shop.kind) and float(shop.hw) >= 4.0:
+	var only: PackedStringArray = args[2].split(",") if args.size() > 2 else PackedStringArray()
+	for shop: Dictionary in w.layout.shops:
+		var seen: Dictionary = picked.get(shop.kind, {})
+		if (only.is_empty() or shop.kind in only) and (seen.is_empty() or float(seen.hw) < 4.0 and float(shop.hw) >= 4.0):
 			picked[shop.kind] = shop
 	for hs in hours:
 		var h := float(hs)
@@ -35,6 +36,7 @@ func _ready() -> void:
 			var views := {
 				"fora": [fr * Vector3(1.5, 1.7, -8.0), fr * Vector3(0.0, 1.8, 2.0)],
 				"dentro": [fr * Vector3(-0.6, 1.65, 0.5), fr * Vector3(0.4, 1.1, float(shop.depth))],
+				"fundo": [fr * Vector3(float(shop.hw) - 0.5, 1.9, float(shop.depth) - 0.7), fr * Vector3(-1.2, 0.8, 1.6)],
 			}
 			for vid: String in views:
 				var v: Array = views[vid]
@@ -45,8 +47,9 @@ func _ready() -> void:
 				var path := "%s/%s_%s_%02d.png" % [out_dir, kind, vid, int(h)]
 				get_viewport().get_texture().get_image().save_png(path)
 				print("[lojas] %s (%s, %s, aberta=%s)" % [path, shop.title, ShopLayout.hours_text(shop), ShopLayout.is_open(shop, h)])
-		await _station(w, cam, "%s/delegacia_%%s_%02d.png" % [out_dir, int(h)])
-		if only_station:
+		if only.is_empty() or "delegacia" in only:
+			await _station(w, cam, "%s/delegacia_%%s_%02d.png" % [out_dir, int(h)])
+		if not only.is_empty():
 			continue
 		# Interiores da missão (loja Conecta Cell, casa do Diego): vistos de dentro, da porta
 		for it: Array in _mission_rooms(w.layout):

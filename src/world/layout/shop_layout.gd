@@ -1,7 +1,7 @@
 class_name ShopLayout
 extends RefCounted
-## Comércio com interior acessível: padarias, botequins e farmácias. Escolhe lotes da cidade cujo
-## letreiro casa com um modelo e define, só com dados, a porta de enrolar (no lado da rua, centrada
+## Comércio com interior acessível: padarias, botequins, farmácias, barbearias e lojas de roupa. Escolhe lotes
+## da cidade cujo letreiro casa com um modelo e define, só com dados, a porta de enrolar (no lado da rua, centrada
 ## num vão da fachada), a sala, o horário de funcionamento e os pontos de trabalho e de clientela.
 ##
 ## Quem usa: ShopBuilder (casca na camada base e mobília na camada de detalhe), ShopDirector
@@ -25,7 +25,19 @@ const KINDS := {
 		"open": [10.0, 11.0], "close": [24.0, 26.0], "h24": 0.0, "label": "Bar"},
 	"farmacia": {"match": ["FARMÁCIA"], "width": 10.0, "depth": 10.0,
 		"open": [7.0, 8.0], "close": [22.0, 22.0], "h24": 0.25, "label": "Farmácia"},
+	"barbearia": {"match": ["BARBEARIA", "SALÃO"], "width": 7.0, "depth": 7.0,
+		"open": [9.0, 9.5], "close": [19.0, 20.0], "h24": 0.0, "label": "Barbearia"},
+	"brecho": {"match": ["BRECHÓ"], "width": 9.0, "depth": 8.0,
+		"open": [9.0, 10.0], "close": [18.0, 19.0], "h24": 0.0, "label": "Brechó"},
+	"surf": {"match": ["LOJA DE SURF"], "width": 9.0, "depth": 8.0,
+		"open": [9.0, 10.0], "close": [19.0, 20.0], "h24": 0.0, "label": "Loja de surf"},
+	"alfaiataria": {"match": ["ALFAIATARIA"], "width": 8.0, "depth": 8.0,
+		"open": [9.0, 9.5], "close": [18.0, 18.5], "h24": 0.0, "label": "Alfaiataria"},
 }
+
+## Onde se cuida da aparência: a barbearia e as lojas de roupa. Abriram depois das outras, e a gente delas também veio
+## depois (Citizens).
+const STYLE: Array[String] = ["barbearia", "brecho", "surf", "alfaiataria"]
 
 ## Faces na ordem de MeshBuilder.add_building: bit, nome, normal externa.
 const FACES := [[1, "south", Vector2(0, 1)], [2, "east", Vector2(1, 0)], [4, "north", Vector2(0, -1)],

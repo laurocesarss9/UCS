@@ -700,6 +700,10 @@ mercadoria,curativo_de_bolso,Kit de curativos,data/economy/comercio.json,ativo
 balcao,padaria,Pedir no balcão,data/economy/comercio.json,ativo
 balcao,botequim,Pedir no balcão,data/economy/comercio.json,ativo
 balcao,farmacia,Comprar na farmácia,data/economy/comercio.json,ativo
+balcao,barbearia,Cortar o cabelo ou a barba,data/economy/comercio.json,ativo
+balcao,brecho,Ver as roupas do brechó,data/economy/comercio.json,ativo
+balcao,surf,Ver as roupas da loja,data/economy/comercio.json,ativo
+balcao,alfaiataria,Ver as roupas da alfaiataria,data/economy/comercio.json,ativo
 balcao,trailer,Pedir no trailer,data/economy/comercio.json,ativo
 balcao,feirante,Comprar na barraca,data/economy/comercio.json,ativo
 balcao,cafezinho,Pedir um café,data/economy/comercio.json,ativo

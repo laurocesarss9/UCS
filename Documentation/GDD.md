@@ -99,7 +99,7 @@ O que cada grupo oferece ao jogador. A especificação, com regras e números, e
 - **Confronto:** chegar sem ser visto, conversar com armas apontadas ou trocar tiros com cobertura. O equipamento é
   fictício e nada ensina procedimento real.
 - **Investigação:** examinar provas de perto, anotar, ligar uma anotação a outra e chegar às conversas sabendo mais.
-- **Cidade viva:** cerca de 1.500 moradores com casa, trabalho e agenda; 13 ofícios com posto e turno; trânsito e ônibus
+- **Cidade viva:** cerca de 1.700 moradores com casa, trabalho e agenda; 13 ofícios com posto e turno; trânsito e ônibus
   com horário; tudo muda com a hora, o clima e o que está acontecendo.
 
 ## 8. Progressão
@@ -310,8 +310,8 @@ todos eles estão. `python3 tools/studio/ucs.py conferir planejamento` reprova s
 
 | ID | Requisito | Sistemas | Estado | Falta |
 |---|---|---|---|---|
-| ECO-01 | Sistema de economia | `jogo.economia` | parcial | O soldo entra e se gasta no comércio, e aceitar propina custa caro; faltam roupa, barbearia e oficina (F4.6c). |
-| ECO-02 | Estabelecimentos que funcionam | `mundo.lojas`, `jogo.economia` | parcial | Compra-se nas 105 lojas com interior, na feira e na rua; faltam roupa, barbearia e oficina (F4.6c). |
+| ECO-01 | Sistema de economia | `jogo.economia` | parcial | O soldo entra e se gasta no comércio, na roupa e na barbearia, e aceitar propina custa caro; falta a oficina (F4.6c). |
+| ECO-02 | Estabelecimentos que funcionam | `mundo.lojas`, `jogo.economia` | parcial | Compra-se nas lojas com interior, na feira e na rua, e corta-se o cabelo; falta a oficina (F4.6c). |
 | ATV-01 | Atividades secundárias | `jogo.atividades` | planejado | Tudo. |
 
 ### Plataformas

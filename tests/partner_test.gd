@@ -7,7 +7,7 @@ extends "res://tests/road_test.gd"
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/partner_test.tscn [-- _anda _embarca ... vezes=N detalhes]
 
 const CASES := ["_anda", "_morro", "_embarca", "_encostado", "_esquecido", "_carona", "_pedidos", "_parada", "_larga", "_abordagem", "_resiste",
-	"_custodia", "_corrida", "_cercou", "_feridos", "_confronto", "_conversas", "_repara", "_opina", "_sumico", "_tunel", "_de_moto", "_folga"]
+	"_custodia", "_corrida", "_cercou", "_feridos", "_confronto", "_conversas", "_repara", "_opina", "_sumico", "_tunel", "_de_moto", "_folga", "_visual"]
 
 var partner: Partner:
 	get:
@@ -339,6 +339,29 @@ func _folga() -> void:
 	await _check_free("fechado o turno")
 	await _seconds(3.0)
 	_check(partner.state == Partner.State.WALK, "chamado de volta, foi embora de novo (%s)" % _describe())
+
+
+## Corte ou barba nova: ele repara na primeira calmaria dos dois juntos, uma vez só, e no que está valendo. De folga, guarda
+## para quando Ventura voltar.
+func _visual() -> void:
+	var closet := session.wardrobe
+	var said := partner.talk.said
+	GameState.reset()
+	GameState.money = 500
+	said.clear()
+	await closet.buy(Wardrobe.BEARD, "cheia")
+	await closet.buy(Wardrobe.BEARD, "bigode")       # mudou de ideia antes de ele dizer
+	await _until(func() -> bool: return said.has("visual/bigode"), 25.0)
+	await _seconds(8.0)
+	_check(said.count("visual/bigode") == 1 and not said.has("visual/cheia"), "da barba, disse %s (%s)" % [said, _describe()])
+	said.clear()
+	await closet.change("camiseta_jeans")
+	await closet.buy(Wardrobe.HAIR, "navalha")
+	await _seconds(8.0)
+	_check(GameState.off_duty and not said.has("visual/navalha"), "falou do corte sem estar com ele (%s)" % _describe())
+	await closet.change(Wardrobe.UNIFORM)
+	await _until(func() -> bool: return said.has("visual/navalha"), 40.0)
+	_check(said.has("visual/navalha"), "de volta ao serviço, não reparou no corte: %s (%s)" % [said, _describe()])
 
 
 ## Fala com ele e escolhe `act` ("" = pede um conselho).

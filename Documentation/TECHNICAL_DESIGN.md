@@ -239,7 +239,7 @@ Uma decisão só muda com motivo novo, escrito aqui. Mudança de estrutura preci
 | D-03 | Nenhum recurso de fora, só a fonte Barlow | sem risco de licença; tudo se refaz a partir do repositório | F1 |
 | D-04 | Geometria, som e gesto gerados por código na base | não há programa de modelagem no ambiente; a arte final entra nas versões finais | F1 |
 | D-05 | Prédios mesclados por célula, um sombreador de fachada | milhares de construções em poucas chamadas de desenho | F1 |
-| D-06 | Agenda é dado puro, sem simular quem está longe | 1.500 moradores sem custo por morador | F2 |
+| D-06 | Agenda é dado puro, sem simular quem está longe | 1.700 moradores sem custo por morador | F2 |
 | D-07 | Três renderizadores com a mesma cor, pelas funções de saída comuns | o mesmo jogo num PC antigo e num celular | F4 |
 | D-08 | Carro do trânsito não é nó de física até alguém bater nele | dezenas de motoristas por alguns microssegundos cada | F4 |
 | D-09 | Sinal de trânsito calculado só pelo relógio | luz, motorista e pedestre nunca discordam | F4 |

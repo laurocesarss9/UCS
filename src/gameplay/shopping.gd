@@ -4,11 +4,14 @@ extends Node
 ## biroscas do Sabiá e com quem, na história, vive disso. Quem atende é gente da rotina (CityRoutine), no posto e no turno
 ## dela: loja sem ninguém no balcão não vende. O que há, por quanto e o que se diz está em data/economy/comercio.json.
 ##
+## Roupa, corte e barba se escolhem vendo: a conversa leva à tela do Wardrobe, que é quem cobra.
+##
 ## O que se come deixa o disparo mais leve por alguns minutos a pé (GameState.fed_time), e o curativo da farmácia vai no
 ## bolso, além dos que a base repõe (GameState.spare_kits). Ninguém vende fiado.
 
 const TALK := "comercio"
 const HELLO := "nada"              # a escolha de quem não quer nada: só cumprimentar
+const SHOW := "mostra"             # no balcão em que se escolhe vendo: a roupa, o corte ou a barba (comercio.json)
 const REACH := 4.5                 # até onde quem atende responde como vendedor (m): um pouco além do alcance do botão
 const LOOK := 0.2                  # de quanto em quanto tempo se procura quem atende por perto (s)
 const FED_MAX := 1200.0            # o máximo que o que se comeu rende (s a pé)
@@ -23,7 +26,8 @@ var sellers: Array[NPC] = []       # quem atende, ao alcance
 var _look := 0.0
 var _who: NPC
 var _said := ""                    # o que Ventura escolheu nesta conversa...
-var _bought := {}                  # ... e o que ele pagou ({}: nada)
+var _bought := {}                  # ... o que ele pagou ({}: nada)...
+var _shows := ""                   # ... e o que ele pediu para ver, dos tipos do Wardrobe
 var _hand := ""                    # o que Ventura segura (HandProp), com que pose e por quanto tempo ainda (s)
 var _pose := ""
 var _left := 0.0
@@ -36,6 +40,7 @@ func setup(s: GameSession) -> void:
 	DialogueManager.choice_made.connect(_on_choice)
 	DialogueManager.finished.connect(_on_talked)
 	DialogueManager.stopped.connect(_on_stopped)
+	s.wardrobe.bought.connect(_on_bought)
 
 
 func _physics_process(delta: float) -> void:
@@ -110,7 +115,9 @@ func stall_of(n: NPC) -> String:
 			var p: Dictionary = routine.citizens.people[n.citizen_id]
 			if p.profile == "biroscas" and int(p.job) == int(a.goal):
 				key = "birosca"
-	return key if (_data().balcoes as Dictionary).has(key) else ""
+	if not (_data().balcoes as Dictionary).has(key) or stall(key).has(SHOW) and not _at_ease():
+		return ""
+	return key
 
 
 func stall(key: String) -> Dictionary:
@@ -121,13 +128,17 @@ func _data() -> Dictionary:
 	return PoliceText.node("comercio")
 
 
-## O que se vende ali agora: as fichas do catálogo com `id` e `preco`. A refeição, que toma tempo, só fora de missão e de
-## chamado.
+## Fora de missão e de chamado: dá para comer sentado, provar roupa e cortar o cabelo.
+func _at_ease() -> bool:
+	return not MissionManager.is_active() and session.police.calls.state == CallDirector.State.QUIET
+
+
+## O que se vende ali agora: as fichas do catálogo com `id` e `preco`. A refeição, que toma tempo, só com calma.
 func offers(key: String) -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for o: Dictionary in stall(key).itens:
+	for o: Dictionary in stall(key).get("itens", []):
 		var item: Dictionary = (_data().itens[o.item] as Dictionary).duplicate()
-		if item.has("pausa") and (MissionManager.is_active() or session.police.calls.state != CallDirector.State.QUIET):
+		if item.has("pausa") and not _at_ease():
 			continue
 		item.id = o.item
 		item.preco = 0 if _on_the_house(key) else int(o.preco)
@@ -156,6 +167,7 @@ func npc_interacted(n: NPC, _by: Node) -> void:
 	_who = n
 	_said = ""
 	_bought = {}
+	_shows = ""
 	session.player.face_towards(n.global_position)
 	var lines := {
 		"a": {"speaker": who, "text": _welcome(key, f), "note": "Na carteira: " + Util.money(GameState.money), "choices": menu(key)},
@@ -168,9 +180,11 @@ func npc_interacted(n: NPC, _by: Node) -> void:
 	DialogueManager.start_inline(TALK, {"speakers": speakers, "start": "a", "lines": lines}, {who: n, "ventura": session.player})
 
 
-## As escolhas da conversa: o que se vende e, no fim, só cumprimentar.
+## As escolhas da conversa: o que se vende, ou o que dá para ver, e, no fim, só cumprimentar.
 func menu(key: String) -> Array:
 	var out: Array = []
+	for s: Dictionary in stall(key).get(SHOW, []):
+		out.append({"text": "%s · %s" % [s.texto, _price_range(key, s.o_que)], "act": s.o_que, "show": s.o_que, "next": "end"})
 	for item in offers(key):
 		out.append({"text": _offer_text(item), "act": item.id, "offer": item, "next": _answer_to(item)})
 	out.append({"text": "“Nada, não. Só um alô.”", "act": HELLO, "next": "end"})
@@ -192,6 +206,13 @@ func _welcome(key: String, f: PersonFile) -> String:
 	if f != null and absi(rep) >= NOTICED and randf() < 0.5:
 		return PoliceText.line("comercio/falas/" + ("chega_bem" if rep > 0 else "chega_mal"), f)
 	return PoliceText.line("comercio/balcoes/%s/chega" % key, f)
+
+
+## Do mais barato ao mais caro do que se vai ver.
+func _price_range(key: String, kind: String) -> String:
+	var prices: Array = (Wardrobe.data()[kind] as Array).filter(func(it: Dictionary) -> bool: return it.get("loja", key) == key) \
+		.map(func(it: Dictionary) -> int: return int(it.preco))
+	return "de %s a %s" % [Util.money(prices.min()), Util.money(prices.max())]
 
 
 func _offer_text(item: Dictionary) -> String:
@@ -216,6 +237,7 @@ func _on_choice(id: String, c: Dictionary) -> void:
 	if id != TALK:
 		return
 	_said = c.act
+	_shows = c.get("show", "")
 	if String(c.next) != "vende" or not GameState.spend(int(c.offer.preco)):
 		return
 	_bought = c.offer
@@ -227,6 +249,11 @@ func _on_choice(id: String, c: Dictionary) -> void:
 
 func _on_talked(id: String) -> void:
 	if id != TALK:
+		return
+	if _shows != "":
+		var shop := _shop_of(_who)
+		await get_tree().process_frame         # o fim da conversa devolve o controle a Ventura: a tela vem depois
+		session.wardrobe.opened.emit({"title": shop.title, "where": session.world.district_info(shop.district).name, "kind": _shows, "shop": shop.kind})
 		return
 	if _bought.is_empty():
 		if _said == HELLO and is_instance_valid(_who):
@@ -243,6 +270,20 @@ func _on_talked(id: String) -> void:
 		DialogueManager.bark_as("Primeira página", headline())
 	elif item.has("mao"):
 		_hold(item.mao, "snack", float(item.segundos))
+
+
+## A loja (layout.shops) em que esta pessoa atende.
+func _shop_of(n: NPC) -> Dictionary:
+	var routine := session.crowd.routine
+	return session.world.layout.shops[int(routine.citizens.places[int(routine.citizens.people[n.citizen_id].job)].shop)]
+
+
+## Roupa escolhida, cabelo cortado: quem atende se despede, se ainda está no posto.
+func _on_bought(_kind: String) -> void:
+	var key := stall_of(_who) if is_instance_valid(_who) else ""
+	if key != "":
+		var f := session.police.person_for(_who)
+		DialogueManager.bark_as(_title(key, f), PoliceText.line("comercio/balcoes/%s/vende" % key, f), _who)
 
 
 ## Conversa cortada no meio: o que já foi pago está comprado.

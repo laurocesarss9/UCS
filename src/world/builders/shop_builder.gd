@@ -7,7 +7,8 @@ extends RefCounted
 ##  - furnish (camada de detalhe, roda na thread do streaming): mobília de cada modelo.
 ##      padaria: balcão com vitrine, prateleira de pães, máquina de café, geladeira, cardápio;
 ##      botequim: balcão comprido com banquetas, garrafas, estufa, chopeira, TV, mesas de metal;
-##      farmácia: balcão com caixas, prateleiras, gôndolas, balança e a cruz verde na fachada.
+##      farmácia: balcão com caixas, prateleiras, gôndolas, balança e a cruz verde na fachada;
+##      barbearia e lojas de roupa: em StyleShops.
 ##  - spots: onde fica quem trabalha e onde fica a clientela (rotina da cidade).
 ## Coordenadas locais da sala (ShopLayout.frame): x ao longo da frente, y para cima, z para dentro.
 
@@ -19,13 +20,17 @@ const K_METAL := Materials.K_METAL
 const K_GLASS := Materials.K_GLASS
 const K_EMISSIVE := Materials.K_EMISSIVE
 
-const INNER := {"padaria": Color(0.95, 0.91, 0.82), "botequim": Color(0.86, 0.9, 0.82), "farmacia": Color(0.96, 0.97, 0.97)}
+const INNER := {"padaria": Color(0.95, 0.91, 0.82), "botequim": Color(0.86, 0.9, 0.82), "farmacia": Color(0.96, 0.97, 0.97),
+	"barbearia": Color(0.93, 0.94, 0.9), "brecho": Color(0.92, 0.85, 0.72), "surf": Color(0.84, 0.93, 0.95), "alfaiataria": Color(0.88, 0.84, 0.76)}
 ## Piso: cor da lajota e xadrez (1) ou liso (0).
 const FLOOR := {"padaria": [Color(0.84, 0.78, 0.66), 0.0], "botequim": [Color(0.6, 0.23, 0.15), 1.0],
-	"farmacia": [Color(0.9, 0.9, 0.88), 0.0]}
+	"farmacia": [Color(0.9, 0.9, 0.88), 0.0], "barbearia": [Color(0.84, 0.84, 0.82), 1.0], "brecho": [Color(0.62, 0.43, 0.3), 0.0],
+	"surf": [Color(0.86, 0.8, 0.68), 0.0], "alfaiataria": [Color(0.55, 0.38, 0.27), 1.0]}
 const TILES := {"padaria": [Color(0.96, 0.95, 0.9), 1.3], "botequim": [Color(0.3, 0.55, 0.42), 1.5],
-	"farmacia": [Color(0.93, 0.96, 0.97), 1.2]}
-const LIGHT := {"padaria": Color(1.0, 0.93, 0.8), "botequim": Color(1.0, 0.84, 0.6), "farmacia": Color(0.92, 0.97, 1.0)}
+	"farmacia": [Color(0.93, 0.96, 0.97), 1.2], "barbearia": [Color(0.9, 0.94, 0.93), 1.0], "brecho": [Color(0.52, 0.37, 0.26), 0.8],
+	"surf": [Color(0.24, 0.56, 0.7), 0.6], "alfaiataria": [Color(0.3, 0.19, 0.13), 1.0]}
+const LIGHT := {"padaria": Color(1.0, 0.93, 0.8), "botequim": Color(1.0, 0.84, 0.6), "farmacia": Color(0.92, 0.97, 1.0),
+	"barbearia": Color(1.0, 0.96, 0.88), "brecho": Color(1.0, 0.88, 0.68), "surf": Color(1.0, 0.97, 0.9), "alfaiataria": Color(1.0, 0.9, 0.74)}
 
 
 ## Pincel no referencial da sala: caixas, cilindros, bolinhas, colisão e letreiros.
@@ -147,6 +152,8 @@ static func spots(shop: Dictionary) -> Dictionary:
 			route.append(fr * Vector3(w.x, 0.0, w.y))
 		route.append(fr * Vector3(x, 0.0, z))
 		return [fr * Vector3(x, 0.0, z), CityLayout.yaw_from_dir(fr.basis * face), pose, route]
+	if shop.kind in ShopLayout.STYLE:
+		return StyleShops.spots(shop, put)
 	match String(shop.kind):
 		"padaria":
 			# atrás do balcão pela passagem da direita (entre o balcão e a geladeira)
@@ -178,10 +185,11 @@ static func spots(shop: Dictionary) -> Dictionary:
 			var zc: float = dm.zc
 			out.work = put.call(0.0, zc + 1.0, Vector3.FORWARD, "stand", [Vector2(hw - 0.7, 0.8), Vector2(hw - 0.7, zc - 0.35),
 				Vector2(hw - 0.42, zc + 0.3), Vector2(hw - 0.42, zc + 1.0)])
-			out.spots = [put.call(-0.9, zc - 0.55, Vector3.BACK, "stand", []), put.call(0.9, zc - 0.55, Vector3.BACK, "stand", [])]
+			var gx: Array = dm.gx                       # sala estreita: uma gôndola só, no meio, e se passa ao lado dela
+			var by := func(x: float) -> Array: return [Vector2(x, 0.9)] if gx.size() == 1 else []
+			out.spots = [put.call(-0.9, zc - 0.55, Vector3.BACK, "stand", by.call(-1.0)), put.call(0.9, zc - 0.55, Vector3.BACK, "stand", by.call(1.0))]
 			if float(dm.g1) - 1.6 >= 1.2:
-				var gx: Array = dm.gx
-				out.spots.append(put.call(float(gx[0]) + 0.75, (1.6 + float(dm.g1)) * 0.5, Vector3.LEFT, "stand", []))
+				out.spots.append(put.call(float(gx[0]) + 0.75, (1.6 + float(dm.g1)) * 0.5, Vector3.LEFT, "stand", by.call(1.0)))
 	return out
 
 
@@ -295,8 +303,10 @@ static func furnish(batcher: CellBatcher, shop: Dictionary) -> void:
 			_padaria(r, shop)
 		"botequim":
 			_botequim(r, shop)
-		_:
+		"farmacia":
 			_farmacia(r, shop)
+		_:
+			StyleShops.furnish(r, shop)
 	var tl: Array = TILES.get(kind, [Color(0.95, 0.95, 0.93), 1.2])
 	_tiles(r, shop, tl[0], tl[1])
 

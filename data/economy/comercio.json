@@ -1,5 +1,5 @@
 {
-  "_doc": "Comércio (src/gameplay/shopping.gd): o que se compra conversando com quem atende, por quanto, e o que se diz no balcão. 'itens' é o catálogo: 'folego', por quantos minutos a pé o disparo cansa menos; 'mao' e 'segundos', o que Ventura fica segurando e por quanto tempo; 'pausa', as horas do relógio da cidade que uma refeição leva; 'kit', curativo que vai no bolso; 'le', a manchete do dia. 'balcoes' diz quem vende: um tipo de loja, um ofício de rua, 'birosca' ou gente da história ('npc'), com até quatro itens e o preço em reais. 'quem' é como a conversa chama quem atende; o ofício de rua já traz o seu título em oficios.json. 'gratis' é a condição em que o que se come sai por conta da casa. 'falas' serve a todos os balcões, e quem fala em 'cheio' e 'bolso' é Ventura.",
+  "_doc": "Comércio (src/gameplay/shopping.gd): o que se compra conversando com quem atende, por quanto, e o que se diz no balcão. 'itens' é o catálogo: 'folego', por quantos minutos a pé o disparo cansa menos; 'mao' e 'segundos', o que Ventura fica segurando e por quanto tempo; 'pausa', as horas do relógio da cidade que uma refeição leva; 'kit', curativo que vai no bolso; 'le', a manchete do dia. 'balcoes' diz quem vende: um tipo de loja, um ofício de rua, 'birosca' ou gente da história ('npc'), com até quatro itens e o preço em reais; nas lojas de 'mostra', o que se escolhe vendo, na tela do armário ('o_que' é uma lista de roupa.json, que tem os preços). 'quem' é como a conversa chama quem atende; o ofício de rua já traz o seu título em oficios.json. 'gratis' é a condição em que o que se come sai por conta da casa. 'falas' serve a todos os balcões, e quem fala em 'cheio' e 'bolso' é Ventura.",
   "itens": {
     "cafe": {"nome": "Café", "folego": 3, "mao": "cafe", "segundos": 6},
     "cafe_com_leite": {"nome": "Café com leite", "folego": 4, "mao": "cafe", "segundos": 7},
@@ -47,6 +47,34 @@
       "itens": [{"item": "barra_de_cereal", "preco": 6}, {"item": "isotonico", "preco": 9}, {"item": "curativo_de_bolso", "preco": 45}],
       "chega": ["{periodo}. Posso ajudar?", "{periodo}. É receita ou é pra já?", "Pois não. O genérico, eu já vou avisando, é igualzinho."],
       "vende": ["Aqui está. Precisa de sacola?", "Pronto. Qualquer coisa, a gente está aqui.", "Obrigad{o}. Se cuida na rua."]
+    },
+    "barbearia": {
+      "quem": {"f": "Cabeleireira", "m": "Barbeiro"},
+      "pedir": "Cortar o cabelo ou a barba",
+      "mostra": [{"o_que": "cabelos", "texto": "Cortar o cabelo"}, {"o_que": "barbas", "texto": "Fazer a barba"}],
+      "chega": ["{periodo}. Cabelo, barba ou os dois? A cadeira tá livre.", "Senta aí. Aqui a conversa vem junto e não cobra.", "{periodo}! Só não me pede o corte daquele jogador, que esse eu não faço."],
+      "vende": ["Pronto. Confere no espelho e diz se tem do que reclamar.", "Tá na régua. Volta em quinze dias, que cabelo não espera.", "Prontinho. A nuca agradece."]
+    },
+    "brecho": {
+      "quem": {"f": "Dona do brechó", "m": "Dono do brechó"},
+      "pedir": "Ver as roupas do brechó",
+      "mostra": [{"o_que": "roupas", "texto": "Ver as roupas"}],
+      "chega": ["{periodo}. Cada peça aqui já teve uma vida. Escolhe a próxima.", "Pode mexer à vontade. Só não me desarruma as cores.", "{periodo}! Chegou coisa boa ontem, de um armário que ficou fechado vinte anos."],
+      "vende": ["Boa escolha. Essa aí já dançou muito samba.", "Leva. Lavada, passada e com cheiro de amaciante.", "Cuida bem dela. Eu conheci quem usava antes."]
+    },
+    "surf": {
+      "quem": {"f": "Vendedora", "m": "Vendedor"},
+      "pedir": "Ver as roupas da loja",
+      "mostra": [{"o_que": "roupas", "texto": "Ver as roupas"}],
+      "chega": ["E aí! Prancha, parafina ou roupa pra cair na areia?", "{periodo}. O mar tá ruim hoje, mas a bermuda tá boa.", "Fica à vontade. O provador é ali, atrás da cortina."],
+      "vende": ["Fechou! Só não vale entrar no mar com a carteira no bolso.", "Qualquer coisa, troca com a etiqueta.", "Tá na mão. Bom mar."]
+    },
+    "alfaiataria": {
+      "quem": {"f": "Costureira", "m": "Alfaiate"},
+      "pedir": "Ver as roupas da alfaiataria",
+      "mostra": [{"o_que": "roupas", "texto": "Ver o que está pronto"}],
+      "chega": ["{periodo}. Sob medida leva um mês. O que está no cabide, leva hoje.", "Pois não. Só não olha a etiqueta primeiro, que assusta.", "{periodo}. Estica o braço, por favor. É costume do ofício."],
+      "vende": ["A bainha é por conta da casa. Volte sempre.", "Caiu bem. Pendura, não dobra.", "Obrigad{o}. Botão solto, traz que eu prego na hora."]
     },
     "trailer": {
       "pedir": "Pedir no trailer",

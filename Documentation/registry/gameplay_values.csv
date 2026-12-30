@@ -195,6 +195,8 @@ comercio.recepcao,jogo.economia,25,,"Reputação, para mais ou para menos, que m
 comercio.refeicao,jogo.economia,0.5,h,Quanto o relógio da cidade anda num prato feito,data/economy/comercio.json:itens.prato_feito.pausa
 comercio.kit,jogo.economia,45,R$,Kit de curativos na farmácia,data/economy/comercio.json:balcoes.farmacia.itens.2.preco
 comercio.prato,jogo.economia,28,R$,Prato feito no botequim,data/economy/comercio.json:balcoes.botequim.itens.3.preco
+roupa.troca,jogo.economia,0.1,h,Quanto o relógio da cidade anda numa troca de roupa,src/gameplay/wardrobe.gd:CHANGE
+roupa.cadeira,jogo.economia,0.5,h,... e na cadeira da barbearia,src/gameplay/wardrobe.gd:CHAIR
 propina.de,jogo.economia,120,R$,O menos que um motorista oferece,data/economy/propina.json:valor.de
 propina.ate,jogo.economia,250,R$,O máximo,data/economy/propina.json:valor.ate
 propina.plateia,jogo.economia,3,pessoas,"Com tanta gente olhando a parada, a Corregedoria fica sabendo",src/police/witnesses.gd:AUDIENCE

@@ -69,7 +69,7 @@ func _check_goods() -> void:
 		v._expect(not (item.has("mao") or item.has("le")) or float(item.get("segundos", 0)) >= 3.0, "%s: some da mão na hora ('segundos')" % where)
 		v._expect(not item.has("pausa") or float(item.pausa) > 0.0 and float(item.pausa) <= 2.0, "%s: refeição de %s h" % [where, item.get("pausa")])
 		v._expect(PoliceText.node("comercio/balcoes").values().any(func(s: Dictionary) -> bool:
-			return s.itens.any(func(o: Dictionary) -> bool: return o.item == id)), "%s: ninguém vende" % where)
+			return s.get("itens", []).any(func(o: Dictionary) -> bool: return o.item == id)), "%s: ninguém vende" % where)
 
 
 ## Quem vende existe no mapa, cada loja e cada ofício de balcão vende alguma coisa, e tudo cabe na conversa.
@@ -87,9 +87,15 @@ func _check_stalls(layout: CityLayout) -> void:
 		v._expect(s.has("npc") or s.has("quem") != street, "%s: 'quem' é só de quem não tem ofício em oficios.json" % where)
 		v._expect(not s.has("quem") or (s.quem.has("f") and s.quem.has("m")), "%s: 'quem' sem feminino ou masculino" % where)
 		v._expect(String(s.pedir) != "" and String(s.pedir).length() <= MAX_ASK, "%s: convite vazio ou longo demais" % where)
-		v._expect((s.itens as Array).size() >= 1 and (s.itens as Array).size() < DialogueBox.MAX_CHOICES, "%s: %d itens não cabem na conversa" % [where, s.itens.size()])
+		var goods_here: Array = s.get("itens", [])
+		var on_show: Array = s.get(Shopping.SHOW, [])
+		v._expect(goods_here.is_empty() != on_show.is_empty(), "%s: ou vende da lista ('itens'), ou se escolhe vendo ('%s')" % [where, Shopping.SHOW])
+		v._expect(goods_here.size() + on_show.size() < DialogueBox.MAX_CHOICES, "%s: as escolhas não cabem na conversa" % where)
+		for o: Dictionary in on_show:
+			v._expect(o.o_que in [Wardrobe.CLOTHES, Wardrobe.HAIR, Wardrobe.BEARD] and str(o.texto) != "", "%s: '%s' não é coisa que se mostre" % [where, o.o_que])
+			v._expect(o.o_que != Wardrobe.CLOTHES or (Wardrobe.data()[Wardrobe.CLOTHES] as Array).any(func(it: Dictionary) -> bool: return it.loja == key), "%s: não tem roupa nenhuma (roupa.json)" % where)
 		var seen: Array[String] = []
-		for o: Dictionary in s.itens:
+		for o: Dictionary in goods_here:
 			v._expect(goods.has(o.item) and not seen.has(String(o.item)), "%s: '%s' não existe no catálogo ou está repetido" % [where, o.item])
 			seen.append(String(o.item))
 			v._expect(float(o.preco) == floorf(o.preco) and o.preco >= 1 and o.preco <= GameState.RANKS[0].pay * DEAREST, "%s: '%s' custa %s" % [where, o.item, o.preco])
@@ -119,6 +125,10 @@ func _check_looks(layout: CityLayout) -> void:
 			v._expect(str(it.nome) != "" and str(it.nome).length() <= MAX_NAME and str(it.texto) != "" and str(it.texto).length() <= MAX_CARD, "%s: nome ou texto" % where)
 			v._expect(int(it.preco) == it.preco and int(it.preco) % 5 == 0 and int(it.preco) <= int(GameState.RANKS[0].pay) * DEAREST_LOOK, "%s: preço %s" % [where, it.preco])
 			v._expect((int(it.preco) == 0) == (kind == Wardrobe.CLOTHES and it.loja == ""), "%s: só o que já é dele não tem preço" % where)
+			var stall: Dictionary = PoliceText.node("comercio/balcoes").get(it.get("loja", "barbearia"), {})
+			v._expect(int(it.preco) == 0 or (stall.get(Shopping.SHOW, []) as Array).any(func(o: Dictionary) -> bool: return o.o_que == kind), "%s: ninguém vende" % where)
+			if kind != Wardrobe.CLOTHES:
+				v._check_lines(PoliceText.node("parceiro/visual").get(it.id), "parceiro.json: visual/%s" % it.id, 120)
 			var worn := Wardrobe.look({kind: it.id})
 			v._expect(worn.hair in CUTS and worn.facial_hair in BEARDS, "%s: cabelo ou barba que Ventura não tem" % where)
 			if kind == Wardrobe.CLOTHES:

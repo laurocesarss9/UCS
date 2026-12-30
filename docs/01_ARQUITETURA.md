@@ -213,12 +213,12 @@ disso: com o Porto Novo, a cidade inteira tem 26 MB de malhas nela, menos que os
 
 ### Comércio com interior
 
-`ShopLayout` escolhe 105 lotes comerciais pelo letreiro (padaria, botequim, farmácia) e define, só com
-dados, a porta de enrolar num vão da fachada, a sala, o horário de funcionamento e os pontos de
-trabalho e de clientela, cada um com o trajeto da porta até ele contornando o balcão. `ShopBuilder`
-monta a casca na camada base e a mobília na de detalhe. `ShopDirector` abre e fecha as portas
-(`RollupDoor`) no horário sem trancar ninguém, acende a luz das lojas abertas mais próximas e avisa
-quando o jogador entra; com alerta de operação no bairro, as lojas de lá baixam as portas. As vitrines
+`ShopLayout` escolhe 155 lotes comerciais pelo letreiro (padaria, botequim, farmácia, barbearia, brechó, loja de surf e
+alfaiataria) e define, só com dados, a porta de enrolar num vão da fachada, a sala, o horário de funcionamento e os
+pontos de trabalho e de clientela, cada um com o trajeto da porta até ele contornando a mobília. `ShopBuilder` monta a
+casca na camada base e a mobília na de detalhe; a barbearia e as lojas de roupa por dentro são de `StyleShops`.
+`ShopDirector` abre e fecha as portas (`RollupDoor`) no horário sem trancar ninguém, acende a luz das lojas abertas mais
+próximas e avisa quando o jogador entra; com alerta de operação no bairro, as lojas de lá baixam as portas. As vitrines
 das fachadas seguem o mesmo horário (parâmetro global `world_hour`).
 
 ### Luz da rua e cores por renderizador
@@ -334,14 +334,16 @@ Crowd (tique de 0,5 s; lotação = perfil de qualidade × hora × clima)
 ```
 
 - `PedGraph`: calçadas em volta das quadras, faixas de pedestre, calçadão e os becos e escadarias da
-  comunidade num `AStar3D` (cerca de 9,2 mil nós, todos ligados). Becos vizinhos do morro sem casa no
+  comunidade num `AStar3D` (cerca de 9,3 mil nós, todos ligados). Becos vizinhos do morro sem casa no
   meio ganham passagens laterais, e cada nó do morro guarda a distância pela rede até o asfalto para
   estimar viagens sem rodar o A*. Portas, bancos e pontos de ônibus entram como nós de entrada.
-- `Citizens`: cerca de 1.490 pessoas. São 212 funcionários das lojas (em turnos), os donos das
-  8 biroscas, 73 pessoas com posto de trabalho na rua (`oficios.json`) e 1.200 moradores com perfil:
-  trabalhador, estudante, aposentado, em casa, ambulante e noturno. A agenda cobre 24 h em trechos *parado no lugar* e *a caminho*. As distâncias são medidas
-  a pé pela rede, não em linha reta. A agenda inclui padaria antes do trabalho, almoço no botequim,
-  praça, praia, ônibus para outro bairro e bar à noite.
+- `Citizens`: cerca de 1.700 pessoas. São 284 funcionários das lojas (em turnos), os donos das 8 biroscas, 73 pessoas com
+  posto de trabalho na rua (`oficios.json`), 1.200 moradores com perfil (trabalhador, estudante, aposentado, em casa,
+  ambulante e noturno) e 150 que passam pela barbearia ou por uma loja de roupa. A agenda cobre 24 h em trechos *parado
+  no lugar* e *a caminho*. As distâncias são medidas a pé pela rede, não em linha reta. A agenda inclui padaria antes do
+  trabalho, almoço no botequim, praça, praia, ônibus para outro bairro e bar à noite.
+- **O número de um morador é o lugar dele na lista**, e a partida salva o guarda (quem Ventura já tratou bem ou mal). Por
+  isso gente nova entra sempre no fim, como a que veio com a barbearia e as lojas de roupa (`_late`).
   Os lugares têm lotação e reserva, então duas pessoas nunca ocupam a mesma cadeira na mesma hora.
   Cada morador tem o seu sorteio (`_deal`, `_draw`): um ponto de ônibus ou uma loja a mais na cidade só muda a vida de
   quem for a eles, e os outros continuam os mesmos. Tudo é montado em menos de 1 s, no carregamento.
@@ -527,7 +529,8 @@ passageiros do ônibus fazem parte da malha (`CarPeople`): o sombreador decide, 
 - `Shopping`, também filho dela, põe-se como `scene` de quem está atendendo por perto (`stall_of`: o balcão de uma loja,
   o posto de um ofício, uma birosca ou alguém da história) e larga a pessoa quando Ventura se ocupa. A conversa é montada
   na hora a partir de `data/economy/comercio.json`, e cada escolha leva a mercadoria em `offer`: a chave `item` de um
-  diálogo já quer dizer "ganhar um objeto da história".
+  diálogo já quer dizer "ganhar um objeto da história". O que se escolhe vendo (`mostra`: roupa, corte e barba) leva à
+  tela do `Wardrobe`, com o que aquela loja tem, e é ele quem cobra; `Shopping` só dá a fala de quem atende.
 - `InternalAffairs` cuida do dinheiro aceito numa parada. O valor é de `CarFile.bribe`, sorteado pela identidade do
   carro; o que se deve e os soldos retidos são contadores da folha de serviço (`service_count`), que toda partida salva já
   guarda. `Payroll` pula os turnos retidos, `Partner.walk_out()` tira Pacheco da patrulha, e a conta fecha quando uma
@@ -997,6 +1000,7 @@ Ver as seções "Testes" e "Ferramentas" do [`README.md`](../README.md). Tudo ro
 | `story_test` | a viatura e o parceiro na missão, a conversa da viagem; a vigia, com e sem ser notado; a prensa parada pela fala, pelo botão ou tarde demais; a perseguição da história, por todos os desfechos |
 | `vehicle_test` | malha das ruas, entrar e descer, robô ao volante, batida, carros parados que acordam e voltam para a vaga, salvar e voltar, atropelamento, caminho no mapa |
 | `garage_test` | o quadro de chaves das duas bases, o que cada patente libera, a vaga ocupada, o plantão com o escolhido, a missão que cuida da própria viatura, quem reconhece a descaracterizada; conserto e munição |
+| `economy_test` | o soldo de cada patente, e nenhum desfecho policial que renda dinheiro; a compra em cada balcão e em cada loja de roupa, o corte e a barba; a propina, o que ela custa e a devolução |
 | `wardrobe_test` | a porta do vestiário nas duas bases, a troca de roupa, o que a folga desliga e a farda liga de volta, cabelo e barba, partida salva, a missão que chama Ventura de farda |
 | `moto_test` | a moto deita para o lado certo, para no descanso, cai e é levantada; montar pelos dois lados, pilotar, o tombo de Ventura, o que interrompe cada gesto, a moto salva onde ficou |
 | `fall_test` | motociclista derrubado: quem caiu e por culpa de quem, socorro e ambulância, a moto no chão com gente e trânsito em volta, quem se levanta e segue |

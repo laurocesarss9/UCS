@@ -160,7 +160,7 @@ teste fuga_avenidas          chase _avenidas
 teste fuga_ruas              chase _ruas
 teste parceiro_anda          partner _anda _morro _embarca _encostado _esquecido _carona _pedidos _tunel
 teste parceiro_trabalha      partner _parada _abordagem _resiste _custodia _corrida _cercou _feridos _confronto _larga
-teste parceiro_fala          partner _conversas _repara _opina _sumico _de_moto _folga
+teste parceiro_fala          partner _conversas _repara _opina _sumico _de_moto _folga _visual
 teste custodia_viagem        custody _viagem _sozinho _busca _quebrada
 teste custodia_balcao        custody _portas _mesa _batida _apoio _volta_atras _interrompe _noticia
 teste custodia_porto         custody _base _hospital _de_moto

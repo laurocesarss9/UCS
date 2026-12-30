@@ -36,7 +36,7 @@ A biblioteca, por categoria:
 | Personagens | `personagens` | 40 | 40 codigo | 40 final | 4742 a 28030 |
 | Animações | `animacoes` | 56 | 56 codigo | 56 final | — |
 | Construções | `construcoes` | 10 | 10 codigo | 10 final | 10 a 2686 |
-| Interiores | `interiores` | 6 | 6 codigo | 6 final | 308 a 3864 |
+| Interiores | `interiores` | 10 | 10 codigo | 10 final | 308 a 3864 |
 | Vegetação | `vegetacao` | 6 | 6 codigo | 6 final | 128 a 452 |
 | Objetos urbanos | `objetos_urbanos` | 95 | 95 codigo | 95 final | 12 a 6792 |
 | Efeitos visuais | `efeitos_visuais` | 12 | 12 codigo | 12 final | — |

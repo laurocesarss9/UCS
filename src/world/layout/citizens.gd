@@ -41,6 +41,7 @@ const BUS_WAIT := [0.4, 1.5]    # quanto se espera no ponto (h)
 const HOME_BUCKET := 64.0
 const LIST_CELL := 64.0
 const SHOP_KINDS: Array[String] = ["padaria", "botequim", "farmacia"]
+const SHOPPERS := 3             # gente do bairro que passa o dia por perto e vai a cada barbearia ou loja de roupa
 
 enum { EM, INDO }
 
@@ -66,6 +67,7 @@ var _lists: Dictionary = {}
 var _sites: Dictionary = {}           # "lista:grupo" → sítio
 var _shop_door: Dictionary = {}       # índice da loja → nó da porta no grafo
 var _exact: Dictionary = {}           # Vector2i(nó, nó) → metros pela rede (trajetos dentro do morro)
+var _late: Array[Dictionary] = []     # quem veio com as lojas que abriram depois
 
 
 static func build(l: CityLayout) -> Citizens:
@@ -76,6 +78,11 @@ static func build(l: CityLayout) -> Citizens:
 	for reg in l.regions:
 		c._reg = reg
 		c._populate()
+	# No fim da lista: a partida salva guarda o número de cada morador, e o de quem já estava aqui não muda. Pelo mesmo
+	# motivo, a próxima região do mapa entra depois destes.
+	for p in c._late:
+		p.id = c.people.size()
+		c.people.append(p)
 	var profiles := {}
 	for p: Dictionary in c.people:
 		profiles[p.profile] = int(profiles.get(p.profile, 0)) + 1
@@ -93,11 +100,16 @@ func _populate() -> void:
 	_lists.clear()
 	_sites.clear()
 	_collect()
-	_staff()
+	_staff(false)
 	_post_staff()
 	if _reg.index == 0:
 		_birosca_owners()
 	_residents()
+	var known := people.size()
+	_staff(true)
+	_shoppers()
+	_late.append_array(people.slice(known))
+	people.resize(known)
 
 
 ## O ponto é da região que está sendo povoada?
@@ -355,8 +367,9 @@ func _collect() -> void:
 		if st <= MeshBuilder.STYLE_COLONIAL_COMMERCIAL:
 			var floors := maxf(1.0, float(lot.get("height", 9.0)) / 3.0)
 			_add_home(["lote:%d" % li, pos, floors, String(lot.district), -1.0, pos])
+		var si := int(lot.get("shop_index", -1))
 		if st == MeshBuilder.STYLE_OFFICE or ((st == MeshBuilder.STYLE_RES_COMMERCIAL or st == MeshBuilder.STYLE_COLONIAL_COMMERCIAL)
-				and int(lot.get("shop_index", -1)) < 0 and String(lot.get("shop", "")) != ""):
+				and (si < 0 or _opened_late(layout.shops[si])) and String(lot.get("shop", "")) != ""):
 			_workplaces.append(["lote:%d" % li, pos])
 	if fav != null and _reg.index == 0:
 		for hi in fav.houses.size():
@@ -417,7 +430,7 @@ func _collect() -> void:
 	# clientela das lojas com interior
 	for i in layout.shops.size():
 		var shop: Dictionary = layout.shops[i]
-		if not _shop_here(shop):
+		if not _shop_here(shop) or _opened_late(shop):
 			continue
 		for k in (shop.spots as Array).size():
 			var id := _shop_place(i, "cliente", shop.spots[k], k)
@@ -598,11 +611,16 @@ func _shop_here(shop: Dictionary) -> bool:
 	return _here(Vector3(c.x, 0.0, c.y))
 
 
+## Loja que abriu com a cidade já povoada: ninguém muda de emprego nem de caminho por causa dela.
+static func _opened_late(shop: Dictionary) -> bool:
+	return shop.kind in ShopLayout.STYLE
+
+
 ## Funcionários das lojas com interior: um por turno, morando perto.
-func _staff() -> void:
+func _staff(late: bool) -> void:
 	for i in layout.shops.size():
 		var shop: Dictionary = layout.shops[i]
-		if not _shop_here(shop):
+		if not _shop_here(shop) or _opened_late(shop) != late:
 			continue
 		var work := _shop_place(i, "balcao", shop.work, 0)
 		if work < 0:
@@ -618,6 +636,33 @@ func _staff() -> void:
 			# depois do turno do dia, às vezes uma cerveja no botequim
 			if sh.y < 20.0 and _rng.randf() < 0.3:
 				_add_leisure(visits, "botequim", sh.y + 0.2, _rng.randf_range(1.0, 2.5), work)
+			_finish(p, visits)
+
+
+## Quem vai às lojas que abriram depois, cada um na sua hora. O primeiro ponto, diante de quem atende, fica livre.
+func _shoppers() -> void:
+	for i in layout.shops.size():
+		var shop: Dictionary = layout.shops[i]
+		if not _shop_here(shop) or not _opened_late(shop):
+			continue
+		var work := _shop_place(i, "balcao", shop.work, 0)
+		if work < 0:
+			continue
+		var span := (float(shop.close_h) - float(shop.open_h) - 1.5) / SHOPPERS
+		for n in SHOPPERS:
+			_deal([shop.door_c, "freguesia", n])
+			var home := _pick_home(work, STAFF_RADIUS)
+			if home < 0:
+				continue
+			var p := _new_person("em_casa", home)
+			var t := float(shop.open_h) + 0.4 + (n + _rng.randf() * 0.4) * span
+			var dur := _rng.randf_range(0.7, 0.95) * minf(span, 1.4)
+			var visits: Array = []
+			for k in range(1, (shop.spots as Array).size()):
+				var id := _shop_place(i, "cliente", shop.spots[k], k)
+				if id >= 0 and _is_free(id, t - 0.3, t + dur + 0.1):
+					visits.append([id, t, t + dur, false])
+					break
 			_finish(p, visits)
 
 

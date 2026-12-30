@@ -1,5 +1,5 @@
 {
-  "_doc": "O que o parceiro de patrulha diz (PartnerTalk). \"dica\": o conselho quando Ventura pergunta, conforme a situação. \"desfecho\": a opinião depois de cada ocorrência, pela chave das consequências (\"chamados\": tipo e desfecho). \"conversas\": diálogos de viatura, um por vez, sem repetir até acabarem; \"onde\" (bairro) e \"quando\" (noite, chuva) são condições, e \"depois\" é a conversa que precisa ter vindo antes. \"_a_pe\": a versão da fala para quando os dois estão a pé. {na_rua}: \"na Rua X\". {\"carro\", \"moto\"}: a fala conforme o que Ventura parou ou persegue.",
+  "_doc": "O que o parceiro de patrulha diz (PartnerTalk). \"dica\": o conselho quando Ventura pergunta, conforme a situação. \"desfecho\": a opinião depois de cada ocorrência, pela chave das consequências (\"chamados\": tipo e desfecho). \"conversas\": diálogos de viatura, um por vez, sem repetir até acabarem; \"onde\" (bairro) e \"quando\" (noite, chuva) são condições, e \"depois\" é a conversa que precisa ter vindo antes. \"visual\": o que ele acha do corte ou da barba nova de Ventura (roupa.json). \"_a_pe\": a versão da fala para quando os dois estão a pé. {na_rua}: \"na Rua X\". {\"carro\", \"moto\"}: a fala conforme o que Ventura parou ou persegue.",
   "menu": {
     "abertura": [
       "Fala, novato.",
@@ -159,6 +159,15 @@
     "centro": ["Centro Velho. De dia, não cabe. De noite, sobra."],
     "arcos": ["Nos Arcos, metade veio dançar e a outra metade veio vender cerveja. A gente veio pra ninguém atrapalhar nenhuma das duas."],
     "sabia": ["O seu morro. Aqui você fala, e eu fico quieto. Aproveita."]
+  },
+  "visual": {
+    "curto": ["Cortou o cabelo? Ficou com cara de quem paga as contas em dia.", "Cabelo aparado, novato? Hoje a gente tá até apresentável."],
+    "maquina": ["Máquina baixa. Minha mãe chamava de corte de economia.", "Passou a máquina? Agora o boné entra sem discutir."],
+    "navalha": ["Raspou tudo! Vou precisar de óculos escuro pra andar do seu lado.", "Careca, novato? Passa protetor, que o sol daqui não perdoa."],
+    "crespo": ["Olha o cabelo dele! O boné vai pedir aposentadoria.", "Ficou bom esse cabelo. Eu tinha um igual, juro. Tem foto."],
+    "feita": ["Barba feita. É visita do major ou é só vaidade?", "De cara limpa você parece recruta. Cuidado, que te mandam lavar viatura."],
+    "bigode": ["Bigode, novato? Meu tio tinha um desses. Vendia enciclopédia.", "Não vou falar nada do bigode. Olha a força que eu tô fazendo."],
+    "cheia": ["Essa barba passa na inspeção se o inspetor estiver de férias.", "Barba cheia. Dá uns cinco anos de respeito, de graça."]
   },
   "clima": {
     "chuva": [

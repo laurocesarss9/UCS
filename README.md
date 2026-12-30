@@ -132,6 +132,8 @@ Capturas feitas com renderização por software (sem placa de vídeo), no perfil
   seguinte já começa com o último escolhido.
 - **Folga**: no vestiário de cada base, Ventura troca a farda pela roupa dele e anda pela cidade sem chamado, arma nem
   viatura. O tempo de folga não conta para o soldo, e Pacheco espera na base.
+- **Roupa, corte e barba**: compra-se no brechó, na loja de surf e na alfaiataria, vendo Ventura vestido antes de pagar;
+  o corte e a barba se fazem na barbearia e valem também de farda.
 - **Moto da polícia** no pátio das duas bases: Ventura monta, põe o capacete e pilota. Ela deita para fazer a curva,
   para no descanso, cai numa batida forte, e ele a levanta do chão. Sirene, ordem de encostar e perseguição valem nela
   também; Pacheco, com o joelho ruim, segue de viatura.
@@ -167,10 +169,10 @@ Capturas feitas com renderização por software (sem placa de vídeo), no perfil
   vigia, soldador, aderecista, pescador e outros), que param na chuva quando o serviço para, e falam do que fazem.
 - Ciclo de 24 horas, clima tropical (céu limpo, nublado, garoa, chuva, tempestade com raios, neblina),
   chão molhado e ambiente sonoro que muda com o lugar, a hora e a chuva.
-- 105 lojas com interior (padaria, botequim, farmácia) que abrem e fecham no horário, onde se compra
-  conversando com quem atende, como nos trailers, na feira, nas bancas e nas biroscas; cerca de 1.500
-  moradores com casa, trabalho e agenda diária; multidão com nível de detalhe (até 220 figurantes no
-  perfil Alto e 50 no Baixo), que desvia de quem vem, se assusta, abre caminho e para para olhar.
+- 155 lojas com interior (padaria, botequim, farmácia, barbearia e três tipos de loja de roupa) que abrem e fecham no
+  horário, onde se compra conversando com quem atende, como nos trailers, na feira, nas bancas e nas biroscas; cerca de
+  1.700 moradores com casa, trabalho e agenda diária; multidão com nível de detalhe (até 220 figurantes no perfil Alto e
+  50 no Baixo), que desvia de quem vem, se assusta, abre caminho e para para olhar.
 
 **Jogador, interface e plataformas**
 
@@ -299,8 +301,8 @@ projeto e compila todos os scripts; depois:
 | `save_test` | partidas salvas na 0.1.0, na 0.2.0, na 0.3.0 e nesta versão antes da garagem continuam abrindo; arquivo cortado no meio não perde o progresso |
 | `exit_test` | fechar o jogo com trabalho em segundo plano não deixa o programa preso |
 | `streaming_test` | mapa por células: montagem igual em qualquer ordem e em segundo plano, teleporte, descarga |
-| `shops_test` | lojas com interior: salas dentro dos lotes, horários, passagem livre com a porta aberta |
-| `routine_test` | rotina da cidade: rede de pedestres, agendas sem furo, chuva e operação esvaziando a rua |
+| `shops_test` | lojas com interior: salas dentro dos lotes, horários, passagem livre com a porta aberta e, lá dentro, o caminho de quem atende e de quem compra |
+| `routine_test` | rotina da cidade: rede de pedestres, agendas sem furo, freguesia, chuva e operação esvaziando a rua, e o número de cada morador, que a partida salva guarda |
 | `crowd_test` | multidão: troca sem emenda entre figurante e NPC, perfis, guarda-chuvas, madrugada |
 | `paths_test` | a malha inteira a pé: chão na altura certa no morro, nada no meio do caminho, Ventura nas escadarias |
 | `manners_test` | quem se cruza na calçada desvia, sem passar por dentro do outro, entrar em parede ou descer do meio-fio |
@@ -323,6 +325,7 @@ projeto e compila todos os scripts; depois:
 | `pursuit_test` | perseguição na rua, na praia, no centro e no morro; rendição, esconderijo e fuga |
 | `combat_test` | confronto: equipamento, cobertura, entrada silenciosa, impasse conversado, tiroteio com um robô, socorro |
 | `garage_test` | garagem: o quadro de chaves das duas bases, o que cada patente libera, a vaga ocupada, o plantão que começa com o escolhido, a missão que cuida da própria viatura, quem reconhece a descaracterizada, conserto e munição |
+| `economy_test` | economia: o soldo de cada patente e a prova de que nenhuma prisão, multa ou disparo rende dinheiro; comprar em cada balcão, roupa, corte e barba; aceitar propina, o que ela custa e como se devolve |
 | `wardrobe_test` | vestiário: a porta nas duas bases, a troca de roupa, o que a folga desliga e a farda liga de volta, cabelo e barba com qualquer roupa, a partida salva e a missão que chama Ventura de farda |
 | `vehicle_test` | viatura: entrar e descer, gente de todo tamanho em cada banco de cada modelo, robô ao volante, batida, carros parados que acordam, salvar e voltar, atropelamento, rota no mapa |
 | `moto_test` | moto: deitar para o lado certo, descanso, montar pelos dois lados, pilotar, cair, levantar, salvar onde ficou |
@@ -381,7 +384,8 @@ Capturas de conferência, cada uma com o uso explicado no começo do arquivo `.g
 | `tools/combat_shots.tscn` | confronto: cobertura, impasse, tiroteio e socorro |
 | `tools/evidence_shots.tscn` | o exame de cada evidência e o mural de ligações |
 | `tools/garage_shots.tscn` | os veículos do quadro de chaves, de dia e de noite, o pátio das duas bases e a tela da garagem |
-| `tools/wardrobe_shots.tscn` | a porta do vestiário nas duas bases, Ventura com cada roupa e a tela do armário |
+| `tools/economy_shots.tscn` | o aviso do soldo, a carteira no caderno, a compra em cada balcão, o que se come na mão e a devolução da propina |
+| `tools/wardrobe_shots.tscn` | a porta do vestiário nas duas bases, Ventura com cada roupa, a tela do armário e a compra em cada loja |
 | `tools/ui_shots.tscn` | todas as telas, em cada proporção de janela, com ou sem botões de toque |
 
 Duas variáveis de ambiente valem para quase todas: `PERFIL=alto` escolhe a qualidade e `SO=10,11` tira só as

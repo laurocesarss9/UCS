@@ -385,10 +385,13 @@ func _fill_garage() -> void:
 	ui.garage.show_board(base, sheets)
 
 
-## O armário com tudo o que existe, e fichas do tamanho máximo.
+## O armário a que só falta uma roupa, com o recado de onde comprar embaixo da lista, e fichas do tamanho máximo.
 func _fill_closet() -> void:
 	GameState.look.armario = Wardrobe.data().roupas.map(func(it: Dictionary) -> String: return it.id)
-	var place := {"title": "Vestiário", "where": Garage.bases()[0].nome}
+	_check(session.wardrobe.where_to_buy() == "", "com o armário cheio, ainda diz onde comprar")
+	GameState.look.armario.pop_back()
+	var place := {"title": "Vestiário", "where": Garage.bases()[0].nome, "hint": session.wardrobe.where_to_buy()}
+	_check(ShopLayout.STYLE.all(func(k: String) -> bool: return str(place.hint).contains(ShopLayout.KINDS[k].label)), "falta loja no recado: %s" % place.hint)
 	var sheets := session.wardrobe.sheets(place)
 	GameState.look.armario = []
 	for s in sheets:
@@ -620,8 +623,41 @@ func _closet() -> void:
 		await _frames(3)
 		_check(screen._table._person == null, "%s: com a tela fechada, Ventura continua no prato" % device)
 	InputConfig.last_device = "keyboard"
+	await _shop_windows(asked)
 	GameState.reset()
 	ui.action.disconnect(watch)
+
+
+## A mesma tela numa loja: abre no corte de agora, ou na primeira roupa à venda, mostra o preço e apaga o botão do que é
+## dele e do que ele não pode pagar.
+func _shop_windows(asked: Array) -> void:
+	GameState.look.armario = ["camiseta_verde"]
+	GameState.money = 90
+	for key in ShopLayout.STYLE:
+		for show: Dictionary in PoliceText.node("comercio/balcoes/%s/mostra" % key):
+			var place := {"title": "Loja", "where": "Princesa", "shop": key, "kind": show.o_que}
+			var screen := ui.look
+			asked.clear()
+			screen.show_place(place, session.wardrobe.sheets(place))
+			ui.push(screen)
+			await _frames(3)
+			var first: String = screen._rows.keys()[0]
+			_check(screen.shown == first and screen._take.disabled == (screen._sheets[first].why_not != ""), "%s: abriu em '%s'" % [key, screen.shown])
+			for id: String in screen._rows:
+				await _pick_row(screen, "keyboard", id)
+				var s: Dictionary = screen._sheets[id]
+				var price := int(Wardrobe.item(s.kind, s.id).preco)
+				_check((s.why_not == "") == (price <= 90 and s.status == Util.money(price)), "%s: '%s' custa %d, e a tela diz '%s' e '%s'" % [key, id, price, s.status, s.why_not])
+				_check(screen._take.disabled == (s.why_not != "") and screen._note.text == (s.why_not if s.why_not != "" else s.note), "%s: '%s': o recado é '%s'" % [key, id, screen._note.text])
+			await _pick_row(screen, "keyboard", first)
+			for id: String in screen._rows:
+				if screen._sheets[id].why_not == "":
+					await _pick_row(screen, "keyboard", id)
+					await _take_row(screen, "keyboard")
+					_check(asked == [["take_look", {"kind": screen._sheets[id].kind, "id": screen._sheets[id].id, "place": place}]], "%s: pedido errado: %s" % [key, asked])
+					break
+			ui.clear_menus()
+			await _frames(3)
 
 
 ## Vai até uma linha da lista: pelas setas, pelo direcional ou tocando nela.

@@ -1,18 +1,20 @@
 extends Node
 ## Teste do comércio com interior (ShopLayout, ShopBuilder, RollupDoor, ShopDirector):
-##   1. o mapa tem lojas dos três tipos; cada sala fica dentro do seu lote e conta como "rua"
+##   1. o mapa tem lojas de todos os tipos; cada sala fica dentro do seu lote e conta como "rua"
 ##      (não é miolo de prédio) para quem anda por ela;
 ##   2. horários: is_open nos limites (inclusive virando a meia-noite) e o código que vai para o
 ##      shader da fachada (hours_seed) decodifica de volta para o mesmo horário;
 ##   3. porta aberta: uma pessoa cabe no vão e um raio da calçada até dentro da sala passa livre;
 ##   4. porta fechada: o mesmo raio para na folha de aço e o aviso de horário fica disponível;
 ##   5. ShopDirector: abre e fecha no horário e não fecha com o jogador lá dentro;
-##   6. a mobília de cada loja vem com a célula de detalhe, numa malha própria dentro da sala.
+##   6. a mobília de cada loja vem com a célula de detalhe, numa malha própria dentro da sala;
+##   7. quem atende e quem compra vai da porta ao seu lugar sem atravessar a mobília.
 ##
 ## Uso: godot --headless --path . res://tests/shops_test.tscn
 ## Sai com código 0 se tudo estiver certo e 1 se houver falha.
 
-const KINDS := ["padaria", "botequim", "farmacia"]
+## Os tipos, e quantas de cada o mapa tem de ter pelo menos.
+const KINDS := {"padaria": 3, "botequim": 3, "farmacia": 3, "barbearia": 3, "surf": 3, "alfaiataria": 3, "brecho": 1}
 
 var failures: PackedStringArray = []
 var checks := 0
@@ -45,7 +47,7 @@ func _ready() -> void:
 		_check(float(shop.hw) * 2.0 >= float(shop.door_w) + 1.0 and float(shop.depth) >= 6.0,
 			"%s: sala pequena demais (%.1f × %.1f m)" % [shop.id, float(shop.hw) * 2.0, float(shop.depth)])
 	for kind: String in KINDS:
-		_check(int(count[kind]) >= 3, "poucas lojas do tipo %s (%d)" % [kind, count[kind]])
+		_check(int(count[kind]) >= int(KINDS[kind]), "poucas lojas do tipo %s (%d)" % [kind, count[kind]])
 	var in_door := 0
 	for t: Dictionary in layout.trees:
 		if not ShopLayout.doorway_at(layout, t.pos, ShopLayout.CLEAR_MARGIN.tree).is_empty():
@@ -160,6 +162,17 @@ func _ready() -> void:
 				print("[lojas] mobília fora da sala: %s %s" % [s.id, box])
 	_check(missing == 0, "%d lojas sem a malha da mobília" % missing)
 	_check(outside == 0, "%d lojas com mobília fora da sala" % outside)
+
+	# 7. da porta ao lugar de cada um, com todas abertas
+	director.set_process(false)
+	for d in director.doors:
+		d.set_open(true, true)
+	await _physics_frames(2)
+	for s: Dictionary in layout.shops:
+		for spot: Array in [s.work] + (s.spots as Array):
+			var at := _blocked_way(space, spot[3], 0.0 if spot[2] == "stand" and s.kind in ShopLayout.STYLE else 0.6)
+			_check(not at.is_finite(), "%s: o caminho até %s passa por dentro de algo em %s" % [s.id, "o balcão" if spot == s.work else "a freguesia (%s)" % spot[2],
+				(ShopLayout.frame(s).affine_inverse() * at).snapped(Vector3.ONE * 0.01) if at.is_finite() else at])
 	_finish()
 
 
@@ -188,6 +201,26 @@ func _person_blocked(space: PhysicsDirectSpaceState3D, shop: Dictionary) -> bool
 	q.collision_mask = StaticColliders.LAYER_WORLD
 	q.transform = Transform3D(Basis.IDENTITY, Vector3(dc.x, float(shop.floor_y) + 0.95, dc.y))
 	return not space.intersect_shape(q, 1).is_empty()
+
+
+## Onde o trajeto esbarra em alguma coisa (INF: em nada). `last`: metros finais que ficam de fora, para quem senta na
+## cadeira ou encosta no banco do balcão.
+func _blocked_way(space: PhysicsDirectSpaceState3D, way: PackedVector3Array, last: float) -> Vector3:
+	var end := way.size() - 1
+	way[end] = way[end].move_toward(way[end - 1], last)
+	var cap := CapsuleShape3D.new()
+	cap.radius = 0.2
+	cap.height = 1.4
+	var q := PhysicsShapeQueryParameters3D.new()
+	q.shape = cap
+	q.collision_mask = StaticColliders.LAYER_WORLD
+	for i in range(1, end + 1):
+		var steps := ceili(way[i - 1].distance_to(way[i]) / 0.25)
+		for k in steps + 1:
+			q.transform.origin = way[i - 1].lerp(way[i], float(k) / maxi(steps, 1)) + Vector3.UP * 0.8
+			if not space.intersect_shape(q, 1).is_empty():
+				return q.transform.origin - Vector3.UP * 0.8
+	return Vector3.INF
 
 
 func _physics_frames(n: int) -> void:

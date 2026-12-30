@@ -16,6 +16,7 @@ const RESUME := 6.0                     # calmaria até retomar a que foi cortad
 const STALE := 240.0                    # cortada há mais tempo que isto, fica para outro dia
 const CLOSE := 16.0                     # numa perseguição de carro: colado (m)
 const STORY_CALM := 2.5                 # a conversa que a missão pede começa logo (s)
+const NEW_LOOK := 1500.0                # por quanto tempo ele ainda repara num corte ou numa barba nova (s)
 
 var partner: Partner
 var director: PoliceDirector
@@ -334,6 +335,13 @@ func judge(key: String, within: float = JUDGE.y - JUDGE.x) -> void:
 func _on_judged(outcome: String) -> void:
 	if not partner.has_walked_out():
 		judge(outcome.get_slice("/", outcome.get_slice_count("/") - 1))
+
+
+## Ventura mudou de cabelo ou de barba: ele repara na primeira calmaria dos dois juntos, e só no que está valendo.
+func notice_look(kind: String, id: String) -> void:
+	for it: Dictionary in Wardrobe.data()[kind]:
+		_waiting = _waiting.filter(func(w: Dictionary) -> bool: return w.key != "visual/" + str(it.id))
+	later("visual/" + id, 3.0, NEW_LOOK, true)
 
 
 func _on_call_closed(kind: String, outcome: String) -> void:

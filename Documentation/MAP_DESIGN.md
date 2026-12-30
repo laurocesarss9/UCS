@@ -175,7 +175,7 @@ O Porto Novo é o modelo a seguir. Nesta ordem, testando a cada passo:
 | Detalhe em volta do jogador | o mesmo de hoje, com a região cheia | 33 MB |
 | Scripts e física por quadro no bairro novo | igual ou menor que na avenida cheia | [tabela](TESTING_GUIDE.md#6-medir-desempenho) |
 | Quadras com planta própria | 8 a 14 por região: o resto vem do gerador | 13 no Porto |
-| Interiores que se abrem | um por motivo de jogo | loja, casa, delegacia, escritórios e 105 comércios |
+| Interiores que se abrem | um por motivo de jogo | loja, casa, delegacia, escritórios e 155 comércios |
 
 ## 8. Ferramentas
 

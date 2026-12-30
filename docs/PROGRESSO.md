@@ -149,7 +149,7 @@ A primeira missão que usa a cidade inteira: começa no pátio da base, atravess
 
 ### F4.6c Economia
 
-Em andamento: o soldo, o comércio e a propina estão prontos.
+Em andamento: falta só a oficina de rua, com o carro próprio de Ventura.
 
 - **Soldo por turno**, conforme a patente: cada doze minutos de serviço fecham um turno, e a Central avisa pelo rádio.
   Nenhuma prisão, multa ou disparo põe dinheiro na carteira, e há teste para isso.
@@ -160,6 +160,14 @@ Em andamento: o soldo, o comércio e a propina estão prontos.
 - A reputação muda a recepção no balcão, nunca o preço. Ninguém vende fiado, e ninguém passa fome.
 - **Propina**: aceitar põe dinheiro na carteira e abre uma conta. Visto ou repetido, custa um soldo inteiro; da segunda
   vez, Pacheco larga a patrulha; no Capítulo 1, Aguiar e a Major cobram. Dá para contar à Telma, na Distrital, e devolver.
+- **Folga**: no vestiário das bases, Ventura troca a farda pela roupa dele. De folga não há chamado, arma nem viatura, o
+  tempo não conta para o soldo, e Pacheco espera na base. Uma missão o chama de farda.
+- **Roupa, corte e barba**: cinquenta fachadas da cidade abriram a porta, 16 barbearias e 34 lojas de roupa (brechó, surf
+  e alfaiataria), com quem atende e com freguesia. A tela mostra Ventura com cada coisa antes de ele pagar, e Pacheco
+  repara no corte novo.
+- **Ninguém perdeu o número**: a partida salva guarda quem Ventura tratou bem pelo número do morador. Os 222 que vieram com
+  as lojas entram no fim da lista, e os 1.493 de antes continuam onde estavam. Carregar a cidade e encher a rua custam o
+  mesmo que antes.
 
 ### Estúdio com IA
 
@@ -449,6 +457,9 @@ Com a garagem:
 - **A sombra dos prédios clareava em volta da câmera** (desde a 0.1.0): num horário ruim, até 40% da imagem ficava ao sol
   onde devia estar à sombra e, no renderizador de compatibilidade, ruas e encostas inteiras. Agora os três renderizadores
   mostram a mesma sombra, do nascer ao pôr do sol ([BUG-003](../Documentation/registry/bugs.json)).
+- **Pacheco às vezes ia embora sem se despedir**, comentando a rua em vez disso. A despedida agora passa na frente.
+- Na farmácia mais estreita, quem comprava atravessava a gôndola. O teste das lojas agora percorre o caminho de cada um, da
+  porta ao lugar.
 
 Com o estúdio (nos ensaios com o Claude Code):
 
@@ -472,6 +483,7 @@ Com o estúdio (nos ensaios com o Claude Code):
 - Quem dirige errado não muda de conduta ao ver uma viatura, com ou sem adesivo.
 - As faixas pintadas nas vagas do hospital do Porto e do estacionamento do Elevado não aparecem: ficam sob o asfalto
   ([BUG-001](../Documentation/registry/bugs.json)).
+- No renderizador do celular, o letreiro de dentro das lojas sai escuro ([BUG-004](../Documentation/registry/bugs.json)).
 - Uma sessão nova do Claude Code só enxerga as Skills e os agentes no ramo `fase-4`, até ele ir para a `main`.
 - Uma vez em centenas de execuções aceleradas e sem janela, a engine fechou sozinha na sua própria mistura de áudio. Não
   se repetiu, e nunca aconteceu em velocidade normal.
