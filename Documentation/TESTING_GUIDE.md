@@ -15,7 +15,7 @@ Atalho usado aqui: `ucs` quer dizer `python3 tools/studio/ucs.py`.
 | terminou um pedaço | `ucs teste <nome> _caso` do que mudou | segundos a 2 min |
 | terminou a mudança | `ucs testes` (o que cobre o que mudou) e `ucs testes --rodar` | minutos |
 | antes de entregar | `ucs portao` | minutos |
-| antes de juntar ou fechar etapa | `ucs portao --completo` (a bateria inteira) | cerca de meia hora |
+| antes de juntar ou fechar etapa | `ucs portao --completo` (a bateria inteira) | cerca de 50 minutos |
 
 Teste que falha se conserta **antes** de seguir. Se a falha já existia, prove rodando a versão anterior e registre.
 

@@ -72,7 +72,7 @@ entregue o teste que falha e a causa.
 - **Afrouxar um limite para passar é proibido** sem escrever o motivo e o número medido.
 - **Teste apagado ou pulado** precisa de motivo no commit.
 - Um caso arruma o que precisa e devolve como achou. A ordem dos casos não importa.
-- Caso curto: a bateria inteira leva meia hora com três jogos de cada vez.
+- Caso curto: a bateria inteira leva uns 50 minutos com três jogos de cada vez.
 
 ## Ferramentas recomendadas
 

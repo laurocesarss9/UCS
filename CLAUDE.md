@@ -98,7 +98,7 @@ Camadas, contratos e onde encaixar o que é novo: [Desenho técnico](Documentati
 - Máquina ou cópia nova: `ucs instalar-godot` (Linux), `ucs importar` e `ucs compilar`, antes de tudo
   ([Preparar a máquina](Documentation/TESTING_GUIDE.md#10-preparar-a-máquina)).
 - Código: `ucs compilar` → `ucs teste <nome> _caso` → `ucs testes --rodar` (as etapas ligadas ao que mudou) →
-  `ucs portao`. Antes de fechar uma etapa ou juntar ramos, `ucs bateria` inteira, cerca de meia hora.
+  `ucs portao`. Antes de fechar uma etapa ou juntar ramos, `ucs bateria` inteira, cerca de 50 minutos.
 - Dado: `ucs teste dados`. Aparência: `ucs foto <nome>`, e abra as imagens. Rua cheia, mapa ou personagem: `ucs medir`
   antes e depois. Missão: `ucs robo --missao=<id>` em todos os desfechos.
 - Mecânica nova nasce com teste. Conserto começa pelo teste que falha por causa do defeito.

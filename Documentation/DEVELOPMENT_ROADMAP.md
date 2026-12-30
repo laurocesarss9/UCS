@@ -13,7 +13,7 @@ com detalhe, está em [docs/PROGRESSO.md](../docs/PROGRESSO.md).
 | 1. Fundação | 0.1.0 | feita |
 | 2. Primeiro bairro | 0.2.0 | feita |
 | 3. Gameplay policial | 0.3.0 | feita |
-| 4. Mundo aberto | 0.4.0-dev | viatura, trânsito, trabalho de viatura, Porto Novo, Capítulo 1 completo, motos e garagem prontos; faltam economia, atividades e o fechamento |
+| 4. Mundo aberto | 0.4.0-dev | viatura, trânsito, trabalho de viatura, Porto Novo, Capítulo 1 completo, motos, garagem e economia prontos; faltam as atividades e o fechamento |
 | 5. Modo história | — | Prólogo e Capítulo 1 prontos; faltam os Capítulos 2, 3 e 4 |
 | 6. Polimento | — | por fazer, dividido entre a base e as versões finais |
 
@@ -51,7 +51,7 @@ fichas de `library/`. O pacote que leva tudo isso a elas (CP-01) é parte desta 
 | IA-02 | Ecossistema de ferramentas: matriz, biblioteca de recursos, pipeline, avaliação de desempenho e preparo das outras engines | feito | IA-01 | qa.estudio, entrega.recursos | ARQ-05 | ucs-architect, ucs-art, ucs-performance |
 | IA-03 | Conectores MCP: servidor do projeto, conectores a pedido, segurança e registro de defeitos | feito | IA-02 | qa.estudio | — | ucs-architect, ucs-qa |
 | F4.6b | Garagem e escolha de veículo | feito | — | jogo.garagem, nucleo.carreira | VEI-07, POL-09 | ucs-gameplay |
-| F4.6c | Economia | em andamento | F4.6b | jogo.economia, nucleo.carreira | ECO-01, ECO-02, MAP-08, POL-09 | ucs-gameplay |
+| F4.6c | Economia | feito | F4.6b | jogo.economia, nucleo.carreira | ECO-01, ECO-02, MAP-08, POL-09 | ucs-gameplay |
 | F4.6d | Atividades secundárias | aguarda decisão | F4.6c | jogo.atividades | ATV-01, HIS-05 | ucs-gameplay |
 | F4.7 | Fechar a 0.4.0 | a fazer | F4.6b, F4.6c, F4.6d | qa.bateria, entrega.windows, entrega.android | — | ucs-qa |
 | CP-02 | Modelos e mapa em arquivo de intercâmbio | feito | — | entrega.recursos | — | ucs-art |
@@ -169,7 +169,21 @@ provar está escrito com o motivo; e a conferência reprova conector sem ficha, 
 | 3. Propina | quanto vale aceitar, o soldo retido, Pacheco que larga a patrulha, a devolução na Distrital e o que Aguiar e a Major dizem | feita |
 | 4. Folga, roupa e barbearia | trocar a farda pela roupa de Ventura, e onde comprar roupa e cortar o cabelo | feita |
 | 5. O carro de Ventura e a oficina | o carro que ele usa na folga, a batida paga do bolso, o conserto e a lavagem na oficina do Pilha | feita |
-| 6. Prova | um teste por compra, telas, fotos, bateria inteira e documentação | a fazer |
+| 6. Prova | um teste por compra, o robô que joga a folga, telas, fotos, bateria inteira e documentação | feita |
+
+**Como ficou.** As regras são de quem dirige o projeto; o que segue foi escolhido na execução, e tudo pode ser vetado:
+
+- **Folga.** Roupa comprada pede uma hora de usar: no vestiário das bases, Ventura troca a farda pela roupa dele, e até
+  voltar fica sem chamado, arma, viatura nem soldo.
+- **Um carro dele.** "Oficina de carro civil" pede um carro civil: um hatch usado, que ele dirige só de folga. Na batida
+  por culpa dele, o conserto do outro sai da carteira, com o valor dito antes.
+- **O preço da propina.** Vista ou repetida, segura um soldo inteiro, mais do que a maior oferta. Na segunda, Pacheco
+  larga a patrulha até o turno fechar. Contar à Telma e devolver fecha a conta, e a reputação volta em parte.
+- **Lojas novas.** Cinquenta fachadas com letreiro de barbearia, brechó, loja de surf ou alfaiataria ganharam interior.
+  Os 222 moradores que vieram com elas entram no fim da lista, para nenhuma partida salva trocar de gente.
+- **A oficina** fica no Porto Novo, no canto em que havia um gramado com duas árvores, e quem a toca é o rapaz do rádio
+  de pilha, da história do joelho de Pacheco.
+- **Nada disso obriga.** Comer ajuda no disparo, e ninguém passa fome; a reputação muda a recepção, nunca o preço.
 
 **Pronto quando:** o dinheiro entra e sai por caminhos honestos, nenhum prêmio cresce com prisão ou multa, partida
 antiga abre com saldo definido, e há teste de cada compra.

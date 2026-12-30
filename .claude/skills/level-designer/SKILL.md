@@ -55,7 +55,8 @@ o que acontece na cena (`mission-designer`).
    comm -3 <(sort /tmp/antes.txt) <(sort /tmp/depois.txt)
    ```
 
-7. **Ande e dirija**: `ucs teste paths` percorre tudo a pé; `ucs teste traffic` e `ucs teste bus`, as ruas.
+7. **Ande e dirija**: `ucs teste paths` percorre tudo a pé; `ucs teste traffic` e `ucs teste bus`, as ruas. Onde se
+   entra de carro, veja a mão da rua em frente e prove a entrada e a saída por ela, não pelo lado mais fácil.
 8. **Olhe**: `ucs foto mundo <hora> <clima>` de dia, à noite e com chuva. Na altura dos olhos de Ventura (1,6 m), não de
    cima.
 9. **Registre**: `docs/02_MAPA_RIO.md`, a seção 2 de `MAP_DESIGN.md`, `ucs gerar` (IDs novos) e, se a região mudou de

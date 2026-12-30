@@ -43,7 +43,7 @@ Godot (no máximo três jogos ao mesmo tempo; registros e fotos em build/estudio
   importar | compilar             depois de criar ou mover arquivo | todos os scripts
   teste <nome> [_caso...]         um teste, ou só alguns casos (`teste dados` valida os dados)
   etapa <expressão...>            etapas da bateria pelo nome: etapa 'motos_.*' dados
-  bateria                         a bateria inteira (cerca de meia hora em quatro núcleos)
+  bateria                         a bateria inteira (cerca de 50 minutos em quatro núcleos)
   robo [--missao=... --plano=...] o robô joga
   foto <nome> [...]               fotos de conferência (--render gl_compatibility, --pasta P)
   medir <nome> [--perfil baixo]   medição de um sistema (gente, trânsito, polícia, veículo), com a máquina só para ela

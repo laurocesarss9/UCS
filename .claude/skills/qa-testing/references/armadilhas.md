@@ -14,6 +14,7 @@ Todas aconteceram neste projeto. As da linguagem e da engine estão em
 | registro sem a linha final do total | acabou o tempo no meio | é falha, não sucesso |
 | `_check(await _until(...))` | `_until` não devolve nada | espere, depois confira a condição |
 | medição ótima, sem `--fixed-fps 60` | o jogo corre atrás do relógio e o número é ruído | use `ucs medir` |
+| a entrada passa no teste, e quem joga não chega por ali | o caso pôs o carro na rua à mão, na contramão, e chamou `driving.enter` sem olhar o botão | um robô com `BotHands` que faz a cena inteira, como o `LeaveBot` |
 | o teste novo passa e ninguém o roda | ficou fora de `tests/run_all.sh` | o validador reprova: ponha na lista, com todos os casos |
 
 ## Falha, e o jogo está certo
@@ -38,6 +39,7 @@ Todas aconteceram neste projeto. As da linguagem e da engine estão em
 | falhou num lugar que ninguém mudou | a amostra era pela ordem dos lugares, e uma loja nova troca a amostra inteira | escolha pela posição (`hash` do ponto); antes de fechar, passe uma vez por todos eles |
 | de madrugada ainda há gente na praça | o sorteio da rua deixa até oito pessoas por perto | para um lugar vazio, `session.crowd.enabled = false` |
 | a perseguição a pé nunca acaba, com os dois colados | quem saiu de vista anda no meio dos outros, e segurar é decisão de quem joga | aperte o botão de ordem quando `verb()` for "Segurar" |
+| o robô ao volante se enfia na fila e se prende | a paciência dele é de quem tem sirene, e no trânsito é normal ficar parado até dois ciclos de sinal | sem sirene, `hands.wheel.patience`, como no `LeaveBot` |
 | o robô para diante da tela aberta | ela pausa o jogo, e o relógio dele para junto | `create_timer(t, true, true)`, como em `BotHands` |
 
 ## Falha uma vez em vinte

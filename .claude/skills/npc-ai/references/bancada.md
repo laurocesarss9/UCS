@@ -29,6 +29,9 @@ O que se aprendeu montando os testes de rua. O modelo de arquivo está no
 Traga o ônibus a uns 12 m do ponto com a linha certa, marque que ele foi pedido e que para, e encoste com a porta no
 totem. `tests/bus_test.gd` tem a função pronta (`_bring`): use-a em vez de refazer.
 
+O quanto ele fica longe do meio-fio depende de quanto vai para o lado, da rua que sobra depois da esquina e da velocidade
+em que chega. Quem cuida disso são `LEAD` e `LATE`, em `BusTrip`: mexeu neles, rode `bus _volta`, as quatro linhas.
+
 ### Moto
 
 - Cai por **impacto**, nunca por freada: batida forte, empurrão de lado, ou qualquer toque quando ninguém a segura.

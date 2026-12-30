@@ -17,7 +17,7 @@ estabelecimentos.* O trabalho está no ramo `fase-4`, e o jogo se identifica com
 | Ecossistema de ferramentas: matriz, biblioteca de recursos, esteira para as três engines, teste de desempenho, laboratório de plugins e projetos de partida da Unreal e da Unity | **pronto** |
 | Conectores MCP: o servidor que dá ao Claude Code as ferramentas do projeto, os que entram a pedido, segurança e registro de defeitos | **pronto** |
 | F4.6b Garagem: o quadro de chaves das bases, e a patente que libera veículos | **pronta** |
-| F4.6c Economia: soldo por turno e patente, e onde gastar | **em andamento** |
+| F4.6c Economia: soldo por turno e patente, e onde gastar | **pronta** |
 | F4.6d Atividades secundárias | espera uma decisão |
 | F4.7 Fechamento: medição, builds e versão 0.4.0 | não iniciada |
 
@@ -305,37 +305,40 @@ Pista de testes (`tools/vehicle_bench.tscn`), pé no fundo e freada em linha ret
 
 | Teste | Resultado |
 |---|---|
-| Compilação dos 383 scripts | 0 erros |
-| Validação de dados (`validate_data`) | 18.979 verificações, 0 falhas |
-| Viatura: física, entrar e descer, batidas, atropelamento, socorro e rota (`vehicle_test`) | 59.077 verificações, 0 falhas |
+| Compilação dos 400 scripts | 0 erros |
+| Validação de dados (`validate_data`) | 21.617 verificações, 0 falhas |
+| Viatura: física, entrar e descer, batidas, atropelamento, socorro e rota (`vehicle_test`) | 59.083 verificações, 0 falhas |
 | Moto: deitar, descanso, montar, pilotar, cair e levantar (`moto_test`) | 509 verificações, 0 falhas |
 | Garagem: quadro de chaves, vaga de saída, patente, oficina nas duas bases e o carro que ninguém reconhece (`garage_test`) | 255 verificações, 0 falhas |
-| Motociclista que cai: causa, socorro e quem está em volta (`fall_test`) | 722 verificações, 0 falhas |
+| Economia: soldo por turno e patente, comércio, propina, Corregedoria e partida antiga (`economy_test`) | 1.250 verificações, 0 falhas |
+| Folga: vestiário, roupa, barbearia, conversa sem farda e o que não acontece até voltar (`wardrobe_test`) | 111 verificações, 0 falhas |
+| O carro de Ventura: vaga, volante, estragos, batida paga do bolso, socorro e a oficina do Pilha (`workshop_test`) | 232 verificações, 0 falhas |
+| Motociclista que cai: causa, socorro e quem está em volta (`fall_test`) | 686 verificações, 0 falhas |
 | Trânsito: fluxo de um dia, sinais, travessias, reações e motos no corredor (`traffic_test`) | 8.031 verificações, 0 falhas |
 | Ônibus: linhas inteiras, pontos e embarque (`bus_test`) | 1.267 verificações, 0 falhas |
 | Viatura de apoio e ambulância pela malha das ruas (`support_test`) | 114 verificações, 0 falhas |
-| Mandar encostar, de carro e de moto: ordem, conversa e desfechos (`stop_test`) | 3.082 verificações, 0 falhas |
-| Perseguição de carro e de moto (`chase_test`) | 6.408 verificações, 0 falhas |
-| Parceiro de patrulha (`partner_test`) | 216 verificações, 0 falhas |
+| Mandar encostar, de carro e de moto: ordem, conversa e desfechos (`stop_test`) | 3.088 verificações, 0 falhas |
+| Perseguição de carro e de moto (`chase_test`) | 6.407 verificações, 0 falhas |
+| Parceiro de patrulha (`partner_test`) | 271 verificações, 0 falhas |
 | Do banco de trás ao balcão da delegacia (`custody_test`) | 778 verificações, 0 falhas |
 | Chamados de viatura: carro furtado e batida (`road_calls_test`) | 1.321 verificações, 0 falhas |
-| Tudo o que se anda a pé, percorrido (`paths_test`), e quem se cruza na calçada (`manners_test`) | 223.342 verificações, 0 falhas |
+| Tudo o que se anda a pé, percorrido (`paths_test`), e quem se cruza na calçada (`manners_test`) | 228.536 verificações, 0 falhas |
 | Quem trabalha no porto: turnos, carga, chuva, ficha (`workers_test`) | 520 verificações, 0 falhas |
 | Pronto-socorro, curativo e quem cai na água (`places_test`) | 69 verificações, 0 falhas |
 | O som de cada lugar (`sounds_test`) | 30 verificações, 0 falhas |
-| Partidas da 0.1.0, da 0.2.0, da 0.3.0 e da 0.4.0 antes da garagem, arquivo cortado (`save_test`) | 2.017 verificações, 0 falhas |
-| Telas, HUD e toque em seis tamanhos (`ui_test`) | 12.844 verificações, 0 falhas |
+| Partidas da 0.1.0, da 0.2.0, da 0.3.0 e da 0.4.0 antes da garagem, arquivo cortado (`save_test`) | 2.173 verificações, 0 falhas |
+| Telas, HUD e toque em seis tamanhos (`ui_test`) | 13.996 verificações, 0 falhas |
 | Teste de desempenho: passeio, contas, metas e relatório (`benchmark_test`) | 69 verificações, 0 falhas |
 | Trabalho policial (`police_test`) | 83 verificações, 0 falhas |
-| Chamados, por todos os caminhos (`calls_test`) | 1.315 verificações, 0 falhas |
+| Chamados, por todos os caminhos (`calls_test`) | 1.317 verificações, 0 falhas |
 | Perseguição a pé (`pursuit_test`) | 200 verificações, 0 falhas |
 | Confronto (`combat_test`) | 388 verificações, 0 falhas |
 | Capítulo 1 (`chapter_test`) | 269 verificações, 0 falhas |
 | A campanha na rua: viagem, vigia, prensa e perseguição (`story_test`) | 161 verificações, 0 falhas |
 | Evidências (`evidence_test`) | 631 verificações, 0 falhas |
-| Rostos vivos (`faces_test`) | 184 verificações, 0 falhas |
-| Gerador de personagens (`characters_test`) | 2.193 verificações, 0 falhas |
-| Comércio, rotina, multidão e mapa por células (`shops_test`, `routine_test`, `crowd_test`, `streaming_test`) | 688 verificações, 0 falhas |
+| Rostos vivos (`faces_test`) | 187 verificações, 0 falhas |
+| Gerador de personagens (`characters_test`) | 2.231 verificações, 0 falhas |
+| Comércio, rotina, multidão e mapa por células (`shops_test`, `routine_test`, `crowd_test`, `streaming_test`) | 2.505 verificações, 0 falhas |
 | Fechar com trabalho em segundo plano (`exit_test`) | o programa encerra |
 | Ferramentas do estúdio e servidor MCP (`tools/studio/teste_estudio.py`) | 93 testes, 0 falhas |
 | Servidor MCP com o Claude Code de verdade e com o cliente oficial, nas duas gerações do protocolo | sucesso em todos |
@@ -343,21 +346,23 @@ Pista de testes (`tools/vehicle_bench.tscn`), pé no fundo e freada em linha ret
 | Playwright MCP com o Claude Code de verdade: abrir uma página, clicar e ler o resultado | sucesso |
 | Esteira de recursos, com arquivos de verdade (`tools/pipeline/teste_esteira.py`) | 17 testes, 0 falhas |
 | Plugins da Godot, cada um no seu projeto (`ucs laboratorio testar`) | 6 de 6 passam |
-| Projeto da Unreal num editor simulado (`ucs projeto-ensaiar unreal`) | 2.973 verificações, 0 falhas |
+| Projeto da Unreal num editor simulado (`ucs projeto-ensaiar unreal`) | 2.996 verificações, 0 falhas |
 | Nomes da Unreal que o projeto usa, na referência da Epic (`ucs projeto-ensaiar unreal --documentacao`) | 399 nomes, todos certos na 5.8 e na 5.9 |
-| Projeto da Unity numa engine simulada (`ucs projeto-ensaiar unity`) | 83.801 verificações, 0 falhas |
+| Projeto da Unity numa engine simulada (`ucs projeto-ensaiar unity`) | 83.882 verificações, 0 falhas |
 | Estúdio numa cópia nova do projeto: importar, compilar, portão de qualidade, fotos, medição, robô e a bateria, pelo `ucs` | sucesso em todos |
 | Diretor e especialistas em sessões de verdade do Claude Code: planejar, distribuir, executar, conferir, e a trava de áreas | sucesso, depois dos consertos abaixo |
-| Bot: Prólogo nos três desfechos, partida da 0.1.0 continuada, as duas partes do Capítulo 1 nos três planos de cada uma e plantão com a viatura e a moto | sucesso em 12 de 12, 0 erros de engine |
+| Bot: Prólogo nos três desfechos, partida da 0.1.0 continuada, as duas partes do Capítulo 1 nos três planos de cada uma, plantão com a viatura e a moto e um dia de folga até a oficina | sucesso em 13 de 13, 0 erros de engine |
 | Prévia 6 exportada para Linux: Prólogo, as duas partes do Capítulo 1 e plantão com a viatura e a moto, jogados pelo bot, e o teste de desempenho com a tela desenhada | sucesso em todos |
 | Prévia 6 exportada para Windows: Prólogo, a parte 2 do Capítulo 1, plantão com a viatura e a moto e o teste de desempenho, no Wine 9.0, sem janela | sucesso em todos; a cópia de teste recebeu o mesmo ajuste da 0.1.0 que contorna uma falha do Wine, o arquivo entregue é o original |
 
-O jogo e a esteira rodam com `tests/run_all.sh`: 98 etapas em cerca de 35 minutos, sem janela. O robô também dirige: no
+O jogo e a esteira rodam com `tests/run_all.sh`: 102 etapas em cerca de 50 minutos, sem janela. O robô também dirige: no
 `vehicle_test`, leva a viatura da base ao Centro Velho e de lá à orla com as ruas vazias. No plantão, faz uma ocorrência
 inteira: atravessa o trânsito da tarde de sirene ligada, acha um carro com queixa de furto, manda encostar, conversa,
 detém, leva no banco de trás e entrega na delegacia, só com os comandos de quem joga; depois pega as chaves da moto no
-quadro da base, põe o capacete, vai até a orla parando nos sinais e desce. As cenas foram conferidas em imagens feitas
-com `tools/drive_shots`, `tools/traffic_shots`, `tools/call_shots`, `tools/custody_shots` e `tools/garage_shots`.
+quadro da base, põe o capacete, vai até a orla parando nos sinais e desce. De folga, troca de roupa no vestiário, sai no
+carro de Ventura, espera nas filas como qualquer motorista e paga o conserto e a lavagem na oficina do Pilha. As cenas
+foram conferidas em imagens feitas com `tools/drive_shots`, `tools/traffic_shots`, `tools/call_shots`,
+`tools/custody_shots`, `tools/garage_shots`, `tools/economy_shots`, `tools/wardrobe_shots` e `tools/workshop_shots`.
 
 ### Problemas encontrados e corrigidos
 
@@ -472,6 +477,10 @@ Com a economia:
 - **O apoio pedido na ponta oeste do calçadão parava a 72 metros**, porque desistia da avenida que nasce na beira do mapa.
   E, com Ventura atrás de um muro, parava do outro lado dele, longe do portão. Agora encosta no lugar certo, conferido nos
   9.353 pontos por onde se anda a pé na cidade.
+- **O ônibus parava torto em alguns pontos**, com a traseira a até 76 cm do meio-fio quando chegava depressa, e o teste
+  das linhas passava ou não conforme a sorte. O motorista agora começa a virar antes e segura mais se falta rua: o pior
+  ponto ficou em 64 cm, e o resultado não muda mais com a velocidade de quem chega.
+- **Com alguém ferido ao lado do carro, o botão dizia "Dirigir"**, e não "Socorrer". Quem se feriu agora vem primeiro.
 - Cinco testes dependiam do acaso ou da ordem dos lugares e falhavam de vez em quando. Um deles era o robô que anda por
   Ventura: entre duas pessoas paradas, ele achava que estava andando.
 
@@ -495,6 +504,7 @@ Com o estúdio (nos ensaios com o Claude Code):
 - Uma placa ou uma copa de árvore ainda pode ficar entre a câmera e quem fala.
 - Ventura ainda não anda de ônibus.
 - Quem dirige errado não muda de conduta ao ver uma viatura, com ou sem adesivo.
+- Os quiosques da praia têm freguês, mas ainda não têm quem atenda: não vendem.
 - As faixas pintadas nas vagas do hospital do Porto e do estacionamento do Elevado não aparecem: ficam sob o asfalto
   ([BUG-001](../Documentation/registry/bugs.json)).
 - No renderizador do celular, o letreiro de dentro das lojas sai escuro ([BUG-004](../Documentation/registry/bugs.json)).
@@ -859,7 +869,7 @@ Tudo roda com `tests/run_all.sh` (cerca de 3 minutos, sem janela).
 | F1 Fundação | personagem, câmera, mapa inicial, interação, missão demonstrativa, UI base | **concluída** |
 | F2 Primeiro bairro | carregamento do mapa por células (streaming), interiores extras, rotinas de NPC (trabalho, casa, comércio), trânsito de pedestres mais denso, arte final dos personagens principais | **concluída** (versão 0.2.0) |
 | F3 Gameplay policial | abordagem e rendição, algemas e condução, rádio e chamados aleatórios, perseguição a pé, combate cinematográfico não operacional, ferimentos e socorro, evidências com análise | **concluída** (versão 0.3.0) |
-| F4 Mundo aberto | veículos dirigíveis, viatura, trânsito com IA, túneis e avenidas, Porto Novo, Zona Oeste, mata, hospitais e bases, atividades secundárias, economia | **em andamento**: viatura, motos, garagem, trânsito, trabalho policial de viatura, Porto Novo e a parte 2 do Capítulo 1 prontos |
+| F4 Mundo aberto | veículos dirigíveis, viatura, trânsito com IA, túneis e avenidas, Porto Novo, Zona Oeste, mata, hospitais e bases, atividades secundárias, economia | **em andamento**: viatura, motos, garagem, economia, trânsito, trabalho policial de viatura, Porto Novo e a parte 2 do Capítulo 1 prontos |
 | F5 Modo história | Capítulos 1 a 4, cinemáticas, escolhas com efeito entre capítulos, imprensa, dublagem | Prólogo e Capítulo 1 completo (duas partes) prontos; o resto só como sinopse |
 | F6 Polimento | otimização medida em aparelhos, acessibilidade, localização, arte e áudio finais, lojas | não iniciada |
 
@@ -868,8 +878,7 @@ Tudo roda com `tests/run_all.sh` (cerca de 3 minutos, sem janela).
 A ordem, o que cada tarefa pede e o que ainda depende de decisão ficam no
 [roteiro de desenvolvimento](../Documentation/DEVELOPMENT_ROADMAP.md). Em resumo:
 
-1. **Economia** (F4.6c), em andamento, e depois as **atividades secundárias** (F4.6d), que esperam a aprovação do
-   desenho.
+1. **Atividades secundárias** (F4.6d), que esperam a aprovação do desenho.
 2. **Fechar a versão 0.4.0** (F4.7).
 3. **Medir desempenho em hardware real** (PC médio e um Android intermediário) com o painel F3 e ajustar os
    perfis de qualidade, agora também com trânsito.
