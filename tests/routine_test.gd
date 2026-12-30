@@ -11,7 +11,8 @@ extends Node
 ##      andando pela calçada; às 3h ninguém atende a padaria fechada;
 ##   6. chuva: ninguém fica na praça nem na areia; operação policial num bairro: os moradores de
 ##      lá saem da rua e o comércio de lá baixa as portas;
-##   7. NPC de ambiente anda até o fim do caminho e para (não fica rodando em círculo).
+##   7. NPC de ambiente anda até o fim do caminho e para (não fica rodando em círculo);
+##   8. sombra do sol: o dia todo ela alcança o prédio que a faz, e a de um poste não se perde.
 ##
 ## Uso: godot --headless --path . res://tests/routine_test.tscn
 ## Sai com código 0 se tudo estiver certo e 1 se houver falha.
@@ -39,6 +40,7 @@ func _ready() -> void:
 	_test_people(cit)
 	_test_shops(layout, cit)
 	_test_day(cit)
+	_test_sun_shade(world)
 	await _test_street(world, cit)
 	_test_npc_arrives()
 	await get_tree().physics_frame
@@ -349,6 +351,29 @@ func _test_street(world: World, cit: Citizens) -> void:
 	WorldRegistry.player = prev_player
 	crowd.clear()
 	fake.queue_free()
+
+
+# 8. A sombra macia mede a distância de quem a faz até onde o alcance dela começa: prédio além do alcance dava conta
+# errada, e a sombra dele clareava em volta da câmera. Ela também procura quem a faz num raio que cresce com o alcance.
+func _test_sun_shade(world: World) -> void:
+	var tallest := 0.0
+	for lot: Dictionary in world.layout.lots:
+		tallest = maxf(tallest, float(lot.get("height", 0.0)))
+	_check(tallest > 60.0 and TimeOfDay.SHADE_HEIGHT >= tallest,
+		"há prédio de %.1f m, e a sombra conta com até %.1f m" % [tallest, TimeOfDay.SHADE_HEIGHT])
+	var hour := world.time_of_day.hour
+	for step in 96:
+		var at := step * 0.25
+		world.time_of_day.set_hour(at)
+		var reach := world.sun.directional_shadow_pancake_size
+		var up := world.sun.basis.z.y     # a luz aponta para -Z: isto é a altura de quem ilumina (sol ou lua)
+		_check(reach >= minf(tallest / maxf(up, 0.01), 290.0), "às %.2f h a sombra alcança %.0f m, e o prédio está a %.0f m" % [
+			at, reach, tallest / maxf(up, 0.01)])
+		var search := tan(deg_to_rad(world.sun.light_angular_distance)) * (reach + 16.0)
+		_check(search > 0.2 and search < 0.55, "às %.2f h a sombra procura quem a faz em %.2f m" % [at, search])
+		var gap := world.sun.shadow_bias * 0.01 * (reach + 16.0)
+		_check(gap > 0.012 and gap < 0.04, "às %.2f h a sombra começa a %.1f cm de quem a faz" % [at, gap * 100.0])
+	world.time_of_day.set_hour(hour)
 
 
 # 7. NPC de ambiente chega ao fim do caminho

@@ -10,6 +10,9 @@ const DAY_SHADE := 1.7            # luz na sombra de dia: a do céu mais a que a
 const NIGHT_SHADE := 2.2          # e à noite: o clarão da cidade no céu
 const LOW_SUN_SHADE := 1.12       # quanto ela sobe com o sol baixo
 const LOW_SUN_EXPOSURE := 1.16
+const SHADE_HEIGHT := 80.0        # m: do chão ao topo do prédio mais alto do mapa, que é quem faz a sombra mais comprida
+const SHADE_REACH := 300.0        # m: até onde se vai buscar quem faz sombra com o sol baixo
+const SHADE_SEARCH := 0.4         # m: raio dessa busca; com mais, a sombra de um poste ou de uma perna se perde
 
 ## Minutos de jogo por segundo real (24 h em 48 min por padrão).
 @export var game_minutes_per_second := 0.5
@@ -76,6 +79,16 @@ static func sun_dir_for(h: float) -> Vector3:
 	return Vector3(cos(a), sin(a), -0.28 * sin(a)).normalized()
 
 
+## Acerta a sombra macia com a altura de quem ilumina. A borda dela vem da distância entre quem faz a sombra e o começo do
+## alcance: prédio além dele faz a conta dividir por quase nada, e a sombra clareia em volta da câmera (BUG-003). Por isso
+## o alcance vai até o topo do prédio mais alto, e a abertura do sol e a folga encolhem na mesma medida.
+func _aim_shade(light_height: float) -> void:
+	var reach := clampf(SHADE_HEIGHT / maxf(light_height, 0.01), SHADE_HEIGHT, SHADE_REACH)
+	sun.directional_shadow_pancake_size = reach
+	sun.light_angular_distance = rad_to_deg(atan(SHADE_SEARCH / reach))
+	sun.shadow_bias = 2.5 / reach     # a engine multiplica pelo alcance: uns 3 cm, perto da câmera
+
+
 func _apply(update_sky: bool) -> void:
 	sun_direction = sun_dir_for(hour)
 	sun_elevation = sun_direction.y
@@ -103,6 +116,7 @@ func _apply(update_sky: bool) -> void:
 		var light_dir := sun_direction if day_amt > 0.001 else moon_dir
 		var up := Vector3.UP if absf(light_dir.y) < 0.98 else Vector3.FORWARD
 		sun.basis = Basis.looking_at(-light_dir, up)
+		_aim_shade(light_dir.y)
 		var warm := 1.0 - smoothstep(0.05, 0.32, e)
 		var sun_col := Color(1.0, 0.96, 0.9).lerp(Color(1.0, 0.66, 0.4), warm)
 		var sun_energy := lerpf(0.0, 1.25, day_amt) * lerpf(1.0, 0.75, warm) * w_sun

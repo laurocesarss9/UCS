@@ -432,6 +432,9 @@ Com a garagem:
 - **Um muro fechava o pé do Beco da Pipa** (desde a 0.1.0): os moradores e quem foge o atravessavam, e Ventura ficava
   para trás. Agora há uma passagem, com uma rampa curta. Achado por um teste de perseguição que falhava uma vez em vinte
   ([BUG-002](../Documentation/registry/bugs.json)); dos trechos por onde se anda a pé, era o único em que isso acontecia.
+- **A sombra dos prédios clareava em volta da câmera** (desde a 0.1.0): num horário ruim, até 40% da imagem ficava ao sol
+  onde devia estar à sombra e, no renderizador de compatibilidade, ruas e encostas inteiras. Agora os três renderizadores
+  mostram a mesma sombra, do nascer ao pôr do sol ([BUG-003](../Documentation/registry/bugs.json)).
 
 Com o estúdio (nos ensaios com o Claude Code):
 
@@ -455,8 +458,6 @@ Com o estúdio (nos ensaios com o Claude Code):
 - Quem dirige errado não muda de conduta ao ver uma viatura, com ou sem adesivo.
 - As faixas pintadas nas vagas do hospital do Porto e do estacionamento do Elevado não aparecem: ficam sob o asfalto
   ([BUG-001](../Documentation/registry/bugs.json)).
-- No computador, a sombra de um prédio alto clareia perto da câmera, desde a 0.1.0. A causa é conhecida e o conserto, de
-  uma linha, já foi visto em fotos (BUG-003); como escurece o jogo todo à sombra, espera decisão.
 - Uma sessão nova do Claude Code só enxerga as Skills e os agentes no ramo `fase-4`, até ele ir para a `main`.
 - Uma vez em centenas de execuções aceleradas e sem janela, a engine fechou sozinha na sua própria mistura de áudio. Não
   se repetiu, e nunca aconteceu em velocidade normal.

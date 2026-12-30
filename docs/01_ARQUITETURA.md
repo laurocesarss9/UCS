@@ -242,6 +242,11 @@ configurável (12 a 96 minutos). `Weather` tem os presets `limpo`, `nublado`, `c
 `tempestade` (com raios e trovões) e `neblina`, com transição suave, partículas de chuva que seguem a
 câmera e chão que molha e seca aos poucos.
 
+A sombra do sol tem borda suave, e a engine a calcula pela distância até quem faz a sombra: tudo que faz sombra precisa
+caber no alcance dela, ou a sombra clareia em volta da câmera. `TimeOfDay` acerta esse alcance com a altura do sol
+(`SHADE_HEIGHT` é o prédio mais alto do mapa; o teste da rotina cobra quando um mais alto chega) e encolhe junto a
+abertura do sol, para a sombra de um poste não se perder.
+
 ## 7. Personagens, jogador e câmera
 
 - `HumanoidMesh` gera a malha com esqueleto de 30 ossos (17 do corpo e 13 do rosto) e *skinning*;
