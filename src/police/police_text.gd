@@ -12,7 +12,7 @@ const PARTS := {"confronto": "res://data/police/confronto.json", "direcao": "res
 	"transito": "res://data/police/transito.json", "parceiro": "res://data/police/parceiro.json",
 	"distrital": "res://data/police/distrital.json", "postos": "res://data/police/postos.json", "fugas": "res://data/police/fugas.json",
 	"soldo": "res://data/economy/soldo.json", "comercio": "res://data/economy/comercio.json",
-	"propina": "res://data/economy/propina.json"}
+	"propina": "res://data/economy/propina.json", "roupa": "res://data/economy/roupa.json"}
 
 const CAR := "carro"
 const MOTO := "moto"

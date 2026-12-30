@@ -40,6 +40,8 @@ var money := 0                         # o que Ventura tem na carteira (R$); ent
 var duty_time := 0.0                   # tempo de serviço desde o último soldo (s, ver Payroll)
 var fed_time := 0.0                    # por quanto tempo o que Ventura comeu ainda rende (s a pé, ver Shopping)
 var spare_kits := 0                    # curativos comprados, no bolso, além dos que a base repõe (ver Gunplay)
+var look: Dictionary = {}              # roupa, cabelo e barba em uso e as roupas compradas (Wardrobe)
+var off_duty := false                  # de folga, à paisana (Wardrobe)
 
 const SERVICE_COUNTERS := {
 	"abordagens": "Abordagens", "sem_motivo": "Abordagens sem motivo", "revistas": "Revistas",
@@ -83,6 +85,8 @@ func reset() -> void:
 	duty_time = 0.0
 	fed_time = 0.0
 	spare_kits = 0
+	look = {"roupas": "", "cabelos": "", "barbas": "", "armario": []}      # vazio: como Ventura começou
+	off_duty = false
 
 
 # --- Marcos da campanha ---
@@ -254,6 +258,8 @@ func to_dict() -> Dictionary:
 		"duty_time": duty_time,
 		"fed_time": fed_time,
 		"spare_kits": spare_kits,
+		"look": look.duplicate(true),
+		"off_duty": off_duty,
 	}
 
 
@@ -283,6 +289,11 @@ func from_dict(d: Dictionary) -> void:
 	duty_time = maxf(0.0, float(d.get("duty_time", 0.0)))
 	fed_time = maxf(0.0, float(d.get("fed_time", 0.0)))
 	spare_kits = maxi(0, int(d.get("spare_kits", 0)))
+	if d.get("look") is Dictionary:
+		for k: String in look:
+			if typeof(d["look"].get(k)) == typeof(look[k]):
+				look[k] = d["look"][k].duplicate() if look[k] is Array else d["look"][k]
+	off_duty = bool(d.get("off_duty", false))
 	# salvamentos anteriores à 0.3.0 não têm folha de serviço
 	var s: Variant = d.get("service", {})
 	if s is Dictionary:

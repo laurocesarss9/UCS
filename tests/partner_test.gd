@@ -7,7 +7,7 @@ extends "res://tests/road_test.gd"
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/partner_test.tscn [-- _anda _embarca ... vezes=N detalhes]
 
 const CASES := ["_anda", "_morro", "_embarca", "_encostado", "_esquecido", "_carona", "_pedidos", "_parada", "_larga", "_abordagem", "_resiste",
-	"_custodia", "_corrida", "_cercou", "_feridos", "_confronto", "_conversas", "_repara", "_opina", "_sumico", "_tunel", "_de_moto"]
+	"_custodia", "_corrida", "_cercou", "_feridos", "_confronto", "_conversas", "_repara", "_opina", "_sumico", "_tunel", "_de_moto", "_folga"]
 
 var partner: Partner:
 	get:
@@ -297,6 +297,50 @@ func _pedidos() -> void:
 	await _check_free("chamado na base")
 
 
+## Ventura tira a farda: quem andava com ele vai para o lugar dele na base, conversa e não se oferece para a patrulha; de
+## farda outra vez, volta para o lado. Quem tinha ficado na base, dispensado ou de mal com ele, continua lá.
+func _folga() -> void:
+	var closet := session.wardrobe
+	for before: String in ["junto", "dispensado", "largou"]:
+		GameState.reset()
+		partner.join(partner.npc)
+		await _seconds(0.3)
+		await _check_free("antes da folga, " + before)
+		if before == "dispensado":
+			partner._enter(Partner.State.HOME)
+			partner._take_home()
+			partner._enter(Partner.State.BASE)
+		elif before == "largou":
+			partner.walk_out()                       # disse que ia embora, e ainda não foi
+		await closet.change("camiseta_jeans")
+		await _seconds(0.5)
+		_check(GameState.off_duty and partner.state == Partner.State.BASE and partner.npc.global_position.distance_to(partner._home.pos) < 0.5,
+			"%s, de folga: %s" % [before, _describe()])
+		await _until(func() -> bool: return not police.radio_net.is_busy(), 20.0)
+		player.teleport(partner.npc.global_position + Vector3(0, 0.05, 1.6), 0.0)
+		await _seconds(0.5)
+		_check(partner.npc_prompt(partner.npc) == "Falar com Pacheco", "%s, de folga: '%s'" % [before, partner.npc_prompt(partner.npc)])
+		partner.npc._on_interacted(player)
+		var said := "recusa" if before == "largou" else "folga"
+		_check((PoliceText.node("parceiro/menu/" + said) as Array).has(DialogueManager.current_line.text), "%s, de folga, disse '%s'" % [before, DialogueManager.current_line.text])
+		await _advance_to_end()
+		await _seconds(1.0)
+		_check(partner.state == Partner.State.BASE, "%s, de folga: saiu da base (%s)" % [before, _describe()])
+		await closet.change(Wardrobe.UNIFORM)
+		await _seconds(0.5)
+		if before == "junto":
+			await _check_free("de farda outra vez")
+		else:
+			_check(partner.state == Partner.State.BASE, "%s, de farda outra vez: %s" % [before, _describe()])
+			_check(partner.npc_prompt(partner.npc) == "Chamar Pacheco para a patrulha", "%s, de farda: '%s'" % [before, partner.npc_prompt(partner.npc)])
+	GameState.service_count("turnos")
+	partner.npc._on_interacted(player)
+	await _advance_to_end()
+	await _check_free("fechado o turno")
+	await _seconds(3.0)
+	_check(partner.state == Partner.State.WALK, "chamado de volta, foi embora de novo (%s)" % _describe())
+
+
 ## Fala com ele e escolhe `act` ("" = pede um conselho).
 func _ask(act: String) -> void:
 	if not _check(partner.npc_prompt(partner.npc) == "Falar com Pacheco", "sem conversa: '%s' (%s)" % [partner.npc_prompt(partner.npc), _describe()]):
@@ -334,6 +378,15 @@ func _parada() -> void:
 
 func car_of(c: TrafficCar) -> Vehicle:
 	return c.body.awake
+
+
+## Ao volante, em linha reta e devagar, até `ready` ou o prazo.
+func _crawl(ready: Callable, limit: float) -> void:
+	for i in ceili(limit / 0.25):
+		if ready.call():
+			break
+		session.driving.autopilot = {"accel": 0.3 if car.linear_velocity.length() < 2.0 else 0.0, "steer": 0.0}
+		await _seconds(0.25)
 
 
 ## Vê Ventura aceitar dinheiro. Da primeira vez, diz o que viu e fica. Da segunda, diz que vai embora e, acabada a parada,
@@ -375,11 +428,18 @@ func _larga() -> void:
 
 	GameState.reset()
 	await _at_wheel(AVENUE)
-	session.driving.autopilot = {"accel": 0.4, "steer": 0.0}
+	var bye := "desfecho/" + Partner.WALKS_OUT
+	partner.talk.said.clear()
+	partner.talk._until.clear()                 # entre uma despedida e outra passa um turno inteiro
+	police.radio("teste", [["central", "Recado comprido da Central, para a despedida ter de esperar a sua vez."], ["central", "E a segunda metade dele, porque a Central não economiza palavra."],
+		["central", "E a terceira, com o endereço, o ponto de referência e a cor do portão."]])
 	session.affairs.take(150)
 	session.affairs.take(150)
-	await _seconds(7.0)
-	_check(partner.is_riding() and partner.talk.said.has("desfecho/" + Partner.WALKS_OUT), "com o carro andando: %s" % _describe())
+	await _crawl(func() -> bool: return partner.talk.said.has(bye), 26.0)
+	_check(partner.is_riding() and partner.talk.said.has(bye), "com o carro andando, disse %s (%s)" % [partner.talk.said, _describe()])
+	partner.talk._next_topic = 0.0              # ele estava para puxar assunto
+	await _crawl(func() -> bool: return partner.talk.topic() != "", PartnerTalk.CALM.x + 5.0)
+	_check(partner.is_riding() and partner.talk.topic() == "", "de saída, puxou o assunto '%s'" % partner.talk.topic())
 	session.driving.autopilot = {"accel": 0.0, "steer": 0.0, "handbrake": true}
 	await _until(_is_state(Partner.State.HOME), 12.0)
 	session.driving.autopilot = {}

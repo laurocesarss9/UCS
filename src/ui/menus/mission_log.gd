@@ -234,7 +234,7 @@ func _next_pay() -> String:
 	var left := ceili(Payroll.time_left() / 60.0)
 	if left == 0:
 		return "O próximo entra assim que você estiver livre."
-	return "O próximo entra com mais %d %s de serviço." % [left, "minuto" if left == 1 else "minutos"]
+	return "O próximo entra com mais %d %s de serviço%s." % [left, "minuto" if left == 1 else "minutos", ", e a folga não conta" if GameState.off_duty else ""]
 
 
 ## Folha de serviço: números em duas colunas e os últimos registros, com hora e lugar.

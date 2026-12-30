@@ -708,6 +708,23 @@ balcao,birosca,Comprar na birosca,data/economy/comercio.json,ativo
 balcao,nonato,Comprar com Seu Nonato,data/economy/comercio.json,ativo
 balcao,cida,Pedir um café para Cida,data/economy/comercio.json,ativo
 balcao,marlene,Pedir um pastel para Marlene,data/economy/comercio.json,ativo
+roupa,camiseta_jeans,Camiseta e jeans,data/economy/roupa.json,ativo
+roupa,camiseta_verde,Camiseta verde,data/economy/roupa.json,ativo
+roupa,moletom_cinza,Moletom cinza,data/economy/roupa.json,ativo
+roupa,camisa_de_domingo,Camisa de domingo,data/economy/roupa.json,ativo
+roupa,camiseta_laranja,Camiseta laranja,data/economy/roupa.json,ativo
+roupa,bermuda_chinelo,Bermuda e chinelo,data/economy/roupa.json,ativo
+roupa,bermuda_bone,Bermuda e boné,data/economy/roupa.json,ativo
+roupa,camisa_azul,Camisa azul e gravata,data/economy/roupa.json,ativo
+roupa,camisa_branca,Camisa branca,data/economy/roupa.json,ativo
+roupa,camisa_vinho,Camisa vinho,data/economy/roupa.json,ativo
+cabelo,curto,Curto na tesoura,data/economy/roupa.json,ativo
+cabelo,maquina,Máquina baixa,data/economy/roupa.json,ativo
+cabelo,navalha,Cabeça raspada,data/economy/roupa.json,ativo
+cabelo,crespo,Crespo cheio,data/economy/roupa.json,ativo
+barba,feita,Barba feita,data/economy/roupa.json,ativo
+barba,bigode,Bigode,data/economy/roupa.json,ativo
+barba,cheia,Barba cheia,data/economy/roupa.json,ativo
 lugar,hospital_porto,Hospital Municipal do Porto,data/world/porto_novo.json,ativo
 lugar,base_porto,Base Avançada do Porto,data/world/porto_novo.json,ativo
 lugar,terminal_porto,Terminal do Porto,data/world/porto_novo.json,ativo

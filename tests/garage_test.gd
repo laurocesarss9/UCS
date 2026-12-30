@@ -49,27 +49,7 @@ func _yard_car(id: String = YARD_CAR) -> Vehicle:
 
 ## Ventura de frente para o quadro, a `away` metros da parede e `side` para o lado.
 func _face_board(base: Dictionary, away: float = 1.2, side: float = 0.0) -> void:
-	var board: Transform3D = world.layout.anchors[base.quadro]
-	var at := board * Vector3(side, 0.05, -away)
-	player.teleport(at, CityLayout.yaw_from_dir(board.origin - at))
-	await _seconds(0.5)
-
-
-func _offer() -> String:
-	var it := player.interactor.current
-	return it.interact_id if it != null else ""
-
-
-## Alguém da rua, trazido para dentro do pátio.
-func _visitor(at: Vector3) -> NPC:
-	var rng := RandomNumberGenerator.new()
-	rng.seed = 7
-	var f := PersonFile.passerby(int(rng.randi()), Appearance.random(rng, "centro"), "centro", world.layout)
-	var n := police.crowd.borrow(f.appearance, "centro")
-	n.person = f
-	n.person_seed = f.seed
-	n.place(at, 0.0)
-	return n
+	await _face_wall(base.quadro, away, side)
 
 
 func _rank(xp: int) -> void:

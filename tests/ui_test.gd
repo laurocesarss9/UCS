@@ -6,7 +6,7 @@ extends "res://tests/game_test.gd"
 
 const BenchmarkTest := preload("res://tests/benchmark_test.gd")
 
-const CASES := ["_behind_menus", "_buttons", "_panels", "_cutout", "_touches", "_wheel", "_menus", "_board", "_ways_out", "_key_board", "_counter", "_map", "_mark"]
+const CASES := ["_behind_menus", "_buttons", "_panels", "_cutout", "_touches", "_wheel", "_menus", "_board", "_ways_out", "_key_board", "_closet", "_counter", "_map", "_mark"]
 ## Em unidades da interface: monitor, 4:3, celular comprido, e os três com a escala no máximo (130%).
 const SIZES := [Vector2i(1920, 1080), Vector2i(1920, 1440), Vector2i(2400, 1080), Vector2i(1477, 831), Vector2i(1477, 1108), Vector2i(1846, 831)]
 
@@ -339,9 +339,11 @@ func _menus() -> void:
 	_fill_summary()
 	_fill_benchmark()
 	_fill_garage()
+	_fill_closet()
 	for s: Vector2i in SIZES:
 		await _resize(s)
-		for m: MenuScreen in [ui.main_menu, ui.pause_menu, ui.map_screen, ui.settings, ui.chapters, ui.credits, ui.mission_log, ui.summary, ui.benchmark, ui.garage, ui.confirm_dialog]:
+		for m: MenuScreen in [ui.main_menu, ui.pause_menu, ui.map_screen, ui.settings, ui.chapters, ui.credits, ui.mission_log, ui.summary, ui.benchmark, ui.garage,
+				ui.look, ui.confirm_dialog]:
 			ui.push(m)
 			await _frames(3)
 			var tabs := m.find_children("*", "TabContainer", true, false)
@@ -383,6 +385,19 @@ func _fill_garage() -> void:
 	ui.garage.show_board(base, sheets)
 
 
+## O armário com tudo o que existe, e fichas do tamanho máximo.
+func _fill_closet() -> void:
+	GameState.look.armario = Wardrobe.data().roupas.map(func(it: Dictionary) -> String: return it.id)
+	var place := {"title": "Vestiário", "where": Garage.bases()[0].nome}
+	var sheets := session.wardrobe.sheets(place)
+	GameState.look.armario = []
+	for s in sheets:
+		s.name = "Uma roupa de nome comprido"
+		s.text = "Uma ficha do tamanho máximo, com cento e trinta letras, para saber se tudo o que ela diz cabe na tela sem empurrar o resto dela."
+		s.why_not = "Há um chamado em andamento: a folga fica para depois dele, e isto aqui também tem de caber na linha."
+	ui.look.show_place(place, sheets)
+
+
 ## O mural com o caso inteiro resolvido: em todo formato, nenhuma ficha sai cortada nem fica em cima de outra.
 func _board() -> void:
 	var links := ui.mission_log.links
@@ -420,8 +435,9 @@ func _ways_out() -> void:
 	_fill_summary()
 	_fill_benchmark()
 	_fill_garage()
+	_fill_closet()
 	for m: MenuScreen in [ui.pause_menu, ui.map_screen, ui.settings, ui.chapters, ui.credits, ui.mission_log, ui.summary, ui.benchmark, ui.garage,
-			ui.confirm_dialog]:
+			ui.look, ui.confirm_dialog]:
 		for how: String in ["um toque", "o gesto", "o botão B do controle"]:
 			asked.clear()
 			ui.push(m)
@@ -521,14 +537,14 @@ func _key_board() -> void:
 		ui.push(screen)
 		await _frames(3)
 		_check(screen.shown == "viatura", "%s: o quadro devia abrir no veículo do plantão, e abriu em '%s'" % [device, screen.shown])
-		await _pick_keys(device, "picape")
+		await _pick_row(screen, device, "picape")
 		_check(screen._name.text == "PICAPE" and screen._note.text.contains("3º Sargento"), "%s: a ficha da picape não diz de que patente precisa ('%s', '%s')" % [
 			device, screen._name.text, screen._note.text])
-		await _take_keys(device)
+		await _take_row(screen, device)
 		_check(asked.is_empty(), "%s: um Cabo pediu as chaves da picape: %s" % [device, asked])
-		await _pick_keys(device, "descaracterizada")
+		await _pick_row(screen, device, "descaracterizada")
 		_check(screen._name.text == "DESCARACTERIZADA", "%s: a ficha não acompanhou a lista ('%s')" % [device, screen._name.text])
-		await _take_keys(device)
+		await _take_row(screen, device)
 		_check(asked == [["take_keys", {"id": "descaracterizada", "base": base}]], "%s: pedido errado: %s" % [device, asked])
 		if device != "touch":
 			await _button(device, KEY_LEFT, JOY_BUTTON_DPAD_LEFT)
@@ -567,25 +583,66 @@ func _key_board() -> void:
 	ui.action.disconnect(watch)
 
 
-## Vai até a linha de um veículo: pelas setas, pelo direcional ou tocando nela.
-func _pick_keys(device: String, id: String) -> void:
+## O armário do vestiário: abre no que Ventura está vestindo, mostra cada roupa nele, e pede só o que dá para vestir. Com a
+## tela fechada, ninguém fica no prato.
+func _closet() -> void:
+	var asked: Array = []
+	var watch := func(a: String, d: Variant) -> void: asked.append([a, d])
+	ui.action.connect(watch)
+	GameState.reset()
+	GameState.look.armario = ["moletom_cinza", "camisa_azul"]
+	var place := {"title": "Vestiário", "where": Garage.bases()[0].nome}
+	var screen := ui.look
+	for device: String in ["keyboard", "gamepad", "touch"]:
+		asked.clear()
+		InputConfig.last_device = device
+		screen.show_place(place, session.wardrobe.sheets(place))
+		ui.push(screen)
+		await _frames(3)
+		_check(screen._rows.size() == 4 and screen.shown == "roupas/", "%s: o armário abriu em '%s', com %d linhas" % [device, screen.shown, screen._rows.size()])
+		_check(screen._take.disabled, "%s: dá para vestir a farda por cima da farda" % device)
+		await _take_row(screen, device)
+		_check(asked.is_empty(), "%s: pediu a farda: %s" % [device, asked])
+		for id: String in ["roupas/camiseta_jeans", "roupas/camisa_azul"]:
+			await _pick_row(screen, device, id)
+			var look: Dictionary = screen._sheets[id].look
+			await _until(func() -> bool: return screen._table._next.is_empty(), 5.0)
+			_check(screen._table._person != null and Appearance.key(screen._table._person.appearance) == Appearance.key(look), "%s: '%s' não aparece em Ventura" % [device, id])
+			_check(screen._name.text == str(screen._sheets[id].name).to_upper() and not screen._take.disabled, "%s: a ficha de '%s' diz '%s'" % [device, id, screen._name.text])
+		await _take_row(screen, device)
+		_check(asked == [["take_look", {"kind": "roupas", "id": "camisa_azul", "place": place}]], "%s: pedido errado: %s" % [device, asked])
+		if device != "touch":
+			await _button(device, KEY_LEFT, JOY_BUTTON_DPAD_LEFT)
+			_check((screen._rows["roupas/camisa_azul"] as Button).has_focus(), "%s: do botão, a volta devia ser para a mesma linha" % device)
+			await _button(device, KEY_ESCAPE, JOY_BUTTON_B)
+			_check(not ui.has_menu(), "%s: não dá para sair do armário" % device)
+		ui.clear_menus()
+		await _frames(3)
+		_check(screen._table._person == null, "%s: com a tela fechada, Ventura continua no prato" % device)
+	InputConfig.last_device = "keyboard"
+	GameState.reset()
+	ui.action.disconnect(watch)
+
+
+## Vai até uma linha da lista: pelas setas, pelo direcional ou tocando nela.
+func _pick_row(screen: ShowroomMenu, device: String, id: String) -> void:
 	if device == "touch":
-		_tap((ui.garage._rows[id] as Button).get_global_rect().get_center())
+		_tap((screen._rows[id] as Button).get_global_rect().get_center())
 		await _frames(2)
 		return
-	var order: Array = ui.garage._rows.keys()
+	var order: Array = screen._rows.keys()
 	for i in order.size():
-		if ui.garage.shown == id:
+		if screen.shown == id:
 			return
-		var down := order.find(id) > order.find(ui.garage.shown)
+		var down := order.find(id) > order.find(screen.shown)
 		await _button(device, KEY_DOWN if down else KEY_UP, JOY_BUTTON_DPAD_DOWN if down else JOY_BUTTON_DPAD_UP)
-	_check(ui.garage.shown == id, "%s: não dá para chegar à linha de '%s'" % [device, id])
+	_check(screen.shown == id, "%s: não dá para chegar à linha de '%s'" % [device, id])
 
 
-## Confirma na linha e no botão das chaves; no toque, só no botão.
-func _take_keys(device: String) -> void:
+## Confirma na linha e no botão; no toque, só no botão.
+func _take_row(screen: ShowroomMenu, device: String) -> void:
 	if device == "touch":
-		_tap(ui.garage._take.get_global_rect().get_center())
+		_tap(screen._take.get_global_rect().get_center())
 		await _frames(2)
 		return
 	for i in 2:

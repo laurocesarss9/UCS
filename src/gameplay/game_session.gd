@@ -43,6 +43,7 @@ var garage: Garage
 var payroll: Payroll
 var shopping: Shopping
 var affairs: InternalAffairs
+var wardrobe: Wardrobe
 var partner_id := "npc_pacheco"       # com quem Ventura patrulha no plantão livre ("" = sozinho)
 var playing := false
 
@@ -130,6 +131,9 @@ func setup(w: World, u: UIRoot) -> void:
 	affairs = InternalAffairs.new()
 	add_child(affairs)
 	affairs.setup(self)
+	wardrobe = Wardrobe.new()
+	add_child(wardrobe)
+	wardrobe.setup(self)
 	ambience = Ambience.new()
 	add_child(ambience)
 	ambience.setup(world)
@@ -238,6 +242,7 @@ func new_shift() -> void:
 	var career := SaveSystem.read_save(SaveSystem.SHIFT)
 	if not career.is_empty():
 		GameState.from_dict(career.get("game_state", {}))
+	GameState.off_duty = false               # o plantão começa de farda
 	MissionManager.reset()
 	entities.reset_to_layout(world.layout)
 	var ride := garage.start_shift()
@@ -314,6 +319,7 @@ func _begin() -> void:
 	_district = ""
 	_respawning = false
 	player.revive()
+	wardrobe.dress()
 	player.set_control(true)
 	camera_rig.snap_behind(player.rotation.y)
 	GameState.counting_time = true

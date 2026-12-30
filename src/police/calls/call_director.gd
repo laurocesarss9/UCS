@@ -65,7 +65,7 @@ func _physics_process(delta: float) -> void:
 		_next = maxf(_next, float(GAP[0]))
 	match state:
 		State.QUIET:
-			if enabled and police.is_idle() and police.can_talk():
+			if enabled and police.on_duty() and police.is_idle() and police.can_talk():
 				_next -= delta
 				if _next <= 0.0:
 					offer()
@@ -107,6 +107,9 @@ func _step_active(delta: float) -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if not event.is_action_pressed("radio") or event.is_echo() or not police.can_talk():
 		return
+	if police.refuses_work():
+		get_viewport().set_input_as_handled()
+		return
 	match state:
 		State.QUIET:
 			ask()
@@ -122,7 +125,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 ## Escolhe e anuncia um chamado (ou o tipo dado). Falso se não houver lugar para nenhum por perto.
 func offer(kind: String = "") -> bool:
-	if state != State.QUIET or not police.active:
+	if state != State.QUIET or not police.active or not police.on_duty():
 		return false
 	var banned: Array[String] = []
 	for attempt in (1 if kind != "" else 4):

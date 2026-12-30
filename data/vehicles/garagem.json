@@ -1,9 +1,11 @@
 {
-  "_doc": "Garagem das bases (src/gameplay/garage.gd): os veículos do quadro de chaves. Em 'frota', 'veiculo' é o ID dele no mapa, onde espera guardado, no meio-fio em que o plantão começa; 'patente' é a que o libera (vazia: livre desde o começo); 'artigo' monta as frases (\"a viatura\", \"da moto\"). 'padrao' é o veículo de quem nunca escolheu. Em 'bases', 'quadro' e 'saida' são âncoras do mapa: o quadro de chaves na parede e a vaga por onde o veículo sai; 'patio' (âncora ou lugar do mapa) é de onde se mede quem chegou para repor munição e consertar. O 'id' vai para a partida salva: não muda.",
+  "_doc": "Garagem das bases (src/gameplay/garage.gd): os veículos do quadro de chaves. Em 'frota', 'veiculo' é o ID dele no mapa, onde espera guardado, no meio-fio em que o plantão começa; 'patente' é a que o libera (vazia: livre desde o começo); 'artigo' monta as frases (\"a viatura\", \"da moto\"). 'padrao' é o veículo de quem nunca escolheu. Em 'bases', 'quadro', 'saida' e 'vestiario' são âncoras do mapa: o quadro de chaves na parede, a vaga por onde o veículo sai e a porta em que Ventura troca de roupa (src/gameplay/wardrobe.gd); 'patio' (âncora ou lugar do mapa) é de onde se mede quem chegou para repor munição e consertar. O 'id' vai para a partida salva: não muda.",
   "padrao": "viatura",
   "bases": [
-    {"id": "carcara", "nome": "Base do Grupamento Carcará", "patio": "base_patio", "quadro": "base_carcara:chaves", "saida": "base_carcara:saida"},
-    {"id": "porto", "nome": "Base Avançada do Porto", "patio": "base_porto:saida", "quadro": "base_porto:chaves", "saida": "base_porto:saida"}
+    {"id": "carcara", "nome": "Base do Grupamento Carcará", "patio": "base_patio", "quadro": "base_carcara:chaves", "saida": "base_carcara:saida",
+      "vestiario": "base_carcara:vestiario"},
+    {"id": "porto", "nome": "Base Avançada do Porto", "patio": "base_porto:saida", "quadro": "base_porto:chaves", "saida": "base_porto:saida",
+      "vestiario": "base_porto:vestiario"}
   ],
   "frota": [
     {"id": "viatura", "veiculo": "viatura_plantao", "nome": "Viatura", "artigo": "a", "patente": "",

@@ -106,8 +106,7 @@ func setup(a: Dictionary) -> void:
 		_current[i] = Quaternion.IDENTITY
 	_time = randf() * 10.0
 	face = FaceRig.new(skeleton, randi())
-	if a.get("outfit", "") == "tactical" and "vest" in a.get("extras", []):
-		_add_back_text("POLÍCIA")
+	_mark_vest()
 
 
 ## Põe ou tira o capacete de moto. `appearance` continua a de sempre.
@@ -158,6 +157,7 @@ func set_appearance(a: Dictionary) -> void:
 	face = FaceRig.new(skeleton, randi())
 	disarm()
 	clear_props()
+	_mark_vest()
 
 
 ## Diz uma fala. `seconds` limita a duração (tempo na tela); com `exact`, a boca ocupa o tempo todo
@@ -187,6 +187,18 @@ func flinch(world_dir: Vector3, strength: float = 1.0) -> void:
 		_flinch = flat.normalized() * strength
 
 
+## O nome da corporação nas costas do colete: só a farda tem.
+func _mark_vest() -> void:
+	var marked: bool = appearance.get("outfit", "") == "tactical" and "vest" in appearance.get("extras", [])
+	if marked == (_back_text != null):
+		return
+	if marked:
+		_add_back_text("POLÍCIA")
+	else:
+		_back_text.get_parent().queue_free()
+		_back_text = null
+
+
 func _add_back_text(text: String) -> void:
 	var att := BoneAttachment3D.new()
 	att.bone_name = "Chest"
@@ -205,6 +217,7 @@ func _add_back_text(text: String) -> void:
 	l.position = Vector3(0, 0.1, 0.14 * float(appearance.get("build", 1.0)))
 	l.visibility_range_end = 30.0
 	l.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	l.visible = mesh_instance.visible
 	att.add_child(l)
 
 

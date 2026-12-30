@@ -54,7 +54,7 @@ func _physics_process(delta: float) -> void:
 	_t = 0.0
 	var me := patrol_car()
 	var traffic := Traffic.current
-	if me == null or traffic == null or not road.director.active:
+	if me == null or traffic == null or not road.director.active or not road.director.on_duty():
 		target = null
 		return
 	for c: TrafficCar in noted.keys():

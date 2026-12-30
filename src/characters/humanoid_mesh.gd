@@ -131,6 +131,17 @@ static func request(a: Dictionary) -> bool:
 	return false
 
 
+## Já dá para vestir esta aparência sem esperar a malha?
+static func is_ready(a: Dictionary) -> bool:
+	var k := Appearance.key(a)
+	return _fixed.has(k) or _recent.has(k) or _jobs.has(k) and WorkerThreadPool.is_task_completed((_jobs[k] as Job).task_id)
+
+
+## Solta a malha guardada desta aparência: ninguém mais a veste.
+static func forget(a: Dictionary) -> void:
+	_fixed.erase(Appearance.key(a))
+
+
 ## Monta estas aparências em paralelo e guarda para sempre: elenco e multidão de passagem, na carga.
 static func prebuild(looks: Array[Dictionary], tree: SceneTree) -> void:
 	var keys: Array[String] = []

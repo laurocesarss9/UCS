@@ -1,10 +1,11 @@
 {
-	"_doc": "O que há no pátio da base do Carcará, além do prédio, do muro e das viaturas (StreetFurniture._base_block): as motos e a porta do Depósito de Bens Apreendidos. Metros a partir do centro da quadra: u = leste, v = sul. Ver YardLayout e PlanLayout.",
+	"_doc": "O que há no pátio da base do Carcará, além do prédio, do muro e das viaturas (StreetFurniture._base_block): as motos, o quadro de chaves e as portas do Depósito de Bens Apreendidos e do vestiário. Metros a partir do centro da quadra: u = leste, v = sul. Ver YardLayout e PlanLayout.",
 	"closed": true,
 	"pieces": [
 		{"type": "entry", "id": "deposito", "at": [23, -17], "yaw": 180, "size": [5.4, 1.2], "height": 3.2, "color": "#2A3B52", "text": "DEPÓSITO"},
 		{"type": "crate", "at": [29.6, -15.9], "yaw": 8}, {"type": "crate", "at": [30.9, -16.0], "yaw": -5}, {"type": "pallets", "count": 6, "at": [32.6, -15.9], "yaw": 3},
 		{"type": "key_board", "id": "chaves", "at": [12, -17], "yaw": 180, "color": "#2A3B52"},
+		{"type": "entry", "id": "vestiario", "at": [16.4, -17], "yaw": 180, "size": [3.2, 1.0], "height": 3.0, "color": "#2A3B52", "text": "VESTIÁRIO"},
 		{"type": "lines", "kind": "exit", "id": "saida", "at": [11, -6.5], "yaw": 180, "size": [3.2, 6.4], "color": "#F5B70A"}
 	],
 	"notices": [

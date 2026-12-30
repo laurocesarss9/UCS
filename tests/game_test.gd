@@ -55,6 +55,32 @@ func _near(n: NPC) -> void:
 	player.velocity = Vector3.ZERO
 
 
+## Ventura de frente para o que está na parede de uma base (âncora do mapa), a `away` metros dela e `side` para o lado.
+func _face_wall(anchor: String, away: float = 1.2, side: float = 0.0) -> void:
+	var wall: Transform3D = world.layout.anchors[anchor]
+	var at := wall * Vector3(side, 0.05, -away)
+	player.teleport(at, CityLayout.yaw_from_dir(wall.origin - at))
+	await _seconds(0.5)
+
+
+## O que o botão de interagir faria agora ("": nada).
+func _offer() -> String:
+	var it := player.interactor.current
+	return it.interact_id if it != null else ""
+
+
+## Alguém da rua, trazido até aqui.
+func _visitor(at: Vector3) -> NPC:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 7
+	var f := PersonFile.passerby(int(rng.randi()), Appearance.random(rng, "centro"), "centro", world.layout)
+	var n := police.crowd.borrow(f.appearance, "centro")
+	n.person = f
+	n.person_seed = f.seed
+	n.place(at, 0.0)
+	return n
+
+
 ## Aborda, chega perto e abre a conversa, até as escolhas.
 func _stop(n: NPC) -> Encounter:
 	_near(n)

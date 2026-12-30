@@ -19,6 +19,7 @@ const SCARE_RANGE := 11.0         # arma na mão sem motivo: quem está a esta d
 const SHOTS_ALLOWED := 2          # disparos sem motivo até a arma ser recolhida
 const BASE_RANGE := 14.0           # a pé, a esta distância do meio do pátio de uma base, repõe munição e curativos (m)
 const WORKSHOP := 45.0             # viaturas a esta distância dele são consertadas (m)
+const REMIND := 3000               # de folga, de quanto em quanto tempo se repete o aviso de quem pede trabalho (ms)
 
 var world: World
 var layout: CityLayout
@@ -53,6 +54,7 @@ var _bared := 0.0                 # segundos com a arma na mão, sem motivo, per
 var _bared_cd := 0.0
 var _wrong_shots := 0
 var _panic: Panic                 # susto causado fora de um confronto
+var _reminded := -REMIND          # quando se avisou que ele está de folga (ms)
 
 
 func setup(w: World, p: Player, cam: CameraRig, c: Crowd) -> void:
@@ -148,6 +150,34 @@ func is_idle() -> bool:
 	return encounter == null and custody == null and pursuit == null and confrontation == null and not road.is_busy()
 
 
+## De serviço, de farda? De folga (Wardrobe), Ventura é mais um na rua: sem ordem, chamado, arma nem viatura.
+static func on_duty() -> bool:
+	return not GameState.off_duty
+
+
+## Trabalho pedido por quem está de folga: avisa e devolve verdadeiro. De serviço, falso.
+func refuses_work() -> bool:
+	if on_duty():
+		return false
+	var now := Time.get_ticks_msec()
+	if now - _reminded >= REMIND:
+		_reminded = now
+		EventBus.notify("De folga. A farda está no vestiário da base.", "info")
+	return true
+
+
+## Ventura saiu de serviço ou voltou (Wardrobe, com a tela escura): o parceiro fica na base ou volta com ele, e quem está na
+## rua deixa de falar com um policial ou volta a falar.
+func change_duty() -> void:
+	gunplay.holster(true)
+	target = null
+	if on_duty():
+		partner.report_in()
+	else:
+		partner.stand_down()
+	crowd.refresh_remarks()
+
+
 ## O jogador está no controle, a pé, sem conversa nem cinemática.
 func can_act() -> bool:
 	return can_talk() and player.ride == null
@@ -164,10 +194,12 @@ func _unhandled_input(event: InputEvent) -> void:
 	if event.is_echo():
 		return
 	if event.is_action_pressed("order") and can_act():
-		give_order()
+		if not refuses_work():
+			give_order()
 		get_viewport().set_input_as_handled()
 	elif event.is_action_pressed("drive_order") and can_talk() and player.ride != null:
-		road.give_order()
+		if not refuses_work():
+			road.give_order()
 		get_viewport().set_input_as_handled()
 
 
@@ -182,8 +214,8 @@ func _process(delta: float) -> void:
 	_scan -= delta
 	if _scan <= 0.0 or aiming:
 		_scan = 0.12
-		target = pick_target() if can_act() else null
-		if can_act() and is_idle():
+		target = pick_target() if can_act() and on_duty() else null
+		if can_act() and is_idle() and on_duty():
 			_visit_base()
 	if confrontation != null:
 		if confrontation.phase == Confrontation.Phase.AFTERMATH:
@@ -569,6 +601,8 @@ func calm_reason(n: NPC) -> String:
 
 ## Motivo de não poder ficar com a arma na mão agora ("" = pode).
 func why_not_draw() -> String:
+	if not on_duty():
+		return "De folga, a arma fica no cofre da base."
 	if gunplay.locked != "":
 		return gunplay.locked
 	if encounter != null or custody != null:

@@ -31,6 +31,7 @@ const SPAWN_CELL := 64.0                 # índice espacial das rotas e dos banc
 const TICK := 0.5
 const LEAD := 1.3                        # de carro, a multidão se forma isto à frente (s)
 const MAX_LEAD := 30.0
+const TO_POLICE := "policial"             # um comentário com esta palavra é para quem está de farda
 const GROUPS: Array[String] = ["praia", "princesa", "centro", "arcos", "sabia", "porto"]
 const UMBRELLA_COLORS: Array[Color] = [Color(0.08, 0.08, 0.1), Color(0.12, 0.2, 0.42), Color(0.7, 0.12, 0.12),
 	Color(0.95, 0.72, 0.1), Color(0.2, 0.45, 0.3), Color(0.55, 0.2, 0.5)]
@@ -757,8 +758,15 @@ func _bark_lines(district: String, trade: String = "") -> Array[String]:
 			keys.append("manha")
 	for k in keys:
 		for line: Variant in _barks.get(k, []):
-			out.append(str(line))
+			if not (GameState.off_duty and str(line).contains(TO_POLICE)):
+				out.append(str(line))
 	return out
+
+
+## Ventura vestiu ou tirou a farda: quem não o conhece passa a comentar outras coisas.
+func refresh_remarks() -> void:
+	for n: NPC in active + (routine.npcs() if routine != null else [] as Array[NPC]):
+		n.barks = _bark_lines(n.district, String(n.rig.appearance.get("trade", "")))
 
 
 func _update_umbrella(npc: NPC, walker: bool) -> void:

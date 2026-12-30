@@ -1,0 +1,77 @@
+{
+  "_doc": "Roupa, cabelo e barba de Ventura (src/gameplay/wardrobe.gd). 'roupas' são as mudas de roupa à paisana: 'loja' é a linha de quem vende (vazia: é dele desde o começo), 'preco' é em reais e 'veste' é a aparência, com os campos de characters.json; 'uniforme' é a linha da farda no armário. 'cabelos' e 'barbas' são o que se faz na barbearia; o primeiro de cada lista é como Ventura começa, e os dois valem também de farda. 'folga' e 'farda' são o que se diz no rádio quando ele sai de serviço e quando volta. O 'id' vai para a partida salva: não muda.",
+  "uniforme": {"id": "", "nome": "Farda",
+    "texto": "Colete, boné, cinto e rádio do Grupamento Carcará. É com ela que se trabalha."},
+  "roupas": [
+    {"id": "camiseta_jeans", "nome": "Camiseta e jeans", "loja": "", "preco": 0,
+      "texto": "Já estava no armário antes da farda. Não chama a atenção, e a graça é essa.",
+      "veste": {"outfit": "casual", "top": "#E9E3D2", "bottom": "#2F4F8A", "shoes": "#D9D9D9", "extras": []}},
+    {"id": "camiseta_verde", "nome": "Camiseta verde", "loja": "brecho", "preco": 70,
+      "texto": "Alguém já usou antes. Continua com mais vida que muita roupa nova.",
+      "veste": {"outfit": "casual", "top": "#1F6E43", "bottom": "#454B53", "shoes": "#1E1F22", "extras": []}},
+    {"id": "moletom_cinza", "nome": "Moletom cinza", "loja": "brecho", "preco": 85,
+      "texto": "Tem um remendo no punho que só o dono sabe onde fica. Bom para noite de chuva.",
+      "veste": {"outfit": "hoodie", "top": "#6B6F75", "bottom": "#1E1F22", "shoes": "#D9D9D9", "extras": []}},
+    {"id": "camisa_de_domingo", "nome": "Camisa de domingo", "loja": "brecho", "preco": 95,
+      "texto": "Gravata de outro dono e óculos sem grau. Serve para casamento e para reunião de condomínio.",
+      "veste": {"outfit": "social", "top": "#E9E3D2", "bottom": "#5C5446", "shoes": "#3A2A1E", "extras": ["glasses"]}},
+    {"id": "camiseta_laranja", "nome": "Camiseta laranja", "loja": "surf", "preco": 110,
+      "texto": "Dá para ver do quebra-mar. Quem marcou encontro na areia agradece.",
+      "veste": {"outfit": "casual", "top": "#F07A1A", "bottom": "#2E3A55", "shoes": "#D9D9D9", "extras": []}},
+    {"id": "bermuda_chinelo", "nome": "Bermuda e chinelo", "loja": "surf", "preco": 130,
+      "texto": "Para passar na praia sem hora de voltar.",
+      "veste": {"outfit": "beach", "top": "#F2F0EA", "bottom": "#2E6FB5", "shoes": "#1E1F22", "extras": []}},
+    {"id": "bermuda_bone", "nome": "Bermuda e boné", "loja": "surf", "preco": 150,
+      "texto": "O boné não é da corporação. A sombra é a mesma.",
+      "veste": {"outfit": "beach", "top": "#3FA7A0", "bottom": "#5C5446", "shoes": "#5A4636", "extras": ["cap"]}},
+    {"id": "camisa_azul", "nome": "Camisa azul e gravata", "loja": "alfaiataria", "preco": 280,
+      "texto": "Caimento de alfaiate. Com ela, o porteiro abre a porta antes de perguntar.",
+      "veste": {"outfit": "social", "top": "#8BB8D9", "bottom": "#2E3A55", "shoes": "#3A2A1E", "extras": []}},
+    {"id": "camisa_branca", "nome": "Camisa branca", "loja": "alfaiataria", "preco": 320,
+      "texto": "Com gravata preta. Para audiência, batizado e foto de documento.",
+      "veste": {"outfit": "social", "top": "#F2F0EA", "bottom": "#1E1F22", "shoes": "#1E1F22", "extras": []}},
+    {"id": "camisa_vinho", "nome": "Camisa vinho", "loja": "alfaiataria", "preco": 350,
+      "texto": "Pregada botão por botão. É a roupa mais cara do armário, e sabe disso.",
+      "veste": {"outfit": "social", "top": "#7A2E2A", "bottom": "#2B2F36", "shoes": "#1E1F22", "extras": []}}
+  ],
+  "cabelos": [
+    {"id": "curto", "nome": "Curto na tesoura", "preco": 30,
+      "texto": "O corte de sempre: baixa a nuca, acerta a lateral e pronto.", "veste": {"hair": "short"}},
+    {"id": "maquina", "nome": "Máquina baixa", "preco": 20,
+      "texto": "Rente, por igual. Seca antes de levantar da cadeira.", "veste": {"hair": "buzz"}},
+    {"id": "navalha", "nome": "Cabeça raspada", "preco": 35,
+      "texto": "Na navalha, com toalha quente. O boné passa a ter função.", "veste": {"hair": "bald"}},
+    {"id": "crespo", "nome": "Crespo cheio", "preco": 40,
+      "texto": "Volume em cima e contorno na linha. É o que mais pede cadeira.", "veste": {"hair": "curly"}}
+  ],
+  "barbas": [
+    {"id": "feita", "nome": "Barba feita", "preco": 15,
+      "texto": "Rosto limpo, como na foto da carteira funcional.", "veste": {"facial_hair": ""}},
+    {"id": "bigode", "nome": "Bigode", "preco": 20,
+      "texto": "Ninguém fica indiferente. Pacheco vai ter o que dizer.", "veste": {"facial_hair": "mustache"}},
+    {"id": "cheia", "nome": "Barba cheia", "preco": 25,
+      "texto": "Aparada e com contorno. Passa na inspeção, no limite.", "veste": {"facial_hair": "beard"}}
+  ],
+  "folga": {
+    "ventura": [
+      "Central, Carcará 14 fora de serviço.",
+      "Carcará 14 encerrando por hoje, Central. O rádio fica no armário."
+    ],
+    "central": [
+      "Copiado, Carcará 14. Boa folga. A cidade se vira umas horas.",
+      "Ciente, Carcará 14. Vai lá, e não atende telefone de número estranho.",
+      "Copiado. Aproveita, Carcará 14, que a escala não tem coração."
+    ]
+  },
+  "farda": {
+    "ventura": [
+      "Central, Carcará 14 de volta ao serviço.",
+      "Carcará 14 na escuta, Central. De farda outra vez."
+    ],
+    "central": [
+      "Bem-vindo de volta, Carcará 14. Não aconteceu nada. Mentira, mas é o que eu digo.",
+      "Copiado, Carcará 14. Guardei o seu lugar no mapa.",
+      "Ciente, Carcará 14. O relógio do soldo voltou a andar."
+    ]
+  }
+}

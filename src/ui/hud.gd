@@ -270,6 +270,8 @@ func _process(delta: float) -> void:
 	_rank.text = "%s · %d XP · %s" % [GameState.rank_name().to_upper(), GameState.xp, Util.money(GameState.money)]
 	if GameState.fed_time > 0.0:
 		_rank.text += " · FÔLEGO %d MIN" % ceili(GameState.fed_time / 60.0)
+	if GameState.off_duty:
+		_rank.text += " · DE FOLGA"
 	minimap.visible = bool(Settings.get_value("game/minimap"))
 	_update_objective_distance(player)
 	_waypoint.queue_redraw()

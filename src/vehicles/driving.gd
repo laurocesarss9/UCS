@@ -63,6 +63,8 @@ func is_driving() -> bool:
 
 ## Por que não dá para assumir o volante agora ("" = pode).
 func why_not(v: Vehicle) -> String:
+	if v.has_siren() and not police.on_duty():
+		return "De folga, a viatura fica na base."
 	if v.locked != "":
 		return v.locked
 	if v.condition <= 0.0:

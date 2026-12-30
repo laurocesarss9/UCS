@@ -130,6 +130,8 @@ Capturas feitas com renderização por software (sem placa de vídeo), no perfil
 - **Garagem**: no quadro de chaves de cada base, Ventura escolhe com que veículo sai. A viatura e a moto são livres; a
   patente libera um sedã descaracterizado, que ninguém reconhece até as luzes acenderem, e uma picape. O plantão
   seguinte já começa com o último escolhido.
+- **Folga**: no vestiário de cada base, Ventura troca a farda pela roupa dele e anda pela cidade sem chamado, arma nem
+  viatura. O tempo de folga não conta para o soldo, e Pacheco espera na base.
 - **Moto da polícia** no pátio das duas bases: Ventura monta, põe o capacete e pilota. Ela deita para fazer a curva,
   para no descanso, cai numa batida forte, e ele a levanta do chão. Sirene, ordem de encostar e perseguição valem nela
   também; Pacheco, com o joelho ruim, segue de viatura.
@@ -321,6 +323,7 @@ projeto e compila todos os scripts; depois:
 | `pursuit_test` | perseguição na rua, na praia, no centro e no morro; rendição, esconderijo e fuga |
 | `combat_test` | confronto: equipamento, cobertura, entrada silenciosa, impasse conversado, tiroteio com um robô, socorro |
 | `garage_test` | garagem: o quadro de chaves das duas bases, o que cada patente libera, a vaga ocupada, o plantão que começa com o escolhido, a missão que cuida da própria viatura, quem reconhece a descaracterizada, conserto e munição |
+| `wardrobe_test` | vestiário: a porta nas duas bases, a troca de roupa, o que a folga desliga e a farda liga de volta, cabelo e barba com qualquer roupa, a partida salva e a missão que chama Ventura de farda |
 | `vehicle_test` | viatura: entrar e descer, gente de todo tamanho em cada banco de cada modelo, robô ao volante, batida, carros parados que acordam, salvar e voltar, atropelamento, rota no mapa |
 | `moto_test` | moto: deitar para o lado certo, descanso, montar pelos dois lados, pilotar, cair, levantar, salvar onde ficou |
 | `fall_test` | motociclista que cai: por culpa de quem, socorro, ambulância, gente e trânsito em volta da moto no chão |
@@ -378,6 +381,7 @@ Capturas de conferência, cada uma com o uso explicado no começo do arquivo `.g
 | `tools/combat_shots.tscn` | confronto: cobertura, impasse, tiroteio e socorro |
 | `tools/evidence_shots.tscn` | o exame de cada evidência e o mural de ligações |
 | `tools/garage_shots.tscn` | os veículos do quadro de chaves, de dia e de noite, o pátio das duas bases e a tela da garagem |
+| `tools/wardrobe_shots.tscn` | a porta do vestiário nas duas bases, Ventura com cada roupa e a tela do armário |
 | `tools/ui_shots.tscn` | todas as telas, em cada proporção de janela, com ou sem botões de toque |
 
 Duas variáveis de ambiente valem para quase todas: `PERFIL=alto` escolhe a qualidade e `SO=10,11` tira só as

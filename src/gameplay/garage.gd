@@ -138,6 +138,8 @@ func sheets(base: Dictionary) -> Array[Dictionary]:
 
 ## Por que as chaves deste não saem do quadro desta base agora. Vazio: é só pegar.
 func why_not(it: Dictionary, base: Dictionary) -> String:
+	if not session.police.on_duty():
+		return "De folga, as chaves ficam no quadro"
 	if not is_open(it):
 		return "Liberada a partir de %s" % it.patente if it.artigo == "a" else "Liberado a partir de %s" % it.patente
 	if mission_drives():

@@ -27,6 +27,7 @@ data/vehicles/placas.json,jogo.frota,"Textos das placas fictícias, na ordem em 
 data/economy/soldo.json,jogo.economia,Soldo: o que a Central e Ventura dizem quando um turno fecha,total,
 data/economy/comercio.json,jogo.economia,"Comércio: o que se compra, por quanto, de quem, e o que se diz no balcão",total,
 data/economy/propina.json,jogo.economia,"Propina: quanto um motorista oferece, o que a Corregedoria diz e a conversa para devolver",total,
+data/economy/roupa.json,jogo.economia,"Roupa, cabelo e barba de Ventura: aparência, preço e onde se compra, e o que se diz quando ele entra ou sai de folga",total,
 data/vehicles/garagem.json,jogo.garagem,"Quadro de chaves das bases: que veículos há, a patente que libera cada um e o texto da ficha",total,
 data/performance/cenas.json,qa.avaliacao,"A volta do teste de desempenho: lugar, hora, clima, câmera e duração de cada cena",converter,Posições no mapa; a mesma volta nas três engines
 data/performance/aparelhos.json,qa.avaliacao,"Classes de aparelho Android e PC: perfil inicial, tela, quadros, memória e tamanho de cena esperados",total,Proposta de partida: nenhuma medida em aparelho

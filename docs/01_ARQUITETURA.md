@@ -534,7 +534,14 @@ passageiros do ônibus fazem parte da malha (`CarPeople`): o sombreador decide, 
   conversa, da escrivã ou da história, grava a marca `propina_contou`.
 - O que se comeu é `GameState.fed_time`, que vira `Player.breath` no gasto do disparo; o curativo comprado é
   `GameState.spare_kits`, e quem quer saber quantos há pergunta a `Gunplay.kit_count()`.
-- Refeição e curativo do hospital passam o relógio pelo mesmo caminho: `GameSession.pass_time()`.
+- Refeição, troca de roupa e curativo do hospital passam o relógio pelo mesmo caminho: `GameSession.pass_time()`.
+- `Wardrobe`, filho da `GameSession`, é dono da aparência de Ventura e da folga. Guarda em `GameState.look` a roupa, o
+  cabelo, a barba e o que ele comprou, e em `GameState.off_duty` se está à paisana. `look()` monta a aparência a partir
+  de `characters.json` e de `data/economy/roupa.json`; `dress()` a põe no boneco e deixa pronta, em segundo plano, a farda
+  com o cabelo novo. Quem precisa saber se Ventura está de serviço pergunta a `PoliceDirector.on_duty()`: `can_act()` e
+  `can_talk()` dizem só se as mãos e a boca estão livres, e valem também na folga.
+- `GarageMenu` e `LookMenu` são a mesma tela por baixo, `ShowroomMenu`: a lista, o prato, a ficha e os botões. O
+  `Turntable` mostra um veículo ou uma pessoa.
 - `StallFinder` (`src/debug/`) leva Ventura a qualquer balcão, para testes e fotos.
 
 ### A malha das ruas
@@ -990,6 +997,7 @@ Ver as seções "Testes" e "Ferramentas" do [`README.md`](../README.md). Tudo ro
 | `story_test` | a viatura e o parceiro na missão, a conversa da viagem; a vigia, com e sem ser notado; a prensa parada pela fala, pelo botão ou tarde demais; a perseguição da história, por todos os desfechos |
 | `vehicle_test` | malha das ruas, entrar e descer, robô ao volante, batida, carros parados que acordam e voltam para a vaga, salvar e voltar, atropelamento, caminho no mapa |
 | `garage_test` | o quadro de chaves das duas bases, o que cada patente libera, a vaga ocupada, o plantão com o escolhido, a missão que cuida da própria viatura, quem reconhece a descaracterizada; conserto e munição |
+| `wardrobe_test` | a porta do vestiário nas duas bases, a troca de roupa, o que a folga desliga e a farda liga de volta, cabelo e barba, partida salva, a missão que chama Ventura de farda |
 | `moto_test` | a moto deita para o lado certo, para no descanso, cai e é levantada; montar pelos dois lados, pilotar, o tombo de Ventura, o que interrompe cada gesto, a moto salva onde ficou |
 | `fall_test` | motociclista derrubado: quem caiu e por culpa de quem, socorro e ambulância, a moto no chão com gente e trânsito em volta, quem se levanta e segue |
 | `traffic_test` | ninguém bate, fura o vermelho nem fica preso, nem atrás de uma batida com a outra faixa cheia; quem chegou antes ao cruzamento passa antes; pedestre espera a vez; sirene, tiro e rua fechada; a moto no corredor, até a frente da fila e de volta à faixa |

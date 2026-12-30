@@ -322,13 +322,13 @@ func _watch_chase() -> void:
 		say("perseguicao/perto", 40.0)
 
 
-## A opinião sobre o que acabou de acontecer; a mais nova toma o lugar da anterior.
-func judge(key: String) -> void:
+## A opinião sobre o que acabou de acontecer; a mais nova toma o lugar da anterior. Sem brecha em `within`, passou.
+func judge(key: String, within: float = JUDGE.y - JUDGE.x) -> void:
 	if director.road.is_scripted():
 		return
 	_waiting = _waiting.filter(func(w: Dictionary) -> bool: return not String(w.key).begins_with("desfecho/"))
 	if PoliceText.node("parceiro/desfecho/" + key) != null:
-		later("desfecho/" + key, JUDGE.x, JUDGE.y - JUDGE.x)
+		later("desfecho/" + key, JUDGE.x, within)
 
 
 func _on_judged(outcome: String) -> void:
@@ -399,6 +399,8 @@ func drop_story() -> void:
 
 
 func _converse() -> void:
+	if partner.has_walked_out():
+		return                                   # está de saída, e sem vontade de conversa
 	if _topic.is_empty() and not _story.is_empty():
 		if _calm < STORY_CALM or _air > 0.0:
 			return

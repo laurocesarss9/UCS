@@ -666,7 +666,7 @@
 			"estado": "pronto",
 			"responsavel": "ucs-gameplay",
 			"resumo": "Escolher no quadro de chaves da base com que veículo sair; novos modelos por patente.",
-			"codigo": ["src/gameplay/garage.gd", "src/ui/menus/garage_menu.gd", "src/ui/menus/turntable.gd"],
+			"codigo": ["src/gameplay/garage.gd", "src/ui/menus/garage_menu.gd", "src/ui/menus/showroom_menu.gd", "src/ui/menus/turntable.gd"],
 			"dados": ["data/vehicles/garagem.json"],
 			"testes": ["garagem", "descaracterizada_parceiro", "descaracterizada_custodia", "descaracterizada_parada", "descaracterizada_fuga", "descaracterizada_chamados", "picape_parceiro", "picape_custodia", "picape_parada", "picape_chamados", "dados", "salvar", "telas", "bot_plantao"],
 			"documentos": [
@@ -681,15 +681,15 @@
 			"estado": "parcial",
 			"responsavel": "ucs-gameplay",
 			"resumo": "Soldo por tempo de serviço e patente, nunca por prisão, onde gastar, e o que custa aceitar dinheiro de motorista.",
-			"codigo": ["src/gameplay/payroll.gd", "src/gameplay/shopping.gd", "src/gameplay/internal_affairs.gd", "src/debug/stall_finder.gd"],
-			"dados": ["data/economy/soldo.json", "data/economy/comercio.json", "data/economy/propina.json"],
-			"testes": ["economia", "parada_conversa", "parceiro_trabalha", "dados", "salvar", "telas"],
+			"codigo": ["src/gameplay/payroll.gd", "src/gameplay/shopping.gd", "src/gameplay/internal_affairs.gd", "src/gameplay/wardrobe.gd", "src/ui/menus/look_menu.gd", "src/debug/stall_finder.gd"],
+			"dados": ["data/economy/soldo.json", "data/economy/comercio.json", "data/economy/propina.json", "data/economy/roupa.json"],
+			"testes": ["economia", "vestiario", "parada_conversa", "parceiro_trabalha", "parceiro_fala", "dados", "salvar", "telas"],
 			"documentos": [
 				"Documentation/GAMEPLAY_SYSTEMS.md#11-economia",
 				"docs/01_ARQUITETURA.md#a-economia",
 				"Documentation/DEVELOPMENT_ROADMAP.md#f46c--economia"
 			],
-			"falta": "Folga com roupa e barbearia, carro próprio e oficina de rua (F4.6c)."
+			"falta": "Lojas de roupa e barbearia, carro próprio e oficina de rua (F4.6c)."
 		},
 		{
 			"id": "jogo.atividades",

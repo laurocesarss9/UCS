@@ -1,7 +1,8 @@
 class_name Payroll
 extends Node
-## Soldo: o tempo de serviço conta com missão ou sem ela, e cada turno fechado paga o que vale a patente de Ventura
-## (GameState.RANKS). Só o tempo e a patente entram na conta: prisão, multa, disparo ou chamado nunca mudam o que se recebe.
+## Soldo: o tempo de serviço conta com missão ou sem ela, menos o de folga, e cada turno fechado paga o que vale a patente
+## de Ventura (GameState.RANKS). Só o tempo e a patente entram na conta: prisão, multa, disparo ou chamado nunca mudam o
+## que se recebe.
 ##
 ## O pagamento espera Ventura estar livre, para o rádio não falar por cima de ninguém. Os turnos fechados no meio de uma
 ## missão se somam e entram juntos, no fim dela. O que a Corregedoria mandou segurar (InternalAffairs) não entra.
@@ -21,7 +22,7 @@ func setup(s: GameSession) -> void:
 
 
 func _process(delta: float) -> void:
-	if not session.playing:
+	if not session.playing or not session.police.on_duty():
 		return
 	GameState.duty_time += delta
 	_accum += delta

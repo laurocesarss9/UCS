@@ -1,7 +1,7 @@
 class_name Turntable
 extends Control
-## O prato da tela da garagem: um veículo parado em cima dele, girando devagar. Arrastar (mouse ou dedo) ou o analógico
-## direito vira para onde se quiser; largado, volta a girar sozinho.
+## O prato das telas de escolher (ShowroomMenu): um veículo ou Ventura parado em cima dele, girando devagar. Arrastar
+## (mouse ou dedo) ou o analógico direito vira para onde se quiser; largado, volta a girar sozinho.
 
 const FOV := 26.0                        # graus, na vertical
 const SPIN := 12.0                       # sozinho (graus/s)
@@ -17,6 +17,10 @@ const LIP := 0.03                        # a borda fica um degrau abaixo dele (m
 const MARGIN := 1.05                     # folga em volta do prato, dentro da imagem
 const NEAREST := 5.2                     # a câmera não chega mais perto: a moto parece menor que um carro (m)
 const SHADOW := 14.0                     # sombra do prato inteiro, da câmera até o fundo dele (m)
+const PERSON := Vector3(0.7, 1.9, 1.0)   # alguém de pé: largura, altura até um pouco acima do cabelo e fundo (m)
+const FRONT := -162.0                    # ele aparece quase de frente (graus)
+const FACE := Vector2(1.6, 0.31)         # de perto: a altura do meio do rosto e quanto se vê para cima e para baixo dele (m)
+const LEVEL := 4.0                       # de perto, a câmera quase não olha de cima (graus)
 
 var yaw := VIEW.x
 var pitch := VIEW.y
@@ -25,6 +29,9 @@ var _studio := ModelStudio.new(SHADOW)
 var _model: Node3D
 var _discs: Array[CylinderMesh] = []     # o prato e a borda dele
 var _dims := Vector3(2, 1.6, 4.6)
+var _person: HumanoidRig                 # quem está no prato, se é gente
+var _next: Dictionary = {}               # a aparência que ele vai tomar quando a malha ficar pronta...
+var _close := false                      # ... e se é para ver só a cabeça
 var _hands_off := 0.0                    # há quanto tempo ninguém o vira (s)
 
 
@@ -64,12 +71,36 @@ func _disc(top: float, col: Color) -> void:
 
 ## Põe um veículo no prato, no lugar do que estava.
 func show_model(kind: String, color: Color, plate: int) -> void:
+	_put(VehicleCatalog.display(kind, color, plate), VehicleCatalog.dims(kind))
+
+
+## Põe alguém com esta aparência no prato, inteiro ou só a cabeça, de perto (`close`). A malha é montada em segundo plano:
+## até ela ficar pronta, continua quem estava, virado como estava.
+func show_person(look: Dictionary, close: bool) -> void:
+	_next = look
+	_close = close
+	HumanoidMesh.request(look)
+
+
+func _change_person() -> void:
+	if _person == null:
+		_person = HumanoidRig.new()
+		_person.setup(_next)
+		_put(_person, PERSON)
+		yaw = FRONT
+		pitch = LEVEL if _close else pitch
+	else:
+		_person.set_appearance(_next)
+	_next = {}
+
+
+func _put(what: Node3D, dims: Vector3) -> void:
 	if _model != null:
 		_model.queue_free()
 	_model = Node3D.new()
-	_model.add_child(VehicleCatalog.display(kind, color, plate))
+	_model.add_child(what)
 	_studio.add_child(_model)
-	_dims = VehicleCatalog.dims(kind)
+	_dims = dims
 	for i in _discs.size():
 		_discs[i].top_radius = _dims.z * DISC + RIM * i
 		_discs[i].bottom_radius = _discs[i].top_radius
@@ -97,8 +128,16 @@ func _gui_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	if _model == null or not is_visible_in_tree():
+	if not is_visible_in_tree():
 		_studio.rest()
+		if _person != null:                  # ninguém fica respirando atrás de uma tela fechada
+			_model.queue_free()
+			_model = null
+			_person = null
+		return
+	if not _next.is_empty() and HumanoidMesh.is_ready(_next):
+		_change_person()
+	if _model == null:
 		return
 	var stick := Input.get_vector("look_left", "look_right", "look_up", "look_down")
 	if stick.length() > 0.05:
@@ -111,18 +150,23 @@ func _process(delta: float) -> void:
 	_studio.shoot()
 
 
-## A câmera fica à distância em que o prato e o teto do veículo cabem inteiros na imagem, com o conjunto no meio dela.
+## A câmera fica à distância em que o prato e o teto do veículo cabem inteiros na imagem, com o conjunto no meio dela. De
+## perto, na altura do rosto.
 func _look() -> void:
 	var tilt := deg_to_rad(pitch)
 	var up := Vector3(0, cos(tilt), -sin(tilt))
 	var back := Vector3(0, sin(tilt), cos(tilt))
 	var half := Vector2(tan(deg_to_rad(FOV) * 0.5) * size.x / maxf(size.y, 1.0), tan(deg_to_rad(FOV) * 0.5))
+	if _person != null and _close:
+		var face := Vector3(0, FACE.x * _person.scale.y, 0)
+		_studio.camera.look_at_from_position(face + back * FACE.y / half.y, face)
+		return
 	var disc := _dims.z * DISC + RIM
 	var near := Vector3(0, -LIP - THICK, disc)                     # a beira de cá do prato, a de lá e o teto
 	var far := Vector3(0, 0, -disc)
 	var roof := Vector3(0, _dims.y, 0)
 	var middle := up * (near.dot(up) + maxf(far.dot(up), roof.dot(up))) * 0.5
-	var away := maxf(disc / half.x * MARGIN, NEAREST)
+	var away := maxf(disc / half.x * MARGIN, NEAREST if _person == null else 0.0)
 	for p: Vector3 in [near, far, roof]:
 		away = maxf(away, absf((p - middle).dot(up)) / half.y * MARGIN + (p - middle).dot(back))
 	_studio.camera.look_at_from_position(middle + back * away, middle)

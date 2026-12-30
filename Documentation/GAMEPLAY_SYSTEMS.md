@@ -629,9 +629,22 @@ valendo o que valiam. Aceitar põe o valor na carteira, na hora, e abre uma cont
 | Quanto demora até a Central avisar do soldo retido | 40 s | `propina.demora` | `src/gameplay/internal_affairs.gd:WORD_GETS_OUT` |
 <!-- fim -->
 
+### Folga e roupa
+
+- **Vestiário:** uma porta em cada base, que se usa a pé e fora de ocorrência. A tela mostra Ventura girando num prato
+  com cada roupa do armário. Trocar leva uns minutos do relógio da cidade.
+- **À paisana, Ventura está de folga.** Não há chamado, ordem, arma, viatura nem chaves; a base não repõe munição, e o
+  tempo não conta para o soldo. Andar, conversar, comprar e cuidar da saúde continuam.
+- **De farda outra vez, tudo volta.** Quem patrulhava com ele fica na base durante a folga e volta junto, a não ser que
+  tenha sido dispensado antes ou largado a patrulha.
+- **Ninguém o trata pior nem melhor pela roupa.** Só some da boca de quem passa o "policial" de quem não o conhece.
+- Com um chamado em andamento não se sai de folga. **Uma missão chama Ventura de farda**, esteja como estiver, e o
+  plantão livre começa sempre de farda.
+- Cabelo e barba valem com qualquer roupa, inclusive a farda e as cenas da história.
+
 ### O que falta, em ordem
 
-1. **Roupa e barbearia:** aparência de folga. Não muda como ninguém trata Ventura.
+1. **Onde comprar roupa e cortar o cabelo.**
 2. **Oficina na rua**, para carro civil: conserta e lava.
 
 ## 12. Interface e controles

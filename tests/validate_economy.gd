@@ -6,6 +6,12 @@ const MAX_TOP := 2.5         # e a última, no máximo isto vezes o da primeira:
 const DEAREST := 0.25        # nada no balcão custa mais que isto do soldo de quem está começando
 const MAX_NAME := 24         # letras do nome de uma mercadoria: com preço e efeito, ela cabe numa linha da conversa
 const MAX_ASK := 28          # letras do convite, no botão
+const MAX_CARD := 130        # letras do texto de uma ficha
+const DEAREST_LOOK := 1.2    # nem a roupa mais cara passa disto do soldo de quem está começando
+const OUTFITS := ["casual", "hoodie", "beach", "social"]                      # roupas à paisana que Ventura pode vestir
+const CUTS := ["short", "buzz", "bald", "curly"]
+const BEARDS := ["", "mustache", "beard"]
+const EXTRAS := ["cap", "cap_flat", "glasses"]
 
 var v: Node                  # o validador: _expect(certo, mensagem) e _check_lines(falas, onde)
 
@@ -19,6 +25,7 @@ func check(layout: CityLayout) -> void:
 	_check_bribe()
 	_check_goods()
 	_check_stalls(layout)
+	_check_looks(layout)
 
 
 func _check_pay() -> void:
@@ -96,6 +103,39 @@ func _check_stalls(layout: CityLayout) -> void:
 		_check_talk("comercio.json: '%s'" % list, PoliceText.node("comercio/falas/" + list))
 	for list: String in ["sempre", "bem", "mal"]:
 		_check_talk("comercio.json: manchete '%s'" % list, PoliceText.node("comercio/manchetes/" + list))
+
+
+## Roupas, cortes e barbas: cada um existe em Ventura, tem nome, texto e preço, e nenhum se repete. O primeiro de cada lista
+## é ele como sempre foi, e as duas bases têm vestiário.
+func _check_looks(layout: CityLayout) -> void:
+	var d := Wardrobe.data()
+	var plain := Appearance.for_character(Wardrobe.WHO)
+	var seen := {}
+	for kind: String in [Wardrobe.CLOTHES, Wardrobe.HAIR, Wardrobe.BEARD]:
+		var ids: Array = (d[kind] as Array).map(func(it: Dictionary) -> String: return it.id)
+		for it: Dictionary in d[kind]:
+			var where := "roupa.json: %s '%s'" % [kind, it.id]
+			v._expect(ids.count(it.id) == 1 and str(it.id) != Wardrobe.UNIFORM, "%s: repetido ou com o id da farda" % where)
+			v._expect(str(it.nome) != "" and str(it.nome).length() <= MAX_NAME and str(it.texto) != "" and str(it.texto).length() <= MAX_CARD, "%s: nome ou texto" % where)
+			v._expect(int(it.preco) == it.preco and int(it.preco) % 5 == 0 and int(it.preco) <= int(GameState.RANKS[0].pay) * DEAREST_LOOK, "%s: preço %s" % [where, it.preco])
+			v._expect((int(it.preco) == 0) == (kind == Wardrobe.CLOTHES and it.loja == ""), "%s: só o que já é dele não tem preço" % where)
+			var worn := Wardrobe.look({kind: it.id})
+			v._expect(worn.hair in CUTS and worn.facial_hair in BEARDS, "%s: cabelo ou barba que Ventura não tem" % where)
+			if kind == Wardrobe.CLOTHES:
+				v._expect(worn.outfit in OUTFITS and (worn.extras as Array).all(func(x: String) -> bool: return x in EXTRAS), "%s: roupa que não é à paisana" % where)
+				for part: String in ["top", "bottom", "shoes"]:
+					v._expect(it.veste.has(part) and Color.html_is_valid(str(it.veste[part])), "%s: falta a cor de '%s'" % [where, part])
+			var key := kind + Appearance.key(worn)
+			v._expect(not seen.has(key), "%s: igual a %s" % [where, seen.get(key)])
+			seen[key] = where
+	v._expect(Wardrobe.owns(d[Wardrobe.CLOTHES][0]), "roupa.json: a primeira roupa tem de ser dele")
+	for kind: String in [Wardrobe.HAIR, Wardrobe.BEARD]:
+		v._expect(Appearance.key(Wardrobe.look({kind: d[kind][0].id, Wardrobe.CLOTHES: Wardrobe.UNIFORM})) == Appearance.key(plain), "roupa.json: %s não começa como Ventura é" % kind)
+	for part: String in ["folga", "farda"]:
+		for who: String in ["ventura", "central"]:
+			v._check_lines(d[part][who], "roupa.json: %s/%s" % [part, who], 120)
+	for base: Dictionary in Garage.bases():
+		v._expect(layout.anchors.has(base.vestiario), "garagem.json: base '%s' sem vestiário no mapa" % base.id)
 
 
 ## Falas do tamanho certo e sem palavra por preencher.
