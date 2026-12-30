@@ -76,7 +76,8 @@ Valem para as três versões: uma porta de 2,1 m tem 2,1 m em qualquer engine. S
 | Coisa | Medida | Por quê |
 |---|---|---|
 | Ventura | 1,76 m de altura, 0,60 m de largura | tudo se mede por ele |
-| Degrau que se sobe andando | até 0,42 m | meio-fio (0,16 m) e escada (0,20 m) nunca travam |
+| Degrau que se sobe andando | até 0,42 m, de frente | meio-fio (0,16 m) e escada (0,20 m) nunca travam |
+| Degrau solto numa passagem | até 0,20 m; acima disso, rampa | medido: mais alto que isso, Ventura só sobe de frente, e quem vem de viés trava |
 | Passagem a pé | 1,2 m no mínimo; 2,4 m para duas pessoas se cruzarem | os becos têm 2,4 m, a escadaria principal 3,2 m |
 | Inclinação máxima a pé | 0,92 m por metro | mais que isso vira pedra ou muro |
 | Rua de bairro | 8 a 9 m de pista, calçada de 3,0 a 3,6 m | uma faixa, mão única, carro parado dos dois lados |

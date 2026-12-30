@@ -339,3 +339,12 @@ static func _wall(batcher: CellBatcher, wall: Dictionary) -> void:
 	var basis := Basis(Vector3.UP, atan2(dir.x, dir.y))
 	var center := (a + b) * 0.5 - n * t * 0.5
 	batcher.box_shape(Vector3(center.x, (y0 + y1) * 0.5, center.y), Vector3(t, y1 - y0, length), basis)
+	# onde o muro abre para uma passagem, um pilar arremata a ponta
+	var posts: Array = wall.get("posts", [false, false])
+	for k in 2:
+		if posts[k]:
+			var at := (b if k == 1 else a) - n * t * 0.5
+			var size := Vector3(YardLayout.PILLAR, y1 - y0 + 0.12, YardLayout.PILLAR)
+			var c := Vector3(at.x, y0 + size.y * 0.5, at.y)
+			batcher.mb("prop", c).add_box(c - size * 0.5, c + size * 0.5, YardProps.paint(col.darkened(0.12), Materials.K_MATTE))
+			batcher.box_shape(c, size)

@@ -4,10 +4,11 @@ extends "res://tests/road_test.gd"
 ##   _livre       nenhum trecho da rede de pedestres atravessa banca, quiosque, pilar, poste, muro ou casa
 ##   _calcadas    as linhas por onde a multidão anda também dão a volta no que é grande, sem sair da calçada
 ##   _escadarias  Ventura sobe e desce cada escadaria principal de ponta a ponta, só andando em frente
+##   _chegadas    e vai da calçada aos primeiros degraus de cada subida, e volta
 ##
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/paths_test.tscn -- [casos] [detalhes]
 
-const CASES := ["_chao", "_livre", "_calcadas", "_escadarias"]
+const CASES := ["_chao", "_livre", "_calcadas", "_escadarias", "_chegadas"]
 const PATCH := 100.0             # carrega o mapa por quadrados deste tamanho (m)
 const STEP_UP := 0.45            # desnível entre a linha e o chão que uma pessoa vence sem tropeçar
 const BLOCKED := 1.0             # trecho dentro de alguma coisa que já não é "passar rente a um poste" (m)
@@ -89,6 +90,8 @@ func _livre() -> void:
 	for y in world.layout.yards:
 		for b in y.barriers:
 			barriers.append(b.grow(-0.08))
+	for w: Dictionary in world.layout.walls:             # e o muro do lado da quadra em que não passa rua
+		barriers.append(Rect2(w.a, Vector2.ZERO).expand(w.b).grow(0.03))
 	var walls := []
 	await _walk_map([], func(id: int) -> void:
 		var a := g.position(id)
@@ -156,28 +159,61 @@ func _escadarias() -> void:
 			var line := pts.duplicate()
 			if not up:
 				line.reverse()
-			player.teleport(line[1] + Vector3(0, 0.3, 0), 0.0)
-			world.streamer.ensure_loaded(line[1])
-			await _seconds(0.4)
-			var i := 2
-			var stuck := 0.0
-			var time := 0.0
-			while i < line.size() and stuck < 4.0:
-				var here := player.global_position
-				if Vector2(line[i].x - here.x, line[i].z - here.z).length() < 0.9:
-					i += 1
-					stuck = 0.0
-					continue
-				stick.push(line[i] - here, STEP)
-				stuck += STEP
-				time += STEP
-				await get_tree().physics_frame
-				if verbose and int(stuck * 60.0) == 120:
-					print("    parado em %s, indo para %s: %s" % [_spot(here), _spot(line[i]), " | ".join(range(player.get_slide_collision_count()).map(
-						func(k: int) -> String: return "bate em %s, normal %s" % [_spot(player.get_slide_collision(k).get_position()), _spot(player.get_slide_collision(k).get_normal())]))])
-			_check(i >= line.size(), "%s, %s: Ventura parou em %s (ponto %d de %d, linha em %s)" % [path.name,
-				"subindo" if up else "descendo", _spot(player.global_position), i, line.size(), _spot(line[mini(i, line.size() - 1)])])
-			if verbose:
-				print("  %s, %s: %d m em %.0f s" % [path.name, "subindo" if up else "descendo", line.size(), time])
+			await _follow(stick, line.slice(1), "%s, %s" % [path.name, "subindo" if up else "descendo"])
 	stick.drop()
 	session.crowd.enabled = true
+
+
+## Da calçada aos primeiros degraus de cada subida, e de volta à calçada: a rede liga as duas coisas, e quem mora ali passa.
+func _chegadas() -> void:
+	traffic.enabled = false
+	session.crowd.enabled = false
+	var g := world.layout.ped
+	var stick := BotStick.new(player)
+	var seen := 0
+	for foot in g.node_count():
+		if g.kinds[foot] != PedGraph.Kind.HILL:
+			continue
+		var links := Array(g.astar.get_point_connections(foot))
+		var steps: Array = links.filter(func(o: int) -> bool: return g.kinds[o] == PedGraph.Kind.HILL and g.groups[o] == g.groups[foot])
+		for walk: int in links.filter(func(o: int) -> bool: return g.kinds[o] == PedGraph.Kind.WALK):
+			var line := PackedVector3Array([g.position(walk), g.position(foot)])
+			if not steps.is_empty():
+				line.append(g.position(steps[0]))
+			seen += 1
+			for car in world.fleet.parked_near(line[0].lerp(line[1], 0.5), line[0].distance_to(line[1]) * 0.5 + 3.0):
+				world.fleet.remove(car)                      # quem joga contorna um carro parado; o robô não sabe
+			var place := "a subida que sai em %s" % _spot(g.position(foot))
+			await _follow(stick, line, place)
+			line.reverse()
+			await _follow(stick, line, place + ", de volta")
+	_check(seen >= 3, "só %d subidas chegam a uma calçada" % seen)
+	stick.drop()
+	session.crowd.enabled = true
+
+
+## Põe Ventura no começo da linha e o faz andar por ela até o fim, só para a frente.
+func _follow(stick: BotStick, line: PackedVector3Array, what: String) -> void:
+	player.teleport(line[0] + Vector3(0, 0.3, 0), 0.0)
+	world.streamer.ensure_loaded(line[0])
+	await _seconds(0.4)
+	var i := 1
+	var stuck := 0.0
+	var time := 0.0
+	while i < line.size() and stuck < 4.0:
+		var here := player.global_position
+		if Vector2(line[i].x - here.x, line[i].z - here.z).length() < 0.9:
+			i += 1
+			stuck = 0.0
+			continue
+		stick.push(line[i] - here, STEP)
+		stuck += STEP
+		time += STEP
+		await get_tree().physics_frame
+		if verbose and int(stuck * 60.0) == 120:
+			print("    parado em %s, indo para %s: %s" % [_spot(here), _spot(line[i]), " | ".join(range(player.get_slide_collision_count()).map(
+				func(k: int) -> String: return "bate em %s, normal %s" % [_spot(player.get_slide_collision(k).get_position()), _spot(player.get_slide_collision(k).get_normal())]))])
+	_check(i >= line.size(), "%s: Ventura parou em %s (ponto %d de %d, linha em %s)" % [what, _spot(player.global_position), i, line.size(),
+		_spot(line[mini(i, line.size() - 1)])])
+	if verbose:
+		print("  %s: %d pontos em %.0f s" % [what, line.size(), time])

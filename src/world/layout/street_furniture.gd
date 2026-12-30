@@ -7,6 +7,9 @@ extends RefCounted
 const CAR_COLORS := ["#F2F2F0", "#C9CCCF", "#8E9399", "#1E2226", "#7A1E22", "#24415F", "#5E6B5C", "#B9B1A3"]
 const TAXI_YELLOW := "#F2C230"
 const TREE_LINE := 1.1       # do meio-fio ao tronco das árvores da calçada (m)
+const PASSAGE := 1.0         # folga de cada lado de uma subida que passa pelo muro de uma quadra (m)
+const RAMP := 1.8            # comprimento da rampa de cimento dessa passagem, da calçada ao chão de trás (m)
+const CURB := 0.2            # desnível que Ventura sobe também de viés; acima dele, a passagem ganha a rampa (m)
 const LAMP_HEAD := {"street": Vector2(1.7, 7.4), "tall": Vector2(3.1, 9.4), "colonial": Vector2(0.0, 4.1)}   # braço e altura da luz (m)
 
 static var _rng := RandomNumberGenerator.new()
@@ -95,6 +98,40 @@ static func _faces_road(layout: CityLayout, blk: Dictionary, sd: Dictionary) -> 
 	return {}
 
 
+## Os trechos do muro num lado sem rua, em metros a partir da ponta `a`: ele abre onde uma subida da comunidade desemboca
+## atrás da quadra, que é por onde a rede de pedestres a liga à calçada (PedGraph._dock). Na esquina, dá-se a volta nele.
+static func _wall_runs(layout: CityLayout, sd: Dictionary) -> Array[Vector2]:
+	var gaps: Array[Vector2] = []
+	for path in layout.favela.paths:
+		var pts: PackedVector3Array = path.points
+		var half := float(path.width) * 0.5 + PASSAGE
+		for end: Vector3 in [pts[0], pts[pts.size() - 1]]:
+			var v := Vector2(end.x, end.z) - (sd.a as Vector2)
+			var along := v.dot(sd.dir)
+			var off := v.dot(sd.out)
+			if off > 0.0 and off < PedGraph.LINK_HILL and along > half and along < float(sd.len) - half:
+				gaps.append(Vector2(along - half, along + half))
+	gaps.sort_custom(func(x: Vector2, y: Vector2) -> bool: return x.x < y.x)
+	var out: Array[Vector2] = []
+	var from := 0.0
+	for g in gaps:
+		if g.x > from:
+			out.append(Vector2(from, g.x))
+		from = maxf(from, g.y)
+	if from < float(sd.len):
+		out.append(Vector2(from, sd.len))
+	return out
+
+
+## A rampa de uma passagem no muro, onde o chão de trás da quadra é mais baixo do que um meio-fio.
+static func _passage(layout: CityLayout, at: Vector2, out: Vector2, width: float, y: float) -> void:
+	var foot := at + out * RAMP
+	var drop := y - layout.surface_height(foot.x, foot.y)
+	if drop > CURB:
+		layout.props.append({"type": "ramp", "pos": Vector3(at.x, y, at.y), "yaw": CityLayout.yaw_from_dir(Vector3(out.x, 0.0, out.y)),
+			"size": Vector3(width, drop + 0.06, RAMP)})
+
+
 ## A calçada de um lado da quadra: postes, árvores, lixeiras, ponto de ônibus, carros parados e letreiros; ou um muro, se
 ## ali não passa rua.
 static func _block_edge(layout: CityLayout, blk: Dictionary, s: int, rd: Dictionary) -> void:
@@ -107,8 +144,12 @@ static func _block_edge(layout: CityLayout, blk: Dictionary, s: int, rd: Diction
 	var length: float = sd.len
 	if rd.is_empty():
 		if not (YardLayout.plan_of(blk).get("sides", {}) as Dictionary).has("nesw"[s]):       # o plano cuida deste lado
-			layout.walls.append({"a": a, "b": sd.b, "y0": y - 0.3, "y1": y + 2.2, "kind": "muro",
-				"normal": out})
+			var runs := _wall_runs(layout, sd)
+			for run in runs:
+				layout.walls.append({"a": a + dir * run.x, "b": a + dir * run.y, "y0": y - 0.3, "y1": y + 2.2, "kind": "muro",
+					"normal": out, "posts": [run.x > 0.0, run.y < length]})
+			for k in runs.size() - 1:
+				_passage(layout, a + dir * (runs[k].y + runs[k + 1].x) * 0.5, out, runs[k + 1].x - runs[k].y, y)
 		return
 	var special: String = blk.special
 	var yaw_out := CityLayout.yaw_from_dir(Vector3(out.x, 0, out.y))

@@ -375,6 +375,16 @@ static func _prop(layout: CityLayout, batcher: CellBatcher, pr: Dictionary, rng:
 			for k in 2:
 				p.box(Vector3(0, 0.62 + k * 0.16, 0.27), Vector3(1.8, 0.1, 0.03), Color(0.45, 0.3, 0.18, 0.0))
 			batcher.box_shape(xf * Vector3(0, 0.3, 0), Vector3(1.8, 0.6, 0.6), xf.basis)
+		"ramp":                                              # de cimento: desce para −Z a partir da beira da calçada
+			var size: Vector3 = pr.size
+			var half := size.x * 0.5
+			var cement := Color(0.6, 0.59, 0.56, 0.0)
+			var top := [Vector3(-half, 0.0, 0.0), Vector3(half, 0.0, 0.0), Vector3(half, -size.y, -size.z), Vector3(-half, -size.y, -size.z)]
+			p.quad2(top[0], top[1], top[2], top[3], cement)
+			for sx: float in [-half, half]:
+				p.quad2(Vector3(sx, 0.0, 0.0), Vector3(sx, -size.y, -size.z), Vector3(sx, -size.y - 0.1, -size.z), Vector3(sx, -size.y - 0.1, 0.0),
+					cement.darkened(0.2))
+			batcher.faces(pos, SquareProps._slope(xf, half, 0.0, 0.0, -size.z, -size.y))
 		"fountain":
 			var stone := Color(0.78, 0.75, 0.68, 0.0)
 			for k in 16:
