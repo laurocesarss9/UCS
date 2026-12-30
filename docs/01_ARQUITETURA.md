@@ -45,7 +45,7 @@ então a `GameSession`. O mesmo mundo serve ao menu principal (a câmera passeia
 | `EventBus` | sinais globais: notificações, legendas, letterbox, fade, interação, evidência, ações de missão, cinemáticas, reputação |
 | `Settings` | configurações do jogador (`user://settings.cfg`), perfil de qualidade, janela, áudio, escala da interface; ao fechar o jogo, espera a fila de segundo plano da engine (sem isso, a janela podia travar) |
 | `InputConfig` | cria as ações de entrada (teclado, mouse, controle) e detecta o dispositivo em uso para os ícones |
-| `GameState` | flags narrativas, reputação (comunidade, corporação, imprensa), inventário, evidências, anotações e conclusões da investigação, XP, patente, tempo de jogo |
+| `GameState` | flags narrativas, reputação (comunidade, corporação, imprensa), inventário, evidências, anotações e conclusões da investigação, XP, patente e soldo dela, carteira (`earn`, `spend`), tempo de jogo |
 | `WorldRegistry` | pontos de interesse e entidades nomeadas: é por aqui que missões e cinemáticas encontram "npc_rosa" ou "loja_conecta" |
 | `AudioManager` | interface, efeitos (2D e posicionais), música com transição, vozes |
 | `DialogueManager` | executa os grafos de diálogo e aplica efeitos das escolhas |
@@ -517,6 +517,13 @@ passageiros do ônibus fazem parte da malha (`CarPeople`): o sombreador decide, 
 - Conserto e munição são do `PoliceDirector`, no pátio de qualquer base da lista (`Garage.yards`).
 - `Vehicle.is_recognized()` responde, num lugar só, se quem está na rua vê ali a polícia: sempre, numa viatura com
   adesivo; na descaracterizada, só de luzes acesas. Quem reage à chegada de um carro (`CallRobbery`) pergunta aí.
+
+### A economia
+
+- O dinheiro mora em `GameState.money`, em reais inteiros, e só entra por `earn()` e sai por `spend()`, que devolve se
+  deu para pagar. Vai com a carreira na partida salva; sem o campo, vale `OPENING_MONEY`.
+- `Payroll`, filho da `GameSession`, soma o tempo de serviço (`GameState.duty_time`) e, a cada turno fechado, paga o que
+  diz a patente em `GameState.RANKS`. Nada mais entra nessa conta. O pagamento espera Ventura estar livre (`_is_free`).
 
 ### A malha das ruas
 

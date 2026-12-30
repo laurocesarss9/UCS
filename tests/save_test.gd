@@ -5,7 +5,8 @@ extends "res://tests/game_test.gd"
 ##      não muda nada;
 ##   2. com o prólogo concluído numa versão antiga, o Capítulo 1 é oferecido e parte daquelas escolhas; as
 ##      duas partes do Capítulo 1 abrem em qualquer objetivo, e a carreira do plantão continua;
-##   3. a escolha do quadro de chaves vai e volta com a carreira; partida anterior a ela abre com a viatura;
+##   3. a escolha do quadro de chaves vai e volta com a carreira; partida anterior a ela abre com a viatura, e partida
+##      anterior ao dinheiro, com o saldo inicial;
 ##   4. um arquivo cortado ou de uma versão mais nova não derruba o jogo nem se perde.
 ##
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/save_test.tscn
@@ -96,6 +97,7 @@ func _same(what: String, d: Dictionary, objective: int) -> void:
 	_check(GameState.flags == g.flags, "%s: escolhas %s" % [what, GameState.flags])
 	_check(Array(GameState.evidence) == g.evidence, "%s: provas" % what)
 	_check(GameState.xp == int(g.xp), "%s: experiência" % what)
+	_check(GameState.money == int(g.get("money", GameState.OPENING_MONEY)), "%s: carteira com %d" % [what, GameState.money])
 	for k: String in g.reputation:
 		_check(int(GameState.reputation[k]) == int(g.reputation[k]), "%s: reputação %s" % [what, k])
 	_check(player.control_enabled and player.is_on_floor(), "%s: de pé e com o controle" % what)
@@ -150,6 +152,7 @@ func _shifts(v: String) -> void:
 		session.new_shift()
 		await _seconds(0.5)
 		_check(GameState.xp == int(g.xp), "%s, plantão %s: experiência %d" % [v, k, GameState.xp])
+		_check(GameState.money == int(g.get("money", GameState.OPENING_MONEY)), "%s, plantão %s: carteira com %d" % [v, k, GameState.money])
 		_check(GameState.service_total("chamados") == int(g.service.contadores.chamados), "%s, plantão %s: folha de serviço" % [v, k])
 		for r: String in g.reputation:
 			_check(int(GameState.reputation[r]) == int(g.reputation[r]), "%s, plantão %s: reputação %s" % [v, k, r])

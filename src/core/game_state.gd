@@ -1,6 +1,6 @@
 extends Node
 ## Estado persistente da campanha: flags narrativas, reputação, inventário,
-## evidências, progressão profissional e estatísticas.
+## evidências, progressão profissional, dinheiro e estatísticas.
 
 const ITEMS_PATH := "res://data/items.json"
 const FACTIONS := {
@@ -8,14 +8,16 @@ const FACTIONS := {
 	"corporacao": "Corporação",
 	"imprensa": "Imprensa",
 }
+## A partir de quantos pontos vem cada patente, e o soldo dela por turno (R$, ver Payroll).
 const RANKS := [
-	{"name": "Soldado", "xp": 0},
-	{"name": "Cabo", "xp": 400},
-	{"name": "3º Sargento", "xp": 1000},
-	{"name": "2º Sargento", "xp": 2000},
-	{"name": "1º Sargento", "xp": 3500},
-	{"name": "Subtenente", "xp": 5500},
+	{"name": "Soldado", "xp": 0, "pay": 320},
+	{"name": "Cabo", "xp": 400, "pay": 360},
+	{"name": "3º Sargento", "xp": 1000, "pay": 420},
+	{"name": "2º Sargento", "xp": 2000, "pay": 480},
+	{"name": "1º Sargento", "xp": 3500, "pay": 550},
+	{"name": "Subtenente", "xp": 5500, "pay": 640},
 ]
+const OPENING_MONEY := 320             # na carteira de quem começa, e de quem abre uma partida de antes do dinheiro (R$)
 const STARTING_ITEMS: Array[String] = ["radio", "algemas", "lanterna", "caderno", "arara9", "enguia", "kit"]
 
 var flags: Dictionary = {}
@@ -34,6 +36,8 @@ var service: Dictionary = {}
 ## Missão concluída → como tudo estava ao fim dela. Quem rejoga um capítulo parte do fim do anterior.
 var milestones: Dictionary = {}
 var garagem := ""                      # último veículo escolhido no quadro de chaves (Garage); vazio: a viatura
+var money := 0                         # o que Ventura tem na carteira (R$); entra por earn, sai por spend
+var duty_time := 0.0                   # tempo de serviço desde o último soldo (s, ver Payroll)
 
 const SERVICE_COUNTERS := {
 	"abordagens": "Abordagens", "sem_motivo": "Abordagens sem motivo", "revistas": "Revistas",
@@ -41,7 +45,7 @@ const SERVICE_COUNTERS := {
 	"chamados_perdidos": "Chamados sem resposta", "perseguicoes": "Perseguições", "alcancados": "Pessoas alcançadas", "socorros": "Socorros prestados",
 	"rendicoes": "Rendições sem disparo", "disparos": "Disparos efetuados", "atropelamentos": "Atropelamentos",
 	"batidas": "Batidas com a viatura", "paradas": "Carros mandados encostar", "multas": "Multas aplicadas",
-	"carros_retidos": "Veículos retidos",
+	"carros_retidos": "Veículos retidos", "turnos": "Turnos fechados",
 }
 const SERVICE_LOG_MAX := 40
 
@@ -73,6 +77,8 @@ func reset() -> void:
 	service = {"contadores": {}, "registros": [], "pessoas": {}, "promessas": []}
 	milestones = {}
 	garagem = ""
+	money = OPENING_MONEY
+	duty_time = 0.0
 
 
 # --- Marcos da campanha ---
@@ -135,13 +141,35 @@ func add_reputation(faction: String, delta: int, silent: bool = false) -> void:
 			"positive" if delta > 0 else "negative")
 
 
+# --- Dinheiro ---
+func earn(amount: int) -> void:
+	money += maxi(0, amount)
+
+
+## Paga, se o que há na carteira der. Devolve se deu: ninguém fica devendo.
+func spend(amount: int) -> bool:
+	if amount < 0 or amount > money:
+		return false
+	money -= amount
+	return true
+
+
 # --- Progressão ---
-func rank_name() -> String:
-	var current: String = RANKS[0]["name"]
+func rank() -> Dictionary:
+	var current: Dictionary = RANKS[0]
 	for r: Dictionary in RANKS:
 		if xp >= int(r["xp"]):
-			current = r["name"]
+			current = r
 	return current
+
+
+func rank_name() -> String:
+	return rank().name
+
+
+## O soldo de um turno na patente de agora (R$).
+func rank_pay() -> int:
+	return rank().pay
 
 
 ## Ventura já chegou a esta patente? Vazia: não se pede nenhuma.
@@ -218,6 +246,8 @@ func to_dict() -> Dictionary:
 		"service": service.duplicate(true),
 		"milestones": milestones.duplicate(true),
 		"garagem": garagem,
+		"money": money,
+		"duty_time": duty_time,
 	}
 
 
@@ -243,6 +273,8 @@ func from_dict(d: Dictionary) -> void:
 	if d.get("milestones") is Dictionary:
 		milestones = (d["milestones"] as Dictionary).duplicate(true)
 	garagem = str(d.get("garagem", ""))
+	money = maxi(0, int(d.get("money", OPENING_MONEY)))
+	duty_time = maxf(0.0, float(d.get("duty_time", 0.0)))
 	# salvamentos anteriores à 0.3.0 não têm folha de serviço
 	var s: Variant = d.get("service", {})
 	if s is Dictionary:

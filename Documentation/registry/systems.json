@@ -31,14 +31,13 @@
 		{
 			"id": "nucleo.carreira",
 			"nome": "Carreira e estado da partida",
-			"estado": "parcial",
+			"estado": "pronto",
 			"responsavel": "ucs-architect",
-			"resumo": "Flags, reputação, XP e patente, inventário, provas, folha de serviço e marcos da campanha.",
+			"resumo": "Flags, reputação, XP e patente, carteira, inventário, provas, folha de serviço e marcos da campanha.",
 			"codigo": ["src/core/game_state.gd"],
 			"dados": ["data/items.json"],
 			"testes": ["policia", "salvar"],
-			"documentos": ["docs/01_ARQUITETURA.md#2-núcleo-autoloads", "Documentation/GAMEPLAY_SYSTEMS.md#9-progressão-e-carreira"],
-			"falta": "A patente já libera veículos no quadro de chaves; falta pesar no soldo (F4.6c)."
+			"documentos": ["docs/01_ARQUITETURA.md#2-núcleo-autoloads", "Documentation/GAMEPLAY_SYSTEMS.md#9-progressão-e-carreira"]
 		},
 		{
 			"id": "nucleo.salvar",
@@ -679,15 +678,18 @@
 		{
 			"id": "jogo.economia",
 			"nome": "Economia",
-			"estado": "planejado",
+			"estado": "parcial",
 			"responsavel": "ucs-gameplay",
 			"resumo": "Soldo por tempo de serviço e patente, nunca por prisão, e onde gastar.",
+			"codigo": ["src/gameplay/payroll.gd"],
+			"dados": ["data/economy/soldo.json"],
+			"testes": ["economia", "dados", "salvar", "telas"],
 			"documentos": [
-				"Documentation/GAMEPLAY_SYSTEMS.md#11-planejado-economia",
+				"Documentation/GAMEPLAY_SYSTEMS.md#11-economia",
+				"docs/01_ARQUITETURA.md#a-economia",
 				"Documentation/DEVELOPMENT_ROADMAP.md#f46c--economia"
 			],
-			"depende": ["nucleo.carreira", "nucleo.salvar", "mundo.lojas", "ui.menus"],
-			"falta": "Tudo: o jogo ainda não tem dinheiro."
+			"falta": "Comércio, propina com valor, folga com roupa e barbearia, carro próprio e oficina de rua (F4.6c)."
 		},
 		{
 			"id": "jogo.atividades",

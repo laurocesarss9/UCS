@@ -79,6 +79,16 @@ static func format_clock(hour: float) -> String:
 	return "%02d:%02d" % [h, m]
 
 
+## Dinheiro como se escreve aqui: "R$ 1.250", "−R$ 40". O espaço não deixa a linha quebrar ali.
+static func money(value: int) -> String:
+	var digits := str(absi(value))
+	var groups := ""
+	while digits.length() > 3:
+		groups = "." + digits.right(3) + groups
+		digits = digits.left(-3)
+	return "%sR$\u00a0%s%s" % ["−" if value < 0 else "", digits, groups]
+
+
 static func format_duration(seconds: float) -> String:
 	var s := int(seconds)
 	return "%02d:%02d" % [s / 60, s % 60]

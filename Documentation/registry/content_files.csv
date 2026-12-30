@@ -24,6 +24,7 @@ data/police/transito.json,jogo.encostar,"Conversa com quem é parado no trânsit
 data/police/vigias.json,historia.vigia,"Vigia: relógio, falas e fatos na hora de cada um",converter,Posições no mapa
 data/vehicles/modelos.json,jogo.frota,"Treze modelos: nome, massa, motor, marchas, aderência, o que cada um faz na pista e a forma da carroceria",parcial,"`mechanics` vale nas três; `form`, `trim` e `cabin` geram a malha no Godot"
 data/vehicles/placas.json,jogo.frota,"Textos das placas fictícias, na ordem em que estão na imagem",total,
+data/economy/soldo.json,jogo.economia,Soldo: o que a Central e Ventura dizem quando um turno fecha,total,
 data/vehicles/garagem.json,jogo.garagem,"Quadro de chaves das bases: que veículos há, a patente que libera cada um e o texto da ficha",total,
 data/performance/cenas.json,qa.avaliacao,"A volta do teste de desempenho: lugar, hora, clima, câmera e duração de cada cena",converter,Posições no mapa; a mesma volta nas três engines
 data/performance/aparelhos.json,qa.avaliacao,"Classes de aparelho Android e PC: perfil inicial, tela, quadros, memória e tamanho de cena esperados",total,Proposta de partida: nenhuma medida em aparelho

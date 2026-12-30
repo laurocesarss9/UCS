@@ -6,6 +6,7 @@ extends Node
 ## Uso: godot --headless --path . res://tests/validate_data.tscn
 ## Sai com código 0 se tudo estiver certo e 1 se houver erro (avisos não reprovam).
 
+const Economy := preload("res://tests/validate_economy.gd")
 const OBJECTIVE_TYPES := ["cinematic", "talk", "goto", "interact", "collect", "wait", "confront", "watch", "chase"]
 ## Ações tratadas pelo MissionManager (estado) e pelo MissionDirector (mundo/câmera/áudio).
 const STATE_ACTIONS := ["set_flag", "rep", "xp", "item", "evidence", "notify", "set_chapter"]
@@ -77,6 +78,7 @@ func _ready() -> void:
 	_check_buses(world.layout)
 	_check_performance(world.layout)
 	_check_garage(entities, world.layout)
+	Economy.new(self).check()
 	for w in warnings:
 		print("  aviso: " + w)
 	for e in errors:

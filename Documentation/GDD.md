@@ -105,7 +105,7 @@ O que cada grupo oferece ao jogador. A especificação, com regras e números, e
 ## 8. Progressão
 
 - **XP e patente:** de Soldado a Subtenente, por serviço feito, missão e conduta. A patente libera veículos no quadro de
-  chaves das bases: o sedã descaracterizado no Cabo, a picape no 3º Sargento. *Falta pesar no soldo* (POL-09, F4.6c).
+  chaves das bases: o sedã descaracterizado no Cabo, a picape no 3º Sargento. E diz quanto vale o soldo (POL-09).
 - **Reputação** com **comunidade**, **corporação** e **imprensa**, de −100 a 100. Muda o jeito como as pessoas recebem
   Ventura, nunca fecha a campanha.
 - **Folha de serviço:** registro do que foi feito, com promessas cumpridas ou não.
@@ -114,11 +114,14 @@ O que cada grupo oferece ao jogador. A especificação, com regras e números, e
 O que o jogo premia é o **serviço bem feito**: ação abusiva não dá XP e custa reputação. Nenhum prêmio pode ser
 proporcional ao número de prisões, multas ou disparos.
 
-## 9. Economia e atividades (planejado)
+## 9. Economia e atividades
 
-Ainda não existe dinheiro no jogo. A proposta, a ser fechada com quem dirige o projeto antes de implementar, está em
-[GAMEPLAY_SYSTEMS.md](GAMEPLAY_SYSTEMS.md#11-planejado-economia): soldo por tempo de serviço e patente, comércio que
-funciona, oficina, roupas, melhorias no bairro, e atividades fora do serviço que fazem a cidade valer uma volta a pé.
+Ventura recebe **soldo por tempo de serviço e patente**, nunca pelo que prende, multa ou dispara. O dinheiro é para a
+vida dele na cidade: comércio, oficina, roupa e barbearia. As regras e o que já está pronto estão em
+[GAMEPLAY_SYSTEMS.md](GAMEPLAY_SYSTEMS.md#11-economia).
+
+As **atividades fora do serviço**, que fazem a cidade valer uma volta a pé, ainda são proposta
+([a lista](GAMEPLAY_SYSTEMS.md#13-planejado-atividades-fora-do-serviço)).
 
 ## 10. Interface, controles e acesso
 
@@ -225,7 +228,7 @@ todos eles estão. `python3 tools/studio/ucs.py conferir planejamento` reprova s
 | POL-06 | Prisões | `jogo.custodia`, `jogo.abordagem` | pronto | — |
 | POL-07 | Patrulhamento | `jogo.chamados`, `jogo.parceiro` | pronto | — |
 | POL-08 | Operações fictícias | `historia.operacao` | pronto | — |
-| POL-09 | Progressão profissional do protagonista | `nucleo.carreira`, `jogo.garagem` | parcial | A patente libera veículos; falta pesar no soldo (F4.6c). |
+| POL-09 | Progressão profissional do protagonista | `nucleo.carreira`, `jogo.garagem` | pronto | — |
 
 ### Combate
 
@@ -307,7 +310,7 @@ todos eles estão. `python3 tools/studio/ucs.py conferir planejamento` reprova s
 
 | ID | Requisito | Sistemas | Estado | Falta |
 |---|---|---|---|---|
-| ECO-01 | Sistema de economia | `jogo.economia` | planejado | Tudo: o jogo ainda não tem dinheiro. |
+| ECO-01 | Sistema de economia | `jogo.economia` | parcial | O soldo entra; falta onde gastar (F4.6c). |
 | ECO-02 | Estabelecimentos que funcionam | `mundo.lojas`, `jogo.economia` | parcial | 105 lojas com interior e horário, mas não se compra nada. |
 | ATV-01 | Atividades secundárias | `jogo.atividades` | planejado | Tudo. |
 

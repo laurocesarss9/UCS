@@ -38,6 +38,7 @@ var guide: RouteGuide
 var water: WaterRescue
 var care: HealthCare
 var garage: Garage
+var payroll: Payroll
 var partner_id := "npc_pacheco"       # com quem Ventura patrulha no plantão livre ("" = sozinho)
 var playing := false
 
@@ -116,6 +117,9 @@ func setup(w: World, u: UIRoot) -> void:
 	garage = Garage.new()
 	add_child(garage)
 	garage.setup(self)
+	payroll = Payroll.new()
+	add_child(payroll)
+	payroll.setup(self)
 	ambience = Ambience.new()
 	add_child(ambience)
 	ambience.setup(world)

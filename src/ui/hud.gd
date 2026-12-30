@@ -8,6 +8,7 @@ const MAX_NOTICES := 3
 const NOTIFY_COLORS := {
 	"objective": UITheme.ACCENT, "positive": UITheme.POSITIVE, "negative": UITheme.DANGER,
 	"xp": UITheme.TEAL, "rank": UITheme.ACCENT, "item": UITheme.TEAL, "info": UITheme.MUTED,
+	"money": UITheme.POSITIVE,
 }
 
 var minimap: Minimap
@@ -266,7 +267,7 @@ func _process(delta: float) -> void:
 	if player != null and world != null:
 		var info := world.district_info(world.district_at(player.global_position))
 		_info_district.text = str(info.get("name", "")).to_upper()
-	_rank.text = "%s · %d XP" % [GameState.rank_name().to_upper(), GameState.xp]
+	_rank.text = "%s · %d XP · %s" % [GameState.rank_name().to_upper(), GameState.xp, Util.money(GameState.money)]
 	minimap.visible = bool(Settings.get_value("game/minimap"))
 	_update_objective_distance(player)
 	_waypoint.queue_redraw()

@@ -180,6 +180,14 @@ patente.sargento3,nucleo.carreira,1000,XP,3º Sargento,src/core/game_state.gd:RA
 patente.sargento2,nucleo.carreira,2000,XP,2º Sargento,src/core/game_state.gd:RANKS.3.xp
 patente.sargento1,nucleo.carreira,3500,XP,1º Sargento,src/core/game_state.gd:RANKS.4.xp
 patente.subtenente,nucleo.carreira,5500,XP,Subtenente,src/core/game_state.gd:RANKS.5.xp
+soldo.soldado,jogo.economia,320,R$,"Soldo de um turno, Soldado",src/core/game_state.gd:RANKS.0.pay
+soldo.cabo,jogo.economia,360,R$,... Cabo,src/core/game_state.gd:RANKS.1.pay
+soldo.sargento3,jogo.economia,420,R$,... 3º Sargento,src/core/game_state.gd:RANKS.2.pay
+soldo.sargento2,jogo.economia,480,R$,... 2º Sargento,src/core/game_state.gd:RANKS.3.pay
+soldo.sargento1,jogo.economia,550,R$,... 1º Sargento,src/core/game_state.gd:RANKS.4.pay
+soldo.subtenente,jogo.economia,640,R$,... Subtenente,src/core/game_state.gd:RANKS.5.pay
+soldo.turno,jogo.economia,720,s,Tempo de serviço de um turno,src/gameplay/payroll.gd:SHIFT
+dinheiro.inicial,jogo.economia,320,R$,Na carteira de quem começa ou abre uma partida de antes do dinheiro,src/core/game_state.gd:OPENING_MONEY
 carreira.registros,nucleo.carreira,40,,Registros guardados na folha de serviço,src/core/game_state.gd:SERVICE_LOG_MAX
 consequencia.conversa_gentil,jogo.abordagem,nada,,Conversa e liberação com educação (reputação),data/police/abordagem.json:consequencias.conversa_gentil.rep
 consequencia.revista_seca,jogo.abordagem,comunidade -3,,Revista sem motivo (reputação),data/police/abordagem.json:consequencias.revista_seca.rep

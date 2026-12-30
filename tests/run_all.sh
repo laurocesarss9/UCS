@@ -45,6 +45,7 @@
 #      garagem      o quadro de chaves das duas bases: o que sai dele, o que cada patente libera, a vaga ocupada, o plantão que
 #                   começa com o escolhido, a missão que cuida da própria viatura, quem reconhece a polícia num carro sem
 #                   marca; conserto e munição nas duas bases
+#      economia     a carteira que vai com a carreira, o soldo que só depende do tempo e da patente, e quando ele entra
 #      descaracterizada_*, picape_*  o trabalho de rua com cada veículo que a patente libera: o parceiro no banco, o detido
 #                   atrás, mandar encostar, a perseguição e os chamados de carro
 #      lugares      quem cai acorda no atendimento mais perto, o curativo, e a volta de quem cai na baía, a pé ou de carro
@@ -161,6 +162,7 @@ teste custodia_viagem        custody _viagem _sozinho _busca _quebrada
 teste custodia_balcao        custody _portas _mesa _batida _apoio _volta_atras _interrompe _noticia
 teste custodia_porto         custody _base _hospital _de_moto
 teste garagem                garage
+teste economia               economy
 teste descaracterizada_parceiro partner descaracterizada _embarca _custodia
 teste descaracterizada_custodia custody descaracterizada _portas _viagem
 teste descaracterizada_parada stop descaracterizada _encosta _conversa

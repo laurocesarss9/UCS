@@ -1,0 +1,16 @@
+{
+  "_doc": "Soldo (src/gameplay/payroll.gd): o que se diz no rádio quando um turno fecha. 'central' anuncia; 'central_varios' é para quem fechou mais de um durante uma missão, que recebe todos no fim dela. O valor aparece no aviso da tela, e quanto vale cada patente está em GameState.RANKS.",
+  "central": [
+    "Carcará 14, turno fechado no ponto. O soldo já tá na conta.",
+    "Fim de turno, Carcará 14. O soldo caiu. Quem fica na rua começa outro.",
+    "Caiu o soldo, Carcará 14. Some tão rápido quanto chega, eu sei."
+  ],
+  "central_varios": [
+    "Carcará 14, você sumiu do ponto. Fechei os turnos atrasados, e o soldo de todos eles tá na conta."
+  ],
+  "ventura": [
+    "Copiado, Central. Sigo na rua.",
+    "Recebido, Central. Começo outro.",
+    "Obrigado, Central. Já tinha destino."
+  ]
+}

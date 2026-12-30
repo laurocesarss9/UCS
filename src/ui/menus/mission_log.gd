@@ -1,7 +1,7 @@
 class_name MissionLog
 extends MenuScreen
 ## Caderno de ocorrências: missão atual, evidências (exame de perto e anotações), ligações entre elas,
-## inventário, carreira (patente, XP e reputação com Comunidade, Corporação e Imprensa) e folha de
+## inventário, carreira (patente, XP, carteira e reputação com Comunidade, Corporação e Imprensa) e folha de
 ## serviço (contadores e registros das abordagens, conduções e chamados).
 
 const WIDTH := 1700.0
@@ -199,6 +199,10 @@ func _fill_career() -> void:
 	_career.add_child(UITheme.title(GameState.rank_name(), 40, UITheme.ACCENT))
 	var nxt := GameState.next_rank_xp()
 	_career.add_child(UITheme.label("%d XP%s" % [GameState.xp, (" · próxima patente em %d XP" % nxt) if nxt > GameState.xp else ""], 21, UITheme.MUTED))
+	_career.add_child(UITheme.label("CARTEIRA", 18, UITheme.ACCENT, UITheme.FONT_TITLE))
+	_career.add_child(UITheme.label(Util.money(GameState.money), 24, UITheme.TEXT, UITheme.FONT_SEMIBOLD))
+	_career.add_child(_wrap("Soldo de %s: %s por turno de serviço. %s Ele depende só do tempo e da patente." % [
+		GameState.rank_name(), Util.money(GameState.rank_pay()), _next_pay()]))
 	_career.add_child(UITheme.label("REPUTAÇÃO", 18, UITheme.ACCENT, UITheme.FONT_TITLE))
 	for f: String in GameState.FACTIONS:
 		var value := int(GameState.reputation.get(f, 0))
@@ -218,6 +222,13 @@ func _fill_career() -> void:
 		h.add_child(UITheme.label("%+d" % value, 21, UITheme.MUTED, UITheme.FONT_SEMIBOLD))
 		_career.add_child(h)
 	_career.add_child(_wrap("A reputação muda conforme suas decisões: como você aborda moradores, testemunhas e suspeitos, e se segue ou não o procedimento."))
+
+
+func _next_pay() -> String:
+	var left := ceili(Payroll.time_left() / 60.0)
+	if left == 0:
+		return "O próximo entra assim que você estiver livre."
+	return "O próximo entra com mais %d %s de serviço." % [left, "minuto" if left == 1 else "minutos"]
 
 
 ## Folha de serviço: números em duas colunas e os últimos registros, com hora e lugar.

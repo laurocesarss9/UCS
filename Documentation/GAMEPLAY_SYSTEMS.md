@@ -493,7 +493,7 @@ O caminho até o destino segue as ruas e a mão para quem dirige; calçadas, bec
 - **Reputação** de −100 a 100 com comunidade, corporação e imprensa. Muda como Ventura é recebido.
 - **Folha de serviço:** guarda os últimos registros, e promessas têm hora marcada.
 - **A patente libera veículos** no quadro de chaves da [garagem](#10-garagem), e nada do que era livre passou a depender
-  dela. **Falta** ela pesar no soldo ([economia](#11-planejado-economia)).
+  dela. Também é ela que diz quanto vale o [soldo](#11-economia).
 
 <!-- gerado: valores patente. carreira. -->
 | O quê | Valor | ID | Fonte |
@@ -535,18 +535,49 @@ não passam por ele: seguem livres para quem chegar nelas, com qualquer patente.
 O desempenho de cada uma está no [catálogo](#catálogo). **Fora do escopo:** pintura, peças, compra de veículo, garagem
 particular.
 
-## 11. Planejado: economia
+## 11. Economia
 
-*Requisitos ECO-01 e ECO-02 · tarefa F4.6c · nada implementado, e o desenho ainda precisa de aprovação.*
+*Requisitos ECO-01 e ECO-02 · tarefa F4.6c · em andamento: o soldo está pronto, e o resto entra na ordem abaixo.*
 
-Proposta, em ordem de valor para o jogo:
+As regras, aprovadas por quem dirige o projeto:
 
-1. **Soldo** por turno e por patente. **Nunca por prisão, multa ou disparo**: é a regra mais importante desta seção.
-2. **Comércio que funciona:** padaria, botequim, farmácia (o kit), carrinhos e barracas da feira.
-3. **Oficina:** conserta e lava; na rua, para carro civil; na base, de graça, como hoje.
-4. **Roupa e barbearia:** aparência de folga. Não muda como ninguém trata Ventura.
-5. **O bairro:** ajudar o Projeto Sabiá Social ou uma obra da Associação muda o lugar à vista, aos poucos.
-6. **Propina** já existe como tentação em conversa. Aceitar dinheiro passa a ter valor e a ter custo na história.
+- **Soldo por turno, conforme a patente, e nunca por prisão, multa ou disparo.** É a regra mais importante desta seção,
+  e há teste que aplica todos os desfechos do trabalho policial e confere que a carteira não se mexe.
+- **O dinheiro serve** para comércio, oficina de carro civil, roupa e barbearia. Na base, o conserto continua de graça.
+- **Aceitar propina** passa a ter valor, e também custo na história.
+- **Melhorias no bairro ficam para depois.** A ideia: ajudar o Projeto Sabiá Social ou uma obra da Associação muda o
+  lugar à vista, aos poucos.
+
+### Soldo e carteira
+
+- O **tempo de serviço** conta sempre que se joga, com missão ou sem ela, e para na pausa e nos menus. Fechado o turno,
+  a Central avisa pelo rádio e entra o soldo da patente de agora. O turno seguinte começa sozinho.
+- O pagamento **espera Ventura estar livre**: sem missão, conversa, ocorrência nem chamado. Os turnos fechados durante
+  uma missão entram juntos, no fim dela.
+- A **carteira** vai com a carreira: a do plantão livre é uma, a da campanha é outra, e rejogar um capítulo volta à de
+  antes dele. Partida de antes do dinheiro abre com o saldo inicial.
+- Quanto há aparece ao lado da patente, na tela; quanto falta para o próximo soldo, no caderno. **Ninguém fica devendo:**
+  o que não dá para pagar não se compra.
+
+<!-- gerado: valores dinheiro. soldo. -->
+| O quê | Valor | ID | Fonte |
+|---|---|---|---|
+| Soldo de um turno, Soldado | 320 R$ | `soldo.soldado` | `src/core/game_state.gd:RANKS.0.pay` |
+| ... Cabo | 360 R$ | `soldo.cabo` | `src/core/game_state.gd:RANKS.1.pay` |
+| ... 3º Sargento | 420 R$ | `soldo.sargento3` | `src/core/game_state.gd:RANKS.2.pay` |
+| ... 2º Sargento | 480 R$ | `soldo.sargento2` | `src/core/game_state.gd:RANKS.3.pay` |
+| ... 1º Sargento | 550 R$ | `soldo.sargento1` | `src/core/game_state.gd:RANKS.4.pay` |
+| ... Subtenente | 640 R$ | `soldo.subtenente` | `src/core/game_state.gd:RANKS.5.pay` |
+| Tempo de serviço de um turno | 720 s | `soldo.turno` | `src/gameplay/payroll.gd:SHIFT` |
+| Na carteira de quem começa ou abre uma partida de antes do dinheiro | 320 R$ | `dinheiro.inicial` | `src/core/game_state.gd:OPENING_MONEY` |
+<!-- fim -->
+
+### O que falta, em ordem
+
+1. **Comércio que funciona:** padaria, botequim, farmácia (o kit), carrinhos e barracas da feira.
+2. **Propina** com valor e com custo na história.
+3. **Roupa e barbearia:** aparência de folga. Não muda como ninguém trata Ventura.
+4. **Oficina na rua**, para carro civil: conserta e lava.
 
 ## 12. Interface e controles
 

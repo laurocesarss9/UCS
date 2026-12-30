@@ -51,7 +51,7 @@ fichas de `library/`. O pacote que leva tudo isso a elas (CP-01) é parte desta 
 | IA-02 | Ecossistema de ferramentas: matriz, biblioteca de recursos, pipeline, avaliação de desempenho e preparo das outras engines | feito | IA-01 | qa.estudio, entrega.recursos | ARQ-05 | ucs-architect, ucs-art, ucs-performance |
 | IA-03 | Conectores MCP: servidor do projeto, conectores a pedido, segurança e registro de defeitos | feito | IA-02 | qa.estudio | — | ucs-architect, ucs-qa |
 | F4.6b | Garagem e escolha de veículo | feito | — | jogo.garagem, nucleo.carreira | VEI-07, POL-09 | ucs-gameplay |
-| F4.6c | Economia | aguarda decisão | F4.6b | jogo.economia, nucleo.carreira | ECO-01, ECO-02, MAP-08, POL-09 | ucs-gameplay |
+| F4.6c | Economia | em andamento | F4.6b | jogo.economia, nucleo.carreira | ECO-01, ECO-02, MAP-08, POL-09 | ucs-gameplay |
 | F4.6d | Atividades secundárias | aguarda decisão | F4.6c | jogo.atividades | ATV-01, HIS-05 | ucs-gameplay |
 | F4.7 | Fechar a 0.4.0 | a fazer | F4.6b, F4.6c, F4.6d | qa.bateria, entrega.windows, entrega.android | — | ucs-qa |
 | CP-02 | Modelos e mapa em arquivo de intercâmbio | feito | — | entrega.recursos | — | ucs-art |
@@ -153,6 +153,27 @@ provar está escrito com o motivo; e a conferência reprova conector sem ficha, 
 - partida da 0.3.0 e da 0.4.0-dev abre, e a escolha volta no carregamento;
 - `garage_test`, `ui_test` nas seis telas, `save_test` e a bateria inteira passam, com fotos conferidas.
 
+### F4.6c — Economia
+
+- **Especificação:** [GAMEPLAY_SYSTEMS](GAMEPLAY_SYSTEMS.md#11-economia).
+- **Decidido por quem dirige o projeto, em dezembro de 2026:** soldo por turno, conforme a patente, e nunca por prisão,
+  multa ou disparo; o dinheiro serve para comércio, oficina de carro civil, roupa e barbearia, e na base o conserto
+  continua de graça; aceitar propina passa a ter valor e também custo na história; melhorias de bairro ficam para depois.
+- **Não muda:** o que já era de graça continua de graça, e ninguém passa a tratar Ventura de outro jeito pelo que ele
+  veste.
+
+| Parte | O que entrega | Estado |
+|---|---|---|
+| 1. Soldo e carteira | o tempo de serviço, o soldo de cada patente, o aviso da Central, a carteira na tela, no caderno e na partida salva | feita |
+| 2. Comércio | comprar de quem já trabalha ali: padaria, botequim, farmácia, trailers, feira, bancas e biroscas | a fazer |
+| 3. Propina | quanto vale aceitar, e o que custa na história | a fazer |
+| 4. Folga, roupa e barbearia | trocar a farda pela roupa de Ventura, e onde comprar roupa e cortar o cabelo | a fazer |
+| 5. Oficina de rua | conserto e lavagem de carro civil | a fazer |
+| 6. Prova | um teste por compra, telas, fotos, bateria inteira e documentação | a fazer |
+
+**Pronto quando:** o dinheiro entra e sai por caminhos honestos, nenhum prêmio cresce com prisão ou multa, partida
+antiga abre com saldo definido, e há teste de cada compra.
+
 ### F4.7 — Fechar a 0.4.0
 
 **Especificação:** [TESTING_GUIDE](TESTING_GUIDE.md) e [CROSS_PLATFORM](CROSS_PLATFORM.md#8-pacotes-da-versão-godot).
@@ -168,12 +189,6 @@ atualizados, e quem dirige o projeto autorizou juntar na `main`.
 ## 5. Tarefas à espera de decisão
 
 Nenhuma começa sem um "sim" de quem dirige o projeto. O que se precisa decidir em cada uma:
-
-### F4.6c — Economia
-
-Aprovar o desenho de [GAMEPLAY_SYSTEMS](GAMEPLAY_SYSTEMS.md#11-planejado-economia): soldo por turno e patente, o que se
-compra, e se melhorias no bairro entram já. **Pronto quando:** o dinheiro entra e sai por caminhos honestos, nenhum
-prêmio cresce com prisão ou multa, partida antiga abre com saldo definido, e há teste de cada compra.
 
 ### F4.6d — Atividades secundárias
 
@@ -223,7 +238,6 @@ rodando num celular.
 | Quando | Decisão | Recomendação |
 |---|---|---|
 | já | levar este ambiente de trabalho para a `main` | sim: sessões novas começam por lá e só então enxergam as Skills e os agentes |
-| antes de F4.6c | desenho da economia | o de GAMEPLAY_SYSTEMS, sem melhorias de bairro na primeira volta |
 | antes de CP-01 | repositórios separados para Unreal e Unity | sim |
 | antes de F5.2 | esqueleto dos Capítulos 2 a 4 | discutir o final de Aguiar e o destino de Caio antes de escrever |
 

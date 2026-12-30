@@ -17,7 +17,7 @@ estabelecimentos.* O trabalho está no ramo `fase-4`, e o jogo se identifica com
 | Ecossistema de ferramentas: matriz, biblioteca de recursos, esteira para as três engines, teste de desempenho, laboratório de plugins e projetos de partida da Unreal e da Unity | **pronto** |
 | Conectores MCP: o servidor que dá ao Claude Code as ferramentas do projeto, os que entram a pedido, segurança e registro de defeitos | **pronto** |
 | F4.6b Garagem: o quadro de chaves das bases, e a patente que libera veículos | **pronta** |
-| F4.6c Economia e estabelecimentos | espera uma decisão |
+| F4.6c Economia: soldo por turno e patente, e onde gastar | **em andamento** |
 | F4.6d Atividades secundárias | espera uma decisão |
 | F4.7 Fechamento: medição, builds e versão 0.4.0 | não iniciada |
 
@@ -828,7 +828,8 @@ Tudo roda com `tests/run_all.sh` (cerca de 3 minutos, sem janela).
 A ordem, o que cada tarefa pede e o que ainda depende de decisão ficam no
 [roteiro de desenvolvimento](../Documentation/DEVELOPMENT_ROADMAP.md). Em resumo:
 
-1. **Economia e atividades secundárias** (F4.6c e d), que esperam a aprovação do desenho.
+1. **Economia** (F4.6c), em andamento, e depois as **atividades secundárias** (F4.6d), que esperam a aprovação do
+   desenho.
 2. **Fechar a versão 0.4.0** (F4.7).
 3. **Medir desempenho em hardware real** (PC médio e um Android intermediário) com o painel F3 e ajustar os
    perfis de qualidade, agora também com trânsito.
