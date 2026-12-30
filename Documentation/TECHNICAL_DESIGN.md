@@ -153,7 +153,8 @@ Partidas salvas, vozes gravadas e as outras engines dependem disso. Formatos, po
 
 - Campanha e plantão têm arquivos separados; o plantão guarda só a carreira.
 - **Partida de versão publicada abre em qualquer versão seguinte.** Campo novo começa vazio; campo antigo não muda de
-  sentido. `tests/saves` guarda partidas reais da 0.1.0, da 0.2.0 e da 0.3.0, e o `save_test` abre todas.
+  sentido. `tests/saves` guarda partidas reais da 0.1.0, da 0.2.0, da 0.3.0 e da 0.4.0-dev, e o `save_test` abre
+  todas.
 - O que um sistema novo guarda tem um valor padrão que reproduz o jogo de antes. *Exemplo:* `GameState.garagem` ausente
   quer dizer "saiu com a viatura", que é como todo plantão começa hoje.
 - Ao publicar uma versão, grave uma partida dela em `tests/saves`.

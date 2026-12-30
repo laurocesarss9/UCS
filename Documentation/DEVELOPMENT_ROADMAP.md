@@ -50,7 +50,7 @@ fichas de `library/`. O pacote que leva tudo isso a elas (CP-01) é parte desta 
 | IA-01 | Estúdio com IA: documentação, Skills, agentes e conferências | feito | — | qa.estudio | — | ucs-director |
 | IA-02 | Ecossistema de ferramentas: matriz, biblioteca de recursos, pipeline, avaliação de desempenho e preparo das outras engines | feito | IA-01 | qa.estudio, entrega.recursos | ARQ-05 | ucs-architect, ucs-art, ucs-performance |
 | IA-03 | Conectores MCP: servidor do projeto, conectores a pedido, segurança e registro de defeitos | feito | IA-02 | qa.estudio | — | ucs-architect, ucs-qa |
-| F4.6b | Garagem e escolha de veículo | a fazer | — | jogo.garagem, nucleo.carreira | VEI-07, POL-09 | ucs-gameplay |
+| F4.6b | Garagem e escolha de veículo | em andamento | — | jogo.garagem, nucleo.carreira | VEI-07, POL-09 | ucs-gameplay |
 | F4.6c | Economia | aguarda decisão | F4.6b | jogo.economia, nucleo.carreira | ECO-01, ECO-02, MAP-08, POL-09 | ucs-gameplay |
 | F4.6d | Atividades secundárias | aguarda decisão | F4.6c | jogo.atividades | ATV-01, HIS-05 | ucs-gameplay |
 | F4.7 | Fechar a 0.4.0 | a fazer | F4.6b, F4.6c, F4.6d | qa.bateria, entrega.windows, entrega.android | — | ucs-qa |
@@ -121,6 +121,8 @@ provar está escrito com o motivo; e a conferência reprova conector sem ficha, 
 - **Especificação:** [GAMEPLAY_SYSTEMS](GAMEPLAY_SYSTEMS.md#10-planejado-garagem).
 - **Não muda:** os veículos do pátio e do meio-fio continuam livres como hoje; conserto de graça no pátio do Carcará;
   partida antiga abre com a viatura.
+- **Decidido por quem dirige o projeto, em dezembro de 2026:** a descaracterizada é liberada no Cabo (400 XP); a
+  picape, no 3º Sargento (1.000 XP); e a base do Porto também conserta e repõe munição, como a do Carcará.
 
 | Parte | Quem | Arquivos novos ou tocados | Pode ir em paralelo |
 |---|---|---|---|
@@ -140,8 +142,8 @@ provar está escrito com o motivo; e a conferência reprova conector sem ficha, 
   Ventura dirija perto demais. A descaracterizada pede uma pergunta só, respondida num lugar só.
 - O plantão livre traz de volta apenas a carreira: a escolha do veículo mora em `GameState`, com ela, e é uma só para as
   duas bases.
-- Consertar e repor munição só acontece no pátio do Carcará (`BASE`, em `src/police/police_director.gd`). Quem pegar um
-  veículo na base do Porto vai esperar o mesmo dela: depende da decisão da seção 7.
+- Consertar e repor munição só acontecia no pátio do Carcará (`BASE`, em `src/police/police_director.gd`): passa a valer
+  nas duas bases.
 - O aviso do começo do plantão diz "A viatura está no meio-fio": passa a dizer o veículo certo.
 
 **Pronto quando:**
@@ -223,8 +225,6 @@ rodando num celular.
 | Quando | Decisão | Recomendação |
 |---|---|---|
 | já | levar este ambiente de trabalho para a `main` | sim: sessões novas começam por lá e só então enxergam as Skills e os agentes |
-| antes de F4.6b, parte 1 | patente que libera cada veículo novo | descaracterizada no Cabo (400 XP), picape no 3º Sargento (1.000 XP): um chamado bem resolvido dá de 20 a 40 |
-| antes de F4.6b, parte 5 | a base do Porto também conserta e repõe munição, como a do Carcará | sim: o quadro de chaves estará nas duas, e hoje quem trabalha no porto precisa atravessar o túnel |
 | antes de F4.6c | desenho da economia | o de GAMEPLAY_SYSTEMS, sem melhorias de bairro na primeira volta |
 | antes de CP-01 | repositórios separados para Unreal e Unity | sim |
 | antes de F5.2 | esqueleto dos Capítulos 2 a 4 | discutir o final de Aguiar e o destino de Caio antes de escrever |

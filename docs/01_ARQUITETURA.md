@@ -936,7 +936,7 @@ Ver as seções "Testes" e "Ferramentas" do [`README.md`](../README.md). Tudo ro
 | Teste | O que cobra |
 |---|---|
 | `validate_data` | missões, diálogos, cinemáticas, casos, itens, sons e mapa coerentes entre si; e que nenhum teste ficou fora da bateria |
-| `save_test` | salvamentos da 0.1.0, da 0.2.0 e da 0.3.0 (campanha e plantão) abrem; arquivo cortado ou de versão mais nova não se perde |
+| `save_test` | salvamentos da 0.1.0, da 0.2.0, da 0.3.0 e da 0.4.0-dev (campanha e plantão) abrem; arquivo cortado ou de versão mais nova não se perde |
 | `streaming_test`, `shops_test`, `routine_test`, `crowd_test` | mapa por células, comércio, agenda dos moradores, multidão com nível de detalhe |
 | `workers_test` | cada posto de trabalho com uma pessoa por turno, a troca na feira, a carga levada e largada, a chuva, a ficha pelo ofício |
 | `characters_test`, `faces_test` | malhas válidas e no orçamento; boca, olhar, piscada e expressões |

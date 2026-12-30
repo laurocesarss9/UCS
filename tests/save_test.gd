@@ -3,14 +3,18 @@ extends "res://tests/game_test.gd"
 ##   1. os de versões anteriores (tests/saves/<versão>.json, gravados por elas jogando o prólogo) abrem
 ##      nesta: mesma missão, objetivo e lugar, mesmas escolhas, provas e carreira; salvar e abrir de novo
 ##      não muda nada;
-##   2. com o prólogo concluído numa versão antiga, o Capítulo 1 é oferecido e parte daquelas escolhas; o
-##      próprio Capítulo 1, salvo pela 0.3.0, abre em qualquer objetivo, e a carreira do plantão continua;
+##   2. com o prólogo concluído numa versão antiga, o Capítulo 1 é oferecido e parte daquelas escolhas; as
+##      duas partes do Capítulo 1 abrem em qualquer objetivo, e a carreira do plantão continua;
 ##   3. um arquivo cortado ou de uma versão mais nova não derruba o jogo nem se perde.
 ##
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/save_test.tscn
 
-const VERSIONS := ["0.1.0", "0.2.0", "0.3.0"]
+const VERSIONS := ["0.1.0", "0.2.0", "0.3.0", "0.4.0-dev"]
 const CHAPTER := "m01_boa_mare"
+## O que mais há de cada versão: um capítulo salvo a cada objetivo.
+const CHAPTERS := {"0.3.0_capitulo1": "0.3.0, Capítulo 1", "0.4.0-dev_dois_pesos": "0.4.0-dev, Dois Pesos"}
+## E plantões, com a carreira de quem já trabalhou um pouco.
+const SHIFTS := ["0.3.0", "0.4.0-dev"]
 
 var _errors := ErrorCounter.new()
 
@@ -26,10 +30,13 @@ func _ready() -> void:
 		for k: String in saves:
 			await _opens("%s nº %s" % [v, k], saves[k])
 		await _next_chapter(v, saves[saves.keys()[-2]])
-	var chapter: Dictionary = Util.load_json("res://tests/saves/0.3.0_capitulo1.json")
-	for k: String in chapter:
-		await _opens("0.3.0, Capítulo 1 nº %s" % k, chapter[k])
-	await _shifts()
+	for file: String in CHAPTERS:
+		var chapter: Dictionary = Util.load_json("res://tests/saves/%s.json" % file)
+		_check(chapter.size() > 6, "%s: há salvamentos" % CHAPTERS[file])
+		for k: String in chapter:
+			await _opens("%s nº %s" % [CHAPTERS[file], k], chapter[k])
+	for v: String in SHIFTS:
+		await _shifts(v)
 	_renumbered()
 	_broken()
 	OS.remove_logger(_errors)
@@ -89,10 +96,30 @@ func _same(what: String, d: Dictionary, objective: int) -> void:
 	_check(GameState.xp == int(g.xp), "%s: experiência" % what)
 	for k: String in g.reputation:
 		_check(int(GameState.reputation[k]) == int(g.reputation[k]), "%s: reputação %s" % [what, k])
-	var p: Array = d.player.pos
-	var off := player.global_position.distance_to(Vector3(p[0], p[1], p[2]))
-	_check(off < 1.0, "%s: a %.2f m de onde estava" % [what, off])
 	_check(player.control_enabled and player.is_on_floor(), "%s: de pé e com o controle" % what)
+	var o := MissionManager.current_objective()
+	if m.active_id != "" and o.type == "chase":
+		var start: Dictionary = PoliceText.node("fugas/%s/viatura" % o.chase)
+		_check(player.ride != null and player.ride.vehicle_id == start.id and player.global_position.distance_to(Util.vec3(start.em)) < 30.0,
+			"%s: a fuga recomeça na largada, ao volante" % what)
+		return
+	var p := _place(d, objective)
+	var off := player.global_position.distance_to(p)
+	_check(off < 1.0, "%s: a %.2f m de onde devia estar" % [what, off])
+
+
+## Onde Ventura deve aparecer: onde foi salvo. Se foi numa cinemática, que não se repete, quem o põe no lugar é o objetivo
+## seguinte, com a ação que só vale ao continuar.
+func _place(d: Dictionary, objective: int) -> Vector3:
+	var at := Util.vec3(d.player.pos)
+	if d.mission.active_id == "" or objective == int(d.mission.objective_index):
+		return at
+	var o := MissionManager.current_objective()
+	var setups: Dictionary = MissionManager.missions[d.mission.active_id].get("setups", {})
+	for a: Dictionary in (setups.get(o.get("setup", ""), {}) as Dictionary).get("enter", []) + (o.get("on_start", []) as Array):
+		if a.action == "teleport_player" and a.get("ao_continuar", false):
+			at = Vector3(a.pos[0], at.y, a.pos[1])
+	return at
 
 
 # 2. dali para a frente -----------------------------------------------------------------------------
@@ -112,19 +139,19 @@ func _next_chapter(v: String, d: Dictionary) -> void:
 
 
 ## O plantão guarda a carreira, não o lugar: cada um começa na calçada, com a viatura no meio-fio.
-func _shifts() -> void:
-	var saves: Dictionary = Util.load_json("res://tests/saves/0.3.0_plantao.json")
-	_check(saves.size() >= 3, "0.3.0: há plantões salvos")
+func _shifts(v: String) -> void:
+	var saves: Dictionary = Util.load_json("res://tests/saves/%s_plantao.json" % v)
+	_check(saves.size() >= 3, v + ": há plantões salvos")
 	for k: String in saves:
 		var g: Dictionary = saves[k].game_state
 		_put(SaveSystem.slot_path(SaveSystem.SHIFT), JSON.stringify(saves[k]))
 		session.new_shift()
 		await _seconds(0.5)
-		_check(GameState.xp == int(g.xp), "0.3.0, plantão %s: experiência %d" % [k, GameState.xp])
-		_check(GameState.service_total("chamados") == int(g.service.contadores.chamados), "0.3.0, plantão %s: folha de serviço" % k)
+		_check(GameState.xp == int(g.xp), "%s, plantão %s: experiência %d" % [v, k, GameState.xp])
+		_check(GameState.service_total("chamados") == int(g.service.contadores.chamados), "%s, plantão %s: folha de serviço" % [v, k])
 		for r: String in g.reputation:
-			_check(int(GameState.reputation[r]) == int(g.reputation[r]), "0.3.0, plantão %s: reputação %s" % [k, r])
-		_check(session.entities.vehicle(GameSession.SHIFT_CAR).visible, "0.3.0, plantão %s: a viatura espera na rua" % k)
+			_check(int(GameState.reputation[r]) == int(g.reputation[r]), "%s, plantão %s: reputação %s" % [v, k, r])
+		_check(session.entities.vehicle(GameSession.SHIFT_CAR).visible, "%s, plantão %s: a viatura espera na rua" % [v, k])
 	SaveSystem.delete_save(SaveSystem.SHIFT)
 
 
