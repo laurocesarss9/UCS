@@ -20,11 +20,12 @@ const SIDEWALK := 3.0            # da borda de dentro de uma quadra até o meio-
 const CINEMATIC_DIR := "res://data/cinematics"
 const AUDIO_DIR := "res://assets/audio"
 const MAX_LINE := 240                     # acima disso a fala pode não caber na caixa
-const NO_COMMENT := ["derrota", "silencio"]      # desfechos em que o parceiro se cala
+const NO_COMMENT := ["derrota", "silencio", "batida_pagou", "batida_telefone"]      # desfechos em que o parceiro se cala, ou que ele não vê
 const MAX_NOTE_TITLE := 32      # duas linhas da ficha no mural
 const MAX_CARD := 130           # texto de um veículo na tela da garagem
 const BOARD_TO_SLOT := 20.0     # do quadro de chaves até a vaga de saída (m)
 const SLOT_CLEAR := 4.5         # nada fixo nem de missão a menos que isto do meio dela (m)
+const DUTY_TALK := "(?i)viatura|farda|corporação|prefixo|carcará 14|sirene|plantão"      # não se diz de Ventura no carro dele
 const CAR_TALK := "(?i)(?<![\\w{])(carros?|volante|janela|porta|porta-luvas|console|cinto|vidro|motorista|dirig\\w+)\\b"      # não se diz a um motociclista
 
 var errors: PackedStringArray = []
@@ -903,7 +904,7 @@ func _check_driving() -> void:
 	for key: String in ["perguntar", "assumir", "registrar", "empurrar", "empurrar_sirene"]:
 		_check_lines(PoliceText.node("direcao/ventura/batida_" + key), "direcao.json: ventura/batida_%s" % key)
 	for key: String in ["perigosa", "socorreu", "socorreu_grave", "fugiu", "socorreu_fuga", "seguiu_fuga", "socorreu_caiu", "deixou_caiu", "batida_assumiu",
-			"batida_registrou", "batida_empurrou", "batida_chamado", "batida_fugiu", "imprudente", "bateu_viatura", "bateu_ambulancia"]:
+			"batida_pagou", "batida_telefone", "batida_registrou", "batida_empurrou", "batida_chamado", "batida_fugiu", "imprudente", "bateu_viatura", "bateu_ambulancia"]:
 		var c: Variant = PoliceText.node("direcao/consequencias/" + key)
 		if _expect(c is Dictionary, "direcao.json: sem consequência '%s'" % key):
 			_check_outcome(c, "direcao.json: consequência '%s'" % key)
@@ -913,6 +914,28 @@ func _check_driving() -> void:
 	var words := RegEx.create_from_string(CAR_TALK)
 	for part: String in ["esbarrao", "queda", "plateia", "ventura", "central", "vitima", "vitima_f", "fuga", "caiu", "batida", "consequencias"]:
 		_check_both(PoliceText.node("direcao/" + part), "direcao.json: " + part, words)
+	_check_leave()
+
+
+## De folga, ao volante do carro dele, há o que dizer em cada situação, e ninguém fala de viatura, farda nem corporação.
+func _check_leave() -> void:
+	var rx := RegEx.create_from_string(DUTY_TALK)
+	GameState.off_duty = true
+	for path: String in ["quase", "esbarrao", "queda", "plateia", "plateia_batida", "ventura/socorro", "ventura/radio", "ventura/batida_perguntar",
+			"ventura/batida_assumir", "ventura/batida_registrar", "ventura/batida_empurrar", "central/socorro", "central/fuga", "central/batida_fuga",
+			"vitima", "vitima_f", "batida/desce", "batida/desce_parado", "batida/tonto", "batida/fala", "batida/fala_parado", "batida/gesto",
+			"batida/perguntar", "batida/tonto_responde", "batida/assumir", "batida/registrar", "batida/empurrar", "batida/guincho"]:
+		for what: String in [PoliceText.CAR, PoliceText.MOTO]:
+			var lines := PoliceText.fitting(PoliceText.node("direcao/" + path), what)
+			_expect(not lines.is_empty(), "direcao.json: %s: nada a dizer na folga (%s)" % [path, what])
+			for t in lines:
+				_expect(rx.search(t) == null, "direcao.json: %s: de folga, diz '%s'" % [path, t])
+	for key: String in ["perigosa", "socorreu", "socorreu_grave", "fugiu", "batida_pagou", "batida_telefone", "batida_registrou", "batida_empurrou",
+			"batida_fugiu", "imprudente"]:
+		for what: String in [PoliceText.CAR, PoliceText.MOTO]:
+			var note := PoliceText.version(PoliceText.node("direcao/consequencias/%s/registro" % key), what)
+			_expect(note != "" and rx.search(note) == null, "direcao.json: '%s' na folga: '%s'" % [key, note])
+	GameState.off_duty = false
 
 
 ## O quadro de chaves (data/vehicles/garagem.json): cada veículo existe, guardado no meio-fio do plantão, e a patente que o
@@ -1023,10 +1046,12 @@ func _check_both(v: Variant, path: String, car_talk: RegEx) -> void:
 			if not k in ["_doc", "chances", CarFile.HABITS[Motorist.Habit.PHONE]]:      # de moto, ninguém mexe no celular
 				_check_both(v[k], path + "/" + k, car_talk)
 	elif v is Array:
-		for what: String in [PoliceText.CAR, PoliceText.MOTO]:
-			_expect(not PoliceText.fitting(v, what).is_empty(), "%s: nada a dizer a quem está de %s" % [path, what])
-		for t in PoliceText.fitting(v, PoliceText.MOTO):
-			_expect(car_talk.search(t.replace("o carro do lado", "")) == null, "%s: fala em carro com quem está de moto: '%s'" % [path, t])
+		for off: bool in [true, false]:
+			GameState.off_duty = off
+			for what: String in [PoliceText.CAR, PoliceText.MOTO]:
+				_expect(not PoliceText.fitting(v, what).is_empty(), "%s: nada a dizer a quem está de %s" % [path, what])
+			for t in PoliceText.fitting(v, PoliceText.MOTO):
+				_expect(car_talk.search(t.replace("o carro do lado", "")) == null, "%s: fala em carro com quem está de moto: '%s'" % [path, t])
 	elif v is String:
 		_expect(car_talk.search(v) == null, "%s: fala em carro com quem está de moto: '%s'" % [path, v])
 
@@ -1216,10 +1241,15 @@ func _check_lines(list: Variant, where: String, limit: int = MAX_LINE) -> void:
 			_expect(not t.contains(", {nome_curto}") and not t.begins_with("{nome_curto},"), "%s: chama alguém de \"o Fulano\": '%s'" % [where, t])
 
 
-## Os textos de uma fala: um só, ou o de quem está de carro e o de quem está de moto (PoliceText).
+## Os textos de uma fala: um só, ou o de quem está de carro e o de quem está de moto; e cada um, de serviço e de folga
+## (PoliceText).
 func _versions(line: Variant, where: String) -> Array[String]:
 	var out: Array[String] = []
-	if line is Dictionary:
+	if line is Dictionary and (line as Dictionary).has(PoliceText.LEAVE):
+		_expect((line as Dictionary).keys() == [PoliceText.DUTY, PoliceText.LEAVE], "%s: versões %s" % [where, str((line as Dictionary).keys())])
+		for side: Variant in (line as Dictionary).values():
+			out.append_array(_versions(side, where))
+	elif line is Dictionary:
 		var d: Dictionary = line
 		_expect(not d.is_empty() and d.keys().all(func(k: String) -> bool: return k in [PoliceText.CAR, PoliceText.MOTO]), "%s: versões %s" % [where, str(d.keys())])
 		out.assign(d.values())

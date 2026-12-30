@@ -34,7 +34,7 @@ A biblioteca, por categoria:
 | Materiais | `materiais` | 44 | 44 codigo | 44 final | — |
 | Veículos | `veiculos` | 13 | 13 codigo | 13 final | 19704 a 31250 |
 | Personagens | `personagens` | 40 | 40 codigo | 40 final | 4742 a 28030 |
-| Animações | `animacoes` | 56 | 56 codigo | 56 final | — |
+| Animações | `animacoes` | 59 | 59 codigo | 59 final | — |
 | Construções | `construcoes` | 10 | 10 codigo | 10 final | 10 a 2686 |
 | Interiores | `interiores` | 10 | 10 codigo | 10 final | 308 a 3864 |
 | Vegetação | `vegetacao` | 6 | 6 codigo | 6 final | 128 a 452 |

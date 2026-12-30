@@ -1,5 +1,5 @@
 {
-  "_doc": "O que se ouve e o que pesa quando Ventura dirige. Falas sorteadas por PoliceText (caminhos \"direcao/...\"); consequencias no formato de abordagem.json. {na_rua} = lugar do acidente. \"fuga\": as mesmas falas quando quem atropelou foi quem Ventura persegue; \"caiu\": quem fugia de moto caiu sozinho. {\"carro\", \"moto\"}: para quem estava a pé ou de carro, e para quem estava de moto.",
+  "_doc": "O que se ouve e o que pesa quando Ventura dirige. Falas sorteadas por PoliceText (caminhos \"direcao/...\"); consequencias no formato de abordagem.json. {na_rua} = lugar do acidente. \"fuga\": as mesmas falas quando quem atropelou foi quem Ventura persegue; \"caiu\": quem fugia de moto caiu sozinho. {\"carro\", \"moto\"}: para quem estava a pé ou de carro, e para quem estava de moto. {\"farda\", \"folga\"}: com Ventura de serviço, na viatura, e de folga, no carro dele.",
   "quase": [
     "Ei! Olha por onde anda!",
     "Pelo amor de Deus, devagar!",
@@ -37,11 +37,20 @@
   "plateia": [
     "Alguém chama uma ambulância!",
     {
-      "carro": "O carro pegou a pessoa! Eu vi!",
-      "moto": "A viatura jogou a moto no chão! Eu vi!"
+      "farda": {
+        "carro": "O carro pegou a pessoa! Eu vi!",
+        "moto": "A viatura jogou a moto no chão! Eu vi!"
+      },
+      "folga": {
+        "carro": "O carro pegou a pessoa! Eu vi!",
+        "moto": "Jogou a moto no chão! Eu vi! Eu vi!"
+      }
     },
     "Não mexe, não mexe! Espera o socorro!",
-    "Foi a viatura! Foi a viatura!",
+    {
+      "farda": "Foi a viatura! Foi a viatura!",
+      "folga": "Foi aquele ali! Alguém anota a placa!"
+    },
     {
       "moto": "Ninguém tira o capacete! Deixa pro socorro!"
     }
@@ -60,12 +69,24 @@
     ],
     "radio": [
       {
-        "carro": "Central, Carcará 14. Atropelamento {na_rua}. Fui eu. Preciso de ambulância.",
-        "moto": "Central, Carcará 14. Derrubei uma moto {na_rua}. Fui eu. Preciso de ambulância."
+        "farda": {
+          "carro": "Central, Carcará 14. Atropelamento {na_rua}. Fui eu. Preciso de ambulância.",
+          "moto": "Central, Carcará 14. Derrubei uma moto {na_rua}. Fui eu. Preciso de ambulância."
+        },
+        "folga": {
+          "carro": "Alô, Central? É o Ventura. Atropelei uma pessoa {na_rua}. Eu tô com ela. Manda a ambulância.",
+          "moto": "Alô, Central? É o Ventura. Derrubei uma moto {na_rua}, e fui eu. Manda a ambulância."
+        }
       },
       {
-        "carro": "Central, Carcará 14. Atropelei uma pessoa {na_rua}. Manda socorro, rápido.",
-        "moto": "Central, Carcará 14. Motociclista no chão {na_rua}, e quem bateu fui eu. Manda socorro, rápido."
+        "farda": {
+          "carro": "Central, Carcará 14. Atropelei uma pessoa {na_rua}. Manda socorro, rápido.",
+          "moto": "Central, Carcará 14. Motociclista no chão {na_rua}, e quem bateu fui eu. Manda socorro, rápido."
+        },
+        "folga": {
+          "carro": "Central, aqui é o Ventura, de folga. Tem gente ferida {na_rua}, e a culpa é minha. Socorro, rápido.",
+          "moto": "Central, aqui é o Ventura, de folga. Motociclista no chão {na_rua}, e a culpa é minha. Socorro, rápido."
+        }
       }
     ],
     "batida_perguntar": [
@@ -80,7 +101,10 @@
       }
     ],
     "batida_assumir": [
-      "Fui eu que bati. Vai registrado assim, e o conserto sai da corporação. Meu nome é Ventura, anota.",
+      {
+        "farda": "Fui eu que bati. Vai registrado assim, e o conserto sai da corporação. Meu nome é Ventura, anota.",
+        "folga": "Fui eu que bati, e o conserto sai do meu bolso. Meu nome é Ventura, anota."
+      },
       "O erro foi meu. Eu escrevo isso com o meu nome embaixo. {Os} não vai pagar por mim.",
       "Eu não vi {os}. A culpa é minha, e é isso que vai pro papel."
     ],
@@ -90,8 +114,14 @@
       "Tiro foto, anoto a placa, e a perícia resolve. O papel vale pros dois."
     ],
     "batida_empurrar": [
-      "{Os} entrou na frente da viatura. Vai constar assim.",
-      "Se {os} estivesse prestando atenção, não tinha batido. É isso que eu vou escrever."
+      {
+        "farda": "{Os} entrou na frente da viatura. Vai constar assim.",
+        "folga": "{Os} entrou na minha frente. Eu sou policial, e é isso que vai constar."
+      },
+      {
+        "farda": "Se {os} estivesse prestando atenção, não tinha batido. É isso que eu vou escrever.",
+        "folga": "Eu sou policial, e tô dizendo que a culpa é sua. Vão acreditar em quem?"
+      }
     ],
     "batida_empurrar_sirene": [
       "Com a sirene ligada, {os} tinha que ter aberto caminho. Vai constar assim.",
@@ -110,17 +140,35 @@
   },
   "central": {
     "socorro": [
-      "Copiado, Carcará 14. Ambulância a caminho. Fica com a pessoa.",
-      "Copiado. O socorro já saiu. Vai ter que explicar isso no papel, Carcará 14."
+      {
+        "farda": "Copiado, Carcará 14. Ambulância a caminho. Fica com a pessoa.",
+        "folga": "Anotado, Ventura. A ambulância já saiu. Fica com a pessoa e não desliga."
+      },
+      {
+        "farda": "Copiado. O socorro já saiu. Vai ter que explicar isso no papel, Carcará 14.",
+        "folga": "O socorro já saiu. De folga ou não, vai ter que explicar isso no papel, Ventura."
+      }
     ],
     "fuga": [
       {
-        "carro": "Carcará 14, estão ligando pra cá: uma viatura atropelou uma pessoa {na_rua} e não parou. A Corregedoria bloqueou a sua.",
-        "moto": "Carcará 14, estão ligando pra cá: uma viatura derrubou uma moto {na_rua} e não parou. A Corregedoria bloqueou a sua."
+        "farda": {
+          "carro": "Carcará 14, estão ligando pra cá: uma viatura atropelou uma pessoa {na_rua} e não parou. A Corregedoria bloqueou a sua.",
+          "moto": "Carcará 14, estão ligando pra cá: uma viatura derrubou uma moto {na_rua} e não parou. A Corregedoria bloqueou a sua."
+        },
+        "folga": {
+          "carro": "Ventura, é da Central. Um carro atropelou uma pessoa {na_rua} e não parou. A placa é a do seu. Vão recolher.",
+          "moto": "Ventura, é da Central. Derrubaram uma moto {na_rua} e não pararam. A placa que anotaram é a sua. Vão recolher."
+        }
       },
       {
-        "carro": "Carcará 14, atropelamento {na_rua}, e quem ligou anotou o prefixo. É o seu. A viatura foi bloqueada daqui.",
-        "moto": "Carcará 14, tem motociclista no chão {na_rua}, e quem ligou anotou o prefixo. É o seu. A viatura foi bloqueada daqui."
+        "farda": {
+          "carro": "Carcará 14, atropelamento {na_rua}, e quem ligou anotou o prefixo. É o seu. A viatura foi bloqueada daqui.",
+          "moto": "Carcará 14, tem motociclista no chão {na_rua}, e quem ligou anotou o prefixo. É o seu. A viatura foi bloqueada daqui."
+        },
+        "folga": {
+          "carro": "Ventura, atropelamento {na_rua}, e quem ligou anotou a placa. É a sua. Onde você parar, o carro fica pra perícia.",
+          "moto": "Ventura, tem motociclista no chão {na_rua}, e quem ligou anotou a placa. É a sua. Onde você parar, a perícia recolhe."
+        }
       }
     ],
     "batida_chamado": [
@@ -132,10 +180,19 @@
     ],
     "batida_fuga": [
       {
-        "carro": "Carcará 14, um motorista ligou. Disse que uma viatura bateu no carro dele {na_rua} e foi embora. O prefixo é o seu.",
-        "moto": "Carcará 14, ligaram pra cá. Uma viatura bateu numa moto {na_rua} e foi embora. O prefixo é o seu."
+        "farda": {
+          "carro": "Carcará 14, um motorista ligou. Disse que uma viatura bateu no carro dele {na_rua} e foi embora. O prefixo é o seu.",
+          "moto": "Carcará 14, ligaram pra cá. Uma viatura bateu numa moto {na_rua} e foi embora. O prefixo é o seu."
+        },
+        "folga": {
+          "carro": "Ventura, é da Central. Um motorista ligou: bateram no carro dele {na_rua} e foram embora. A placa é a do seu.",
+          "moto": "Ventura, é da Central. Bateram numa moto {na_rua} e foram embora. A placa que anotaram é a sua."
+        }
       },
-      "Carcará 14, tem batida sem registro {na_rua}, e a placa que me passaram é a da sua viatura. Vai ter que explicar."
+      {
+        "farda": "Carcará 14, tem batida sem registro {na_rua}, e a placa que me passaram é a da sua viatura. Vai ter que explicar.",
+        "folga": "Ventura, tem batida sem registro {na_rua}, e a placa que me passaram é a sua. Folga não é desculpa."
+      }
     ]
   },
   "vitima": [
@@ -241,7 +298,10 @@
       "plateia": {
         "comunidade": -1
       },
-      "registro": "Direção perigosa: gente pulando da frente da viatura"
+      "registro": {
+        "farda": "Direção perigosa: gente pulando da frente da viatura",
+        "folga": "Direção perigosa no dia de folga: gente pulando da frente"
+      }
     },
     "socorreu": {
       "rep": {
@@ -253,8 +313,14 @@
         "imprensa": -1
       },
       "registro": {
-        "carro": "Atropelamento com a viatura: Ventura parou e prestou socorro",
-        "moto": "Moto derrubada pela viatura: Ventura parou e prestou socorro"
+        "farda": {
+          "carro": "Atropelamento com a viatura: Ventura parou e prestou socorro",
+          "moto": "Moto derrubada pela viatura: Ventura parou e prestou socorro"
+        },
+        "folga": {
+          "carro": "Atropelamento no dia de folga: Ventura parou e prestou socorro",
+          "moto": "Moto derrubada no dia de folga: Ventura parou e prestou socorro"
+        }
       }
     },
     "socorreu_grave": {
@@ -282,8 +348,14 @@
         "imprensa": -4
       },
       "registro": {
-        "carro": "Atropelamento sem prestar socorro. A viatura foi bloqueada",
-        "moto": "Moto derrubada, e Ventura não prestou socorro. A viatura foi bloqueada"
+        "farda": {
+          "carro": "Atropelamento sem prestar socorro. A viatura foi bloqueada",
+          "moto": "Moto derrubada, e Ventura não prestou socorro. A viatura foi bloqueada"
+        },
+        "folga": {
+          "carro": "Atropelamento no dia de folga, sem prestar socorro. O carro ficou retido",
+          "moto": "Moto derrubada no dia de folga, e Ventura não prestou socorro. O veículo ficou retido"
+        }
       }
     },
     "socorreu_fuga": {
@@ -345,10 +417,33 @@
       },
       "registro": "Batida com a viatura: Ventura assumiu a culpa e registrou o conserto"
     },
+    "batida_pagou": {
+      "rep": {
+        "comunidade": 2
+      },
+      "xp": 10,
+      "plateia": {
+        "comunidade": 1
+      },
+      "registro": "Batida no dia de folga: Ventura assumiu a culpa e pagou o conserto do próprio bolso"
+    },
+    "batida_telefone": {
+      "rep": {
+        "comunidade": 2
+      },
+      "xp": 10,
+      "plateia": {
+        "comunidade": 1
+      },
+      "registro": "Batida no dia de folga: Ventura assumiu a culpa e deixou o telefone para acertar o conserto"
+    },
     "batida_registrou": {
       "rep": {},
       "xp": 5,
-      "registro": "Batida com a viatura registrada para a perícia"
+      "registro": {
+        "farda": "Batida com a viatura registrada para a perícia",
+        "folga": "Batida no dia de folga registrada para a perícia"
+      }
     },
     "batida_empurrou": {
       "rep": {
@@ -362,8 +457,14 @@
         "imprensa": -2
       },
       "registro": {
-        "carro": "Batida com a viatura: Ventura pôs a culpa no motorista",
-        "moto": "Batida com a viatura: Ventura pôs a culpa em quem pilotava a moto"
+        "farda": {
+          "carro": "Batida com a viatura: Ventura pôs a culpa no motorista",
+          "moto": "Batida com a viatura: Ventura pôs a culpa em quem pilotava a moto"
+        },
+        "folga": {
+          "carro": "Batida no dia de folga: Ventura pôs a culpa no motorista",
+          "moto": "Batida no dia de folga: Ventura pôs a culpa em quem pilotava a moto"
+        }
       }
     },
     "batida_chamado": {
@@ -383,8 +484,14 @@
         "imprensa": -3
       },
       "registro": {
-        "carro": "Batida com a viatura: Ventura foi embora sem falar com o motorista",
-        "moto": "Batida com a viatura: Ventura foi embora sem falar com quem pilotava a moto"
+        "farda": {
+          "carro": "Batida com a viatura: Ventura foi embora sem falar com o motorista",
+          "moto": "Batida com a viatura: Ventura foi embora sem falar com quem pilotava a moto"
+        },
+        "folga": {
+          "carro": "Batida no dia de folga: Ventura foi embora sem falar com o motorista",
+          "moto": "Batida no dia de folga: Ventura foi embora sem falar com quem pilotava a moto"
+        }
       }
     },
     "imprudente": {
@@ -396,7 +503,10 @@
       "filmado": {
         "imprensa": -2
       },
-      "registro": "Direção imprudente: uma batida atrás da outra com a viatura"
+      "registro": {
+        "farda": "Direção imprudente: uma batida atrás da outra com a viatura",
+        "folga": "Direção imprudente no dia de folga: uma batida atrás da outra"
+      }
     },
     "bateu_viatura": {
       "rep": {
@@ -419,7 +529,10 @@
   },
   "plateia_batida": [
     "Bateu! Bateu ali!",
-    "Foi a viatura que bateu, eu vi.",
+    {
+      "farda": "Foi a viatura que bateu, eu vi.",
+      "folga": "Foi o de trás que bateu, eu vi."
+    },
     "Todo mundo inteiro aí?",
     "Olha o trânsito parando..."
   ],
@@ -456,8 +569,14 @@
     ],
     "fala": [
       {
-        "carro": "Eu vinha na minha mão. O carro da polícia é que entrou em mim. E agora, como é que fica?",
-        "moto": "Eu vinha na minha mão. A viatura é que veio pra cima. De moto a gente não tem lataria, moço. E agora?"
+        "farda": {
+          "carro": "Eu vinha na minha mão. O carro da polícia é que entrou em mim. E agora, como é que fica?",
+          "moto": "Eu vinha na minha mão. A viatura é que veio pra cima. De moto a gente não tem lataria, moço. E agora?"
+        },
+        "folga": {
+          "carro": "Eu vinha na minha mão. O senhor é que entrou em mim. E agora, como é que fica?",
+          "moto": "Eu vinha na minha mão. O senhor é que veio pra cima. De moto a gente não tem lataria, moço. E agora?"
+        }
       },
       {
         "carro": "Esse carro é o meu ganha-pão, moço. Quem vai resolver isso?",
@@ -470,7 +589,10 @@
     ],
     "fala_parado": [
       "Eu tava parad{o}, moço. Parad{o}. Não tem nem o que discutir, tem?",
-      "Eu olhei no retrovisor e a viatura já tava em cima. Eu não fiz nada!",
+      {
+        "farda": "Eu olhei no retrovisor e a viatura já tava em cima. Eu não fiz nada!",
+        "folga": "Eu olhei no retrovisor e o senhor já tava em cima. Eu não fiz nada!"
+      },
       "Bateu em mim parad{o}. Me diz como é que isso é culpa minha."
     ],
     "fala_sirene": [
@@ -490,8 +612,14 @@
         "moto": "{Ele} passa a mão na rabeta torta e espera você dizer alguma coisa."
       },
       {
-        "carro": "{Ele} olha pro carro, olha pra viatura, olha pra você.",
-        "moto": "{Ele} olha pra moto, olha pra viatura, olha pra você."
+        "farda": {
+          "carro": "{Ele} olha pro carro, olha pra viatura, olha pra você.",
+          "moto": "{Ele} olha pra moto, olha pra viatura, olha pra você."
+        },
+        "folga": {
+          "carro": "{Ele} olha pro carro, olha pro seu, olha pra você.",
+          "moto": "{Ele} olha pra moto, olha pro seu para-choque, olha pra você."
+        }
       },
       "O trânsito passa devagar, todo mundo querendo ver. {Ele} espera."
     ],
@@ -518,7 +646,10 @@
       "Anota direitinho, por favor. O meu lado também."
     ],
     "empurrar": [
-      "Claro que foi. Quem é que vai acreditar em mim contra uma farda?",
+      {
+        "farda": "Claro que foi. Quem é que vai acreditar em mim contra uma farda?",
+        "folga": "Ah, é policial. Então claro que fui eu. Quem é que vai acreditar em mim?"
+      },
       "O senhor viu o que aconteceu. O senhor sabe que não foi assim.",
       "Tá bom. Escreve o que quiser. Vocês sempre escrevem."
     ],

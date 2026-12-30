@@ -326,6 +326,8 @@ func _folga() -> void:
 		await _advance_to_end()
 		await _seconds(1.0)
 		_check(partner.state == Partner.State.BASE, "%s, de folga: saiu da base (%s)" % [before, _describe()])
+		police.apply_outcome("direcao/batida_empurrou", null)
+		_check(not partner.talk.is_about_to("desfecho/batida_empurrou"), "%s, de folga: opina sobre uma batida que não viu" % before)
 		await closet.change(Wardrobe.UNIFORM)
 		await _seconds(0.5)
 		if before == "junto":

@@ -49,7 +49,8 @@
 #                   compras em cada tipo de balcão; o dinheiro aceito numa parada, o que ele custa e como se devolve
 #      vestiario    a porta nas duas bases, a troca de roupa, o que a folga desliga e a farda liga de volta, cabelo e barba,
 #                   partida salva e a missão que chama Ventura de farda
-#      oficina      o carro de Ventura: a vaga nas duas bases, quem dirige o quê, amassados, sujeira e partida salva
+#      oficina      o carro de Ventura: a vaga nas duas bases, quem dirige o quê, amassados, sujeira e partida salva; de folga
+#                   na rua, a batida paga do bolso, o socorro pelo celular e o carro retido de quem foi embora
 #      descaracterizada_*, picape_*  o trabalho de rua com cada veículo que a patente libera: o parceiro no banco, o detido
 #                   atrás, mandar encostar, a perseguição e os chamados de carro
 #      lugares      quem cai acorda no atendimento mais perto, o curativo, e a volta de quem cai na baía, a pé ou de carro

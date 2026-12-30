@@ -231,7 +231,8 @@ func on_car_struck(other: TrafficCar, by: Vehicle, strength: float) -> void:
 
 
 func _count_crash() -> void:
-	GameState.service_count("batidas")
+	if director.on_duty():
+		GameState.service_count("batidas")       # as da viatura
 	if _too_many(_crashes, CRASHES, CRASH_WINDOW):
 		director.apply_outcome("direcao/imprudente", null)
 

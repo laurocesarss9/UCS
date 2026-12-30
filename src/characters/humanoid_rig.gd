@@ -13,7 +13,7 @@ signal footstep(left: bool)
 const BLEND_RATE := 9.0
 const UPPER_POSES := ["arms_crossed", "phone", "hands_up", "cuffed", "resist", "talk", "point", "radio", "umbrella",
 	"halt", "hands_head", "palms", "film", "search", "cuffing", "peek", "grab", "bandage", "carry", "carry_reach", "window", "work", "wristwatch", "hug",
-	"snack", "read"]
+	"snack", "read", "call"]
 const FULL_POSES := ["sit", "sit_floor", "kneel", "tend", "dance", "tired", "cower", "wounded", "sit_cuffed", "stunned",
 	"drive", "ride", "ride_cuffed", "pilot", "heave", "tumble"]
 const ARM_LAYERS := ["armed", "aim", "aim_one", "ready_high", "reload"]
@@ -446,6 +446,12 @@ func _pose_target(p: String, breathe: float) -> Dictionary:
 			return {
 				HumanoidMesh.UARM_R: _q(0.25, -0.25, 0.55), HumanoidMesh.LARM_R: _q(2.35, 0.0, 0.25),
 				HumanoidMesh.HEAD: _q(0.08, 0.0, 0.12),
+			}
+		"call":
+			# ao telefone: o aparelho na orelha (HandProp "telefonema"), o cotovelo à frente e a cabeça encostando nele
+			return {
+				HumanoidMesh.UARM_R: _q(1.49 + breathe, -0.39, -0.29), HumanoidMesh.LARM_R: _q(2.46, 0.25, -0.22), HumanoidMesh.HAND_R: _q(0.13, 0.17, 0.45),
+				HumanoidMesh.HEAD: _q(0.03, 0.0, -0.09),
 			}
 		"wristwatch":
 			# olhando as horas no pulso

@@ -6,6 +6,8 @@ extends Node
 ##
 ## Numa moto que levou o tranco e não caiu é igual: a pessoa a apoia no descanso, tira o capacete e desce. Se caiu, não há
 ## conversa: é socorro (Accident).
+##
+## De folga, no carro dele, quem assume a culpa paga o conserto do outro, com o que tiver na carteira.
 
 signal resolved(outcome: String)
 
@@ -16,13 +18,15 @@ const FLEE_TIME := 1.5
 const PATIENCE := 50.0                  # sem Ventura por perto, o motorista desiste e liga ele mesmo
 const STAY := 16.0
 const DAZED := 9.0                      # m/s: o motorista sai tonto
+const REPAIR := 18.0                    # o conserto do outro custa isto por m/s da batida (R$)...
+const NOTES := 10                       # ... em notas de tanto
 
 enum Phase { STOPPING, GETTING_OFF, OUT, WAITING, TALKING, BACK }
 
 var director: PoliceDirector
 var player: Player
 var other: TrafficCar
-var car: Vehicle                        # a viatura
+var car: Vehicle                        # a viatura ou, de folga, o carro de Ventura
 var npc: NPC
 var person: PersonFile
 var phase := Phase.STOPPING
@@ -35,6 +39,7 @@ var _away := 0.0
 var _alone := 0.0
 var _asked := false
 var _outcome := ""
+var _cost := 0                          # o que Ventura paga do bolso se assumir a culpa agora (R$; 0: nada)
 var _wreck: Vehicle
 var _file: CarFile                      # o que se sabe dele, e as palavras: carro ou moto
 var _back: BackToCar                    # o motorista a caminho do volante
@@ -55,7 +60,7 @@ func begin(p_director: PoliceDirector, p_other: TrafficCar, p_car: Vehicle, p_st
 	_wreck = other.body.awake
 	_file = CarFile.of(other, "princesa", director.layout)
 	director.witnesses.begin()
-	director.witnesses.lines.assign(PoliceText.node("direcao/plateia_batida"))
+	director.witnesses.lines.assign(PoliceText.fitting(PoliceText.node("direcao/plateia_batida"), PoliceText.CAR))
 	DialogueManager.choice_made.connect(_on_choice)
 	DialogueManager.finished.connect(_on_talk_over)
 	DialogueManager.stopped.connect(_on_talk_over)
@@ -197,12 +202,30 @@ func _build_hub() -> void:
 	var list: Array = []
 	if not _asked:
 		list.append({"text": person.format("Perguntar se {ele} se machucou"), "act": "perguntar"})
-	list.append({"text": "Assumir a culpa e registrar o conserto", "act": "assumir"})
+	list.append({"text": "Assumir a culpa e " + _amends(), "act": "assumir"})
 	list.append({"text": "Anotar tudo e deixar com a perícia", "act": "registrar"})
 	list.append({"text": person.format("Dizer que a culpa foi {dele}"), "act": "empurrar"})
 	for c: Dictionary in list:
 		c["next"] = "resposta"
 	_lines["hub"] = {"speaker": "", "text": _line("batida/gesto"), "choices": list}
+
+
+## Como se conserta o estrago: de serviço, pela corporação; de folga, com o dinheiro de Ventura (_cost), até onde houver.
+func _amends() -> String:
+	_cost = 0
+	if director.on_duty():
+		return "registrar o conserto"
+	var bill := int(snappedf(strength * REPAIR, NOTES))
+	_cost = mini(GameState.money, bill)
+	if _cost == 0:
+		return "deixar o telefone"
+	return ("pagar o conserto (%s)" if _cost == bill else "pagar com o que tem na carteira (%s)") % Util.money(_cost)
+
+
+func _amended() -> String:
+	if director.on_duty():
+		return "batida_assumiu"
+	return "batida_pagou" if _cost > 0 else "batida_telefone"
 
 
 func _on_choice(id: String, c: Dictionary) -> void:
@@ -215,7 +238,7 @@ func _on_choice(id: String, c: Dictionary) -> void:
 			_asked = true
 			last = "hub"
 		"assumir", "registrar", "empurrar":
-			_outcome = {"assumir": "batida_assumiu", "registrar": "batida_registrou", "empurrar": "batida_empurrou"}[act]
+			_outcome = {"assumir": _amended(), "registrar": "batida_registrou", "empurrar": "batida_empurrou"}[act]
 	var path := act + ("_sirene" if act == "empurrar" and with_siren else "")
 	_lines["resposta"] = {"speaker": "ventura", "text": _line("ventura/batida_" + path), "next": "r2"}
 	_lines["r2"] = {"speaker": "pessoa", "text": _line("batida/" + ("tonto_responde" if act == "perguntar" and strength >= DAZED else path)), "next": last}
@@ -239,6 +262,8 @@ func _on_talk_over(id: String) -> void:
 ## Desfecho decidido: o motorista volta para o carro e vai embora (ou espera o guincho, se não anda mais).
 func _end(outcome: String) -> void:
 	_outcome = outcome
+	if outcome == "batida_pagou" and GameState.spend(_cost):
+		EventBus.notify("Conserto %s: %s" % [_file.either("do carro", "da moto"), Util.money(-_cost)], "money")
 	director.apply_outcome("direcao/" + outcome, person, "", _file.words().veiculo)
 	WorldRegistry.clear_marker(MARKER)
 	director.witnesses.release()

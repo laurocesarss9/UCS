@@ -164,6 +164,9 @@ Em andamento: falta só a oficina de rua.
   tempo não conta para o soldo, e Pacheco espera na base. Uma missão o chama de farda.
 - **O carro de Ventura**: um hatch usado que só ele dirige, e só de folga. Espera na vaga do pátio da base em que ele
   trocou de roupa. Suja andando, amassa, e a base não conserta: isso vai com a carreira.
+- **Batida de folga sai do bolso**: assumir a culpa é pagar o conserto do outro, pela força da batida, com o preço à vista
+  antes da escolha. Quem ouve Ventura na folga não ouve falar de viatura, e a Central atende pelo celular. Quem larga
+  alguém ferido fica sem o carro até a folga seguinte.
 - **Roupa, corte e barba**: cinquenta fachadas da cidade abriram a porta, 16 barbearias e 34 lojas de roupa (brechó, surf
   e alfaiataria), com quem atende e com freguesia. A tela mostra Ventura com cada coisa antes de ele pagar, e Pacheco
   repara no corte novo.

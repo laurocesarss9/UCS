@@ -162,6 +162,9 @@ provas (`python3 tools/studio/ucs.py medir vehicle`): a tela da garagem a mostra
   outra.
 - Vale o mesmo para o motociclista que cai, com a responsabilidade medida pela **causa**: quem bateu, quem empurrou,
   quem fugia. O socorro é igual para todos.
+- **De folga, no carro dele,** assumir a culpa é pagar na hora o conserto do outro. O preço sai da força da batida e
+  aparece antes da escolha. Com menos que isso na carteira, vai o que houver; sem nada, fica o telefone. Jogar a culpa
+  no outro não custa dinheiro: é usar o cargo contra alguém, e a rua cobra. A corporação não paga nem perde nada.
 
 <!-- gerado: valores acidente. -->
 | O quê | Valor | ID | Fonte |
@@ -170,6 +173,7 @@ provas (`python3 tools/studio/ucs.py medir vehicle`): a tela da garagem a mostra
 | Batida em alta velocidade | 11 m/s | `acidente.grave` | `src/police/accident.gd:GRAVE` |
 | Longe assim por mais de dois segundos, Ventura foi embora | 70 m | `acidente.fugiu` | `src/police/accident.gd:FLEE_DIST` |
 | Sem Ventura por perto, a rua se vira sozinha | 50 s | `acidente.espera` | `src/police/accident.gd:PATIENCE` |
+| De folga, o que Ventura paga pelo conserto do outro, pela força da batida | 18 R$ por m/s | `acidente.conserto` | `src/police/car_crash.gd:REPAIR` |
 <!-- fim -->
 
 ## 5. Trabalho policial
@@ -666,7 +670,10 @@ valendo o que valiam. Aceitar põe o valor na carteira, na hora, e abre uma cont
   devagar: dá sempre para chegar à oficina.
 - Sujeira, amassados e estado vão com a carreira. Partida antiga abre com ele inteiro. A folga recomeça sempre com o
   carro na vaga, do jeito que ele ficou.
-- Sem sirene, sem rádio e sem parceiro. Uma missão chama Ventura de farda, e o carro espera onde está.
+- Sem sirene, sem rádio e sem parceiro: com a Central, ele fala pelo celular. Uma missão chama Ventura de farda, e o
+  carro espera onde está.
+- **Foi embora de quem se feriu?** Ninguém desliga um carro particular à distância, e Ventura segue dirigindo. Mas,
+  quando descer, o carro fica retido para a perícia até a folga seguinte.
 
 <!-- gerado: valores carro. -->
 | O quê | Valor | ID | Fonte |

@@ -333,7 +333,7 @@ func judge(key: String, within: float = JUDGE.y - JUDGE.x) -> void:
 
 
 func _on_judged(outcome: String) -> void:
-	if not partner.has_walked_out():
+	if director.on_duty() and not partner.has_walked_out():
 		judge(outcome.get_slice("/", outcome.get_slice_count("/") - 1))
 
 

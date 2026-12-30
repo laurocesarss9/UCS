@@ -5,7 +5,8 @@ extends RefCounted
 ## ficam nos arquivos com esses nomes.
 ##
 ## Uma linha pode ter uma versão para quem está de carro e outra para quem está de moto, ou servir só a um dos dois:
-## {"carro": "...", "moto": "..."}. Vale a do marcador "veiculo" (CarFile.words); sem ele, a do carro.
+## {"carro": "...", "moto": "..."}. Vale a do marcador "veiculo" (CarFile.words); sem ele, a do carro. E uma para quando
+## Ventura está de serviço e outra para a folga: {"farda": ..., "folga": ...}, cada uma um texto ou o par de cima.
 
 const DATA_PATH := "res://data/police/abordagem.json"
 const PARTS := {"confronto": "res://data/police/confronto.json", "direcao": "res://data/police/direcao.json",
@@ -16,6 +17,8 @@ const PARTS := {"confronto": "res://data/police/confronto.json", "direcao": "res
 
 const CAR := "carro"
 const MOTO := "moto"
+const DUTY := "farda"
+const LEAVE := "folga"
 
 static var _data: Dictionary = {}
 static var _last: Dictionary = {}      # caminho → última linha usada
@@ -71,8 +74,10 @@ static func fitting(list: Array, what: String) -> Array[String]:
 	return out
 
 
-## Um texto do arquivo, na versão de quem está de `what` ("": não tem).
+## Um texto do arquivo, na versão de quem está de `what`, com Ventura de serviço ou de folga, como estiver ("": não tem).
 static func version(text: Variant, what: String) -> String:
+	if text is Dictionary and ((text as Dictionary).has(DUTY) or (text as Dictionary).has(LEAVE)):
+		text = (text as Dictionary).get(LEAVE if GameState.off_duty else DUTY, "")
 	return String((text as Dictionary).get(what, "")) if text is Dictionary else String(text)
 
 

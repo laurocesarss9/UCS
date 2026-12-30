@@ -87,6 +87,6 @@ func _slot_near(p: Vector3) -> Transform3D:
 ## De folga e fora dele, o mapa diz onde o carro ficou.
 func mark() -> void:
 	if GameState.off_duty and session.driving.car != car:
-		WorldRegistry.set_marker(MARKER, car.global_position, {"label": "Seu carro", "color": UITheme.TEAL, "near": MARK_NEAR})
+		WorldRegistry.set_marker(MARKER, car.global_position, {"label": "Seu carro" if car.locked == "" else "Seu carro (retido)", "color": UITheme.TEAL, "near": MARK_NEAR})
 	else:
 		WorldRegistry.clear_marker(MARKER)

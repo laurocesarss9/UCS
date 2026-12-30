@@ -134,6 +134,7 @@ acidente.socorro,jogo.acidentes,3.4,s,Tempo do primeiro socorro,src/police/accid
 acidente.grave,jogo.acidentes,11,m/s,Batida em alta velocidade,src/police/accident.gd:GRAVE
 acidente.fugiu,jogo.acidentes,70,m,"Longe assim por mais de dois segundos, Ventura foi embora",src/police/accident.gd:FLEE_DIST
 acidente.espera,jogo.acidentes,50,s,"Sem Ventura por perto, a rua se vira sozinha",src/police/accident.gd:PATIENCE
+acidente.conserto,jogo.acidentes,18,R$ por m/s,"De folga, o que Ventura paga pelo conserto do outro, pela força da batida",src/police/car_crash.gd:REPAIR
 parceiro.passo,jogo.parceiro,6.6,m/s,Corre até isto para acompanhar,src/police/partner.gd:PACE
 parceiro.pega_carona,jogo.parceiro,110; 25,m; s,"Ventura longe assim, há tanto tempo: vem de carona",src/police/partner.gd:GIVE_UP
 parceiro.ajuda,jogo.parceiro,5,m,"Perto assim, ajuda a segurar",src/police/partner.gd:COVERS

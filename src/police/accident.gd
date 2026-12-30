@@ -38,7 +38,7 @@ var victims: Array[Dictionary] = []     # {npc, person, from, to, t, time, hop, 
 var place := Vector3.ZERO
 var grave := false
 var cause := Cause.PATROL
-var patrol: Vehicle                     # a que Ventura dirigia
+var patrol: Vehicle                     # a que Ventura dirigia (de folga, o carro dele)
 
 var _first := PoliceText.CAR            # a primeira pessoa estava a pé (CAR) ou de moto (MOTO): é dela que se fala
 var _alone := 0.0
@@ -174,7 +174,9 @@ func title() -> String:
 func status_text() -> String:
 	if not _help.is_empty():
 		return "Fique com a pessoa"
-	return "Pare a viatura, desça e socorra a pessoa" if player.ride != null else "Socorra a pessoa ferida"
+	if player.ride == null:
+		return "Socorra a pessoa ferida"
+	return "Pare %s, desça e socorra a pessoa" % ("a viatura" if director.on_duty() else "o carro")
 
 
 func _physics_process(delta: float) -> void:
@@ -314,7 +316,8 @@ func _finish(outcome: String) -> void:
 	if outcome == LEFT[cause]:
 		director.radio("acidente", [["central", _line("central/fuga", {"na_rua": director.where(place)})]])
 	if outcome == "fugiu" and is_instance_valid(patrol):
-		patrol.locked = "Esta viatura foi bloqueada pela Corregedoria até o fim do plantão."
+		patrol.locked = "Esta viatura foi bloqueada pela Corregedoria até o fim do plantão." if director.on_duty() \
+			else "O carro ficou retido para a perícia até a próxima folga."
 	director.apply_outcome("direcao/" + outcome, null, "", _first)
 	_close()
 	var hurt: Array[NPC] = []

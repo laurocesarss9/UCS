@@ -1,7 +1,7 @@
 extends "res://tools/shot_stage.gd"
-## Fotos do carro de Ventura (validação visual): a vaga nas duas bases, o carro lavado, usado e coberto de poeira, e a tela ao
-## volante.
-##   xvfb-run -s "-screen 0 2400x1200x24" godot --fixed-fps 20 --path . res://tools/workshop_shots.tscn -- <pasta> vaga poeira volante
+## Fotos do carro de Ventura (validação visual): a vaga nas duas bases, o carro lavado, usado e coberto de poeira, a tela ao
+## volante, a batida de folga, que ele paga do bolso, e o celular no lugar do rádio.
+##   xvfb-run -s "-screen 0 2400x1200x24" godot --fixed-fps 20 --path . res://tools/workshop_shots.tscn -- <pasta> vaga poeira volante batida celular
 ## HORA (variável de ambiente) muda a cena.
 
 const SUNNY := Vector3(-30, 0, 228)            # no calçadão, ao sol
@@ -81,3 +81,60 @@ func _volante() -> void:
 	ui.hud.visible = true
 	await _seconds(1.2)
 	await _shot("volante")
+
+
+## Bateu num carro parado: quem dirige desce, e assumir a culpa sai da carteira de Ventura.
+func _batida() -> void:
+	_off_duty()
+	var traffic := session.traffic
+	traffic.enabled = false
+	traffic.restart()
+	var l: RoadNetwork.Lane = traffic.net.nearest(Vector3(-60, 0, -152)).lane
+	player.teleport(l.at(4.0), 0.0)
+	await _seconds(1.5)
+	car.dirt = 0.5
+	car.place(l.at(4.0) + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir(l.dir))
+	session.driving.start_at_wheel(car, 9.0)
+	var o := traffic.spawn("sedan", l, 24.0)
+	o.v = 0.0
+	o.alarm = 60.0
+	o.alarm_at = o.position() + o.forward() * 5.0
+	session.driving.autopilot = {"accel": 0.5, "steer": 0.0, "handbrake": false}
+	await _until(func() -> bool: return police.road.crash != null, 6.0)
+	session.driving.autopilot = {"accel": 0.0, "steer": 0.0, "handbrake": true}
+	await _until(func() -> bool: return police.road.crash.phase == CarCrash.Phase.WAITING, 15.0)
+	session.driving.autopilot = {}
+	session.driving.leave()
+	await _until(func() -> bool: return session.driving.phase == Driving.Phase.ON_FOOT, 8.0)
+	var n := police.road.crash.npc
+	player.global_position = n.global_position - l.dir * 1.7 + Vector3(0, 0.05, 0)
+	player.velocity = Vector3.ZERO
+	await _seconds(0.4)
+	ui.hud_hidden = false
+	ui.hud.visible = true
+	session.camera_rig.camera.make_current()
+	n._on_interacted(player)
+	await _seconds(1.6)
+	await _shot("batida_1_conversa")
+	await _until(func() -> bool: return DialogueManager.is_awaiting_choice(), 20.0, true)
+	await _seconds(0.6)
+	await _shot("batida_2_escolha")
+	for i in DialogueManager.current_line.choices.size():
+		if DialogueManager.current_line.choices[i].act == "assumir":
+			DialogueManager.choose(i)
+			break
+	await _until(func() -> bool: return not DialogueManager.is_active(), 20.0, true)
+	await _seconds(0.8)
+	await _shot("batida_3_pagou")
+
+
+## Saiu de serviço: quem fala com a Central é o celular.
+func _celular() -> void:
+	var door: Transform3D = world.layout.anchors[Garage.bases()[0].vestiario]
+	_stand(door * Vector3(0.0, 0, -1.7), door * Vector3(0, 0, -8.0))
+	await _seconds(1.0)
+	GameState.look.armario = ["camiseta_jeans"]
+	await session.wardrobe.change("camiseta_jeans")
+	await _seconds(1.2)
+	_frame(player.global_transform, Vector3(1.0, 1.55, -1.9), Vector3(0, 1.35, 0))
+	await _shot("celular")

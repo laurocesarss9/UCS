@@ -4,21 +4,29 @@ extends "res://tests/road_test.gd"
 ##
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/workshop_test.tscn [-- _vaga _estado ...]
 
-const CASES := ["_vaga", "_volante", "_perto", "_estado", "_poeira", "_salvo"]
+const CASES := ["_vaga", "_volante", "_perto", "_estado", "_poeira", "_salvo", "_batida", "_socorre", "_vai_embora"]
 const CIVIL := "camiseta_jeans"
 ## Da vaga particular à rua, pelo portão de cada base.
 const WAYS := {
 	"carcara": [Vector3(-222, 0, -188), Vector3(-236, 0, -183), Vector3(-244, 0, -175), Vector3(-245, 0, -164), Vector3(-243, 0, -152)],
 	"porto": [Vector3(867, 0, -341), Vector3(863.5, 0, -346), Vector3(863.6, 0, -353), Vector3(859, 0, -361), Vector3(846, 0, -363)],
 }
+## O que ninguém diz de Ventura no carro dele: isto é da viatura.
+const ON_DUTY_WORDS := "(?i)viatura|farda|corporação|prefixo|carcará 14|sirene|plantão"
 
 var own: OwnCar
 var notices: Array[String] = []
+var said: Array[String] = []            # o que se ouviu e se leu numa conversa ou no celular
 
 
 func _ready() -> void:
 	tag = "oficina"
 	EventBus.notification_requested.connect(func(text: String, _kind: String) -> void: notices.append(text))
+	EventBus.subtitle_bark.connect(func(_who: String, text: String, _t: float) -> void: said.append(text))
+	DialogueManager.line_started.connect(func(line: Dictionary) -> void:
+		said.append(str(line.get("text", "")))
+		for c: Dictionary in line.get("choices", []):
+			said.append(str(c.text)))
 	await _run_cases(CASES)
 
 
@@ -225,3 +233,147 @@ func _salvo() -> void:
 		GameState.from_dict(saved)
 		own.restore()
 		_check(own.car.condition >= OwnCar.LIMP and own.car.dirt <= 1.0, "partida estragada: %s" % str(bad))
+
+
+# ------------------------------------------------------------------ na rua, sem farda
+
+## Ventura de folga ao volante, numa avenida vazia, a `speed` m/s.
+func _on_the_road(speed: float) -> RoadNetwork.Lane:
+	_fresh()
+	await _off_duty(Garage.bases()[0])
+	traffic.enabled = false
+	traffic.restart()
+	world.fleet.reset()
+	police.radio_net.clear()
+	var l: RoadNetwork.Lane = traffic.net.nearest(AVENUE).lane
+	own.car.place(l.at(4.0) + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir(l.dir))
+	session.driving.start_at_wheel(own.car, speed)
+	said.clear()
+	notices.clear()
+	return l
+
+
+## Bate num carro parado, espera quem dirige descer e vai falar com ele. Nulo se não houver batida.
+func _crash(speed: float) -> CarCrash:
+	var l := await _on_the_road(speed)
+	var o := traffic.spawn("sedan", l, 22.0)
+	o.v = 0.0
+	o.alarm = 60.0
+	o.alarm_at = o.position() + o.forward() * 5.0
+	session.driving.autopilot = {"accel": 0.5, "steer": 0.0, "handbrake": false}
+	await _until(func() -> bool: return police.road.crash != null, 6.0)
+	session.driving.autopilot = {"accel": 0.0, "steer": 0.0, "handbrake": true}
+	var c := police.road.crash
+	if not _check(c != null, "a cena da batida não começou"):
+		return null
+	_check(not police.witnesses.lines.is_empty(), "quem assiste não tem o que dizer")
+	said.append_array(police.witnesses.lines)
+	await _until(func() -> bool: return c.phase == CarCrash.Phase.WAITING, 15.0)
+	session.driving.autopilot = {}
+	session.driving.leave()
+	await _until(func() -> bool: return session.driving.phase == Driving.Phase.ON_FOOT, 8.0)
+	player.global_position = c.npc.global_position + Vector3(0, 0.05, 1.6)
+	player.velocity = Vector3.ZERO
+	await _seconds(0.3)
+	c.npc._on_interacted(player)
+	await _advance_to_choice()
+	return c
+
+
+## A última linha da folha de serviço é de folga, e nada do que se disse fala do que é de serviço.
+func _check_words(where: String) -> void:
+	var rx := RegEx.create_from_string(ON_DUTY_WORDS)
+	var note := String(GameState.service.registros[0].texto)
+	_check(note.contains("folga") and rx.search(note) == null, "%s: a folha de serviço diz '%s'" % [where, note])
+	for t in said:
+		_check(rx.search(t) == null, "%s: de folga, ouviu-se '%s'" % [where, t])
+
+
+## Assumir a culpa custa o conserto do outro: inteiro, o que houver na carteira, ou um telefone. A corporação não paga nem
+## perde nada, e a batida não entra na conta das viaturas. Jogar a culpa no outro sai de graça e pesa.
+func _batida() -> void:
+	for spec: Array in [[500, "assumir", "batida_pagou"], [25, "assumir", "batida_pagou"], [0, "assumir", "batida_telefone"], [500, "empurrar", "batida_empurrou"]]:
+		var where := "com R$ %d, %s" % [spec[0], spec[1]]
+		var c := await _crash(7.0)
+		if c == null:
+			return
+		GameState.money = spec[0]
+		c._build_hub()                          # a carteira do teste mudou com a conversa aberta
+		var bill := int(snappedf(c.strength * CarCrash.REPAIR, CarCrash.NOTES))
+		var cost := mini(bill, spec[0])
+		var offer: String = c._lines.hub.choices.filter(func(o: Dictionary) -> bool: return o.act == "assumir")[0].text
+		_check(bill >= 40 and bill <= 300, "%s: o conserto de uma batida de %.1f m/s custa %d" % [where, c.strength, bill])
+		_check(offer.contains(Util.money(cost)) if cost > 0 else offer.contains("telefone"), "%s: a escolha diz '%s'" % [where, offer])
+		var rep: Dictionary = GameState.reputation.duplicate()
+		await _choose(spec[1])
+		await _advance_to_end()
+		await _until(func() -> bool: return police.road.crash == null, 12.0)
+		var paid: int = cost if spec[1] == "assumir" else 0
+		_check(police.last_outcome == spec[2] and GameState.money == int(spec[0]) - paid, "%s: terminou em %s, com %d" % [where, police.last_outcome, GameState.money])
+		_check(notices.any(func(n: String) -> bool: return n.contains(Util.money(-paid))) == (paid > 0), "%s: na tela, %s" % [where, notices])
+		_check((int(GameState.reputation.comunidade) > int(rep.comunidade)) == (spec[1] == "assumir"), "%s: a comunidade foi de %s a %s" % [where, rep, GameState.reputation])
+		_check(GameState.reputation.corporacao == rep.corporacao, "%s: a corporação foi de %s a %s" % [where, rep.corporacao, GameState.reputation.corporacao])
+		_check(int(GameState.service.contadores.get("batidas", 0)) == 0, "%s: contou como batida de viatura" % where)
+		_check_words(where)
+	_fresh()
+	traffic.enabled = true
+
+
+## Alguém ferido na rua: Ventura desce, socorre e liga do celular, que some da mão dele depois.
+func _socorre() -> void:
+	var l := await _on_the_road(9.0)
+	var n := _hurt(l)
+	session.driving.autopilot = {"accel": 0.0, "steer": 0.0, "handbrake": true}
+	_check(police.road.accident.status_text().contains("o carro"), "ao volante, a tela diz '%s'" % police.road.accident.status_text())
+	await _seconds(1.6)
+	session.driving.autopilot = {}
+	session.driving.leave()
+	await _until(func() -> bool: return session.driving.phase == Driving.Phase.ON_FOOT, 9.0)
+	player.global_position = n.global_position + Vector3(0, 0.05, 1.3)
+	await _seconds(0.4)
+	police.road.accident.npc_interacted(n, player)
+	var phoned := false
+	var t := 0.0
+	while (police.road.accident != null or police.radio_net.is_busy()) and t < 25.0:
+		await get_tree().physics_frame
+		t += STEP
+		phoned = phoned or player.rig.has_prop(PoliceRadio.PHONE)
+	_check(police.last_outcome == "socorreu" and own.car.locked == "", "terminou em %s, com o carro '%s'" % [police.last_outcome, own.car.locked])
+	_check(phoned and not player.rig.has_prop(PoliceRadio.PHONE), "não ligou, ou ficou com o celular na mão")
+	_check(said.any(func(s: String) -> bool: return s.contains("Ventura")), "a Central não foi avisada: %s" % [said])
+	_check_words("socorro")
+
+
+## Foi embora de quem se feriu: ninguém corta o motor de um carro particular à distância, mas onde ele parar, o carro fica.
+## Volta na folga seguinte.
+func _vai_embora() -> void:
+	var l := await _on_the_road(12.0)
+	_hurt(l)
+	session.driving.autopilot = {"accel": 0.5, "steer": 0.0, "handbrake": false}
+	await _until(func() -> bool: return police.road.accident == null, 20.0)
+	_check(police.last_outcome == "fugiu" and own.car.locked != "", "foi embora, e nada aconteceu (%s)" % police.last_outcome)
+	await _seconds(1.0)
+	_check(session.driving.phase == Driving.Phase.DRIVING, "o motor de um carro particular foi cortado à distância")
+	session.driving.autopilot = {"accel": 0.0, "steer": 0.0, "handbrake": true}
+	await _until(func() -> bool: return absf(own.car.speed) < 1.0, 8.0)
+	session.driving.autopilot = {}
+	session.driving.leave()
+	await _until(func() -> bool: return session.driving.phase == Driving.Phase.ON_FOOT, 9.0)
+	_check(session.driving.why_not(own.car).contains("retido") and String(WorldRegistry.markers[OwnCar.MARKER].label).contains("retido"),
+		"o carro não ficou retido: '%s', '%s'" % [session.driving.why_not(own.car), WorldRegistry.markers[OwnCar.MARKER].label])
+	await _until(func() -> bool: return not police.radio_net.is_busy(), 20.0)
+	_check_words("fuga")
+	var base: Dictionary = Garage.bases()[0]
+	await _face_wall(base.vestiario)
+	await session.wardrobe.change(Wardrobe.UNIFORM)
+	await session.wardrobe.change(CIVIL)
+	_check(session.driving.why_not(own.car) == "", "na folga seguinte: '%s'" % session.driving.why_not(own.car))
+	_fresh()
+	traffic.enabled = true
+
+
+## O carro dele pegou alguém que estava na beira desta faixa.
+func _hurt(l: RoadNetwork.Lane) -> NPC:
+	var n := _visitor(l.at(RoadNetwork.project(l, own.car.global_position) + 4.0) + Vector3(-l.dir.z, 0, l.dir.x) * 1.2)
+	police.road._on_struck(n, own.car, own.car.linear_velocity)
+	return n

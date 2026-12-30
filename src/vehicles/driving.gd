@@ -315,9 +315,9 @@ func _physics_process(delta: float) -> void:
 			if _due(car.pace().y):
 				_take_wheel()
 		Phase.DRIVING:
-			if car.locked != "":
+			if car.locked != "" and car.has_siren():
 				EventBus.notify(car.locked, "negative")
-				phase = Phase.STOPPING       # bloqueada à distância: o motor corta e ela para
+				phase = Phase.STOPPING       # viatura bloqueada à distância: o motor corta e ela para
 				_t = 0.0
 			else:
 				_drive(delta)

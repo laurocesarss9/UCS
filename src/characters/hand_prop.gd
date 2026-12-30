@@ -37,6 +37,8 @@ static func mesh_for(kind: String) -> ArrayMesh:
 	match kind:
 		"celular":
 			_phone(mb)
+		"telefonema":
+			_phone_at_ear(mb)
 		"radio":
 			_radio(mb)
 		"documento":
@@ -89,6 +91,12 @@ static func _phone(mb: MeshBuilder) -> void:
 	mb.add_box_xf(tilt, Vector3(0.15, 0.011, 0.076), Color(0.06, 0.06, 0.07, Materials.K_PLASTIC))
 	var screen := tilt * Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0062, 0.0))
 	mb.add_box_xf(screen, Vector3(0.138, 0.002, 0.066), Color(0.55, 0.68, 0.8, Materials.K_EMISSIVE), Vector2(0.9, 0.9))
+
+
+## O mesmo celular ao longo da palma, com a tela para o rosto (pose "call").
+static func _phone_at_ear(mb: MeshBuilder) -> void:
+	mb.add_box(Vector3(-0.036, -0.17, -0.05), Vector3(-0.025, -0.02, 0.026), Color(0.06, 0.06, 0.07, Materials.K_PLASTIC))
+	mb.add_box(Vector3(-0.038, -0.164, -0.045), Vector3(-0.036, -0.026, 0.021), Color(0.55, 0.68, 0.8, Materials.K_EMISSIVE), Vector2(0.4, 0.4))
 
 
 static func _radio(mb: MeshBuilder) -> void:

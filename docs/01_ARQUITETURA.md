@@ -547,6 +547,9 @@ passageiros do ônibus fazem parte da malha (`CarPeople`): o sombreador decide, 
   que `Driving.why_not()` só libera de folga. `GameState.own_car` guarda estado, sujeira e amassados. Escuta
   `condition_changed` e só anota quando o carro piora: quem o põe de volta na vaga chama `Vehicle.reset()`, que conserta,
   e `restore()` devolve o que a carreira diz. Viatura, para a polícia, é quem tem sirene (`patrol_car`, oficina da base).
+- Na folga, batida e socorro são as mesmas cenas de sempre (`CarCrash`, `Accident`), com outras falas e outra conta:
+  `CarCrash._amends()` diz quanto sai do bolso. `PoliceRadio` troca o rádio pelo celular, e `Driving` só corta o motor à
+  distância de carro com sirene.
 - `GarageMenu` e `LookMenu` são a mesma tela por baixo, `ShowroomMenu`: a lista, o prato, a ficha e os botões. O
   `Turntable` mostra um veículo ou uma pessoa.
 - `StallFinder` (`src/debug/`) leva Ventura a qualquer balcão, para testes e fotos.
@@ -703,6 +706,8 @@ PoliceDirector ── quem está na mira do olhar, a ordem de parada, uma ocorr�
   chega a pé, deixa o capacete no banco e conversa em pé, frente a frente; os documentos passam de mão em mão. As falas
   que mudam de um veículo para o outro têm as duas versões no mesmo item (`{"carro": …, "moto": …}`), escolhidas por
   `PoliceText`; a validação dos dados não deixa ninguém falar de janela ou de porta a um motociclista.
+- Do mesmo jeito, a fala que cita viatura, farda ou corporação tem a de serviço e a de folga (`{"farda": …, "folga": …}`),
+  e cada lado pode ter as duas do veículo. A validação lê as duas, e nada do que se ouve na folga fala de viatura.
 
 ### Perseguição de carro
 
@@ -1006,7 +1011,7 @@ Ver as seções "Testes" e "Ferramentas" do [`README.md`](../README.md). Tudo ro
 | `garage_test` | o quadro de chaves das duas bases, o que cada patente libera, a vaga ocupada, o plantão com o escolhido, a missão que cuida da própria viatura, quem reconhece a descaracterizada; conserto e munição |
 | `economy_test` | o soldo de cada patente, e nenhum desfecho policial que renda dinheiro; a compra em cada balcão e em cada loja de roupa, o corte e a barba; a propina, o que ela custa e a devolução |
 | `wardrobe_test` | a porta do vestiário nas duas bases, a troca de roupa, o que a folga desliga e a farda liga de volta, cabelo e barba, partida salva, a missão que chama Ventura de farda |
-| `workshop_test` | o carro de Ventura: a vaga nas duas bases, a saída para a rua, quem dirige o quê, amassados, sujeira, partida salva e partida antiga |
+| `workshop_test` | o carro de Ventura: a vaga nas duas bases, a saída para a rua, quem dirige o quê, amassados, sujeira, partida salva e partida antiga; de folga na rua, a batida paga do bolso, o socorro pelo celular e o carro retido de quem foi embora |
 | `moto_test` | a moto deita para o lado certo, para no descanso, cai e é levantada; montar pelos dois lados, pilotar, o tombo de Ventura, o que interrompe cada gesto, a moto salva onde ficou |
 | `fall_test` | motociclista derrubado: quem caiu e por culpa de quem, socorro e ambulância, a moto no chão com gente e trânsito em volta, quem se levanta e segue |
 | `traffic_test` | ninguém bate, fura o vermelho nem fica preso, nem atrás de uma batida com a outra faixa cheia; quem chegou antes ao cruzamento passa antes; pedestre espera a vez; sirene, tiro e rua fechada; a moto no corredor, até a frente da fila e de volta à faixa |

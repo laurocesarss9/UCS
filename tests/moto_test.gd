@@ -414,6 +414,7 @@ func _montar() -> void:
 		for side: float in [-1.0, 1.0]:
 			var where := "%s, pela %s" % [id, "esquerda" if side < 0.0 else "direita"]
 			var m := _his(id)
+			GameState.off_duty = not m.has_siren()       # moto que não é da polícia, só na folga
 			player.teleport(m.global_transform * Vector3(side * 1.25, 0.1, 0.5), PI + side * PI * 0.5)
 			await _seconds(0.8)
 			_check(m._helmet.visible and m.is_parked(), "%s: sem o capacete no banco" % where)
@@ -449,6 +450,7 @@ func _montar() -> void:
 			print("  %s: %s, desce em %.1f s" % [where, note, r.t])
 			m.queue_free()
 			await get_tree().physics_frame
+	GameState.off_duty = false
 
 
 ## Acompanha Ventura, quadro a quadro, até `done`: quanto levou, o maior salto do corpo e em quantos quadros o capacete
