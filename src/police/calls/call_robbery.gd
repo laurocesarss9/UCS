@@ -11,7 +11,7 @@ const BACKUP := [30.0, 46.0]         # segundos até o apoio despontar na esquin
 const SHOUT_RANGE := 34.0
 const JOIN := 13.0                   # a esta distância de Ventura, o apoio entra na situação
 const CORNERS := 8                   # quantas esquinas compara para o apoio surgir
-const CAR_SEEN := 20.0               # uma viatura a esta distância da porta espanta todo mundo...
+const CAR_SEEN := 20.0               # a polícia, reconhecida a esta distância da porta, espanta todo mundo...
 const SIREN_HEARD := 60.0            # ... e a sirene, de bem mais longe
 
 var fight: Confrontation
@@ -116,13 +116,18 @@ func tick(delta: float) -> void:
 
 
 func on_wheels() -> String:
-	return "Pare antes da esquina e chegue a pé: se virem a viatura, eles correm" if how == "" else super.on_wheels()
+	if how != "":
+		return super.on_wheels()
+	return "Pare antes da esquina e chegue a pé: se virem a viatura, eles correm" if player.ride.is_recognized() \
+		else "Pare por perto e desça: sem as luzes, ninguém sabe que é a polícia"
 
 
-## Ventura ainda está no carro. Perto demais, ou de sirene ligada, entrega a chegada: correm com o que pegaram.
+## Ventura ainda está no carro. Numa viatura que se reconhece, perto demais ou de sirene ligada, ele entrega a chegada:
+## correm com o que pegaram.
 func _watch_car() -> void:
+	var car := player.ride
 	var d := player.global_position.distance_to(place)
-	if d > (SIREN_HEARD if player.ride.siren == Vehicle.Siren.SOUND else CAR_SEEN):
+	if not car.is_recognized() or d > (SIREN_HEARD if car.siren == Vehicle.Siren.SOUND else CAR_SEEN):
 		return
 	for a: Dictionary in _case.armados:
 		crowd.run_off(people[String(a.chave)], player.global_position)

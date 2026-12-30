@@ -43,7 +43,10 @@
 #      custodia_*   levar o detido no banco de trás: as portas, a viagem, o balcão da delegacia e cada registro; no Porto
 #                   Novo, a entrega na base e o atendimento no hospital
 #      garagem      o quadro de chaves das duas bases: o que sai dele, o que cada patente libera, a vaga ocupada, o plantão que
-#                   começa com o escolhido, a missão que cuida da própria viatura; conserto e munição nas duas bases
+#                   começa com o escolhido, a missão que cuida da própria viatura, quem reconhece a polícia num carro sem
+#                   marca; conserto e munição nas duas bases
+#      descaracterizada_*, picape_*  o trabalho de rua com cada veículo que a patente libera: o parceiro no banco, o detido
+#                   atrás, mandar encostar, a perseguição e os chamados de carro
 #      lugares      quem cai acorda no atendimento mais perto, o curativo, e a volta de quem cai na baía, a pé ou de carro
 #      apoio_*      viatura de apoio e ambulância pelo trânsito: fila, vermelho, rua sem saída, bloqueio, batida
 #      policia      ficha, reação, revista, custódia, viatura de apoio, folha de serviço
@@ -62,7 +65,7 @@
 #   5. joga as duas partes do Capítulo 1 inteiras com o bot, com planos diferentes, investigando ou não: na segunda, de
 #      viatura até o Porto Novo, a vigia, a operação com a prensa ligada, a perseguição e o cais, por cada escolha
 #   6. no plantão, o bot assume a viatura, atravessa a cidade, para um carro furtado e entrega quem dirigia na delegacia;
-#      depois vai de moto da base até a orla
+#      depois pega as chaves da moto no quadro da base e vai até a orla
 #   7. a esteira de recursos: peças do jogo e arquivos de fora viram as versões das três engines e são conferidos por
 #      outro leitor, e os scripts dos projetos da Unreal e da Unity os leem sem o editor (os da Unity, com o SDK do
 #      .NET). Só onde ela está instalada (ucs instalar-pipeline); onde não está, a etapa diz PULADO
@@ -158,6 +161,15 @@ teste custodia_viagem        custody _viagem _sozinho _busca _quebrada
 teste custodia_balcao        custody _portas _mesa _batida _apoio _volta_atras _interrompe _noticia
 teste custodia_porto         custody _base _hospital _de_moto
 teste garagem                garage
+teste descaracterizada_parceiro partner descaracterizada _embarca _custodia
+teste descaracterizada_custodia custody descaracterizada _portas _viagem
+teste descaracterizada_parada stop descaracterizada _encosta _conversa
+teste descaracterizada_fuga  chase descaracterizada _sirene
+teste descaracterizada_chamados road_calls descaracterizada _furtado_volta _furtado_sirene _batida_celular
+teste picape_parceiro        partner picape _embarca _custodia
+teste picape_custodia        custody picape _portas _viagem
+teste picape_parada          stop picape _encosta
+teste picape_chamados        road_calls picape _furtado_volta _batida_celular
 teste lugares                places
 teste caminhos               paths
 teste chamados_som           calls som_alto discussao central

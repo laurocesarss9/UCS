@@ -164,7 +164,10 @@ func _after_capture(n: NPC, first: String, second: String, outcome: String) -> v
 	_check(n.busy_by == null and not n.person.fled and n.person.reason.is_empty(), "a pessoa fica livre e sem ficha de fuga")
 	var walked := 0.0
 	var last := n.global_position
-	for i in 10:
+	var crosses := false                 # na beira da calçada, ela espera a vez de atravessar: isso também é seguir o caminho
+	var i := 0
+	while i < 10 or crosses and walked <= 1.0 and i < 160:
+		crosses = crosses or n.is_waiting_to_cross()
 		if _details:
 			print("      solta: %s, Ventura a %.2f m, bloqueio %.2f, espera %.2f, velocidade %.1f, próximo ponto %s" % [str(n.global_position), n.global_position.distance_to(player.global_position),
 				n._blocked, n._wait, n.current_speed(), str(n._path[n._path_i]) if not n._path.is_empty() else "-"])
@@ -173,6 +176,7 @@ func _after_capture(n: NPC, first: String, second: String, outcome: String) -> v
 			_put(player.global_position + (player.global_position - n.global_position).normalized() * 3.0)     # pediu licença: Ventura sai da frente
 		walked += n.global_position.distance_to(last)
 		last = n.global_position
+		i += 1
 	_check(n.is_seated() or walked > 1.0, "a pessoa segue o caminho dela (andou %.1f m; morador %d, andando %s, parada %s, rota %s, velocidade %.1f)" % [
 		walked, n.citizen_id, n.is_walking(), n.held, n.route_state(), n.current_speed()])
 

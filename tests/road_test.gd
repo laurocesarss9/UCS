@@ -14,7 +14,7 @@ var verbose := false
 
 
 ## Abre o plantão e roda os casos pedidos na linha de comando (todos, se nenhum). `vezes=N` repete cada um; `moto` faz
-## Ventura trabalhar de moto.
+## Ventura trabalhar de moto, e `picape` ou `descaracterizada`, com esse veículo do quadro de chaves.
 func _run_cases(cases: Array) -> void:
 	var args := Array(OS.get_cmdline_user_args())
 	var only: Array = args.filter(func(a: String) -> bool: return a.begins_with("_"))
@@ -33,6 +33,10 @@ func _run_cases(cases: Array) -> void:
 		seed(from)
 		traffic.rng.seed = from
 	car = session.entities.vehicle("moto_base_1" if "moto" in args else GameSession.SHIFT_CAR)
+	for it: Dictionary in Garage.fleet():
+		if it.id in args and it.id != "moto":
+			car.set_present(false)               # os do quadro começam no mesmo meio-fio: fica fora um por vez
+			car = session.garage.vehicle(it)
 	bot = DriveBot.new(session.driving)
 	for test: String in cases:
 		if not only.is_empty() and not only.has(test):

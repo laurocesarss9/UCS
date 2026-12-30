@@ -118,7 +118,7 @@ provar está escrito com o motivo; e a conferência reprova conector sem ficha, 
 ### F4.6b — Garagem e escolha de veículo
 
 - **Pedido:** "Garagens e seleção de veículos" · "Carros, motos, viaturas e veículos civis".
-- **Especificação:** [GAMEPLAY_SYSTEMS](GAMEPLAY_SYSTEMS.md#10-planejado-garagem).
+- **Especificação:** [GAMEPLAY_SYSTEMS](GAMEPLAY_SYSTEMS.md#10-garagem).
 - **Não muda:** os veículos do pátio e do meio-fio continuam livres como hoje; conserto de graça no pátio do Carcará;
   partida antiga abre com a viatura.
 - **Decidido por quem dirige o projeto, em dezembro de 2026:** a descaracterizada é liberada no Cabo (400 XP); a

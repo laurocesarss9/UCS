@@ -85,9 +85,10 @@ acontecer** com verbo e nome: "Conversar com Dona Rosa", "Examinar o DVR", "Assu
 - **Entrar e sair** são gestos: a pessoa anda até a porta, abre, senta. Só sai quase parado, e por um lado livre.
 - **Três câmeras:** perto, longe e de dentro.
 - **Avaria:** amassa onde bateu e baixa o estado (de 100 a 0). Com pouco estado, perde força, solta vapor e para. **Nada
-  explode.** O pátio da base do Carcará conserta; o da base do Porto, ainda não.
+  explode.** O pátio de qualquer uma das duas bases conserta.
 - **Sirene e luzes** abrem caminho no trânsito e fazem gente olhar.
-- **Só se dirige o que é da polícia:** as viaturas e a moto. Carro de morador não se pega.
+- **Só se dirige o que é da polícia:** os veículos do pátio e os do quadro de chaves ([garagem](#10-garagem)). Carro de
+  morador não se pega.
 
 <!-- gerado: valores veiculo. -->
 | O quê | Valor | ID | Fonte |
@@ -491,8 +492,8 @@ O caminho até o destino segue as ruas e a mão para quem dirige; calçadas, bec
 - **XP** vem de serviço feito e de conduta. Ação abusiva não dá XP nenhum. **Patente** é um limite de XP.
 - **Reputação** de −100 a 100 com comunidade, corporação e imprensa. Muda como Ventura é recebido.
 - **Folha de serviço:** guarda os últimos registros, e promessas têm hora marcada.
-- **Falta:** a patente ainda não libera nada. O plano é liberar veículos ([garagem](#10-planejado-garagem)) e pesar no
-  soldo ([economia](#11-planejado-economia)).
+- **A patente libera veículos** no quadro de chaves da [garagem](#10-garagem), e nada do que era livre passou a depender
+  dela. **Falta** ela pesar no soldo ([economia](#11-planejado-economia)).
 
 <!-- gerado: valores patente. carreira. -->
 | O quê | Valor | ID | Fonte |
@@ -505,26 +506,34 @@ O caminho até o destino segue as ruas e a mão para quem dirige; calçadas, bec
 | Registros guardados na folha de serviço | 40 | `carreira.registros` | `src/core/game_state.gd:SERVICE_LOG_MAX` |
 <!-- fim -->
 
-## 10. Planejado: garagem
+## 10. Garagem
 
-*Requisito VEI-07 · tarefa F4.6b · em andamento: a frota em dados e os dois veículos novos existem.* O pedido original
-fala em "garagens e seleção de veículos" e em "carros, motos, viaturas e veículos civis".
+*Requisito VEI-07.* Na parede de cada base há um quadro de chaves, com quatro veículos. As viaturas e as motos do pátio
+não passam por ele: seguem livres para quem chegar nelas, com qualquer patente.
 
-**O que já existe e continua como está:** a viatura no meio-fio no começo do plantão, as viaturas e a moto do pátio que
-se podem assumir, o conserto no pátio do Carcará. **Nada disso passa a depender de patente.**
+- **Quadro de chaves:** um objeto de verdade, que se usa a pé e fora de ocorrência.
+- **Tela:** a lista de veículos, o escolhido girando num prato e a ficha dele: velocidade, arranque, freio, lugares, se
+  leva detido, se passa no corredor, estado e onde está.
+- **Pegar as chaves** põe o veículo na vaga de saída do pátio, consertado, e recolhe o que estava escolhido antes. Fica
+  fora um por vez.
+- **Viatura e moto** são livres desde o começo. **Descaracterizada**, a partir de Cabo; **picape**, a partir de 3º
+  Sargento. O quadro mostra as quatro e diz que patente falta; a promoção avisa o que liberou.
+- **O plantão começa** com o último escolhido no meio-fio. É uma escolha só, que vale para as duas bases e vai na
+  partida salva. Quem nunca escolheu, ou abre uma partida antiga, sai de viatura.
+- **Não há troca** enquanto a missão em andamento cuida da viatura, nem com outro veículo atravessado na vaga de saída
+  (um do pátio volta sozinho para o lugar dele).
+- **Descaracterizada:** sedã sem adesivo, com a sirene escondida na grade. Quem corre ao ver uma viatura chegar, como
+  num assalto, só a reconhece quando as luzes acendem; mandar encostar as acende.
 
-**O que entra:**
+| Veículo | Para que serve | Em troca |
+|---|---|---|
+| Viatura | quatro rodas motrizes, parceiro e detido | todo mundo a reconhece |
+| Moto | passa entre os carros parados | leva só Ventura; o parceiro segue de viatura |
+| Descaracterizada | chega sem que ninguém saiba quem é | anda e arranca menos |
+| Picape | sente menos as batidas e empurra mais | pede mais rua para virar e parar |
 
-1. **Quadro de chaves** na parede das duas bases: um objeto de verdade, com interação.
-2. **Tela da garagem:** lista de veículos, modelo girando, ficha (velocidade, arranque, freio, lugares, leva detido, usa
-   o corredor), estado e onde ele está. "Pegar as chaves" põe o veículo na vaga de saída do pátio.
-3. **Frota em dados**, em `data/vehicles/garagem.json`: viatura e moto, livres desde o começo;
-   **descaracterizada** (carro comum com sirene escondida) e **picape com adesivo**, liberadas por patente.
-4. **Começo de plantão** com o último veículo escolhido. É uma escolha só, que vale para as duas bases.
-5. **Descaracterizada:** quem erra ou foge não a reconhece até as luzes acenderem.
-6. **Partida antiga** abre com a viatura, como sempre foi.
-
-**Fora do escopo:** pintura, peças, compra de veículo, garagem particular.
+O desempenho de cada uma está no [catálogo](#catálogo). **Fora do escopo:** pintura, peças, compra de veículo, garagem
+particular.
 
 ## 11. Planejado: economia
 

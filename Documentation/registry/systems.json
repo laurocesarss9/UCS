@@ -669,9 +669,10 @@
 			"resumo": "Escolher no quadro de chaves da base com que veículo sair; novos modelos por patente.",
 			"codigo": ["src/gameplay/garage.gd", "src/ui/menus/garage_menu.gd", "src/ui/menus/turntable.gd"],
 			"dados": ["data/vehicles/garagem.json"],
-			"testes": ["garagem", "dados", "salvar", "telas", "bot_plantao"],
+			"testes": ["garagem", "descaracterizada_parceiro", "descaracterizada_custodia", "descaracterizada_parada", "descaracterizada_fuga", "descaracterizada_chamados", "picape_parceiro", "picape_custodia", "picape_parada", "picape_chamados", "dados", "salvar", "telas", "bot_plantao"],
 			"documentos": [
-				"Documentation/GAMEPLAY_SYSTEMS.md#10-planejado-garagem",
+				"Documentation/GAMEPLAY_SYSTEMS.md#10-garagem",
+				"docs/01_ARQUITETURA.md#a-garagem",
 				"Documentation/DEVELOPMENT_ROADMAP.md#f46b--garagem-e-escolha-de-veículo"
 			],
 			"falta": "A reação de quem não reconhece a descaracterizada."

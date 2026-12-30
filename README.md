@@ -126,7 +126,10 @@ Capturas feitas com renderização por software (sem placa de vídeo), no perfil
 **Viatura e trânsito** (Fase 4, em andamento)
 
 - **Viatura dirigível** no plantão livre: entrar e descer, câmera de perto, de longe e de dentro, sirene, farol,
-  buzina, freio de mão, avarias que aparecem na lataria e pesam no motor, e oficina na base.
+  buzina, freio de mão, avarias que aparecem na lataria e pesam no motor, e oficina nas duas bases.
+- **Garagem**: no quadro de chaves de cada base, Ventura escolhe com que veículo sai. A viatura e a moto são livres; a
+  patente libera um sedã descaracterizado, que ninguém reconhece até as luzes acenderem, e uma picape. O plantão
+  seguinte já começa com o último escolhido.
 - **Moto da polícia** no pátio das duas bases: Ventura monta, põe o capacete e pilota. Ela deita para fazer a curva,
   para no descanso, cai numa batida forte, e ele a levanta do chão. Sirene, ordem de encostar e perseguição valem nela
   também; Pacheco, com o joelho ruim, segue de viatura.
@@ -316,6 +319,7 @@ projeto e compila todos os scripts; depois:
 | `road_calls_test` | os chamados de viatura, caso por caso: procurar o carro pela placa; ouvir, achar as pistas e julgar uma batida |
 | `pursuit_test` | perseguição na rua, na praia, no centro e no morro; rendição, esconderijo e fuga |
 | `combat_test` | confronto: equipamento, cobertura, entrada silenciosa, impasse conversado, tiroteio com um robô, socorro |
+| `garage_test` | garagem: o quadro de chaves das duas bases, o que cada patente libera, a vaga ocupada, o plantão que começa com o escolhido, a missão que cuida da própria viatura, quem reconhece a descaracterizada, conserto e munição |
 | `vehicle_test` | viatura: entrar e descer, gente de todo tamanho em cada banco de cada modelo, robô ao volante, batida, carros parados que acordam, salvar e voltar, atropelamento, rota no mapa |
 | `moto_test` | moto: deitar para o lado certo, descanso, montar pelos dois lados, pilotar, cair, levantar, salvar onde ficou |
 | `fall_test` | motociclista que cai: por culpa de quem, socorro, ambulância, gente e trânsito em volta da moto no chão |
@@ -327,7 +331,7 @@ projeto e compila todos os scripts; depois:
 Por fim, um bot joga o Prólogo três vezes (uma para cada desfecho) e cada parte do Capítulo 1 outras três (um plano em
 cada), com escolhas diferentes no caminho, e termina uma partida salva na 0.1.0. No plantão, assume a viatura,
 atravessa o trânsito até o Centro, para um carro furtado, conversa, detém quem dirigia, leva no banco de trás e entrega na
-delegacia; depois sai de moto do pátio da base até a orla (`--bot --missao=plantao`). Ele testa também movimento, menus,
+delegacia; depois pega as chaves da moto no quadro da base e vai até a orla (`--bot --missao=plantao`). Ele testa também movimento, menus,
 caderno, resumo da missão e salvar/continuar. Qualquer erro de engine ou de script durante a partida reprova o teste.
 
 Um teste também roda sozinho; os de chamados, perseguição, confronto e capítulo aceitam o nome de um caso:
@@ -372,6 +376,7 @@ Capturas de conferência, cada uma com o uso explicado no começo do arquivo `.g
 | `tools/custody_shots.tscn` | o detido entrando na viatura, a viagem e o balcão da delegacia |
 | `tools/combat_shots.tscn` | confronto: cobertura, impasse, tiroteio e socorro |
 | `tools/evidence_shots.tscn` | o exame de cada evidência e o mural de ligações |
+| `tools/garage_shots.tscn` | os veículos do quadro de chaves, de dia e de noite, o pátio das duas bases e a tela da garagem |
 | `tools/ui_shots.tscn` | todas as telas, em cada proporção de janela, com ou sem botões de toque |
 
 Duas variáveis de ambiente valem para quase todas: `PERFIL=alto` escolhe a qualidade e `SO=10,11` tira só as

@@ -4,7 +4,7 @@ extends "res://tests/game_test.gd"
 ##
 ## Uso: godot --headless --fixed-fps 60 --path . res://tests/garage_test.tscn [-- _quadro _chaves ...]
 
-const CASES := ["_quadro", "_oficina", "_fichas", "_chaves", "_vaga", "_patente", "_plantao", "_missao"]
+const CASES := ["_quadro", "_oficina", "_fichas", "_chaves", "_vaga", "_patente", "_plantao", "_disfarce", "_missao"]
 const FREE := ["viatura", "moto"]                   # sempre livres; os outros pedem patente
 const YARD_CAR := "viatura_base_2"
 
@@ -286,6 +286,39 @@ func _plantao() -> void:
 		_check(v.global_position.distance_to(player.global_position) < 8.0, "%s: longe de onde o plantão começa" % step[2])
 		_check(notices.any(func(n: String) -> bool: return n.contains(Garage.subject(want))), "o aviso não fala de %s: %s" % [step[2], notices])
 	await _seconds(1.0)
+
+
+## Na porta de um assalto, a viatura, a moto e a picape espantam quem está lá. A descaracterizada, não: só quando acende as
+## luzes. E o que a tela manda fazer muda com ela.
+func _disfarce() -> void:
+	for it: Dictionary in Garage.fleet():
+		var v := _ride(it.id)
+		player.teleport(GameSession.SHIFT_START, PI)
+		if not _check(police.calls.offer("assalto"), "%s: sem lugar para o assalto" % it.id):
+			continue
+		police.calls.accept()
+		var s := police.calls.scene as CallRobbery
+		var spot := world.layout.streets.nearest(s.place)
+		var lane: RoadNetwork.Lane = spot.lane
+		v.set_present(true)
+		v.place(lane.at(float(spot.s)) + Vector3(0, 0.1, 0), CityLayout.yaw_from_dir(lane.dir))
+		_check(v.global_position.distance_to(s.place) < CallRobbery.CAR_SEEN, "%s: a rua fica longe demais da porta" % it.id)
+		session.driving.start_at_wheel(v, 0.0)
+		session.driving.autopilot = {"accel": 0.0, "steer": 0.0, "handbrake": true}
+		var hides: bool = it.id == "descaracterizada"
+		await _until(func() -> bool: return s.how != "", 4.0)
+		_check((s.how == "") == hides, "%s, sem luzes, na porta do assalto: '%s'" % [it.id, s.how])
+		if hides:
+			_check(s.entered and police.calls.status_text().contains("ninguém sabe"), "%s: ao volante, a tela diz '%s'" % [it.id, police.calls.status_text()])
+			v.set_siren_mode(Vehicle.Siren.LIGHTS)
+			_check(police.calls.status_text().contains("eles correm"), "%s, de luzes acesas: a tela diz '%s'" % [it.id, police.calls.status_text()])
+			await _until(func() -> bool: return s.how != "", 4.0)
+		_check(s.how == "fugiram", "%s: ninguém correu da polícia (%s)" % [it.id, s.how])
+		police.calls.cancel()
+		session.driving.autopilot = {}
+		session.driving.abandon()
+		v.reset()
+		await _seconds(0.3)
 
 
 ## Uma missão que põe, tranca e espera pela viatura do plantão cuida dela sozinha: o quadro não troca nada. As outras não

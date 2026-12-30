@@ -510,6 +510,8 @@ passageiros do ônibus fazem parte da malha (`CarPeople`): o sombreador decide, 
 - A escolha é um texto só, `GameState.garagem`, e `start_shift()` decide com que veículo o plantão começa. Enquanto uma
   missão dirige a viatura (`mission_drives`), o quadro mostra tudo e não troca nada.
 - Conserto e munição são do `PoliceDirector`, no pátio de qualquer base da lista (`Garage.yards`).
+- `Vehicle.is_recognized()` responde, num lugar só, se quem está na rua vê ali a polícia: sempre, numa viatura com
+  adesivo; na descaracterizada, só de luzes acesas. Quem reage à chegada de um carro (`CallRobbery`) pergunta aí.
 
 ### A malha das ruas
 
@@ -963,6 +965,7 @@ Ver as seções "Testes" e "Ferramentas" do [`README.md`](../README.md). Tudo ro
 | `combat_test`, `chapter_test` | cobertura, impasse, tiroteio e socorro; a operação da Boa Maré nos três planos |
 | `story_test` | a viatura e o parceiro na missão, a conversa da viagem; a vigia, com e sem ser notado; a prensa parada pela fala, pelo botão ou tarde demais; a perseguição da história, por todos os desfechos |
 | `vehicle_test` | malha das ruas, entrar e descer, robô ao volante, batida, carros parados que acordam e voltam para a vaga, salvar e voltar, atropelamento, caminho no mapa |
+| `garage_test` | o quadro de chaves das duas bases, o que cada patente libera, a vaga ocupada, o plantão com o escolhido, a missão que cuida da própria viatura, quem reconhece a descaracterizada; conserto e munição |
 | `moto_test` | a moto deita para o lado certo, para no descanso, cai e é levantada; montar pelos dois lados, pilotar, o tombo de Ventura, o que interrompe cada gesto, a moto salva onde ficou |
 | `fall_test` | motociclista derrubado: quem caiu e por culpa de quem, socorro e ambulância, a moto no chão com gente e trânsito em volta, quem se levanta e segue |
 | `traffic_test` | ninguém bate, fura o vermelho nem fica preso, nem atrás de uma batida com a outra faixa cheia; quem chegou antes ao cruzamento passa antes; pedestre espera a vez; sirene, tiro e rua fechada; a moto no corredor, até a frente da fila e de volta à faixa |
